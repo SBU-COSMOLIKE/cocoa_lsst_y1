@@ -254,6 +254,10 @@ def main(*, fisher=False):
         seed=args.seed,
         limit=args.limit,
         fisher=fisher,
+        # Both saved benchmarks use a source-bin 5 shift close to zero.
+        # Use 10% of the benchmark proposal width (0.002 in redshift).
+        fisher_steps={"LSST_DZ_S5": 0.0002}
+        if fisher and standard_configuration else None,
         validate_fisher_steps=args.validate_fisher_steps,
         save_fisher_contours=args.save_fisher_contours,
         fisher_reference=None if args.no_fisher else fisher_reference,
