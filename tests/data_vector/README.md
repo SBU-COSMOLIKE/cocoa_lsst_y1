@@ -638,49 +638,16 @@ Run it alone with
 the same saved cosmologies and nuisance values. Score the prediction
 differences using the benchmark mask and covariance.
 
-The command uses emulated distances and spectra for the EMUL2 candidate.
-The saved figures and results below used CAMB distances for both routes.
+CAMB supplies the reference distances and matter power. EMUL2 supplies
+its own distances, matter power, sound horizon and σ₈. Both routes use
+the H₀ values in the saved point tables.
 
-[compare_emulator_camb.py](../compare_emulator_camb.py) compares the candidate
-matter-spectrum emulator with fresh CAMB predictions at the saved 50
-broad and 25 focused cosmologies. Its fixed [benchmark](../fisher_reference/)
-supplies the nuisance point, mask and covariance, enforces $0.2<\Omega_m<0.5$,
-and fixes
-$\sum m_\nu=0.06$ eV. Both routes use plain `mead2020`. The selected example has HOD galaxy
-power and halo intrinsic alignments disabled. Its prediction therefore does
-not test the EMUL2 approximation to cold-matter power used by those models.
-The two routes retain their own power-spectrum coverage and extrapolation,
-so the distance includes those differences as well as network error.
-
-**Step :one:**: from activated Cocoa, set `EMULATOR_CODE_DIR` and
-`EMULATOR_DATA_DIR` to the candidate code and model checkouts. The model checkout must contain
-`emulmps/w0wa_mead2020/emulator_mead2020.keras` and its `metadata.joblib`.
-**Step :two:**: set the OpenMP thread count. The driver fixes BLAS to one
-thread before importing numerical libraries.
-
-```bash
-export OMP_NUM_THREADS=4
-```
-
-**Step :three:**: run cosmic shear or full 3×2pt.
-
-```bash
-python projects/lsst_y1/tests/compare_emulator_camb.py
-python projects/lsst_y1/tests/compare_emulator_camb.py --probe 3x2pt
-```
-
-The script uses the existing shared `cocoa_testing.py` machinery. It saves
-points, vectors, failures and the prediction distance
-$\Delta\chi^2=\delta m^T C^{-1}\delta m$ under
-a timestamped directory below `chains/matter_emulator_points/`. A value below 1 passes the
-requested criterion; failures are retained, never replaced by new draws.
-The project prior can extend beyond the emulator training range. Separate
-those extrapolation failures from interpolation errors when interpreting
-the saved points; this test does not narrow the prior to favor the emulator.
-`--models`, `--seed` and `--limit` change the test size, reproducible seed and
-threshold. BLAS stays at one thread. This comparison does not establish
-that posterior importance weights have adequate effective sample size;
-that must be checked on the chain used for reweighting.
+[compare_emulator_camb.py](../compare_emulator_camb.py) reads the fixed
+[benchmark](../fisher_reference/) and its 50 broad and 25 focused cosmologies.
+The selected examples disable HOD galaxy spectra and halo-model intrinsic
+alignments, so the observables use total matter. Both routes use plain
+`mead2020`. The prediction difference includes the emulated distances and
+power, as well as differences in wavenumber coverage and extrapolation.
 
 <!-- hybrid-emulator figure -->
 **Emulator training range**
@@ -711,18 +678,13 @@ nuisance-marginalized Fisher regions.
 
 CAMB uses `AccuracyBoost: 1.05` for both probes. Cosmic shear uses
 `k_per_logint: 10` and `kmax: 5.0`. Full 3×2pt uses `k_per_logint: 15`
-and `kmax: 7.5` from its numbered evaluate.
+and `kmax: 7.5` from its evaluation configuration.
+
+Both probes gave finite comparisons at every saved point.
 
 ![LSST Y1 - Cosmic Shear](figures/emulator_precision.png)
 
 ![LSST Y1 - 3×2pt](figures/emulator_precision_3x2pt.png)
-
-Counts use the thresholds 0.2, 0.5, 1 and 4 in that order.
-
-| Case | Broad below threshold (50) | Focused below threshold (25) | Nonfinite broad/focused |
-| --- | --- | --- | --- |
-| Cosmic shear | 20/27/31/37 | 25/25/25/25 | 0/0 |
-| Full 3×2pt | 13/25/28/37 | 24/25/25/25 | 0/0 |
 
 <!-- end hybrid-emulator figure -->
 
@@ -742,16 +704,18 @@ photo-redshift, intrinsic-alignment and shear-calibration nuisance columns.
 
 The accuracy test evaluates CAMB and the candidate at the fixed
 [50 broad and 25 focused points](../fisher_reference/) and stores both
-vectors, the covariance-weighted error, and point status. Nuisance inputs are
+vectors, the covariance-weighted error, and point status under
+`chains/matter_emulator_points/`. Nuisance inputs are
 held at the evaluate fiducial. Missing CAMB predictions or a comparison
 with no valid vectors fails E5. The E5 adapter treats large prediction errors
 as advisory. The strict standalone command also checks the error threshold.
 
-```bash
-python -m pytest projects/lsst_y1/tests/data_vector/test_emul2.py -k e5
-```
+### Running the comparison
 
-For MPI, run from the main `Cocoa/` directory with the environment activated.
+Run from activated Cocoa. The installed emulator weights are the default.
+To select another candidate, set `EMULATOR_CODE_DIR` and `EMULATOR_DATA_DIR`.
+The model checkout must contain
+`emulmps/w0wa_mead2020/emulator_mead2020.keras` and its `metadata.joblib`.
 
 **Step :one:** Set four OpenMP threads and one BLAS thread per rank.
 
@@ -767,9 +731,17 @@ For MPI, run from the main `Cocoa/` directory with the environment activated.
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step :two:** Run the comparison with two MPI ranks.
+**Step :two:** Choose a comparison command.
 
-- Linux
+- Pytest
+
+      python -m pytest projects/lsst_y1/tests/data_vector/test_emul2.py -k e5
+
+- Serial
+
+      python projects/lsst_y1/tests/compare_emulator_camb.py --advisory
+
+- Linux MPI
 
       "${CONDA_PREFIX}"/bin/mpirun -n 2 --oversubscribe \
         --mca pml ob1 --mca btl vader,tcp,self \
@@ -777,20 +749,24 @@ For MPI, run from the main `Cocoa/` directory with the environment activated.
         python -m mpi4py \
         projects/lsst_y1/tests/compare_emulator_camb.py --mpi --advisory
 
-- macOS (arm)
+- macOS (arm) MPI
 
       mpirun -n 2 --bind-to none python -m mpi4py \
         projects/lsst_y1/tests/compare_emulator_camb.py --mpi --advisory
 
-Add `--probe 3x2pt` to this command or to `check_fom_convergence.py` to
-select the full probe combination.
+Add `--probe 3x2pt` to the standalone or MPI command to select full 3×2pt.
+Omit `--advisory` to enforce the standalone threshold of $`\Delta\chi^2 < 1`$.
+Use `--limit` to set another threshold. A custom draw uses `--models`
+and `--seed`.
 
 The shared plot uses saved 68% and 95% bounded Fisher contours with
 nuisance parameters marginalized. The reference records the matrix, priors,
 fiducial and data selection. Use `--fisher-reference` to select a saved
 reference directory or `--no-fisher` to show only the comparison points.
-Use `EMULATOR_CODE_DIR` and `EMULATOR_DATA_DIR` to select the candidate
-network installation.
+
+### Plot a saved comparison
+
+**Step :one:** From activated Cocoa, select the directory of a completed run.
 
 ```bash
 python projects/lsst_y1/tests/compare_emulator_camb.py --plot-only /path/to/run
