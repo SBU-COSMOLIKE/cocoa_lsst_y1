@@ -147,6 +147,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     accuracyboost    = multiplies the z and k sampling of the tables below
                        and cosmolike's internal sampling (1 = default)
     integration_accuracy = cosmolike's integration accuracy level (0 = default)
+    integration_accuracy_ss, _gs, _gg = multipliers of the radial
+                       quadrature nodes of cosmic shear, galaxy-galaxy
+                       lensing and galaxy clustering (1 = default)
     pk_z_refinement  = extra integer refinement of the z nodes of P(k, z)
     lmax             = largest multipole of the Legendre sums that turn C_ell
                        into real-space correlation functions
@@ -381,14 +384,17 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # Emulated data vector: cosmolike computes only the point-mass term of
       # gamma_t (from the n(z) and the distances) and applies the shear
       # calibration and the mask, so a low accuracy (boost 0.35, integration
-      # level -1) replaces the yaml accuracy settings.
+      # level -1) replaces the yaml accuracyboost and integration_accuracy.
       ci.init_redshift_distributions_from_files(
           lens_multihisto_file=self.lens_file,
           lens_ntomo=int(self.lens_ntomo),
           source_multihisto_file=self.source_file,
           source_ntomo=int(self.source_ntomo))
       ci.init_data_real(self.cov_file, self.mask_file, self.data_vector_file)
-      # seems enough to compute PM
+      # Only the point-mass (PM) term is computed on this route, and these
+      # low settings are taken as enough for it: table boost 0.35 and
+      # integration level -1 (integrals use its absolute value). The
+      # per-probe multipliers follow the same yaml keys as the branch below.
       ci.init_accuracy_boost(
           accuracy_boost=0.35,
           integration_accuracy=-1,
@@ -402,6 +408,12 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # accuracy of cosmolike's tables; init_cosmo_runmode(is_linear=False)
       # keeps the nonlinear P(k) (True would force the linear one everywhere).
       ci.init_ntable_lmax(lmax=int(self.lmax))
+      # The yaml accuracy keys: accuracyboost scales the lookup-table
+      # sizes, integration_accuracy selects the base node count of every
+      # integral, and integration_accuracy_ss, _gs and _gg multiply the
+      # radial nodes of cosmic shear, galaxy-galaxy lensing and galaxy
+      # clustering only. getattr returns 1.0 (no change) when a likelihood
+      # yaml has no such key.
       ci.init_accuracy_boost(
           accuracy_boost=self.accuracyboost,
           integration_accuracy=int(self.integration_accuracy),

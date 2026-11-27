@@ -22,9 +22,14 @@ Repeatability still fails on changed numerical results. The report includes:
   E3. emul2 example2 (3x2pt): accuracy and agreement verdict.
   E4. emul2 example2: race check, required repeatability.
 
-E5 compares 50 frozen broad points and 25 frozen focused points for each
-of cosmic shear and full 3×2pt, using each probe's saved Fisher contours.
-Outputs go under chains/hybrid_emulator_tests/.
+E5 runs tests/compare_emulator_camb.py once per probe (cosmic shear
+and full 3×2pt). At 50 saved broad points of the prior and 25 saved
+focused points near the fiducial, it scores each emulated prediction
+against a fresh CAMB prediction with the prediction distance
+delta_chi2 = (m_EMUL2 - m_CAMB)^T C^-1 (m_EMUL2 - m_CAMB), where m is
+the masked data vector and C the benchmark covariance. The saved
+Fisher contours of each probe only draw the figure. Outputs go under
+chains/hybrid_emulator_tests/.
 
 Two caveats a reader should know before trusting the deltas. First,
 the emulated configurations sample fewer parameters than the
@@ -157,15 +162,27 @@ class TestEmul2Advisory(unittest.TestCase):
 class TestHybridEmulator(unittest.TestCase):
     """E5: cosmic shear and full 3×2pt, each with a separate saved Fisher.
 
-    This uses saved benchmark priors, not frozen E1--E4 reference vectors.
-    It runs when the candidate code and networks are installed. Broad-prior
-    accuracy exceedances and individual nonfinite candidate predictions are
-    advisory. Missing CAMB predictions or a comparison with no valid vectors
-    fail the test. Saved Fisher contours do not affect the numerical verdict.
+    Unlike E1-E4, E5 reads no frozen reference chi2. Its inputs are the
+    saved benchmark of each probe (tests/fisher_reference/ and its 3x2pt/
+    folder: the YAML, the point tables and the Fisher contours), and its
+    reference is a fresh CAMB prediction at every point.
+
+    It runs only when the candidate code and networks are installed;
+    otherwise it is skipped. Large prediction distances and individual
+    nonfinite candidate predictions are reported, not failed (the
+    comparison runs with --advisory). A missing CAMB prediction or a
+    comparison with no valid vector fails the test: look first at the
+    status.txt and summary.txt of the run folder the failure names. The
+    saved Fisher contours only draw the figure and never change the
+    verdict.
     """
 
     def test_e5_hybrid_emulator_accuracy(self):
-        """Compare 50 saved broad points and 25 saved focused points."""
+        """Compare 50 saved broad points and 25 saved focused points per probe.
+
+        The point tables are counted before the run: a missing row would
+        change the fraction of passing points even when CAMB succeeds.
+        """
         from datetime import datetime, timezone
         from pathlib import Path
         import subprocess

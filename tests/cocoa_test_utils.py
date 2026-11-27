@@ -108,6 +108,10 @@ FASTPT_MASK_DATASETS = {
 #   "likelihood"        = the cobaya component name, needed to reach that
 #                         block inside the loaded info dictionary;
 #   "provenance"        = the human-readable snapshot (never loaded);
+#   "nmodels_fisher"    = contours.json of the matching hybrid-emulator
+#                         benchmark (tests/fisher_reference/); its saved
+#                         Omega_m-10^9 A_s Fisher contours are drawn on the
+#                         N-random-models figure;
 #   "frozen_module"     = the file, under frozen/, holding the frozen
 #                         configuration and point;
 #   "source_likelihood" = when the frozen configuration is derived from an

@@ -2,10 +2,19 @@
 
 The optical data vector carries a mask and covariance for one angular
 binning. Baryon principal components (PCs) add a correction in that same
-layout. The perturbation tables store either the native or the Python
-calculation. A notebook can switch any of these settings in one process.
-The tests run each sequence in a separate interpreter because the native
-library exits the process when the requested state is missing or stale.
+layout. The perturbation tables (FAST-PT: the one-loop integrals of the
+galaxy-bias and TATT intrinsic-alignment terms) hold either the native
+C calculation or a table installed from Python. A notebook can switch
+any of these settings in one process, and each switch must either keep
+the prediction valid or stop with a message that names the fix.
+
+Each sequence first evaluates the example2 (3x2pt, NLA) frozen
+configuration, so it starts from a real likelihood state. The reference
+is that same process's own baseline vector, not a frozen file: a
+restored setting must reproduce it bit for bit. The tests run each
+sequence in a separate interpreter because the native library exits the
+process when the requested state is missing or out of date; pytest only
+reads the exit code and the printed diagnostic.
 """
 
 from ctypes import CDLL, POINTER, Structure, c_double, c_int, c_void_p, cast
@@ -195,8 +204,10 @@ def _run_sequence(check):
             return
         if check == "pca":
             assert not like.use_baryon_pca
-            # A known addition makes stale PCs distinguishable from a
-            # newly built model's unmodified prediction.
+            # One PC of ones with amplitude Q = 1 adds exactly 1 to every
+            # unmasked row, a known change. The next model (below) must
+            # start without these PCs: its prediction equals the baseline
+            # and a PC call stops with "baryon PCs not set".
             eigenvectors = np.ones((len(baseline), 1), order="F")
             ci.set_baryon_pcs(eigenvectors=eigenvectors)
             shifted = np.asarray(ci.compute_data_vector_masked_with_baryon_pcs(Q=[1.0]))
@@ -231,6 +242,30 @@ def _run_sequence(check):
 )
 def test_native_cache_transition(check, expected):
     """Check one restored or refused state in an independent interpreter.
+
+    The sequences (see _run_sequence and _switch_fastpt):
+      data            = initial_setup() empties the loaded mask, data
+                        vector and covariances; normal exit.
+      geometry_vector, geometry_chi2
+                      = a finer quadrature and a round trip of the angular
+                        bins keep the measured rows; then a 5% shift of
+                        the bin edges must refuse the vector (or chi2)
+                        with "the measurement binning changed".
+      pca             = PCs set in one model must not reach the next one:
+                        refused with "baryon PCs not set".
+      ia, bias        = a Python FAST-PT table identical to the native one,
+                        then a native rebuild (as a covariance call does):
+                        reading the Python table again is refused with
+                        "call set_IA_PS again" / "set_bias_PS again".
+      ia_changed, bias_changed
+                      = a changed Python table is used, and the native
+                        rebuild restores the original values; normal exit.
+
+    A failure prints the worker's output. A refusal that no longer
+    happens points to the ownership checks in cosmolike_core
+    (IP::check_binning in generic_interface.cpp, FPT_IA_tables and
+    FPT_bias_tables in pt_cfastpt.c); a refusal in a normal-exit case
+    points to the restore path of the same setter.
 
     Arguments:
         check = sequence passed to the worker.

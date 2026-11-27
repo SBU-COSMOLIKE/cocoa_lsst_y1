@@ -32,6 +32,18 @@ The checks are pure numpy: no cosmolike, no CAMB. They use
     as n = (sigma0/sqrt(N)) L z, with C = L L^T (Cholesky) and z a
     vector of N independent unit normals, so <n^T C^-1 n> = sigma0^2.
 
+The last five tests cover two helpers of the FoM convergence check
+(tests/check_fom_convergence.py), also without cosmolike or CAMB:
+
+  - shear_calibration_derivatives (cosmolike_notebook_utils.fisher),
+    the exact derivative of cosmic shear with respect to the shear
+    calibration m_i, checked against a five-point stencil on a toy
+    vector and for its refusal of vectors that contain other probes;
+  - sample_matter_emulator_fisher (cosmolike_core, cocoa_testing.py),
+    the sampler of the bounded Fisher contours, checked against the
+    variance of a truncated Gaussian, a flat prior direction and a
+    coupled amplitude-bias cut.
+
 To run (from the Cocoa/ folder, cocoa environment active):
 
     python -m pytest ./projects/lsst_y1/tests/data_vector/test_fisher_noise.py
@@ -523,7 +535,17 @@ def test_input_validation():
 
 @pytest.mark.parametrize("real_space", [False, True])
 def test_exact_shear_calibration_matches_five_point(real_space):
-    """Auto/cross pairs and masked rows agree with independent stencils."""
+    """Auto/cross pairs and masked rows agree with independent stencils.
+
+    The toy cosmic-shear vector has two source bins, so three pairs
+    (0,0), (0,1), (1,1), with two angular bins each (and xi+ and xi-
+    blocks in real space), followed by three zero rows of other probes.
+    Each pair is a fixed number times (1 + m_i)(1 + m_j). That is a
+    quadratic in m, so the five-point stencil is exact up to rounding at
+    any step; the two steps 0.01 and 0.005 and the 1e-12 tolerance
+    therefore test the algebra, not a step choice. One entry is zero, as
+    a masked row is, and must stay zero.
+    """
     from cosmolike_notebook_utils.fisher import shear_calibration_derivatives
 
     calibration = np.array([0.03, -0.02])
@@ -555,7 +577,14 @@ def test_exact_shear_calibration_matches_five_point(real_space):
 
 
 def test_exact_shear_calibration_refuses_other_active_probes():
-    """A calibration formula for shear alone must not zero a ggl derivative."""
+    """A calibration formula for shear alone must not zero a ggl derivative.
+
+    The formula is only valid when every nonzero row is cosmic shear.
+    A vector with nonzero rows after the shear block (for example
+    galaxy-galaxy lensing in 3x2pt) must raise "shear-only" instead of
+    returning derivatives that are zero on those rows. A calibration
+    m = -1 makes 1 + m = 0, a division by zero, and must also raise.
+    """
     from cosmolike_notebook_utils.fisher import shear_calibration_derivatives
 
     with pytest.raises(ValueError, match="shear-only"):
@@ -567,7 +596,15 @@ def test_exact_shear_calibration_refuses_other_active_probes():
 
 
 def test_bounded_fisher_gaussian_proposal_matches_truncated_normal(tmp_path):
-    """All bounds apply to a joint Gaussian, including nuisance bounds."""
+    """All bounds apply to a joint Gaussian, including nuisance bounds.
+
+    A diagonal Fisher matrix diag(100, 4) is a Gaussian with standard
+    deviations 0.1 and 0.5. The bounds cut it at +-1 and +-3 standard
+    deviations, so each marginal variance must equal the textbook
+    variance of a truncated normal (formula below). The 0.4% tolerance
+    leaves room for the sampling error of the 2^14 Sobol points per
+    scramble. Every accepted sample must lie inside the bounds.
+    """
     from scipy.stats import norm
     from cocoa_testing import sample_matter_emulator_fisher
 
@@ -590,7 +627,13 @@ def test_bounded_fisher_gaussian_proposal_matches_truncated_normal(tmp_path):
 
 
 def test_bounded_fisher_keeps_uniform_null_direction(tmp_path):
-    """A proper flat prior remains available when no full Gaussian exists."""
+    """A proper flat prior remains available when no full Gaussian exists.
+
+    The second parameter has zero Fisher information, so the Fisher
+    matrix has no inverse. Its flat prior on [-2, 2] still bounds it,
+    and the sampler must integrate it uniformly: the variance of a
+    uniform distribution of width 4 is 4^2/12 = 4/3.
+    """
     from cocoa_testing import sample_matter_emulator_fisher
 
     np.savez(tmp_path / "fisher.npz", names=["As_1e9", "nuisance"],
@@ -605,7 +648,13 @@ def test_bounded_fisher_keeps_uniform_null_direction(tmp_path):
 
 
 def test_bounded_fisher_gaussian_keeps_coupled_amplitude_cut(tmp_path):
-    """The Gaussian proposal must retain a coupled amplitude/bias prior."""
+    """The Gaussian proposal must retain a coupled amplitude/bias prior.
+
+    The cut (A/2)(b/1)^2 <= 1 couples the amplitude A (As_1e9) and the
+    bias b, the form of the amplitude cuts of the 3x2pt benchmarks. No
+    accepted sample may cross it, and more than 1000 samples must
+    survive, so the cut trims the Gaussian instead of emptying it.
+    """
     from cocoa_testing import sample_matter_emulator_fisher
 
     np.savez(tmp_path / "fisher.npz", names=["As_1e9", "bias"],

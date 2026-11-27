@@ -96,16 +96,30 @@ TestAccuracyAdvisory = u.accuracy_suite(
 
 
 class TestAccuracyBoundaries(unittest.TestCase):
-    """Check native settings before any costly cosmology evaluation.
+    """Check the accepted range of integration_accuracy, with no cosmology.
 
-    Signed levels are historical Cocoa settings: -1 is used by the
-    emulated-vector route, and the cross-bin rule keeps refining above 7.
-    Each trial imports the actual project binary in a separate process;
-    a native diagnostic exits that process without killing pytest.
+    integration_accuracy is an accuracy level, not a node count. Every
+    quadrature of the shared core reads its magnitude |level| and picks
+    a fixed number of Gauss-Legendre nodes from a table; level 0 already
+    uses a nonzero number of nodes. Negative levels are accepted because
+    the emulated-vector route of the likelihood (use_emulator = 1) asks
+    for level -1, which therefore behaves as level 1.
+
+    Most node tables stop growing at level 7 (8192 nodes). The rule of
+    the cross-bin galaxy-clustering pairs grows more slowly, 128 + 64
+    |level| nodes per panel, and reaches the same 8192-node cap at level
+    126. init_accuracy_boost (cosmolike_core, generic_interface.cpp)
+    therefore accepts [-126, 126] and exits the process outside it.
+
+    Each trial imports the compiled project library in a separate
+    process, so a refused level ends that process and not pytest.
+    A failure means that guard changed: an accepted level exits, or
+    +-127 is accepted or exits without the "must be in [-126, 126]"
+    message.
     """
 
     def test_integration_levels(self):
-        """Accept established levels and reject values beyond the rule cap."""
+        """Accept every level in [-126, 126]; refuse +-127 with the message."""
         from pathlib import Path
         import subprocess
 
