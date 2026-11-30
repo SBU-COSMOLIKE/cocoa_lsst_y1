@@ -22,11 +22,11 @@ center outward, each point starting from its neighbor's minimum.
 Run from the Cocoa/ folder with Cocoa activated (start_cocoa.sh), under
 MPI, for example (the project README lists the full commands):
 
-    mpirun -n 5 python ./projects/lsst_y1/EXAMPLE_EMUL_PROFILE1.py --profile 1 \\
+    mpirun -n 5 python ./projects/lsst_y1/EXAMPLE_EMUL_PROFILE1.py --profile ns \\
         --numpts 20 --minfile ./projects/lsst_y1/chains/example_min1.txt
 
-Options: --profile = index of the profiled parameter in the sampled
-order (0 = first); --numpts = grid size (an odd value is reduced by
+Options: --profile = name of a sampled parameter (default ns);
+--numpts = grid size (an odd value is reduced by
 one before the central point is added); --factor; --cov = chain
 covariance file relative to --root; --minfile = a MINIMIZE output, else
 the global minimum is computed first; --nstw; --root; --outroot.
@@ -102,13 +102,12 @@ parser.add_argument("--outroot",
                     nargs='?',
                     const=1,
                     default="test.dat")
-parser.add_argument("--profile",
-                    dest="profile",
-                    help="Which Parameter to Profile",
-                    type=int,
-                    nargs='?',
-                    const=1,
-                    default=1)
+parser.add_argument(
+    "--profile",
+    metavar="NAME",
+    default="ns",
+    help="Name of the sampled parameter to profile (default: ns)",
+)
 parser.add_argument("--factor",
                     dest="factor",
                     help="Factor that set the bounds (multiple of cov matrix)",
@@ -382,6 +381,17 @@ theory:
 # model = the Cobaya model of the configuration: model.logprior,
 # model.loglike and model.logposterior evaluate one point
 model = get_model(yaml_load(yaml_string))
+
+# Use Cobaya's sampled order to locate this parameter in the optimizer vectors.
+names = list(model.parameterization.sampled_params())
+if args.profile not in names:
+    sampled_names = ", ".join(names)
+    parser.error(
+        f"--profile {args.profile!r} must name a sampled parameter. "
+        f"Choose from: {sampled_names}"
+    )
+profile_index = names.index(args.profile)
+
 def chi2(p):
     """Return -2 (log prior + log likelihood) at one parameter point.
 
@@ -636,26 +646,25 @@ if __name__ == '__main__':
             if (stop[i] > bounds0[i][1]):
               stop[i] = bounds0[i][1]
 
-        half_range = (stop[args.profile] - start[args.profile]) / 2.0
+        half_range = (stop[profile_index] - start[profile_index]) / 2.0
        
         numpts = args.numpts-1 if args.numpts%2 == 1 else args.numpts 
       
-        param  = np.linspace(start = x0[args.profile] - half_range,
-                             stop  = x0[args.profile] + half_range,
+        param  = np.linspace(start = x0[profile_index] - half_range,
+                             stop  = x0[profile_index] + half_range,
                              num = numpts)
         numpts=numpts+1
-        param = np.insert(param, numpts//2, x0[args.profile])
+        param = np.insert(param, numpts//2, x0[profile_index])
         
         # 4th: print the setup to the terminal --------------------------------
-        names = list(model.parameterization.sampled_params().keys()) # Cobaya Call
         print(f"nstw (evals/Temp/walkers)={args.nstw}, "
-              f" param={names[args.profile]}\n"
+              f" param={names[profile_index]}\n"
               f"profile param values = {param}")
         
         # 5th: one row per grid value: the minimum, with the profiled
         # parameter set to the grid value; the central row is the minimum ---
         xf = np.tile(x0, (numpts, 1))
-        xf[:,args.profile] = param
+        xf[:,profile_index] = param
 
         chi2res = np.zeros(numpts)  
         chi2res[numpts//2] = chi20
@@ -664,14 +673,14 @@ if __name__ == '__main__':
         # left neighbor's minimum ----------------------------------------------
         tmp = np.array(xf[numpts//2,:], dtype='float64')
         for i in range(numpts//2+1,numpts): 
-            tmp[args.profile] = param[i]
+            tmp[profile_index] = param[i]
             res = prf(tmp, 
-                      fixed=args.profile,
+                      fixed=profile_index,
                       nstw=int(nstw), 
                       nwalkers=nwalkers,
                       pool=pool,
                       cov=cov)
-            xf[i,:] = np.insert(res, args.profile, param[i])
+            xf[i,:] = np.insert(res, profile_index, param[i])
             tmp = np.array(xf[i,:],dtype='float64')
             chi2res[i] = chi2(xf[i,:])
             print(f"Partial ({i+1}/{numpts}): params={tmp}, and chi2={chi2res[i]}")
@@ -679,14 +688,14 @@ if __name__ == '__main__':
         # 7th: run from the midpoint to the left, the same way ---------------
         tmp = np.array(xf[numpts//2,:], dtype='float64')
         for i in range(numpts//2-1, -1, -1):
-            tmp[args.profile] = param[i]
+            tmp[profile_index] = param[i]
             res = prf(tmp, 
-                      fixed=args.profile,
+                      fixed=profile_index,
                       nstw=int(nstw), 
                       nwalkers=nwalkers,
                       pool=pool,
                       cov=cov)
-            xf[i,:] = np.insert(res, args.profile, param[i])
+            xf[i,:] = np.insert(res, profile_index, param[i])
             tmp = np.array(xf[i,:],dtype='float64')
             chi2res[i] = chi2(xf[i,:])
             print(f"Partial ({i+1}/{numpts}): params={tmp}, and chi2={chi2res[i]}")
@@ -697,12 +706,12 @@ if __name__ == '__main__':
 
         # 9th: save the output file -------------------------------------------
         os.makedirs(os.path.dirname(f"{args.root}chains/"),exist_ok=True)
-        hd = [names[args.profile],"chi2"] + names
+        hd = [names[profile_index],"chi2"] + names
         hd = hd + list(model.info()['likelihood'].keys()) + ["prior"]
-        np.savetxt(f"{args.root}chains/{args.outroot}.{names[args.profile]}.txt",
+        np.savetxt(f"{args.root}chains/{args.outroot}.{names[profile_index]}.txt",
                    np.concatenate([np.c_[param, chi2res],xf], axis=1),
                    fmt="%.9e",
-                   header=f"nstw={args.nstw}, param={names[args.profile]}\n"+' '.join(hd),
+                   header=f"nstw={args.nstw}, param={names[profile_index]}\n"+' '.join(hd),
                    comments="# ")
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------

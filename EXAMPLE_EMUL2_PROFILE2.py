@@ -1,7 +1,7 @@
 """Runs the lsst_y1 hybrid-emulator profile mode for configuration 2
 (lsst_y1.combo_3x2pt, NLA): one sampled parameter is fixed at each value of
-a grid while the remaining ones are minimized (requires --minfile, a saved
-minimization).
+a grid while the remaining ones are minimized. Pass a sampled parameter
+name such as --profile ns and a saved minimization JSON with --minfile.
 
 In the hybrid examples (use_emulator: 2) trained emulators replace CAMB for
 the background expansion and the matter power spectra, while cosmolike still

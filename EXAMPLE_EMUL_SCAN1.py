@@ -59,13 +59,12 @@ parser.add_argument("--outroot",
                     nargs='?',
                     const=1,
                     default="test.dat")
-parser.add_argument("--profile",
-                    dest="profile",
-                    help="Which Parameter to Profile",
-                    type=int,
-                    nargs='?',
-                    const=1,
-                    default=1)
+parser.add_argument(
+    "--profile",
+    metavar="NAME",
+    default="ns",
+    help="Name of the sampled parameter to scan (default: ns)",
+)
 args, unknown = parser.parse_known_args()
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
@@ -305,6 +304,17 @@ theory:
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 model = get_model(yaml_load(yaml_string))
+
+# Use Cobaya's sampled order to locate this parameter in the optimizer vectors.
+names = list(model.parameterization.sampled_params())
+if args.profile not in names:
+    sampled_names = ", ".join(names)
+    parser.error(
+        f"--profile {args.profile!r} must name a sampled parameter. "
+        f"Choose from: {sampled_names}"
+    )
+index = names.index(args.profile)
+
 def chi2(p):
     p = [float(v) for v in p.values()] if isinstance(p, dict) else p
     point = dict(zip(model.parameterization.sampled_params(), p))
@@ -405,7 +415,7 @@ def min_chi2(x0,
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-def prf(x0, nstw, cov, fixed=-1, nwalkers):
+def prf(x0, nstw, cov, nwalkers, fixed=-1):
     res =  min_chi2(x0=np.array(x0, dtype='float64'), 
                     cov=cov, 
                     fixed=fixed,
@@ -440,7 +450,6 @@ if __name__ == '__main__':
     comm = MPI.COMM_WORLD
     numpts = comm.Get_size()
 
-    index  = args.profile
     bounds = model.prior.bounds(confidence=0.999999)              # Cobaya call
     start  = np.zeros(model.prior.d(), dtype='float64')
     stop   = np.zeros(model.prior.d(), dtype='float64')
@@ -452,7 +461,6 @@ if __name__ == '__main__':
                         num   = numpts)
     
     # 2nd: Print to the terminal -----------------------------------------------
-    names = list(model.parameterization.sampled_params().keys()) # Cobaya Call
     nstw = args.nstw
     maxfeval = nstw*ntemp*nwalkers
     print(f"maxfeval={maxfeval}, " 

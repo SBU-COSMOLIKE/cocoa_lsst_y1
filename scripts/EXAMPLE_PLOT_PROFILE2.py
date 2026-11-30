@@ -20,8 +20,7 @@ parameter with a Gaussian profile these bound the 68.3%, 95.4% and 99.7%
 confidence intervals (1, 2 and 3 sigma).
 
 Each input comes from one EXAMPLE_EMUL_PROFILE2.py run with --outroot
-EXAMPLE_EMUL_PROFILE2 and --profile = the position of <name> among the
-sampled parameters. Output: EXAMPLE_PLOT_PROFILE2.pdf in the same folder;
+EXAMPLE_EMUL_PROFILE2 and --profile <name>. Output: EXAMPLE_PLOT_PROFILE2.pdf in the same folder;
 the README shows the figure in its Profile section. Run from any folder
 with Cocoa activated.
 """

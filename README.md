@@ -624,7 +624,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
             --root ./projects/lsst_y1/ --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE1" \
             --factor 3 --nstw 350 --numpts 10 \
-            --profile 1 \
+            --profile ns \
             --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN1.txt"
 
   - macOS (arm)
@@ -634,7 +634,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
             --root ./projects/lsst_y1/ \
             --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE1" \
-            --factor 3 --nstw 350 --numpts 10 --profile 1 \
+            --factor 3 --nstw 350 --numpts 10 --profile ns \
             --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN1.txt"
        
   or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
@@ -652,7 +652,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
             --root ./projects/lsst_y1/ \
             --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE2" \
-            --factor 3 --nstw 750 --numpts 10 --profile 1 \
+            --factor 3 --nstw 750 --numpts 10 --profile ns \
             --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN2.txt"
 
   - macOS (arm)
@@ -662,7 +662,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
             --root ./projects/lsst_y1/ \
             --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE2" \
-            --factor 3 --nstw 750 --numpts 10 --profile 1 \
+            --factor 3 --nstw 750 --numpts 10 --profile ns \
             --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN2.txt"
      
   The argument `factor` specifies the start and end of the parameter being profiled:
@@ -675,6 +675,14 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   If a parameter is poorly constrained or `cov` is not given, use $`{\rm factor} \ll 1`$.
 
   The script of the plot below is provided at `projects/lsst_y1/scripts/EXAMPLE_PLOT_PROFILE1[2].py`
+
+  The legacy EMUL Slurm scripts for
+  [UArizona](scripts/random_scripts_used_by_dev/EXAMPLE_EMUL_PROFILEX_UOFA.sbatch)
+  and [Stony Brook](scripts/random_scripts_used_by_dev/EXAMPLE_EMUL_PROFILEX_SBU.sbatch)
+  use array task 1 for the shear model and task 2 for the joint model.
+  Pass `--profile` with a sampled parameter name after the script path.
+  The default is `ns`, with `--factor 1` for task 1 and `--factor 3`
+  for task 2. Each task uses its matching EMUL covariance and text minimum.
 
   Profile 1: `LSST-Y1 Cosmic Shear only`
 
@@ -880,7 +888,7 @@ python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --check
         python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
 
 
-**Step :five:**: profile the first sampled parameter using that saved minimum.
+**Step :five:**: profile `ns` using that saved minimum.
 
 - Linux
 
@@ -893,12 +901,12 @@ python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_PROFILE1.py --profile 0 --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/lsst_y1/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_PROFILE1.py --profile 0 --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/lsst_y1/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
 
 
 **Step :six:**: run Nautilus as an independent sampling example.
@@ -930,11 +938,11 @@ profile is therefore a penalized profile, not a pure likelihood profile.
 `--nstw` sets steps per walker per temperature. More steps and independent
 starts are needed to assess whether a minimum is reliable.
 
-`--profile` accepts a sampled-parameter name or its printed zero-based index.
+Pass a sampled parameter name with `--profile`, such as `--profile ns`.
 `--factor` gives the half-width in proposal standard deviations, clipped to
 the prior bounds. `--cov` accepts a covariance whose header lists the sampled
 parameters in order; without it, the prior covariance sets the proposal.
-The minimum JSON must come from the same evaluate YAML and parameter order.
+The minimum JSON must come from the same input YAML and parameter order.
 Older plain-text minimum files are not accepted. Set any additional priors
 in the input YAML; these scripts do not insert hidden cosmological priors.
 
@@ -946,6 +954,47 @@ Cobaya's one-dimensional prior distributions; external prior factors enter
 once as additional log weight. Evidence with unnormalized external priors
 has that normalization limitation. These examples do not certify emulator
 accuracy or posterior convergence.
+
+### EMUL2 minimization and profiles on UArizona <a name="emul2_slurm_profiles"></a>
+
+Submit from `Cocoa/` with Cocoa activated. The array index selects the
+survey model. These two scripts use the MCMC YAML for both minimization
+and profiling, and the evaluation YAML supplies the starting point.
+
+| Array task | Survey model | MCMC input | Fiducial |
+|---|---|---|---|
+| 1 | Cosmic shear | [MCMC 1](EXAMPLE_EMUL2_MCMC1.yaml) | [Evaluate 1](EXAMPLE_EMUL2_EVALUATE1.yaml) |
+| 2 | 3×2pt | [MCMC 3](EXAMPLE_EMUL2_MCMC3.yaml) | [Evaluate 2](EXAMPLE_EMUL2_EVALUATE2.yaml) |
+
+**Step :one:**: Run the matching MCMC in a compute allocation. Wait for its
+learned `.covmat` file under `projects/lsst_y1/chains/`. The commands below
+use the 3×2pt case.
+
+```bash
+cobaya-run projects/lsst_y1/EXAMPLE_EMUL2_MCMC3.yaml
+```
+
+**Step :two:**: Submit the minimization and wait for
+`projects/lsst_y1/chains/EXAMPLE_EMUL2_MCMC3_MINIMIZE.json`.
+
+```bash
+sbatch --array=2 \
+  projects/lsst_y1/scripts/random_scripts_used_by_dev/EXAMPLE_EMUL2_MINX_UOFA.sbatch
+```
+
+**Step :three:**: Submit the profile for the same case and name the
+sampled parameter.
+
+```bash
+sbatch --array=2 \
+  projects/lsst_y1/scripts/random_scripts_used_by_dev/EXAMPLE_EMUL2_PROFILEX_UOFA.sbatch \
+  --profile ns
+```
+
+Put Slurm options before the script path and sampler options after it.
+The profile defaults to `ns` and `--factor 1`. Use `--outroot` for
+additional profiles so each parameter has its own result prefix. The
+saved minimum and its proposal covariance must match the same MCMC model.
 
 ### Emulator design and optional approximations
 
