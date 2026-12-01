@@ -1,46 +1,64 @@
 ---
 name: lsst-y1-dev
 description: >-
-  Maintain the LSST Y1 photometric forecast in Cocoa. Use for emulator accuracy, cheap FoM
-  checks and numerical convergence in Cocoa/projects/lsst_y1.
+  Use for any work in Cocoa/projects/lsst_y1: likelihoods, yamls, notebooks,
+  tests, scripts, READMEs, emulators and FoM checks. LSST Y1 3x2pt forecast —
+  the reference project every other Cosmolike project compares against.
 ---
 
-# LSST Y1
+# LSST Y1 (lsst_y1)
 
-## Emulator accuracy and cheap FoM tests
+Synthetic LSST Y1 3x2pt forecast in real space: cosmic shear $\xi_\pm$,
+galaxy-galaxy lensing $\gamma_t$ and galaxy clustering $w(\theta)$, with five
+likelihood combinations over one dataset. The [README](../../../README.md)
+gives the reading path through the examples, the Fisher section and the
+accuracy appendices.
 
-Follow Cocoa's [emulator accuracy and cheap FoM guidance](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#emulator-accuracy-and-cheap-fom-tests-keep-their-purposes-separate).
+## lsst_y1 is the reference project
 
-- EMUL2 must never calculate with CAMB, including distances, acoustic-scale
-  conversion or derived sigma8/S8. Use the existing emulators and verify
-  resolved providers and nested backends for MCMC, Nautilus, minimization,
-  profile and EMUL2 accuracy candidates. Plain CAMB references, evaluations
-  and postprocessing remain separate. A matter-only comparison that retains
-  CAMB elsewhere does not validate an EMUL2 pipeline.
-- Evaluate each candidate on the saved benchmark configuration, mask,
-  covariance, nuisance values, and fixed 50 broad and 25 focused points.
-  Reuse the saved approximate nuisance-marginalized Fisher reference.
-  Check file readability and dimensions. Keep source hashes, automatic
-  invalidation, and reference rebuilds outside the benchmark. Use ordinary
-  MCMC/chi-squared settings for both predictions. Verify the effective
-  CAMB `AccuracyBoost`, `k_per_logint` and native settings after overrides.
-  Score `delta_d.T @ C_inverse @ delta_d` with
-  `delta_d = d_emulator - d_CAMB` on the retained rows. Use the shared plot
-  with a distinct failure marker. Evaluate all valid points even when the
-  contours are approximate.
-- For the cheap FoM test, compute one full set of derivatives at the
-  project's default accuracy, including its non-Limber tolerances.
-  Marginalize nuisance parameters with the shared Fisher machinery.
-  Use a fixed relative step of 2.5% and documented absolute steps at zero.
-  The shared LSST Y1 × DESI noise estimate uses higher accuracy only for
-  the selected sensitive columns. Do not compute the remaining columns
-  afterward. Mark their corrections as unknown. For nuisance-only columns,
-  reuse theory through shared batching while refreshing the native vector.
-  Record the estimated shift and selected columns. Full refinements and
-  half-step checks belong to separate publication or convergence studies.
-- For the laptop benchmark schedule, run one project at a time with two MPI
-  ranks, four native OpenMP threads per rank and one BLAS thread. Verify
-  effective settings and the native thread count after initialization.
-  Time the benchmark and FoM test separately, recording wall time,
-  evaluation counts and fresh versus reused predictions. Keep drivers thin
-  and reuse the shared calculation and plotting functions.
+Every other Cosmolike project, and every project review, compares against
+lsst_y1: its layout (file by file), its physics choices, its defaults and its
+golden numbers. A change here is never local — weigh it against all projects
+that copy it, and carry any project-side difference with its reason next to
+it. The reference physics choices:
+
+- Growth: D(z) from sqrt(P_lin(z,k)/P_lin(0,k)) at growth_k = 0.05/Mpc
+  (`likelihood/_cosmolike_prototype_base.py`).
+- EMUL2 cold (CDM+baryon) power from the emulmps `cold_power: eisenstein_hu`
+  route (EXAMPLE_EMUL2 theory blocks); EMUL2 never calls CAMB.
+- Distances: chi(z) = provider comoving radial distance times h on the shared
+  z grid.
+- IA_code: 0 (C FAST-PT) is the default; 1 (Python FAST-PT) only for accuracy
+  comparisons.
+- As_1e9 sampled, sigma8 derived; nuisance parameters prefixed `LSST_`.
+
+## Files an agent needs
+
+- likelihood/: `_cosmolike_prototype_base.py` plus five combos
+  (`cosmic_shear`, `combo_2x2pt`, `combo_3x2pt`, `combo_xi_gg`,
+  `combo_xi_ggl`), each a .py + .yaml pair, with `params_lens.yaml` and
+  `params_source.yaml` included via `!defaults`.
+- EXAMPLE families at the project root: `EXAMPLE_EVALUATE*` (yaml + notebook),
+  `EXAMPLE_MCMC1-4`, `EXAMPLE_EMUL_*` (data-vector emulators: evaluate, MCMC,
+  nautilus, poly, minimize, profile, emcee, scan) and `EXAMPLE_EMUL2_*`
+  (hybrid). `EXAMPLE_EVALUATE_COVARIANCE.*` pairs with covariance/.
+- interface/: `interface.cpp`, the compiled stub
+  `cosmolike_lsst_y1_interface.py` and one wrappers module
+  `cosmolike_lsst_y1_notebook_wrappers.py` — never a third wrapper file.
+- [tests/README.md](../../../tests/README.md) routes the sectors: data_vector/
+  (reads only the pinned `frozen/` snapshot plus `manifest_sha256.json`, and
+  includes the setting-sequence tests), covariance/ (needs the covariance
+  build) and the optional studies/. Run sectors in separate Python
+  invocations, one project at a time.
+- [covariance/README.md](../../../covariance/README.md) and
+  `covariance/compute_covariance.py` build the production covariance.
+
+## Shared guidance
+
+- Emulator accuracy and cheap FoM tests follow Cocoa's
+  [emulator accuracy and cheap FoM guidance](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#emulator-accuracy-and-cheap-fom-tests-keep-their-purposes-separate);
+  the benchmark and FoM recipes live only there.
+- Check every change against the
+  [golden rules](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#golden-rules-check-every-change-against-these).
+- C, interface and performance work follows the core
+  [cosmolike-dev skill](../../../../../external_modules/code/cosmolike_core/.claude/skills/cosmolike-dev/SKILL.md).
