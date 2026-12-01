@@ -148,9 +148,9 @@ NMODELS_LIMIT = None
 # settings move the 3x2pt chi2 by up to 10^3 against the fiducial
 # covariance (tests/data_vector/README.md, the N-random-models check).
 # They also keep w0 + wa >= -3, below which the early phantom regime
-# needs a costlier CAMB. The frozen configurations keep the earlier,
-# wider boxes, so the draw narrows them instead of a refreeze.
-NMODELS_BOX = {"omegam": (0.2, 0.5), "w0pwa": (-3.0, -0.01)}
+# needs a costlier CAMB. The frozen configurations carry these boxes
+# as their priors, so the draw needs no box override.
+NMODELS_BOX = None
 # every odd model holds Omega_m, A_s (the primordial amplitude) and the
 # lens biases at the fiducial (the clustering amplitude A_s b_i^2 with
 # them), so its delta chi2 shows what the other parameters do to the

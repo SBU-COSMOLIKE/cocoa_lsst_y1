@@ -18,11 +18,15 @@ likelihood:
     IA_redshift_evolution: 3
     print_datavector: False
     print_datavector_file: "./projects/lsst_y1/chains/example1_lsst_y1_theory_emul.modelvector"
+prior:
+  emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
+  emulator_ns_cap: "lambda ns: 0.0 if ns <= 1.0625 else -np.inf"
+
 params: # EE2 PRIORS
   As_1e9:
     prior:
-      min: 0.5
-      max: 5
+      min: 1.0000000000000002
+      max: 3.5
     ref:
       dist: norm
       loc: 2.1
@@ -43,7 +47,7 @@ params: # EE2 PRIORS
   H0:
     prior:
       min: 55
-      max: 91
+      max: 84.99999999999999
     ref:
       dist: norm
       loc: 67.32
@@ -62,8 +66,8 @@ params: # EE2 PRIORS
     latex: \Omega_\mathrm{b}
   omegam:
     prior:
-      min: 0.2
-      max: 0.5
+      min: 0.20000000000000004
+      max: 0.4999999999999999
     ref:
       dist: norm
       loc: 0.316
@@ -73,7 +77,8 @@ params: # EE2 PRIORS
   w0pwa:
     prior:
       min: -3 # w0 + wa > -3: below it the early phantom regime needs a costlier CAMB
-      max: -0.01
+      # Exclusive w0 + wa < -0.4 in Cobaya's float64 prior.
+      max: -0.40000000000000013
     ref:
       dist: norm
       loc: -0.99
@@ -83,7 +88,7 @@ params: # EE2 PRIORS
     drop: true
   w:
     prior:
-      min: -3
+      min: -1.9999999999999998
       max: -0.01
     ref:
       dist: norm
@@ -172,8 +177,11 @@ theory:
     extra_args:
       model_file:    "external_modules/data/emultrf/emulmps/npce_emul/emulator_npce.keras"
       metadata_file: "external_modules/data/emultrf/emulmps/npce_emul/metadata.joblib"
-      nl_model_file:    "external_modules/data/emultrf/emulmps/w0wa_halofit/emulator_halofit.keras"
-      nl_metadata_file: "external_modules/data/emultrf/emulmps/w0wa_halofit/metadata.joblib"
+      nl_model_file:    "external_modules/data/emultrf/emulmps/w0wa_mead2020/emulator_mead2020.keras"
+      nl_metadata_file: "external_modules/data/emultrf/emulmps/w0wa_mead2020/metadata.joblib"
+      # Linear cold matter from the same massive-neutrino cosmology.
+      cold_power: eisenstein_hu
+      cold_neutrino_species: 1
       use_syren: False
       param_order: ["As_1e9", "ns", "H0", "omegab", "omegam", 'w', 'wa']
 sampler:

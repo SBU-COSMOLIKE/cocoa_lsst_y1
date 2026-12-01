@@ -46,6 +46,7 @@ photoz_interpolation_type: 0
 photoz_zmid_convention: 0
 lmax: 50000 # lmax computed for real space correlation function
 kmax_boltzmann: 5.0
+growth_k: 0.05 # wavenumber [1/Mpc] where D(z) is read from P_lin(z, k)
 speed: 1
 non_linear_emul: 2
 debug: False
@@ -56,8 +57,8 @@ debug: False
 IA_redshift_evolution: 3
 # IA_MODEL: 0 = NLA, 1 = TATT
 IA_model: 0
-# IA_code: 0 = C FASTPT, 1 = Python PAST-PT
-IA_code: 1
+# IA_code: 0 = CFASTPT (default), 1 = Python FASTPT (accuracy comparisons)
+IA_code: 0
 external_nz_modeling: 0
 use_emulator: 0
 

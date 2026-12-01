@@ -47,7 +47,7 @@ def create_inputs(directory):
         "k_per_logint": 20,
         "non_linear_emul": 2,
         "lens_potential_accuracy": 1.0,
-        "halofit_version": "takahashi",
+        "halofit_version": "mead2020",
     }
     # The test survey, two bins per sample. *_support_z = the [z_low,
     # z_high] range where each bin's n(z) is nonzero (the lens ranges
