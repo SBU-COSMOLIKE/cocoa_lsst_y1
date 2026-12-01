@@ -415,19 +415,19 @@ python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels
 (unset: the system temporary folder, so the run changes no project
 file).
 
-The check is advisory: each $\Delta\chi^2$ only has to be finite. Three
-settings in `tests/cocoa_test_utils.py` shape the draw:
+The check is advisory: each $\Delta\chi^2$ only has to be finite. The
+points are drawn from the priors of the frozen 3x2pt configuration,
+which match the examples: $\Omega_m$ in $[0.2, 0.5]$, and $\Lambda$CDM
+with $w_0 = -1$ and $w_a = 0$ fixed. Three settings in
+`tests/cocoa_test_utils.py` shape the draw:
 
-- `NMODELS_BOX`: $\Omega_m$ is drawn in $[0.2, 0.5]$ and $w_0 + w_a$
-  in $[-3, -0.01]$, the boxes of the examples. The frozen
-  configurations keep the earlier, wider boxes, and the override
-  narrows them without a refreeze; it changes only those values of a
-  seeded point.
+- `NMODELS_BOX`: an optional override of the drawn boxes without a
+  refreeze. It is `None` here: the frozen priors are the boxes.
 - `NMODELS_HOLD`: every second model (seed 138, 140, ...) resets
   $\Omega_m$, $A_s$ and the lens biases to the fiducial after its draw,
-  so only the other parameters vary ($H_0$, $n_s$, $\Omega_b$,
-  $m_\nu$, $w_0$, $w_0 + w_a$ and the IA amplitudes). Those models
-  measure what the other parameters do to the accuracy.
+  so only the other parameters vary ($H_0$, $n_s$, $\Omega_b$, the
+  photo-z shifts, the shear calibrations and the IA amplitudes). Those
+  models measure what the other parameters do to the accuracy.
 - `NMODELS_AMPLITUDE_CUT`: every drawn lens bin keeps the amplitude
   ratio $(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \le 8$, the cut of
   the examples' prior.
@@ -459,33 +459,26 @@ option**; the FAQ
 [Which accuracy settings should I choose?](../../README.md#accuracy_choice)
 of the project README explains the choice.
 
-Measured on 2026-11-18, at the production non-Limber settings (no
+Measured on 2026-12-01, at the production non-Limber settings (no
 early exit, cap `lmax_nonlimber: 200`), on the 50 stored models (seed
 base 137):
 
 | models | median Δχ² | maximum | at or above 0.2 |
 |---|---:|---:|---:|
-| drawn across the prior | 0.0177 | 1.33 | 4 of 25 |
-| Ωm, Aₛ, b at the fiducial | 0.00441 | 0.0591 | 0 of 25 |
+| drawn across the prior | 0.0126 | 0.365 | 1 of 25 |
+| Ωm, Aₛ, b at the fiducial | 0.00342 | 0.0203 | 0 of 25 |
 
 - With $\Omega_m$ and the clustering amplitude at the fiducial, the
   other parameters keep every model inside the 0.2 band, with the IA
-  amplitudes and $w_0 + w_a$ drawn across their full boxes; the README
-  FAQ
+  amplitudes drawn across their full boxes; the README FAQ
   [Which accuracy settings should I choose?](../../README.md#accuracy_choice)
   works through the quadrature aliasing behind the worst held points
   and the node counts per level.
-- The four drawn models at or above 0.2 (the largest at
-  $\Delta\chi^2 = 1.33$) sit at the high-amplitude corner of the box:
-  $A_s$ above $3\times10^{-9}$ with a large clustering-amplitude
-  ratio, and at the worst of them NLA amplitudes or redshift powers
-  (`LSST_A1_1`, `LSST_A1_2`, flat in $[-5, 5]$) of magnitude up to
-  4.6. The project accepts these corners as a documented judgment: the
-  3x2pt Fisher contours do not reach them.
-- The cosmic-shear block, which no non-Limber setting touches, reaches
-  $\Delta\chi^2 = 1.15$ at the same corners: most of that residual is
-  CAMB's own precision at the default settings, not cosmolike's
-  quadratures.
+- The one drawn model at or above 0.2 ($\Delta\chi^2 = 0.365$) sits at
+  the edge of the matter-density box, $\Omega_m = 0.4997$; every other
+  drawn model stays below $\Delta\chi^2 = 0.16$. The project accepts
+  this corner as a documented judgment: the 3x2pt Fisher contours do
+  not reach it.
 - Above $\Omega_m = 0.5$ the error grows steeply: a 50-point study of
   the earlier $[0.1, 0.9]$ box found $\Delta\chi^2$ up to $1.9\times10^3$
   there, almost all of it in cosmic shear, which is why the examples

@@ -101,6 +101,12 @@ python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 ```
 
+**Step :three:**: check configuration 3.
+
+```bash
+python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
+```
+
 Two slower numerical checks have their own sections in the data-vector guide:
 
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)

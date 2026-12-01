@@ -38,10 +38,14 @@ it. The reference physics choices:
   (`cosmic_shear`, `combo_2x2pt`, `combo_3x2pt`, `combo_xi_gg`,
   `combo_xi_ggl`), each a .py + .yaml pair, with `params_lens.yaml` and
   `params_source.yaml` included via `!defaults`.
-- EXAMPLE families at the project root: `EXAMPLE_EVALUATE*` (yaml + notebook),
-  `EXAMPLE_MCMC1-4`, `EXAMPLE_EMUL_*` (data-vector emulators: evaluate, MCMC,
-  nautilus, poly, minimize, profile, emcee, scan) and `EXAMPLE_EMUL2_*`
-  (hybrid). `EXAMPLE_EVALUATE_COVARIANCE.*` pairs with covariance/.
+- EXAMPLE files at the project root: the `EXAMPLE_EVALUATE*` yamls and
+  notebooks, the `EXAMPLE_EMUL_EVALUATE1-4.yaml` data-vector-emulator
+  evaluates and the `EXAMPLE_EMUL2_EVALUATE1-3.yaml` hybrid evaluates
+  (configuration 3 samples w0waCDM dark energy).
+  `EXAMPLE_EVALUATE_COVARIANCE.*` pairs with covariance/. The samplers live
+  in subfolders: mcmc/ (`EXAMPLE_MCMC1-4`, the EMUL and EMUL2 MCMC yamls,
+  NAUTILUS, EMCEE), min/ (MINIMIZE), prof/ (PROFILE and SCAN) and poly/
+  (`EXAMPLE_EMUL_POLY1-2.yaml`).
 - interface/: `interface.cpp`, the compiled stub
   `cosmolike_lsst_y1_interface.py` and one wrappers module
   `cosmolike_lsst_y1_notebook_wrappers.py` — never a third wrapper file.

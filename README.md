@@ -25,8 +25,8 @@ flowchart TB
   C --> D["EXAMPLE_EVALUATE3.ipynb: bfmt feedback"]
   C --> E["EXAMPLE_EVALUATE_COVARIANCE.ipynb: covariance terms"]
   E --> F["compute_covariance.py: production covariance"]
-  A --> G["EXAMPLE_MCMC1.yaml and EXAMPLE_EMUL_*: chains and minima"]
-  G --> H["EXAMPLE_EMUL_PROFILE*.py: profiles"]
+  A --> G["mcmc/EXAMPLE_MCMC1.yaml and EXAMPLE_EMUL_*: chains and minima"]
+  G --> H["prof/EXAMPLE_EMUL_PROFILE*.py: profiles"]
   G --> I["scripts/EXAMPLE_PLOT_*.py: figures"]
   H --> I
   A --> J["EXAMPLE_EMUL2_*: hybrid examples"]
@@ -244,6 +244,11 @@ protect an LSST Y1 analysis from feedback of that strength.
 
 Cocoa contains a few transformer- and CNN-based neural network emulators capable of simulating the CMB, cosmolike outputs, matter power spectrum, and distances. The scripts below exemplify their API. To run them, keep the following lines commented out in `set_installation_options.sh` before running `setup_cocoa.sh` and `compile_cocoa.sh`; they are commented out by default. The examples marked `Planck CMB (l < 396) + SN + BAO + LSST-Y1` combine LSST Y1 cosmic shear with Planck 2018, DES Y5 supernovae and DESI DR2 BAO.
 
+The data-vector networks in `emulators/` were trained on CAMB `takahashi`
+halofit vectors. The project's CAMB and EMUL2 examples and its synthetic
+data use `mead2020`, so chains from these examples are not comparable to
+them at accuracy-test precision.
+
       [Adapted from Cocoa/set_installation_options.sh shell script] 
       # keep the # symbol (i.e., leave these environmental keys unset in `set_installation_options.sh`)
       #export IGNORE_EMULTRF_CODE=1              # SaraivanovZhongZhu (SZZ) transformer/CNN-based emulators
@@ -252,8 +257,8 @@ Cocoa contains a few transformer- and CNN-based neural network emulators capable
       #export IGNORE_PLANCK_CMB_DATA=1           # Planck + SN + BAO examples
       #export IGNORE_SN_DATA=1                   # DES Y5 supernovae
       #export IGNORE_BAO_DATA=1                  # DESI DR2 BAO
-      #export IGNORE_NAUTILUS_SAMPLER_CODE=1     # EXAMPLE_EMUL_NAUTILUS[1-2].py
-      #export IGNORE_POLYCHORD_SAMPLER_CODE=1    # EXAMPLE_EMUL_POLY[1-2].yaml
+      #export IGNORE_NAUTILUS_SAMPLER_CODE=1     # mcmc/EXAMPLE_EMUL_NAUTILUS[1-2].py
+      #export IGNORE_POLYCHORD_SAMPLER_CODE=1    # poly/EXAMPLE_EMUL_POLY[1-2].yaml
       #export IGNORE_GETDIST_CODE=1              # Nautilus scripts and scripts/EXAMPLE_PLOT_COMPARE_CHAINS_EMUL*.py
 
 > [!TIP]
@@ -369,7 +374,7 @@ For multi-node runs, see [MPI across nodes](#mpi_across_nodes).
 > that behavior; it is harmless otherwise.
 
 The `Minimizer`, `Profile`, and `Emcee` scripts below contain an internally defined `yaml_string` that specifies priors, 
-likelihoods, and the theory code, all following Cobaya Conventions. The `Nautilus` scripts read `EXAMPLE_EMUL_NAUTILUS[1-2].yaml` instead and run the shared
+likelihoods, and the theory code, all following Cobaya Conventions. The `Nautilus` scripts read `mcmc/EXAMPLE_EMUL_NAUTILUS[1-2].yaml` instead and run the shared
 driver `cosmolike_core/cocoa_hybrid_sampling.py`: Nautilus samples each parameter's own prior, and extra prior factors enter the likelihood once.
 Add `--check` to evaluate the yaml's fiducial point without sampling.
 
@@ -779,14 +784,17 @@ BLAS limits before importing numerical libraries.
 
 Configuration **1** uses `lsst_y1.cosmic_shear`, NLA, and `lsst_y1_M1_GGL0.05.dataset`.
 Configuration **2** uses `lsst_y1.combo_3x2pt`, NLA, and `lsst_y1_M1_GGL0.05.dataset`.
+Configuration **3** is configuration 2 with `w` ($`w_0`$) and `w0pwa`
+($`w_0+w_a`$) sampled: w0waCDM dark energy with $`w_0`$ in $`U[-2, -0.01]`$
+and $`w_0+w_a`$ in $`U[-3, -0.4)`$.
 [EXAMPLE_EMUL2_MCMC2.yaml](mcmc/EXAMPLE_EMUL2_MCMC2.yaml) adds Planck 2018 CMB
 (`l < 396` plik TTTEEE, low-ℓ TT and EE), DESI DR2 BAO and DES Y5 supernovae
 to configuration 1: the `Planck CMB (l < 396) + SN + BAO + LSST-Y1`
 combination of the emulator examples.
 
-The minimization, profile and Nautilus scripts read the corresponding
-`EXAMPLE_EMUL2_EVALUATE1.yaml` or `2.yaml`; `--input` selects another evaluate
-YAML. They require `cocoa_hybrid_sampling.py` from the matching shared core
+The minimization, profile and Nautilus scripts live in `min/`, `prof/` and
+`mcmc/` and read the corresponding `EXAMPLE_EMUL2_EVALUATE1.yaml`, `2.yaml` or
+`3.yaml` at the project root; `--input` selects another evaluate YAML. They require `cocoa_hybrid_sampling.py` from the matching shared core
 revision. They do not maintain separate embedded cosmologies. `--check` evaluates
 the specified fiducial and prints the sampled parameter order without sampling.
 Use an unused `--outroot` for a new run. Nautilus can continue a matching
@@ -796,8 +804,9 @@ unfinished checkpoint at the same prefix with `--resume`.
 
 With Cocoa activated in Bash from `cocoa/Cocoa/`, run the first MCMC
 example. Use
-`EXAMPLE_EMUL2_MCMC3.yaml` for configuration 2 and `EXAMPLE_EMUL2_MCMC2.yaml`
-for the Planck + BAO + SN combination. Check chain convergence before
+`EXAMPLE_EMUL2_MCMC3.yaml` for configuration 2, `EXAMPLE_EMUL2_MCMC4.yaml` for
+configuration 3, and `EXAMPLE_EMUL2_MCMC2.yaml` for the Planck + BAO + SN
+combination. Check chain convergence before
 interpreting posterior constraints.
 
 **Step :one:**: Select the number of OpenMP cores (below, we set it to 8).
@@ -861,7 +870,7 @@ is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
 export CUDA_VISIBLE_DEVICES=""
 ```
 
-**Step :three:**: check the hybrid setup before a long run.
+**Step :three:**: check the hybrid setup of configurations 1 and 3 before a long run.
 
 ```bash
 python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
@@ -1372,7 +1381,8 @@ The example yamls also carry prior cuts that keep the sampler out of
 corners where no data set would place the posterior:
 
 - $`\Omega_m`$ in $`[0.2, 0.5]`$;
-- $`w_0 + w_a \geq -3`$;
+- $`w_0 + w_a`$ in $`[-3, -0.4)`$ in the examples that sample dark energy
+  (`EXAMPLE_EVALUATE3-5.yaml` and the EMUL2 configuration 3);
 - the amplitude cut $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \leq 8`$
   on every lens bin, a cobaya `prior` block.
 
@@ -1386,9 +1396,11 @@ $`\sigma(w_a) = 0.83`$ and $`{\rm FoM}(w_0, w_a) = 17.3`$. The
 $`2\sigma`$ contours reach an amplitude ratio of only 1.29–1.32 in every
 lens bin, $`\Omega_m`$ spans $`[0.24, 0.36]`$ against the box
 $`[0.2, 0.5]`$, and $`w_0 + w_a`$ spans $`[-2.32, 0.52]`$, clear of
-$`-3`$: every numerical cut lies far outside what the data allow. Only
-the physical wall at $`w_0 + w_a < 0`$, which keeps dark energy
-subdominant at early times, crosses the $`2\sigma`$ region.
+the lower wall at $`-3`$: the lower cuts lie far outside what the data
+allow. The upper wall at $`w_0 + w_a < -0.4`$, the training-range limit
+of the matter-power emulator, crosses the $`2\sigma`$ region, as does
+the physical requirement $`w_0 + w_a < 0`$ that keeps dark energy
+subdominant at early times.
 
 A one-setting-at-a-time scan at the worst points found that the other
 settings did not matter: `accuracyboost: 2`, the non-Limber grid and
