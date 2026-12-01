@@ -1,4 +1,4 @@
-"""Samples the LSST-Y1 cosmic shear posterior with emcee (emulated theory).
+"""Minimizes -2 log posterior for LSST-Y1 cosmic shear (emulated theory).
 
 The likelihood is the LSST-Y1 cosmic-shear likelihood alone
 (lsst_y1.cosmic_shear). The emul_cosmic_shear theory block (a
@@ -11,28 +11,30 @@ emulated data vector (likelihood/_cosmolike_prototype_base.py). The
 complete Cobaya configuration is the yaml_string below. Every chi2 in
 this script is -2 (log prior + log likelihood), the -2 log posterior.
 
-emcee is an ensemble sampler: a set of walkers (3 per sampled
-parameter, or one per MPI process when there are more processes) moves
-through parameter space, and each proposed move is built from the
-positions of other walkers (differential-evolution moves, 80%, and
-snooker moves, 20%). The walkers start at points drawn from the
-reference distributions of the yaml. After the run, the first 5
-autocorrelation times are discarded as burn-in and the chain is
-thinned by half the shortest autocorrelation time.
+The minimizer anneals an ensemble of emcee walkers (points that move
+together through parameter space; emcee proposes each move from the
+positions of the other walkers). At each temperature T of the ladder
+1, 0.25, 0.1, 0.005, 0.001 the walkers sample exp(-chi2/(2T)) for
+--nstw steps each, starting around the best point found so far with a
+Gaussian cloud of covariance (prior covariance) x T/3; small T makes
+the ensemble behave like a hill climber. The best point of all stages
+is the result.
 
 Run from the Cocoa/ folder with Cocoa activated (start_cocoa.sh), under
 MPI, for example (the project README lists the full commands):
 
-    mpirun -n 5 python ./projects/lsst_y1/EXAMPLE_EMUL_EMCEE1.py --maxfeval 1000000 \\
-        --root ./projects/lsst_y1/ --outroot EXAMPLE_EMUL_EMCEE1
+    mpirun -n 5 python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE1.py --nstw 200 \\
+        --outroot example_min1
 
-Options: --maxfeval = total likelihood evaluations, shared among the
-walkers; --root = folder whose chains/ subfolder receives the output;
---outroot = output name; --progress = show emcee's progress bar.
-Output in <root>chains/, in getdist's format: <outroot>.1.txt (weight,
-log posterior, parameters, chi2*), <outroot>.ranges (prior bounds),
-<outroot>.paramnames, <outroot>.covmat (the chain covariance), and the
-emcee checkpoint <outroot>.h5.
+Options: --nstw = evaluations per temperature per walker; --root =
+folder whose chains/ subfolder receives the output; --outroot = output
+name. Output: <root>chains/<outroot>.txt, one row with the sampled
+parameters, -2 log likelihood of each likelihood, -2 log prior and the
+total chi2; its header records nstw and the column names.
+
+Warning: the data-vector emulator was trained on CAMB takahashi halofit
+vectors; the project's CAMB and EMUL2 examples and synthetic data use
+mead2020, so chains are not comparable to them at accuracy-test precision.
 """
 import warnings
 import os
@@ -52,7 +54,7 @@ warnings.filterwarnings(
 warnings.filterwarnings(
     "ignore",
     category=RuntimeWarning,
-    message=r".*invalid value encountered*"
+    message=r".*invalid value encountered.*"
 )
 warnings.filterwarnings(
     "ignore",
@@ -62,21 +64,14 @@ warnings.filterwarnings(
 warnings.filterwarnings(
     "ignore",
     category=UserWarning,
-    message=r".*Function not smooth or differentiabl*"
-)
-warnings.filterwarnings(
-    "ignore",
-    category=UserWarning,
     message=r".*Hartlap correction*"
 )
 import functools, iminuit, copy, argparse, random, time 
 import emcee, itertools
 import numpy as np
-from emcee.autocorr import AutocorrError
 from cobaya.yaml import yaml_load
 from cobaya.model import get_model
 from getdist import IniFile
-from getdist import loadMCSamples
 from schwimmbad import MPIPool
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
@@ -84,33 +79,26 @@ from schwimmbad import MPIPool
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-parser = argparse.ArgumentParser(prog='EXAMPLE_EMUL_EMCEE')
-
-parser.add_argument("--maxfeval",
-                    dest="maxfeval",
-                    help="Minimizer: maximum number of likelihood evaluations",
+parser = argparse.ArgumentParser(prog='EXAMPLE_MINIMIZE1')
+parser.add_argument("--nstw",
+                    dest="nstw",
+                    help="Number of likelihood evaluations (steps) per temperature per walker",
                     type=int,
                     nargs='?',
                     const=1,
-                    default=5000)
+                    default=200)
 parser.add_argument("--root",
                     dest="root",
                     help="Name of the Output File",
                     nargs='?',
                     const=1,
-                    default="./projects/example/")
+                    default="./projects/lsst_y1/")
 parser.add_argument("--outroot",
                     dest="outroot",
                     help="Name of the Output File",
                     nargs='?',
                     const=1,
-                    default="test.dat")
-parser.add_argument("--progress",
-                    dest="progress",
-                    help="Show Emcee Progress",
-                    nargs='?',
-                    type=bool,
-                    default=False)
+                    default="example_min1")
 # parse_known_args (unlike parse_args) ignores options it does not define,
 # such as those an MPI launcher adds, instead of stopping
 args, unknown = parser.parse_known_args()
@@ -376,9 +364,9 @@ def chi2(p):
     if np.any(np.isinf(p)) or  np.any(np.isnan(p)):
       raise ValueError(f"At least one parameter value was infinite (CoCoa) param = {p}")
     point = dict(zip(model.parameterization.sampled_params(), p))
-    res1 = model.logprior(point, make_finite=False)
+    res1 = model.logprior(point,make_finite=False)
     if np.isinf(res1) or  np.any(np.isnan(res1)):
-      return 1.e20
+      return 1e20
     res2 = model.loglike(point,
                          make_finite=False,
                          cached=False,
@@ -408,71 +396,125 @@ def chi2v2(p):
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-def chain(x0,
-          ndim,
-          nwalkers,
-          cov,
-          names,
-          maxfeval=3000, 
-          pool=None,
-          checkpoint=None): 
-    """Run emcee and return the thinned, burned-in chain.
+def min_chi2(x0, 
+             cov, 
+             fixed=-1, 
+             nstw=200,
+             nwalkers=5,
+             pool=None):
+    """Return the minimum of chi2 found by an annealed emcee search.
+
+    Each temperature T of the ladder runs nwalkers walkers for nstw steps
+    on log probability -chi2/(2T), starting from a Gaussian cloud of
+    covariance cov x T/3 around the best point so far.
 
     Arguments:
-      x0       = starting points [nwalkers, ndim].
-      ndim     = number of sampled parameters.
-      nwalkers = number of walkers.
-      cov      = parameter covariance (not used by the moves here).
-      names    = sampled-parameter names.
-      maxfeval = steps per walker.
+      x0       = starting parameter vector (full sampled order).
+      cov      = proposal covariance of the sampled parameters.
+      fixed    = index of a parameter held at x0[fixed] (a profile), or
+                 -1 to vary every parameter.
+      nstw     = steps per temperature per walker.
+      nwalkers = number of emcee walkers.
       pool     = MPI pool that evaluates the walkers, or None.
-      checkpoint = HDF5 file where emcee stores the chain as it runs.
 
     Returns:
-      [rows, tau]: rows [n, ndim + 3] = weight 1, log posterior, the
-      parameters and chi2 = -2 log posterior; tau = the integrated
-      autocorrelation time of each parameter, in steps.
+      [best parameter vector, its chi2]; with fixed > -1 the vector
+      omits the fixed parameter.
     """
+    def mychi2(params, *args):
+        """Return chi2/T, with the fixed parameter reinserted.
 
+        args = (z, fixed, T): the value z of the fixed parameter, its index
+        (-1 or below = none) and the temperature T.
+        """
+        z, fixed, T = args
+        params = np.array(params, dtype='float64')
+        if fixed > -1:
+            params = np.insert(params, fixed, z)
+        return chi2(p=params)/T
+
+    if fixed > -1:
+        z      = x0[fixed]
+        x0     = np.delete(x0, (fixed))
+        args = (z, fixed, 1.0)
+        
+        cov = np.delete(cov, (fixed), axis=0)
+        cov = np.delete(cov, (fixed), axis=1)
+    else:
+        args = (0.0, -2.0, 1.0)
+    
     def logprob(params, *args):
         """Return the log probability -chi2/2 emcee samples (-inf if forbidden)."""
-        res = chi2(params)
+        res = mychi2(params, *args)
         if (res > 1.e19 or np.isinf(res) or  np.isnan(res)):
           return -np.inf
         else:
           return -0.5*res
-
-    backend = emcee.backends.HDFBackend(checkpoint)
     
-    sampler = emcee.EnsembleSampler(nwalkers=nwalkers, 
-                                    ndim=ndim, 
-                                    log_prob_fn=logprob, 
-                                    parameter_names=names,
-                                    moves=[(emcee.moves.DEMove(), 0.8),
-                                           (emcee.moves.DESnookerMove(), 0.2)],
-                                    pool=pool,
-                                    backend=backend)
-    sampler.run_mcmc(x0, 
-                     maxfeval, 
-                     skip_initial_state_check=True, 
-                     progress=args.progress)
-    
-    tau = sampler.get_autocorr_time(quiet=True, has_walkers=True)
-    print(f"Partial Result: tau = {tau}, nwalkers={nwalkers}")
+    class GaussianStep:
+       """Draws a Gaussian cloud of starting points around a vector.
 
-    burn_in = int(5*np.max(tau))
-    thin    = int(0.5*np.min(tau))
-    xf      = sampler.get_chain(flat=True, discard=burn_in, thin=thin)
-    lnpf    = sampler.get_log_prob(flat=True, discard=burn_in, thin=thin)
-    weights = np.ones((len(xf),1), dtype='float64')
-    local_chi2 = -2*lnpf
+       A class whose instances can be called like a function: the
+       instance stores the covariance stepsize x cov, and calling it with
+       a point x returns one draw from N(x, stepsize x cov), shape [1, n].
+       """
+       def __init__(self, stepsize=0.2):
+           """Store the covariance stepsize x cov."""
+           self.cov = stepsize*cov
+       def __call__(self, x):
+           """Return one Gaussian draw around x, shape [1, len(x)]."""
+           return np.random.multivariate_normal(x, self.cov, size=1)   
     
-    return [np.concatenate([weights,
-                           lnpf[:,None], 
-                           xf, 
-                           local_chi2[:,None]], axis=1), 
-            tau]
+    ndim        = int(x0.shape[0])
+    nwalkers    = int(nwalkers)
+    nstw        = int(nstw)
+    temperature = np.array([1.0, 0.25, 0.1, 0.005, 0.001], dtype='float64')
+    stepsz      = temperature/3.0
 
+    partial_samples = []
+    partial = []
+    for i in range(len(temperature)):
+        x = [] # Initial point
+        for j in range(nwalkers):
+            x.append(GaussianStep(stepsize=stepsz[i])(x0)[0,:])  
+        sampler = emcee.EnsembleSampler(nwalkers, 
+                                        ndim, 
+                                        logprob, 
+                                        args=(args[0], args[1], temperature[i]),
+                                        moves=[(emcee.moves.DEMove(), 0.8),
+                                               (emcee.moves.DESnookerMove(), 0.2)],
+                                        pool=pool)    
+        sampler.run_mcmc(np.array(x, dtype='float64'), 
+                         nstw, 
+                         skip_initial_state_check=True)
+        samples = sampler.get_chain(flat=True, discard=0)
+        j = np.argmin(-1.0*np.array(sampler.get_log_prob(flat=True)))
+        partial_samples.append(samples[j])
+        partial.append(mychi2(samples[j], *args))
+        x0 = copy.deepcopy(samples[j])
+        sampler.reset()    
+        j = np.argmin(np.array(partial))
+        print(f"Partial ({i+1}/{len(temperature)}): "
+              f"params = {partial_samples[j]}, and chi2 = {partial[j]}")
+    # the best point over all temperatures
+    j = np.argmin(np.array(partial))
+    result = [partial_samples[j], partial[j]]
+    return result
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+def prf(x0, nstw, cov, fixed=-1, nwalkers=5, pool=None):
+    """Return min_chi2 at x0 (same arguments; fixed = profiled index)."""
+    res =  min_chi2(x0=np.array(x0, dtype='float64'), 
+                    fixed=fixed,
+                    cov=cov, 
+                    nstw=nstw, 
+                    nwalkers=nwalkers,
+                    pool=pool)
+    return res
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
@@ -488,81 +530,38 @@ if __name__ == '__main__':
         if not pool.is_master():
             pool.wait()
             sys.exit(0)
-        
-        # dim = number of sampled parameters; bounds = the 99.9999% prior
-        # ranges; nwalkers = 3 per parameter, at least one per MPI process;
-        # maxevals = steps per walker
-        dim      = model.prior.d()                                      # Cobaya call
-        bounds   = model.prior.bounds(confidence=0.999999)              # Cobaya call
-        names    = list(model.parameterization.sampled_params().keys()) # Cobaya Call
+        # dim = number of sampled parameters; nwalkers = 3 per parameter, at
+        # least one per MPI process; x0 = a starting point drawn from the
+        # ref distributions of the yaml
+        dim      = model.prior.d()     
         nwalkers = max(3*dim,pool.comm.Get_size())
-        maxevals = int(args.maxfeval/(nwalkers))
-        print(f"\n\n\n"
-              f"maxfeval={args.maxfeval}, "
-              f"nwalkers={nwalkers}, "
-              f"maxfeval per walker = {maxevals}"
-              f"\n\n\n")
-        # get initial points: one draw per walker from the yaml ref -----------
-        x0 = [] # Initial point x0
-        for j in range(nwalkers):
-          (tmp_x0, tmp) = model.get_valid_point(max_tries=10000, 
-                                                ignore_fixed_ref=False,
-                                                logposterior_as_dict=True)
-          x0.append(tmp_x0[0:dim])
-        x0 = np.array(x0, dtype='float64')
+        nstw = args.nstw
+        (x0, results) = model.get_valid_point(max_tries=1000, 
+                                             ignore_fixed_ref=False,
+                                             logposterior_as_dict=True)
+        # 1st: get the covariance of the prior --------------------------------
+        cov = model.prior.covmat(ignore_external=True) # cov from prior
         
-        # get the covariance of the prior -------------------------------------
-        cov = model.prior.covmat(ignore_external=False) # cov from prior
+        # 2nd: run the annealed minimization (prf calls min_chi2) -------------
+        res = np.array(list(prf(np.array(x0, dtype='float64'), 
+                               fixed=-1, 
+                               nstw=nstw,
+                               nwalkers=nwalkers,
+                               pool=pool,
+                               cov=cov)), dtype="object")
+        xf = np.array([res[0]],dtype='float64')
         
-        # the emcee checkpoint: an HDF5 file that stores the chain as it runs
-        checkpoint = f"{args.root}chains/{args.outroot}.h5"
-      
-        #emcee.backends.HDFBackend(filename)
-        # run the chains (chain() returns [rows, autocorrelation times]) ------
-        res = chain(x0=np.array(x0, dtype='float64'),
-                    ndim=dim,
-                    nwalkers=nwalkers,
-                    cov=cov, 
-                    names=names,
-                    maxfeval=maxevals,
-                    pool=pool,
-                    checkpoint=checkpoint)
-
-        # save the chain in getdist's text format: <outroot>.1.txt -----------
+        # 3rd: append the chi2 decomposition (chi2v2) and the total chi2 ------
+        xf = np.column_stack((xf, 
+                              np.array([chi2v2(d) for d in xf], dtype='float64'),
+                              res[1]))
+        
+        # 4th: save the output file ------------------------------------------
+        names = list(model.parameterization.sampled_params().keys()) # Cobaya Call
+        names = names+list(model.info()['likelihood'].keys())+["prior"]+["chi2"]
         os.makedirs(os.path.dirname(f"{args.root}chains/"),exist_ok=True)
-        hd=f"nwalkers={nwalkers}, maxfeval={args.maxfeval}, max tau={res[1]}\n"
-        np.savetxt(f"{args.root}chains/{args.outroot}.1.txt",
-                   res[0],
+        np.savetxt(f"{args.root}chains/{args.outroot}.txt", 
+                   xf,
                    fmt="%.7e",
-                   header=hd + ' '.join(names),
+                   header=f"nswt (evals/Temp/walker)={nstw}\n"+' '.join(names),
                    comments="# ")
-        # save the .ranges file (prior bounds, read by getdist) --------------
-        hd = ["weights","lnp"] + names + ["chi2*"]
-        rows = [(str(n),float(l),float(h)) for n,l,h in zip(names, bounds[:,0], bounds[:,1])]
-        with open(f"{args.root}chains/{args.outroot}.ranges", "w") as f: 
-          f.write(f"# {' '.join(hd)}\n")
-          f.writelines(f"{n} {l:.5e} {h:.5e}\n" for n, l, h in rows)
-
-        # save the .paramnames file (name and LaTeX label per column) --------
-        param_info = model.info()['params']
-        latex  = [param_info[x]['latex'] for x in names]
-        names.append("chi2*")
-        latex.append("\\chi^2")
-        np.savetxt(f"{args.root}chains/{args.outroot}.paramnames", 
-                   np.column_stack((names,latex)),
-                   fmt="%s")
-    
-        # save the chain covariance (.covmat), read back with getdist --------
-        samples = loadMCSamples(f"{args.root}chains/{args.outroot}",
-                                settings={'ignore_rows': u'0.0'})
-        np.savetxt(f"{args.root}chains/{args.outroot}.covmat",
-                   np.array(samples.cov(), dtype='float64'),
-                   fmt="%.5e",
-                   header=' '.join(names),
-                   comments="# ")
-# ------------------------------------------------------------------------------
-# ------------------------------------------------------------------------------
-# ------------------------------------------------------------------------------
-# ------------------------------------------------------------------------------
-# ------------------------------------------------------------------------------
-# ------------------------------------------------------------------------------

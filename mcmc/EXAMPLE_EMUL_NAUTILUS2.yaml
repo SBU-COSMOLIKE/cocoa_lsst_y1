@@ -1,6 +1,9 @@
 # Nautilus nested sampling of the LSST-Y1 3x2pt posterior with the emulated data vectors (use_emulator: 1).
 # Run with EXAMPLE_EMUL_NAUTILUS2.py; the override block below is the
 # fiducial point the driver evaluates first (from EXAMPLE_EMUL_EVALUATE2.yaml).
+# Warning: the data-vector emulator was trained on CAMB takahashi halofit
+# vectors; the project's CAMB and EMUL2 examples and synthetic data use
+# mead2020, so chains are not comparable to them at accuracy-test precision.
 likelihood:
   background_caps:
     external: "lambda _self: 0.0 if _self.provider.get_param('H0') < 85 else -np.inf"

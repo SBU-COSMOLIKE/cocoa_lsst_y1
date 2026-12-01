@@ -52,7 +52,7 @@ ulimit -u 2000000 # require line when nmpi is high
   --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
   --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
   --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0 --report-bindings \
-  python "./projects/lsst_y1/EXAMPLE_EMUL_PROFILE${profile_case}.py" \
+  python "./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE${profile_case}.py" \
     --root ./projects/lsst_y1/ \
     --cov "chains/EXAMPLE_EMUL_MCMC${profile_case}.covmat" \
     --outroot "EXAMPLE_EMUL_PROFILE${profile_case}" \

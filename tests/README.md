@@ -92,13 +92,13 @@ Hybrid examples can be checked without sampling:
 **Step :one:**: check configuration 1.
 
 ```bash
-python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --check
+python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 ```
 
 **Step :two:**: check configuration 2.
 
 ```bash
-python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE2.py --check
+python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 ```
 
 Two slower numerical checks have their own sections in the data-vector guide:

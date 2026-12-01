@@ -1,6 +1,10 @@
-# Nautilus nested sampling of the LSST-Y1 cosmic-shear posterior (lsst_y1.cosmic_shear, NLA) with the emulated data vector (use_emulator: 1).
-# Run with EXAMPLE_EMUL_NAUTILUS1.py; the override block below is the
-# fiducial point the driver evaluates first (from EXAMPLE_EMUL_EVALUATE1.yaml).
+# Warning: the data-vector emulator was trained on CAMB takahashi halofit
+# vectors; the project's CAMB and EMUL2 examples and synthetic data use
+# mead2020, so chains are not comparable to them at accuracy-test precision.
+timing: True
+debug: False
+stop_at_error: True
+
 likelihood:
   lsst_y1.cosmic_shear:
     path: ./external_modules/data/lsst_y1
@@ -225,25 +229,15 @@ theory:
                'LSST_A1_1','LSST_A1_2']]
       extrapar: [{'MLA': 'TRF', 'INT_DIM_RES': 256, 
                   'INT_DIM_TRF': 1024, 'NC_TRF': 32, 'OUTPUT_DIM': 780}]
-
 sampler:
-  evaluate:
-    N: 1
-    override:
-      As_1e9: 2.1
-      ns: 0.96605
-      H0: 67.32
-      omegab: 0.04
-      omegam: 0.3
-      LSST_DZ_S1: 0.0414632
-      LSST_DZ_S2: 0.00147332
-      LSST_DZ_S3: 0.0237035
-      LSST_DZ_S4: -0.0773436
-      LSST_DZ_S5: -8.67127e-05
-      LSST_A1_1: 0.606102
-      LSST_A1_2: -1.51541
-      LSST_M1: 0.0191832
-      LSST_M2: -0.0431752
-      LSST_M3: -0.034961
-      LSST_M4: -0.0158096
-      LSST_M5: -0.0158096
+  polychord:
+    path: null
+    nlive: 1024
+    num_repeats: 3d
+    do_clustering: false
+    measure_speeds: False
+    oversample_power: 0
+    precision_criterion: 0.05
+    boost_posterior: 10
+    feedback: 2
+output: ./projects/lsst_y1/chains/EXAMPLE_EMUL_POLY1

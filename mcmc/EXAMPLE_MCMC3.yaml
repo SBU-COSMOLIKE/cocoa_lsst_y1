@@ -1,18 +1,20 @@
-timing: False
+timing: True
 debug: False
 stop_at_error: False
 
 likelihood:
-  lsst_y1.combo_3x2pt:
+  lsst_y1.cosmic_shear:
     path: ./external_modules/data/lsst_y1
     data_file: lsst_y1_M1_GGL0.05.dataset   # 705 non-masked elements  (EE2 delta chi^2 ~ 11.8)
+    print_datavector: False
+    print_datavector_file: "./projects/lsst_y1/chains/theory.modelvector"
     accuracyboost: 1.0
     integration_accuracy: 0 # 3 as an abundance of caution: see likelihood/combo_3x2pt.yaml
-    lmax: 65000 # lmax computed for real space correlation function
-    kmax_boltzmann: 10.0
+    lmax: 50000 # lmax computed for real space correlation function
+    kmax_boltzmann: 7.5
     # 1 EE2, 2 Halofit (check below on the slow/fast decomposition)
     # Warning: Euclid Emulator has strict boundaries
-    non_linear_emul: 1
+    non_linear_emul: 2
     IA_model: 0   # NLA (0) or TATT (1)
     IA_code: 0    # CFASTPT (0) or FASTPT (1) (only works if not NLA)
     IA_redshift_evolution: 3
@@ -21,16 +23,8 @@ likelihood:
     create_baryon_pca: false
     baryon_pca_select_sims: "antilles-2-99/antilles-101-378/antilles-380-400"
     filename_baryon_pca: "./projects/lsst_y1/chains/pca.txt"
-# The amplitude cut: every lens bin i keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8,
-# with A_s the primordial amplitude (sampled as As_1e9 = 10^9 A_s) and b_i the
-# bin's linear galaxy bias (LSST_B1_i). The galaxy power of a bin scales as
-# A_s b_i^2, and a fixed relative numerical error of the data vector grows
-# with it against the fiducial covariance (the N-random-models check,
-# tests/data_vector/README.md). A point outside the cut has prior -inf, so
-# cobaya never evaluates its likelihood.
 prior:
   emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
-  amplitude_cut: "lambda As_1e9, LSST_B1_1, LSST_B1_2, LSST_B1_3, LSST_B1_4, LSST_B1_5: 0.0 if (As_1e9/2.1)*max((LSST_B1_1/1.72716)**2, (LSST_B1_2/1.65168)**2, (LSST_B1_3/1.61423)**2, (LSST_B1_4/1.92886)**2, (LSST_B1_5/2.11633)**2) <= 8 else -np.inf"
 
 params:
   As_1e9:
@@ -335,135 +329,6 @@ params:
     #  scale: 0.15
     #proposal: 0.1
     latex: A_\mathrm{BTA-IA,LSST}^1
-  # ------------------------------------------------------------------------
-  # ------------------------------------------------------------------------
-  # Lensing photo-z errors
-  LSST_DZ_L1:
-    prior:
-      dist: norm
-      loc: 0.00457604
-      scale: 0.005
-    ref:
-      dist: norm
-      loc: 0.00457604
-      scale: 0.005
-    proposal: 0.005
-    latex: \Delta z_\mathrm{l,LSST}^1
-  LSST_DZ_L2:
-    prior:
-      dist: norm
-      loc: 0.000309875
-      scale: 0.005
-    ref:
-      dist: norm
-      loc: 0.000309875
-      scale: 0.005
-    proposal: 0.005
-    latex: \Delta z_\mathrm{l,LSST}^2
-  LSST_DZ_L3:
-    prior:
-      dist: norm
-      loc: 0.00855907
-      scale: 0.005
-    ref:
-      dist: norm
-      loc: 0.00855907
-      scale: 0.005
-    proposal: 0.005
-    latex: \Delta z_\mathrm{l,LSST}^3
-  LSST_DZ_L4:
-    prior:
-      dist: norm
-      loc: -0.00316269
-      scale: 0.005
-    ref:
-      dist: norm
-      loc: -0.00316269
-      scale: 0.005
-    proposal: 0.005
-    latex: \Delta z_\mathrm{l,LSST}^4
-  LSST_DZ_L5:
-    prior:
-      dist: norm
-      loc: -0.0146753
-      scale: 0.005
-    ref:
-      dist: norm
-      loc: -0.0146753
-      scale: 0.005
-    proposal: 0.005
-    latex: \Delta z_\mathrm{l,LSST}^5
-  # ------------------------------------------------------------------------
-  # ------------------------------------------------------------------------
-  # Bin bias parameters
-  LSST_B1_1:
-    prior:
-      min: 0.8
-      max: 3
-    ref:
-      dist: norm
-      loc: 1.24
-      scale: 0.15
-    proposal: 0.1
-    latex: b_\mathrm{1-LSST}^1
-  LSST_B1_2:
-    prior:
-      min: 0.8
-      max: 3
-    ref:
-      dist: norm
-      loc: 1.36
-      scale: 0.15
-    proposal: 0.1
-    latex: b_\mathrm{1-LSST}^2
-  LSST_B1_3:
-    prior:
-      min: 0.8
-      max: 3
-    ref:
-      dist: norm
-      loc: 1.47
-      scale: 0.15
-    proposal: 0.1
-    latex: b_\mathrm{1-LSST}^3
-  LSST_B1_4:
-    prior:
-      min: 0.8
-      max: 3
-    ref:
-      dist: norm
-      loc: 1.60
-      scale: 0.15
-    proposal: 0.1
-    latex: b_\mathrm{1-LSST}^4
-  LSST_B1_5:
-    prior:
-      min: 0.8
-      max: 3
-    ref:
-      dist: norm
-      loc: 1.76
-      scale: 0.1
-    proposal: 0.1
-    latex: b_\mathrm{1-LSST}^5
-  # ------------------------------------------------------------------------
-  # ------------------------------------------------------------------------
-  # FIXED LSST PARAMETERS
-  LSST_BMAG_1:
-    value: 0.0
-    latex: b_\mathrm{BMAG-LSST}^1
-  LSST_BMAG_2:
-    value: 0.0
-    latex: b_\mathrm{BMAG-LSST}^2
-  LSST_BMAG_3:
-    value: 0.0
-    latex: b_\mathrm{BMAG-LSST}^3
-  LSST_BMAG_4:
-    value: 0.0
-    latex: b_\mathrm{BMAG-LSST}^4
-  LSST_BMAG_5:
-    value: 0.0
-    latex: b_\mathrm{BMAG-LSST}^5
 
 theory:
   camb:
@@ -472,14 +337,14 @@ theory:
     use_renames: True
     extra_args:
       halofit_version: mead2020
-      AccuracyBoost: 1.1
+      AccuracyBoost: 1.05
       num_massive_neutrinos: 1
       nnu: 3.046
       standard_neutrino_neff: 3.046
       lens_potential_accuracy: 1.0
       dark_energy_model: ppf
       accurate_massive_neutrino_transfers: false
-      k_per_logint: 15
+      k_per_logint: 10
       kmax: 7.5
 #  NOTE: under TATT with IA_code: 1 the fastpt defaults are the
 #  converged two-grid configuration: accuracyboost multiplies the
@@ -499,7 +364,7 @@ sampler:
     # File (w/ path) or matrix defining a covariance matrix for the proposal:
     # - null (default): will be generated from params info (prior and proposal)
     # - matrix: remember to set `covmat_params` to the parameters in the matrix
-    covmat: ./projects/lsst_y1/EXAMPLE_MCMC2.covmat
+    covmat: ./projects/lsst_y1/mcmc/EXAMPLE_MCMC1.covmat
     covmat_params:
     # ---------------------------------------------------------------------
     # ---------------------------------------------------------------------
@@ -508,7 +373,7 @@ sampler:
     # ---------------------------------------------------------------------
     learn_proposal: True
     # Don't learn if convergence better than...
-    learn_proposal_Rminus1_min: 0.035
+    learn_proposal_Rminus1_min: 0.03
     # Don't learn if convergence is worse than...
     learn_proposal_Rminus1_max: 150
     # (even earlier if a param is not in the given covariance matrix)
@@ -538,15 +403,13 @@ sampler:
     blocking:
       - [1,
           [
-            As_1e9, ns, H0, omegab, omegam, w
+            As_1e9, ns, H0, omegab, omegam, w 
           ]
         ]
-      - [4,
+      - [6,
           [
             LSST_DZ_S1, LSST_DZ_S2, LSST_DZ_S3, LSST_DZ_S4, LSST_DZ_S5, 
-            LSST_A1_1, LSST_A1_2, LSST_DZ_L1, LSST_DZ_L2, LSST_DZ_L3, LSST_DZ_L4, 
-            LSST_DZ_L5, LSST_B1_1, LSST_B1_2, LSST_B1_3, LSST_B1_4, LSST_B1_5,
-            LSST_M1, LSST_M2, LSST_M3, LSST_M4, LSST_M5
+            LSST_A1_1, LSST_A1_2, LSST_M1, LSST_M2, LSST_M3, LSST_M4, LSST_M5
           ]
         ]
     learn_every: 10d
@@ -567,4 +430,4 @@ sampler:
     # ---------------------------------------------------------------------
     # ---------------------------------------------------------------------
     # ---------------------------------------------------------------------
-output: ./projects/lsst_y1/chains/EXAMPLE_MCMC4
+output: ./projects/lsst_y1/chains/EXAMPLE_MCMC3

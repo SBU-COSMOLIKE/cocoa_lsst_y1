@@ -25,7 +25,7 @@ thinned by half the shortest autocorrelation time.
 Run from the Cocoa/ folder with Cocoa activated (start_cocoa.sh), under
 MPI, for example (the project README lists the full commands):
 
-    mpirun -n 5 python ./projects/lsst_y1/EXAMPLE_EMUL_EMCEE2.py --maxfeval 1000000 \\
+    mpirun -n 5 python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE2.py --maxfeval 1000000 \\
         --root ./projects/lsst_y1/ --outroot EXAMPLE_EMUL_EMCEE2
 
 Options: --maxfeval = total likelihood evaluations, shared among the
@@ -35,6 +35,10 @@ Output in <root>chains/, in getdist's format: <outroot>.1.txt (weight,
 log posterior, parameters, chi2*), <outroot>.ranges (prior bounds),
 <outroot>.paramnames, <outroot>.covmat (the chain covariance), and the
 emcee checkpoint <outroot>.h5.
+
+Warning: the data-vector emulator was trained on CAMB takahashi halofit
+vectors; the project's CAMB and EMUL2 examples and synthetic data use
+mead2020, so chains are not comparable to them at accuracy-test precision.
 """
 import warnings
 import os

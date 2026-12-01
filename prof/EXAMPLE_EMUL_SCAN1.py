@@ -1,3 +1,6 @@
+# Warning: the data-vector emulator was trained on CAMB takahashi halofit
+# vectors; the project's CAMB and EMUL2 examples and synthetic data use
+# mead2020, so chains are not comparable to them at accuracy-test precision.
 import warnings
 import os
 from sklearn.exceptions import InconsistentVersionWarning

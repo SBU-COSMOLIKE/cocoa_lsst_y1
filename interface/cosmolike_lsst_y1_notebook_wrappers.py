@@ -92,8 +92,8 @@ H0 = 67.32
 omegab = 0.04
 omegam = 0.3
 mnu = 0.06
-w = -0.9
-w0pwa = -0.9
+w = -1.0
+w0pwa = -1.0
 LSST_A1_1 = 0.606102   # NLA amplitude
 LSST_A1_2 = -1.51541   # NLA redshift power-law index
 LSST_DZ_S1 = 0.0414632
@@ -1116,8 +1116,8 @@ def get_dv(param=None, AccuracyBoost=1.0):
       - 19 entries (FISHER_W0WA_PARAM_NAMES): the same 17 followed by
         w0 and wa, handed to CAMB as w = w0 and w0pwa = w0 + wa.
     At w0 = -1 and wa = 0 both layouts give the same vector, bit for
-    bit. The project fiducial w = -0.9 applies to the likelihood
-    evaluations, not to these forecasts. The probes in the vector are
+    bit. The project fiducial (w = w0 + wa = -1) is that same
+    point. The probes in the vector are
     the ones init_cosmolike selected; the clustering state is not set
     here.
 

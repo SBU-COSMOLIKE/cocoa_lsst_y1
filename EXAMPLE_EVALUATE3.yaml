@@ -167,36 +167,211 @@ params:
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
+  # WL photo-z errors
+  LSST_DZ_S1:
+    prior:
+      dist: norm
+      loc: 0.0414632
+      scale: 0.002
+    ref:
+      dist: norm
+      loc: 0.0414632
+      scale: 0.002
+    proposal: 0.002
+    latex: \Delta z_\mathrm{s,LSST}^1
+  LSST_DZ_S2:
+    prior:
+      dist: norm
+      loc: 0.00147332
+      scale: 0.002
+    ref:
+      dist: norm
+      loc: 0.00147332
+      scale: 0.002
+    proposal: 0.002
+    latex: \Delta z_\mathrm{s,LSST}^2
+  LSST_DZ_S3:
+    prior:
+      dist: norm
+      loc: 0.0237035
+      scale: 0.002
+    ref:
+      dist: norm
+      loc: 0.0237035
+      scale: 0.002
+    proposal: 0.002
+    latex: \Delta z_\mathrm{s,LSST}^3
+  LSST_DZ_S4:
+    prior:
+      dist: norm
+      loc: -0.0773436
+      scale: 0.002
+    ref:
+      dist: norm
+      loc: -0.0773436
+      scale: 0.002
+    proposal: 0.002
+    latex: \Delta z_\mathrm{s,LSST}^4
+  LSST_DZ_S5:
+    prior:
+      dist: norm
+      loc: -8.67127e-05
+      scale: 0.002
+    ref:
+      dist: norm
+      loc: -8.67127e-05
+      scale: 0.002
+    proposal: 0.002
+    latex: \Delta z_\mathrm{s,LSST}^5
+  # ------------------------------------------------------------------------
+  # ------------------------------------------------------------------------
+  # Shear calibration parameters
+  LSST_M1:
+    prior:
+      dist: norm
+      loc: 0.0191832
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: 0.0191832
+      scale: 0.005
+    proposal: 0.005
+    latex: m_\mathrm{LSST}^1
+  LSST_M2:
+    prior:
+      dist: norm
+      loc: -0.0431752
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: -0.0431752
+      scale: 0.005
+    proposal: 0.005
+    latex: m_\mathrm{LSST}^2
+  LSST_M3:
+    prior:
+      dist: norm
+      loc: -0.034961
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: -0.034961
+      scale: 0.005
+    proposal: 0.005
+    latex: m_\mathrm{LSST}^3
+  LSST_M4:
+    prior:
+      dist: norm
+      loc: -0.0158096
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: -0.0158096
+      scale: 0.005
+    proposal: 0.005
+    latex: m_\mathrm{LSST}^4
+  LSST_M5:
+    prior:
+      dist: norm
+      loc: -0.0158096
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: -0.0158096
+      scale: 0.005
+    proposal: 0.005
+    latex: m_\mathrm{LSST}^5
+  # ------------------------------------------------------------------------
+  # ------------------------------------------------------------------------
+  # Lensing photo-z errors
+  LSST_DZ_L1:
+    prior:
+      dist: norm
+      loc: 0.00457604
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: 0.00457604
+      scale: 0.005
+    proposal: 0.005
+    latex: \Delta z_\mathrm{l,LSST}^1
+  LSST_DZ_L2:
+    prior:
+      dist: norm
+      loc: 0.000309875
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: 0.000309875
+      scale: 0.005
+    proposal: 0.005
+    latex: \Delta z_\mathrm{l,LSST}^2
+  LSST_DZ_L3:
+    prior:
+      dist: norm
+      loc: 0.00855907
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: 0.00855907
+      scale: 0.005
+    proposal: 0.005
+    latex: \Delta z_\mathrm{l,LSST}^3
+  LSST_DZ_L4:
+    prior:
+      dist: norm
+      loc: -0.00316269
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: -0.00316269
+      scale: 0.005
+    proposal: 0.005
+    latex: \Delta z_\mathrm{l,LSST}^4
+  LSST_DZ_L5:
+    prior:
+      dist: norm
+      loc: -0.0146753
+      scale: 0.005
+    ref:
+      dist: norm
+      loc: -0.0146753
+      scale: 0.005
+    proposal: 0.005
+    latex: \Delta z_\mathrm{l,LSST}^5
   # Intrinsic alignment
   LSST_A2_1:
-    prior:
-      min: -5
-      max:  5
-    ref:
-      dist: norm
-      loc: -1.36
-      scale: 0.5
-    proposal: 0.5
+    value: 0.0
+    #prior:
+    #  min: -5
+    #  max:  5
+    #ref:
+    #  dist: norm
+    #  loc: -1.36
+    #  scale: 0.5
+    #proposal: 0.5
     latex: A_\mathrm{2-IA,LSST}^1
   LSST_A2_2:
-    prior:
-      min: -5
-      max:  5
-    ref:
-      dist: norm
-      loc: -2.5
-      scale: 0.5
-    proposal: 0.5
+    value: 0.0
+    #prior:
+    #  min: -5
+    #  max:  5
+    #ref:
+    #  dist: norm
+    #  loc: -2.5
+    #  scale: 0.5
+    #proposal: 0.5
     latex: A_\mathrm{2-IA,LSST}^2
   LSST_BTA_1:
-    prior:
-      min: 0
-      max: 2
-    ref:
-      dist: norm
-      loc: 1
-      scale: 0.15
-    proposal: 0.1
+    value: 0.0
+    #prior:
+    #  min: 0
+    #  max: 2
+    #ref:
+    #  dist: norm
+    #  loc: 1
+    #  scale: 0.15
+    #proposal: 0.1
     latex: A_\mathrm{BTA-IA,LSST}^1
 
 theory:
@@ -236,8 +411,8 @@ sampler:
       H0: 67.32
       omegab: 0.04
       omegam: 0.3
-      w0pwa: -0.9
-      w: -0.9
+      w0pwa: -1.0
+      w: -1.0
       LSST_DZ_S1: 0.0414632
       LSST_DZ_S2: 0.00147332
       LSST_DZ_S3: 0.0237035
@@ -261,9 +436,6 @@ sampler:
       # TATT PARAMETERS
       LSST_A1_1: 0.606102
       LSST_A1_2: -1.51541
-      LSST_A2_1: 0.0
-      LSST_A2_2: -1.51541
-      LSST_BTA_1: 0.0
       #LSST_A2_1:  0.125
       #LSST_BTA_1: 0.05
 output: ./projects/lsst_y1/chains/EXAMPLE_EVALUATE3

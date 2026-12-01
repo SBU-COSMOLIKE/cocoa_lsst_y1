@@ -45,7 +45,7 @@ export MKL_NUM_THREADS=1
   --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
   --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
   --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0 --report-bindings \
-  python ./projects/lsst_y1/EXAMPLE_EMUL_MINIMIZE${SLURM_ARRAY_TASK_ID}.py \
+  python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE${SLURM_ARRAY_TASK_ID}.py \
     --nstw 500 \
     --root ./projects/lsst_y1/ \
     --outroot "EXAMPLE_EMUL_MIN${SLURM_ARRAY_TASK_ID}"

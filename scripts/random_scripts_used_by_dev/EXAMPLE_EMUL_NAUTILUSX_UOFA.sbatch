@@ -47,7 +47,7 @@ ulimit -u 2000000 # require line when nmpi is high
   --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
   --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0 --report-bindings \
   python -m mpi4py.futures \
-    ./projects/lsst_y1/EXAMPLE_EMUL_NAUTILUS${SLURM_ARRAY_TASK_ID}.py \
+    ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS${SLURM_ARRAY_TASK_ID}.py \
     --root ./projects/lsst_y1/ \
     --outroot "EXAMPLE_EMUL_NAUTILUS${SLURM_ARRAY_TASK_ID}" \
     --nlive 2048 \

@@ -174,12 +174,12 @@ and
         "${CONDA_PREFIX}"/bin/mpirun -n 4 --oversubscribe --mca pml ob1 --mca btl vader,tcp,self \
           --bind-to core:overload-allowed --report-bindings \
           --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_MCMC1.yaml -f
+          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_MCMC1.yaml -f
 
   - macOS (arm)
      
         mpirun -n 4 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_MCMC1.yaml -f
+          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_MCMC1.yaml -f
 
 
 # Baryonic feedback on EXAMPLE_EVALUATE1 and EXAMPLE_EVALUATE3 <a name="lsst_y1_baryonic_feedback"></a>
@@ -295,12 +295,12 @@ Now, users must follow all the steps below.
           --mca pml ob1 --mca btl vader,tcp,self \
           --bind-to core:overload-allowed --report-bindings \
           --rank-by slot --map-by slot \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_MCMC1.yaml -r
+          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC1.yaml -r
 
   - macOS (arm)
 
         mpirun -n 4 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_MCMC1.yaml -r
+          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC1.yaml -r
 
     
   or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` - $n_{\rm param} = 38$)
@@ -311,12 +311,12 @@ Now, users must follow all the steps below.
           --mca pml ob1 --mca btl vader,tcp,self \
           --bind-to core:overload-allowed --report-bindings \
           --rank-by slot --map-by slot \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_MCMC2.yaml -r
+          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC2.yaml -r
 
   - macOS (arm)
 
         mpirun -n 4 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_MCMC2.yaml -r
+          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC2.yaml -r
       
 > [!Note]
 > The examples below may require a large number of MPI workers. Before running them, it may be necessary to increase 
@@ -334,12 +334,12 @@ Now, users must follow all the steps below.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_POLY1.yaml -r
+          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY1.yaml -r
 
   - macOS (arm)
 
         mpirun -n 12 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_POLY1.yaml -r
+          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY1.yaml -r
     
   or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
 
@@ -352,12 +352,12 @@ Now, users must follow all the steps below.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_POLY2.yaml -r
+          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY2.yaml -r
 
   - macOS (arm)
  
         mpirun -n 12 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_POLY2.yaml -r
+          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY2.yaml -r
 
 For multi-node runs, see [MPI across nodes](#mpi_across_nodes).
 
@@ -384,7 +384,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_NAUTILUS1.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS1.py \
             --root ./projects/lsst_y1/ --outroot "EXAMPLE_EMUL_NAUTILUS1"  \
             --nlive 2048 --neff 15000 \
             --flive 0.01 --nnetworks 5
@@ -392,7 +392,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
 
         mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_NAUTILUS1.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS1.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_NAUTILUS1" \
             --nlive 2048 --neff 15000 \
@@ -411,7 +411,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_NAUTILUS2.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_NAUTILUS2"  \
             --nlive 3072 --neff 15000 \
@@ -420,7 +420,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
 
         mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_NAUTILUS2.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_NAUTILUS2"  \
             --nlive 3072 --neff 15000 \
@@ -467,7 +467,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_EMCEE1.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE1.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_EMCEE1" \
             --maxfeval 1000000
@@ -475,7 +475,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
 
         mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_EMCEE1.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE1.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_EMCEE1" \
             --maxfeval 1000000
@@ -491,7 +491,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_EMCEE2.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE2.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_EMCEE2" \
             --maxfeval 2000000
@@ -499,7 +499,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
 
         mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_EMCEE2.py \
+          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE2.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_EMCEE2" \
             --maxfeval 2000000
@@ -552,7 +552,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_MINIMIZE1.py \
+          python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE1.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_MIN1" \
             --nstw 350
@@ -560,7 +560,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
 
         mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_MINIMIZE1.py \
+          python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE1.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_MIN1" \
             --nstw 350
@@ -576,7 +576,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_MINIMIZE2.py \
+          python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE2.py \
             --root ./projects/lsst_y1/ \
             --outroot "EXAMPLE_EMUL_MIN2" \
             --nstw 750
@@ -584,7 +584,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
 
         mpirun -n 12 \
-          --oversubscribe python ./projects/lsst_y1/EXAMPLE_EMUL_MINIMIZE2.py \
+          --oversubscribe python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE2.py \
           --root ./projects/lsst_y1/ \
           --outroot "EXAMPLE_EMUL_MIN2" \
           --nstw 750
@@ -620,7 +620,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_PROFILE1.py \
+          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE1.py \
             --root ./projects/lsst_y1/ --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE1" \
             --factor 3 --nstw 350 --numpts 10 \
@@ -630,7 +630,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
         
         mpirun -n 51 --oversubscribe \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_PROFILE1.py \
+          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE1.py \
             --root ./projects/lsst_y1/ \
             --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE1" \
@@ -648,7 +648,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
           -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
           --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
           --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_PROFILE2.py \
+          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE2.py \
             --root ./projects/lsst_y1/ \
             --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE2" \
@@ -658,7 +658,7 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
   - macOS (arm)
 
         mpirun -n 114 --oversubscribe \
-          python ./projects/lsst_y1/EXAMPLE_EMUL_PROFILE2.py \
+          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE2.py \
             --root ./projects/lsst_y1/ \
             --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
             --outroot "EXAMPLE_EMUL_PROFILE2" \
@@ -769,17 +769,17 @@ per MPI rank (`OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`); on macOS also
 use `VECLIB_MAXIMUM_THREADS=1`. The Python sampler entry points set these
 BLAS limits before importing numerical libraries.
 
-| Example | Configuration 1 | Configuration 2 |
-|---|---|---|
-| Fixed evaluation | [EXAMPLE_EMUL2_EVALUATE1.yaml](EXAMPLE_EMUL2_EVALUATE1.yaml) | [EXAMPLE_EMUL2_EVALUATE2.yaml](EXAMPLE_EMUL2_EVALUATE2.yaml) |
-| Cobaya MCMC | [EXAMPLE_EMUL2_MCMC1.yaml](EXAMPLE_EMUL2_MCMC1.yaml) | [EXAMPLE_EMUL2_MCMC3.yaml](EXAMPLE_EMUL2_MCMC3.yaml) |
-| Annealed minimization | [EXAMPLE_EMUL2_MINIMIZE1.py](EXAMPLE_EMUL2_MINIMIZE1.py) | [EXAMPLE_EMUL2_MINIMIZE2.py](EXAMPLE_EMUL2_MINIMIZE2.py) |
-| Parameter profile | [EXAMPLE_EMUL2_PROFILE1.py](EXAMPLE_EMUL2_PROFILE1.py) | [EXAMPLE_EMUL2_PROFILE2.py](EXAMPLE_EMUL2_PROFILE2.py) |
-| Nautilus sampling | [EXAMPLE_EMUL2_NAUTILUS1.py](EXAMPLE_EMUL2_NAUTILUS1.py) | [EXAMPLE_EMUL2_NAUTILUS2.py](EXAMPLE_EMUL2_NAUTILUS2.py) |
+| Example | Configuration 1 | Configuration 2 | Configuration 3 |
+|---|---|---|---|
+| Fixed evaluation | [EXAMPLE_EMUL2_EVALUATE1.yaml](EXAMPLE_EMUL2_EVALUATE1.yaml) | [EXAMPLE_EMUL2_EVALUATE2.yaml](EXAMPLE_EMUL2_EVALUATE2.yaml) | [EXAMPLE_EMUL2_EVALUATE3.yaml](EXAMPLE_EMUL2_EVALUATE3.yaml) |
+| Cobaya MCMC | [EXAMPLE_EMUL2_MCMC1.yaml](mcmc/EXAMPLE_EMUL2_MCMC1.yaml) | [EXAMPLE_EMUL2_MCMC3.yaml](mcmc/EXAMPLE_EMUL2_MCMC3.yaml) | [EXAMPLE_EMUL2_MCMC4.yaml](mcmc/EXAMPLE_EMUL2_MCMC4.yaml) |
+| Annealed minimization | [EXAMPLE_EMUL2_MINIMIZE1.py](min/EXAMPLE_EMUL2_MINIMIZE1.py) | [EXAMPLE_EMUL2_MINIMIZE2.py](min/EXAMPLE_EMUL2_MINIMIZE2.py) | [EXAMPLE_EMUL2_MINIMIZE3.py](min/EXAMPLE_EMUL2_MINIMIZE3.py) |
+| Parameter profile | [EXAMPLE_EMUL2_PROFILE1.py](prof/EXAMPLE_EMUL2_PROFILE1.py) | [EXAMPLE_EMUL2_PROFILE2.py](prof/EXAMPLE_EMUL2_PROFILE2.py) | [EXAMPLE_EMUL2_PROFILE3.py](prof/EXAMPLE_EMUL2_PROFILE3.py) |
+| Nautilus sampling | [EXAMPLE_EMUL2_NAUTILUS1.py](mcmc/EXAMPLE_EMUL2_NAUTILUS1.py) | [EXAMPLE_EMUL2_NAUTILUS2.py](mcmc/EXAMPLE_EMUL2_NAUTILUS2.py) | [EXAMPLE_EMUL2_NAUTILUS3.py](mcmc/EXAMPLE_EMUL2_NAUTILUS3.py) |
 
 Configuration **1** uses `lsst_y1.cosmic_shear`, NLA, and `lsst_y1_M1_GGL0.05.dataset`.
 Configuration **2** uses `lsst_y1.combo_3x2pt`, NLA, and `lsst_y1_M1_GGL0.05.dataset`.
-[EXAMPLE_EMUL2_MCMC2.yaml](EXAMPLE_EMUL2_MCMC2.yaml) adds Planck 2018 CMB
+[EXAMPLE_EMUL2_MCMC2.yaml](mcmc/EXAMPLE_EMUL2_MCMC2.yaml) adds Planck 2018 CMB
 (`l < 396` plik TTTEEE, low-ℓ TT and EE), DESI DR2 BAO and DES Y5 supernovae
 to configuration 1: the `Planck CMB (l < 396) + SN + BAO + LSST-Y1`
 combination of the emulator examples.
@@ -828,12 +828,12 @@ export CUDA_VISIBLE_DEVICES=""
         --mca pml ob1 --mca btl vader,tcp,self \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL2_MCMC1.yaml
+        cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL2_MCMC1.yaml
 
 - macOS (arm)
 
       mpirun -n 4 --oversubscribe \
-        cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL2_MCMC1.yaml
+        cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL2_MCMC1.yaml
 
 
 ### Minimization, profiles and Nautilus
@@ -864,7 +864,8 @@ export CUDA_VISIBLE_DEVICES=""
 **Step :three:**: check the hybrid setup before a long run.
 
 ```bash
-python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --check
+python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
+python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
 ```
 
 **Step :four:**: search for a minimum.
@@ -880,12 +881,12 @@ python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
+        python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
+        python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
 
 
 **Step :five:**: profile `ns` using that saved minimum.
@@ -901,12 +902,12 @@ python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/lsst_y1/prof/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/lsst_y1/prof/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
 
 
 **Step :six:**: run Nautilus as an independent sampling example.
@@ -922,12 +923,12 @@ python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/lsst_y1/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
 
 The [Nautilus proposal options](#nautilus_proposals) also apply here.
 
@@ -963,15 +964,16 @@ and profiling, and the evaluation YAML supplies the starting point.
 
 | Array task | Survey model | MCMC input | Fiducial |
 |---|---|---|---|
-| 1 | Cosmic shear | [MCMC 1](EXAMPLE_EMUL2_MCMC1.yaml) | [Evaluate 1](EXAMPLE_EMUL2_EVALUATE1.yaml) |
-| 2 | 3×2pt | [MCMC 3](EXAMPLE_EMUL2_MCMC3.yaml) | [Evaluate 2](EXAMPLE_EMUL2_EVALUATE2.yaml) |
+| 1 | Cosmic shear | [MCMC 1](mcmc/EXAMPLE_EMUL2_MCMC1.yaml) | [Evaluate 1](EXAMPLE_EMUL2_EVALUATE1.yaml) |
+| 2 | 3×2pt | [MCMC 3](mcmc/EXAMPLE_EMUL2_MCMC3.yaml) | [Evaluate 2](EXAMPLE_EMUL2_EVALUATE2.yaml) |
+| 3 | 3×2pt, w0waCDM | [MCMC 4](mcmc/EXAMPLE_EMUL2_MCMC4.yaml) | [Evaluate 3](EXAMPLE_EMUL2_EVALUATE3.yaml) |
 
 **Step :one:**: Run the matching MCMC in a compute allocation. Wait for its
 learned `.covmat` file under `projects/lsst_y1/chains/`. The commands below
 use the 3×2pt case.
 
 ```bash
-cobaya-run projects/lsst_y1/EXAMPLE_EMUL2_MCMC3.yaml
+cobaya-run projects/lsst_y1/mcmc/EXAMPLE_EMUL2_MCMC3.yaml
 ```
 
 **Step :two:**: Submit the minimization and wait for
@@ -1062,7 +1064,7 @@ Omit optional CLIK exports if those variables are not set.
   -x ROOTDIR -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX \
   -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES -x OMP_DYNAMIC \
   -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CUDA_VISIBLE_DEVICES \
-  python ./projects/lsst_y1/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_multinode
+  python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_multinode
 ```
 
 For a Planck likelihood add `-x CLIK_PATH -x CLIK_DATA -x CLIK_PLUGIN` when

@@ -46,4 +46,4 @@ fi
   --mca pml ob1 --mca btl vader,tcp,self \
   --bind-to core:overload-allowed --report-bindings \
   --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-  cobaya-run ./projects/lsst_y1/EXAMPLE_MCMC${SLURM_ARRAY_TASK_ID}.yaml -r
+  cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_MCMC${SLURM_ARRAY_TASK_ID}.yaml -r

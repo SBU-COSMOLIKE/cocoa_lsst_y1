@@ -15,7 +15,7 @@ this script is -2 (log prior + log likelihood), the -2 log posterior.
 
 A profile fixes one sampled parameter at each value of a grid and
 minimizes -2 log posterior over the others (the annealed emcee search
-of EXAMPLE_EMUL_MINIMIZE2.py). The grid spans the minimum value plus
+of min/EXAMPLE_EMUL_MINIMIZE2.py). The grid spans the minimum value plus
 or minus --factor standard deviations (from --cov, or from the prior
 covariance, which caps the factor at 1), clipped to the prior bounds,
 with the minimum itself as the central point; the scan runs from the
@@ -24,7 +24,7 @@ center outward, each point starting from its neighbor's minimum.
 Run from the Cocoa/ folder with Cocoa activated (start_cocoa.sh), under
 MPI, for example (the project README lists the full commands):
 
-    mpirun -n 5 python ./projects/lsst_y1/EXAMPLE_EMUL_PROFILE2.py --profile ns \\
+    mpirun -n 5 python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE2.py --profile ns \\
         --numpts 20 --minfile ./projects/lsst_y1/chains/example_min2.txt
 
 Options: --profile = name of a sampled parameter (default ns);
@@ -35,6 +35,10 @@ the global minimum is computed first; --nstw; --root; --outroot.
 Output: <root>chains/<outroot>.<parameter>.txt, one row per grid value:
 the value, the minimum chi2, the parameters of that minimum, -2 log
 likelihood of each likelihood and -2 log prior.
+
+Warning: the data-vector emulator was trained on CAMB takahashi halofit
+vectors; the project's CAMB and EMUL2 examples and synthetic data use
+mead2020, so chains are not comparable to them at accuracy-test precision.
 """
 import warnings
 import os

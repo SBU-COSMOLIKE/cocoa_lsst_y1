@@ -11,24 +11,30 @@ enter the likelihood once, and the evidence is the ordinary one.
 From the Cocoa/ folder, with Cocoa activated (start_cocoa.sh), check the
 setup without sampling:
 
-    python ./projects/lsst_y1/EXAMPLE_EMUL_NAUTILUS2.py --check
+    python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py --check
 
 and run under MPI (the project README lists the full commands):
 
-    mpirun -n 5 --oversubscribe python ./projects/lsst_y1/EXAMPLE_EMUL_NAUTILUS2.py
+    mpirun -n 5 --oversubscribe python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py
 
 Writes chains/EXAMPLE_EMUL_NAUTILUS2.1.txt (weight, -log likelihood, the
 sampled parameters), .paramnames, the run record EXAMPLE_EMUL_NAUTILUS2.yaml
 and the checkpoint; an existing result is never overwritten (--outroot
 picks a new name).
+
+Warning: the data-vector emulator was trained on CAMB takahashi halofit
+vectors; the project's CAMB and EMUL2 examples and synthetic data use
+mead2020, so chains are not comparable to them at accuracy-test precision.
 """
 
 from pathlib import Path
 import sys
 
-# project = the folder of this file; core = the cosmolike_core checkout, which
+# project = the lsst_y1 folder: resolve() makes the path of this file
+# absolute, and parents[1] climbs two folders (parents[0] is mcmc/,
+# parents[1] is lsst_y1/). core = the cosmolike_core checkout, which
 # holds cocoa_hybrid_sampling.py and goes first on the import path
-project = Path(__file__).resolve().parent
+project = Path(__file__).resolve().parents[1]
 core = project.parents[1]/"external_modules/code/cosmolike_core"
 sys.path.insert(0, str(core))
 
@@ -42,7 +48,7 @@ if __name__ == "__main__":
     # this example reads EXAMPLE_EMUL_NAUTILUS2.yaml and writes under that name,
     # unless --input or --outroot say otherwise.
     if "--input" not in sys.argv:
-        sys.argv += ["--input", str(project/"EXAMPLE_EMUL_NAUTILUS2.yaml")]
+        sys.argv += ["--input", str(project/"mcmc"/"EXAMPLE_EMUL_NAUTILUS2.yaml")]
     if "--outroot" not in sys.argv:
         sys.argv += ["--outroot", "EXAMPLE_EMUL_NAUTILUS2"]
 

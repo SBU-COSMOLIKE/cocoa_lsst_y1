@@ -25,7 +25,7 @@ is the result.
 Run from the Cocoa/ folder with Cocoa activated (start_cocoa.sh), under
 MPI, for example (the project README lists the full commands):
 
-    mpirun -n 5 python ./projects/lsst_y1/EXAMPLE_EMUL_MINIMIZE2.py --nstw 200 \\
+    mpirun -n 5 python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE2.py --nstw 200 \\
         --outroot example_min2
 
 Options: --nstw = evaluations per temperature per walker; --root =
@@ -33,6 +33,10 @@ folder whose chains/ subfolder receives the output; --outroot = output
 name. Output: <root>chains/<outroot>.txt, one row with the sampled
 parameters, -2 log likelihood of each likelihood, -2 log prior and the
 total chi2; its header records nstw and the column names.
+
+Warning: the data-vector emulator was trained on CAMB takahashi halofit
+vectors; the project's CAMB and EMUL2 examples and synthetic data use
+mead2020, so chains are not comparable to them at accuracy-test precision.
 """
 import warnings
 import os

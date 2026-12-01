@@ -31,7 +31,8 @@ profile_case="${SLURM_ARRAY_TASK_ID:-1}"
 case "$profile_case" in
   1) mcmc_case=1 ;; # Cosmic shear
   2) mcmc_case=3 ;; # 3x2pt
-  *) printf "Choose LSST Y1 case 1 or 2 (got %s).\n" "$profile_case" >&2; exit 1 ;;
+  3) mcmc_case=4 ;; # 3x2pt, w0waCDM
+  *) printf "Choose LSST Y1 case 1, 2 or 3 (got %s).\n" "$profile_case" >&2; exit 1 ;;
 esac
 project="./projects/lsst_y1"
 mcmc_prefix="EXAMPLE_EMUL2_MCMC${mcmc_case}"
@@ -61,8 +62,8 @@ unset OMPI_MCA_btl_tcp_if_include
   -x BLIS_NUM_THREADS -x NUMEXPR_NUM_THREADS \
   --bind-to core --report-bindings --rank-by slot --map-by "numa:pe=${OMP_NUM_THREADS}" \
   "${ROOTDIR}/.local/bin/python" -u \
-    "$project/EXAMPLE_EMUL2_PROFILE${profile_case}.py" \
-    --input "$project/$mcmc_prefix.yaml" \
+    "$project/prof/EXAMPLE_EMUL2_PROFILE${profile_case}.py" \
+    --input "$project/mcmc/$mcmc_prefix.yaml" \
     --fiducial "$project/EXAMPLE_EMUL2_EVALUATE${profile_case}.yaml" \
     --cov "$project/chains/$mcmc_prefix.covmat" \
     --outroot "${mcmc_prefix}_PROFILE" \
