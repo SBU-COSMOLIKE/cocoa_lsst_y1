@@ -136,7 +136,7 @@ BENCHMARK_PROBES = ("shear", "3x2pt")
 SIGMA8_WINDOW = (0.6, 1.0)
 
 
-def main(*, fisher=False):
+def main(*, fisher=False, ladders=None):
     """Parse the command line and run the shared comparison for this project.
 
     Arguments:
@@ -184,7 +184,16 @@ def main(*, fisher=False):
                         help="Named-column table replacing the generated local comparison points")
     parser.add_argument("--mpi", action="store_true",
                         help="Distribute points and Fisher columns across MPI ranks")
+    parser.set_defaults(ladder=None, lcdm=False)
+    if fisher and ladders:
+        parser.add_argument("--ladder", choices=ladders,
+                            help="Run this accuracy ladder of check_fom_convergence.py")
+    if fisher:
+        parser.add_argument("--lcdm", action="store_true",
+                            help="Fix w0 = -1 and wa = 0 (the benchmark's fiducial is w0 = -0.9)")
     args = parser.parse_args()
+    if args.ladder and args.validate_fisher_steps:
+        parser.error("--ladder belongs to the cheap screen, not --validate-fisher-steps.")
     benchmark = project / "tests/fisher_reference"
     if args.probe != "shear":
         benchmark /= args.probe
@@ -250,6 +259,26 @@ def main(*, fisher=False):
                 (1.72716, 1.65168, 1.61423, 1.92886, 2.11633), 1):
             bias = f"LSST_B1_{lens_bin}"
             cuts[f"amplitude_cut_{bias}"] = ("As_1e9", bias, 2.1, bias0, 8.0)
+    if args.lcdm:
+        # The CPL benchmark's fiducial is w0 = -0.9, wa = 0, so its Fisher
+        # matrix cannot give the LCDM FoM target (w0 = -1 and wa = 0
+        # fixed). This run fixes them in a temporary copy of the
+        # configuration; its folder is removed when the process ends.
+        from tempfile import TemporaryDirectory
+        from cobaya.yaml import yaml_dump, yaml_load_file
+
+        settings = yaml_load_file(str(project / args.configuration))
+        params = settings["params"]
+        override = settings["sampler"]["evaluate"]["override"]
+        for name in ("w", "w0pwa"):
+            override.pop(name, None)
+        params.pop("w0pwa", None)
+        params["w"] = {"value": -1.0, "latex": params["w"].get("latex", "w_0")}
+        params["wa"] = {"value": 0.0, "latex": params["wa"].get("latex", "w_a")}
+        scratch = TemporaryDirectory(prefix=f"{project.name}_lcdm_")
+        lcdm_configuration = Path(scratch.name) / Path(args.configuration).name
+        lcdm_configuration.write_text(yaml_dump(settings))
+        args.configuration = str(lcdm_configuration)
     os.chdir(root)
     failed = run_matter_emulator_prior_check(
         sigma8_window=SIGMA8_WINDOW,
@@ -261,6 +290,7 @@ def main(*, fisher=False):
         seed=args.seed,
         limit=args.limit,
         fisher=fisher,
+        fisher_accuracy_ladder=ladders[args.ladder] if args.ladder else None,
         # Both saved benchmarks use a source-bin 5 shift close to zero.
         # Use 10% of the benchmark proposal width (0.002 in redshift).
         fisher_steps={"LSST_DZ_S5": 0.0002}
