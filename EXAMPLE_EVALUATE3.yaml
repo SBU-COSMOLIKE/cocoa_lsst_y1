@@ -86,8 +86,6 @@ likelihood:
     # integration_accuracy refines every probe at once; a multiplier refines one probe
     # alone (integration_accuracy_gs: 2.0 at level 0 gives galaxy-galaxy lensing 128
     # nodes and leaves the other probes unchanged). 1.0 = the ladder count
-    # integration_accuracy_ss: the multiplier for cosmic shear
-    integration_accuracy_ss: 1.0
     # integration_accuracy_gs: the same multiplier for galaxy-galaxy lensing
     integration_accuracy_gs: 1.0
     # integration_accuracy_gg: the same multiplier for galaxy clustering
