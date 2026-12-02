@@ -130,6 +130,12 @@ def fisher_calibration_columns(model, likelihood, center, steps, mpi_comm=None):
 BENCHMARK_PROBES = ("shear", "3x2pt")
 
 
+# E5 compares only points whose CAMB sigma8 lies in this window, the
+# fiducial region the samplers reach: random and focused points outside
+# it are drawn again; rows of a --points table outside it are not scored.
+SIGMA8_WINDOW = (0.6, 1.0)
+
+
 def main(*, fisher=False):
     """Parse the command line and run the shared comparison for this project.
 
@@ -246,6 +252,7 @@ def main(*, fisher=False):
             cuts[f"amplitude_cut_{bias}"] = ("As_1e9", bias, 2.1, bias0, 8.0)
     os.chdir(root)
     failed = run_matter_emulator_prior_check(
+        sigma8_window=SIGMA8_WINDOW,
         project=project,
         mpi_comm=mpi_comm,
         configuration=args.configuration,
