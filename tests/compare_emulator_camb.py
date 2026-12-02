@@ -1,4 +1,4 @@
-"""Compare the candidate matter emulator with CAMB at fixed LSST Y1 cosmologies.
+"""Compare the candidate matter emulator with CAMB at saved LSST Y1 cosmologies.
 
 Run from activated Cocoa (one project at a time):
     python projects/lsst_y1/tests/compare_emulator_camb.py
