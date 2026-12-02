@@ -1,0 +1,24 @@
+# FoM convergence ladder record: lsst_y1, 3x2pt
+# Three targets from one Fisher matrix: w0_wa = (w0, wa); As_Om_w0wa = (10^9 A_s, Omega_m)
+# marginalized over w0, wa; As_Om_lcdm = (10^9 A_s, Omega_m) with w0 = -1, wa = 0 fixed.
+# Run 2026-12-01/02, from Cocoa/ with the cocoa environment:
+#   OMP_NUM_THREADS=2 mpirun -n 2 --bind-to none python -m mpi4py projects/lsst_y1/tests/check_fom_convergence.py --mpi --probe 3x2pt --ladder radial_then_joint --output projects/lsst_y1/chains/fom_ladder_20261201_overnight/3x2pt
+# Code: cosmolike_core cc670ab, lsst_y1 7fb93e6 (tests/check_fom_convergence.py).
+# Copy of the run's fisher/fom_accuracy.tsv; its own comment lines follow.
+# Same selected stencil columns and full ordinary Fisher at every setting.
+# Unmeasured higher-accuracy contributions are unknown.
+# One block per FoM target; the verdict compares the last two settings (relative tolerance 0.01).
+# No As_Om_lcdm target: the fiducial {'w': -0.9, 'w0pwa': -0.9} is not w0 = -1, wa = 0; run the LCDM configuration separately.
+target	pair	setting	stage	likelihood_accuracyboost	integration_accuracy	nonlimber_accuracyboost	CAMB_AccuracyBoost	k_per_logint	estimated_FoM_over_ordinary	estimated_fractional_change_from_previous	verdict	numerical_settings_file
+w0_wa	w,w0pwa	Default	default_accuracy	1	0	1.0	1.05	15	1	0	-	numerical_settings.txt
+w0_wa	w,w0pwa	Rung 1	rung_1	1	0	16	1.05	15	0.99996718147893171	-3.2818521068289641e-05	-	rung_1/numerical_settings.txt
+w0_wa	w,w0pwa	Rung 2	rung_2	1	0	32	1.05	15	0.99996725647522644	7.4998756094402097e-08	-	rung_2/numerical_settings.txt
+w0_wa	w,w0pwa	Rung 3	rung_3	2.0	1	16	2.0	50	0.99983981556417867	-0.00012744508404904931	-	rung_3/numerical_settings.txt
+w0_wa	w,w0pwa	Rung 4	rung_4	3.0	2	32	3.0	75	0.99983956586739509	-2.4973678758311024e-07	-	rung_4/numerical_settings.txt
+w0_wa	w,w0pwa	Rung 5	rung_5	4.0	3	64	4.0	100	0.99983942955098792	-1.3633828044312679e-07	passed	rung_5/numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Default	default_accuracy	1	0	1.0	1.05	15	1	0	-	numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Rung 1	rung_1	1	0	16	1.05	15	0.99996641513942097	-3.3584860579027875e-05	-	rung_1/numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Rung 2	rung_2	1	0	32	1.05	15	0.99996650234014739	8.7203655185774664e-08	-	rung_2/numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Rung 3	rung_3	2.0	1	16	2.0	50	0.99984376808868258	-0.00012273836291276652	-	rung_3/numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Rung 4	rung_4	3.0	2	32	3.0	75	0.99984353746871268	-2.3065600573968226e-07	-	rung_4/numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Rung 5	rung_5	4.0	3	64	4.0	100	0.9998433413773179	-1.9612208057573355e-07	passed	rung_5/numerical_settings.txt
