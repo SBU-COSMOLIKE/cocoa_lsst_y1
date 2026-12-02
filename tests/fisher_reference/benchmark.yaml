@@ -4,6 +4,7 @@ stop_at_error: false
 likelihood:
   lsst_y1.cosmic_shear:
     path: ./external_modules/data/lsst_y1
+    growth_k: 0.05
     data_file: lsst_y1_M1_GGL0.05.dataset
     accuracyboost: 1.0
     internal_accuracyboost: 1.0
@@ -41,55 +42,55 @@ likelihood:
       LSST_DZ_S1:
         prior:
           dist: norm
-          loc: 0.0
+          loc: 0.0414632
           scale: 0.002
         ref:
           dist: norm
-          loc: 0.0
+          loc: 0.0414632
           scale: 0.002
         proposal: 0.002
         latex: \Delta z_\mathrm{s,LSST}^1
       LSST_DZ_S2:
         prior:
           dist: norm
-          loc: 0.0
+          loc: 0.00147332
           scale: 0.002
         ref:
           dist: norm
-          loc: 0.0
+          loc: 0.00147332
           scale: 0.002
         proposal: 0.002
         latex: \Delta z_\mathrm{s,LSST}^2
       LSST_DZ_S3:
         prior:
           dist: norm
-          loc: 0.0
+          loc: 0.0237035
           scale: 0.002
         ref:
           dist: norm
-          loc: 0.0
+          loc: 0.0237035
           scale: 0.002
         proposal: 0.002
         latex: \Delta z_\mathrm{s,LSST}^3
       LSST_DZ_S4:
         prior:
           dist: norm
-          loc: 0.0
+          loc: -0.0773436
           scale: 0.002
         ref:
           dist: norm
-          loc: 0.0
+          loc: -0.0773436
           scale: 0.002
         proposal: 0.002
         latex: \Delta z_\mathrm{s,LSST}^4
       LSST_DZ_S5:
         prior:
           dist: norm
-          loc: 0.0
+          loc: -8.67127e-05
           scale: 0.002
         ref:
           dist: norm
-          loc: 0.0
+          loc: -8.67127e-05
           scale: 0.002
         proposal: 0.002
         latex: \Delta z_\mathrm{s,LSST}^5
@@ -155,55 +156,55 @@ likelihood:
       LSST_M1:
         prior:
           dist: norm
-          loc: 0.0
+          loc: 0.0191832
           scale: 0.005
         ref:
           dist: norm
-          loc: 0.0
+          loc: 0.0191832
           scale: 0.005
         proposal: 0.005
         latex: m_\mathrm{LSST}^1
       LSST_M2:
         prior:
           dist: norm
-          loc: 0.0
+          loc: -0.0431752
           scale: 0.005
         ref:
           dist: norm
-          loc: 0.0
+          loc: -0.0431752
           scale: 0.005
         proposal: 0.005
         latex: m_\mathrm{LSST}^2
       LSST_M3:
         prior:
           dist: norm
-          loc: 0.0
+          loc: -0.034961
           scale: 0.005
         ref:
           dist: norm
-          loc: 0.0
+          loc: -0.034961
           scale: 0.005
         proposal: 0.005
         latex: m_\mathrm{LSST}^3
       LSST_M4:
         prior:
           dist: norm
-          loc: 0.0
+          loc: -0.0158096
           scale: 0.005
         ref:
           dist: norm
-          loc: 0.0
+          loc: -0.0158096
           scale: 0.005
         proposal: 0.005
         latex: m_\mathrm{LSST}^4
       LSST_M5:
         prior:
           dist: norm
-          loc: 0.0
+          loc: -0.0158096
           scale: 0.005
         ref:
           dist: norm
-          loc: 0.0
+          loc: -0.0158096
           scale: 0.005
         proposal: 0.005
         latex: m_\mathrm{LSST}^5
@@ -398,55 +399,55 @@ params:
   LSST_DZ_S1:
     prior:
       dist: norm
-      loc: 0.0
+      loc: 0.0414632
       scale: 0.002
     ref:
       dist: norm
-      loc: 0.0
+      loc: 0.0414632
       scale: 0.002
     proposal: 0.002
     latex: \Delta z_\mathrm{s,LSST}^1
   LSST_DZ_S2:
     prior:
       dist: norm
-      loc: 0.0
+      loc: 0.00147332
       scale: 0.002
     ref:
       dist: norm
-      loc: 0.0
+      loc: 0.00147332
       scale: 0.002
     proposal: 0.002
     latex: \Delta z_\mathrm{s,LSST}^2
   LSST_DZ_S3:
     prior:
       dist: norm
-      loc: 0.0
+      loc: 0.0237035
       scale: 0.002
     ref:
       dist: norm
-      loc: 0.0
+      loc: 0.0237035
       scale: 0.002
     proposal: 0.002
     latex: \Delta z_\mathrm{s,LSST}^3
   LSST_DZ_S4:
     prior:
       dist: norm
-      loc: 0.0
+      loc: -0.0773436
       scale: 0.002
     ref:
       dist: norm
-      loc: 0.0
+      loc: -0.0773436
       scale: 0.002
     proposal: 0.002
     latex: \Delta z_\mathrm{s,LSST}^4
   LSST_DZ_S5:
     prior:
       dist: norm
-      loc: 0.0
+      loc: -8.67127e-05
       scale: 0.002
     ref:
       dist: norm
-      loc: 0.0
+      loc: -8.67127e-05
       scale: 0.002
     proposal: 0.002
     latex: \Delta z_\mathrm{s,LSST}^5
@@ -503,55 +504,55 @@ params:
   LSST_M1:
     prior:
       dist: norm
-      loc: 0.0
+      loc: 0.0191832
       scale: 0.005
     ref:
       dist: norm
-      loc: 0.0
+      loc: 0.0191832
       scale: 0.005
     proposal: 0.005
     latex: m_\mathrm{LSST}^1
   LSST_M2:
     prior:
       dist: norm
-      loc: 0.0
+      loc: -0.0431752
       scale: 0.005
     ref:
       dist: norm
-      loc: 0.0
+      loc: -0.0431752
       scale: 0.005
     proposal: 0.005
     latex: m_\mathrm{LSST}^2
   LSST_M3:
     prior:
       dist: norm
-      loc: 0.0
+      loc: -0.034961
       scale: 0.005
     ref:
       dist: norm
-      loc: 0.0
+      loc: -0.034961
       scale: 0.005
     proposal: 0.005
     latex: m_\mathrm{LSST}^3
   LSST_M4:
     prior:
       dist: norm
-      loc: 0.0
+      loc: -0.0158096
       scale: 0.005
     ref:
       dist: norm
-      loc: 0.0
+      loc: -0.0158096
       scale: 0.005
     proposal: 0.005
     latex: m_\mathrm{LSST}^4
   LSST_M5:
     prior:
       dist: norm
-      loc: 0.0
+      loc: -0.0158096
       scale: 0.005
     ref:
       dist: norm
-      loc: 0.0
+      loc: -0.0158096
       scale: 0.005
     proposal: 0.005
     latex: m_\mathrm{LSST}^5
@@ -574,12 +575,33 @@ theory:
     speed: 0.3
     stop_at_error: false
     extra_args:
-      halofit_version: takahashi
+      halofit_version: mead2020
       AccuracyBoost: 1.05
       dark_energy_model: ppf
       accurate_massive_neutrino_transfers: false
       k_per_logint: 10
       kmax: 5.0
+      lens_potential_accuracy: 1.0
+      nnu: 3.046
+      standard_neutrino_neff: 3.046
+      num_massive_neutrinos: 1
+      neutrino_hierarchy: degenerate
+      MassiveNuMethod: Nu_best
+      meffsterile: 0.0
+      TCMB: 2.7255
+      bbn_predictor: PRIMAT_Yp_DH_ErrorMC_2021.dat
+      Alens: 1.0
+      omk: 0.0
+      recombination_model: Recfast
+      reionization_model: TanhReionization
+      non_linear_model: Halofit
+      initial_power_model: InitialPowerLaw
+      lSampleBoost: 1.0
+      lAccuracyBoost: 1.0
+      DoLateRadTruncation: true
+      lens_margin: 150
+      k_eta_fac: 2.5
+      lens_k_eta_reference: 18000.0
     ignore_obsolete: false
     use_renames: true
     external_primordial_pk: false
