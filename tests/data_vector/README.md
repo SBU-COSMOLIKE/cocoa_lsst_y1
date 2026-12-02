@@ -37,6 +37,7 @@ measured.
     11. [The sector-ladder cache check](#cache_ladder)
     12. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+    1. [Regenerating the saved reference](#fisher_reference_regeneration)
 4. [FoM convergence](#fom-convergence)
 5. [Appendix](#appendix)
     1. [FAQ: What does this project's snapshot hold?](#frozen_copy)
@@ -635,7 +636,7 @@ CAMB supplies the reference distances and matter power. EMUL2 supplies
 its own distances, matter power, sound horizon and σ₈. Both routes use
 the H₀ values in the saved point tables.
 
-[compare_emulator_camb.py](../compare_emulator_camb.py) reads the fixed
+[compare_emulator_camb.py](../compare_emulator_camb.py) reads the saved
 [benchmark](../fisher_reference/) and its 50 broad and 25 focused cosmologies.
 The selected examples disable HOD galaxy spectra and halo-model intrinsic
 alignments, so the observables use total matter. Both routes use plain
@@ -654,16 +655,21 @@ power, as well as differences in wavenumber coverage and extrapolation.
 | Early-time dark-energy equation of state | w₀ + wₐ < −0.4 |
 | Physical baryon density | Ωb (H₀ / 100)² < 0.035 |
 
-Every row of the saved point tables lies inside this range (the cap).
-Draws outside the cap are replaced deterministically, and the focused
-replacements use the saved Fisher matrix integrated over the capped priors.
+Both benchmarks also carry the support caps of the EMUL2 examples, and
+the test folds them into the same box:
 
-Other sampled coordinates retain the project priors. Some $n_s$ draws lie
-outside the minimum and maximum recorded by the emulator's input scaler
-(the step that normalizes the network inputs), so the network
-extrapolates at those points.
+    emulator_ns_cap:     ns <= 1.0625
+    emulator_w_cap:      w0 >= -1.35
+    emulator_w0pwa_cap:  w0 + wa <= -0.7
 
-The fixed tables intersect this range with the benchmark priors. CAMB uses
+The Fisher matrix, its bounded samples, the contours and the focused
+points therefore stay inside the emulator range. Other sampled
+coordinates retain the project priors. A supplied point table with a row
+outside the box, caps included, is refused. Rows outside the other EMUL2
+support cuts, or with CAMB $`\sigma_8`$ outside $`[0.6, 1.0]`$, are listed
+as not scored; random and focused draws outside them are drawn again.
+
+The saved tables intersect this range with the benchmark priors. CAMB uses
 one massive species with $\sum m_\nu=0.06$ eV. Both model routes evaluate
 the same 50 broad points (open symbols) and 25 focused points (filled symbols).
 The solid and dashed curves show the saved 68% and 95%
@@ -673,7 +679,10 @@ CAMB uses `AccuracyBoost: 1.05` for both probes. Cosmic shear uses
 `k_per_logint: 10` and `kmax: 5.0`. Full 3×2pt uses `k_per_logint: 15`
 and `kmax: 7.5` from its evaluation configuration.
 
-Both probes gave finite comparisons at every saved point.
+Both probes gave finite comparisons at every saved point. That result
+and the figures below come from the saved tables, which E5 refuses until
+they are regenerated (see the NOTE below); their rerun is pending
+(regeneration).
 
 ![LSST Y1 - Cosmic Shear](figures/emulator_precision.png)
 
@@ -687,6 +696,21 @@ or [full 3×2pt](../fisher_reference/3x2pt/).
 The benchmark fixes the likelihood, data selection, sampled parameters,
 fiducial and normal numerical controls.
 
+**Physics guard.** Each benchmark carries the CAMB block of its example:
+plain `mead2020` with `nnu: 3.046` and `standard_neutrino_neff: 3.046`.
+Before any model is built, E5, the [FoM screen](#fom-convergence) and the
+[regeneration](#fisher_reference_regeneration) refuse a benchmark whose
+CAMB block differs. E5 also refuses a saved reference, or a focused
+table taken from one, whose recorded physics differs or is missing. The
+error names the file, each difference and the regeneration command.
+
+> [!NOTE]
+> The saved references in `tests/fisher_reference/` record Halofit
+> `takahashi` (cosmic shear) or no physics (3×2pt), and their broad
+> tables hold points with $`n_s > 1.0625`$. E5 refuses them, with or
+> without `--no-fisher`, until they are regenerated; see
+> [Regenerating the saved reference](#fisher_reference_regeneration).
+
 The full 3×2pt benchmark uses `EXAMPLE_EVALUATE2.yaml` and its own
 959-row mask, covariance and fixed nuisance point. Its saved Fisher uses
 the matching 29-coordinate notebook derivative archive. The likelihood
@@ -695,7 +719,7 @@ frozen reference transforms the archive's `(w0, wa)` derivatives to
 `(w, w0pwa)`, applies the benchmark priors and retains the galaxy-bias,
 photo-redshift, intrinsic-alignment and shear-calibration nuisance columns.
 
-The accuracy test evaluates CAMB and the candidate at the fixed
+The accuracy test evaluates CAMB and the candidate at the saved
 [50 broad and 25 focused points](../fisher_reference/) and stores both
 vectors, the covariance-weighted error, and point status under
 `chains/matter_emulator_points/`. Nuisance inputs are
@@ -764,6 +788,48 @@ reference directory or `--no-fisher` to show only the comparison points.
 ```bash
 python projects/lsst_y1/tests/compare_emulator_camb.py --plot-only /path/to/run
 ```
+
+### Regenerating the saved reference <a name="fisher_reference_regeneration"></a>
+
+`check_fom_convergence.py --save-fisher-contours` rebuilds the saved
+reference of one benchmark. It runs the [quick FoM screen](#fom-convergence)
+and then draws both point tables anew:
+
+| Table | How the run draws it |
+| --- | --- |
+| `prior_50.txt` | 50 uniform draws, seed 137, inside the test box (support caps included), with $`\Omega_b h^2 < 0.035`$, inside the EMUL2 support cuts and with CAMB $`\sigma_8`$ in $`[0.6, 1.0]`$ |
+| `focused_25.txt` | 25 draws from the bounded samples of the new Fisher matrix, seed 10137 |
+
+`reference.json` records the physics of the run and how both tables were
+drawn. The run refuses `--ladder` and does not use a `--points` or
+`--local-points` table. E5 comparisons read the saved tables; only this
+run replaces them.
+
+Use the activated `Cocoa/` directory and the thread settings of
+[FoM convergence](#fom-convergence). The commands below use the macOS
+launcher; on Linux, use the `mpirun` options of that section.
+
+**Step :one:** Compute a candidate reference for one probe.
+
+- shear
+
+      mpirun -n 2 --bind-to none python -m mpi4py \
+        projects/lsst_y1/tests/check_fom_convergence.py --mpi \
+        --probe shear --save-fisher-contours \
+        --output projects/lsst_y1/chains/fisher_reference_candidate/shear
+
+- 3×2pt
+
+      mpirun -n 2 --bind-to none python -m mpi4py \
+        projects/lsst_y1/tests/check_fom_convergence.py --mpi \
+        --probe 3x2pt --save-fisher-contours \
+        --output projects/lsst_y1/chains/fisher_reference_candidate/3x2pt
+
+The run writes the candidate to `reference/` inside the output folder;
+`tests/fisher_reference/` is not changed.
+
+**Step :two:** Review the candidate's tables and contours, then replace
+the files of the probe's folder under `tests/fisher_reference/` with them.
 
 ## FoM convergence <a name="fom-convergence"></a>
 
@@ -889,6 +955,16 @@ below and passes when the estimated FoM change between the last two
 at its example value, so it cannot find the Fisher setting for probes
 with galaxy clustering; it is a quick check only. The Fisher setting
 comes from the `--ladder` runs above.
+
+Right after Default, the screen (and every `--ladder` run) computes
+"MCMC (as run)": the full Fisher matrix at the example settings with the
+yaml's non-Limber early exit, as an MCMC runs them. Its row in
+`fom_accuracy.tsv` gives the exact FoM ratio to Default for each target
+and has no verdict. The row is the Default calculation, not recomputed,
+where the early exit cannot act: cosmic shear alone, Fourier-space
+spectra, or a benchmark with both tolerances at 0 (both benchmarks here);
+the row says which. The screen reports the three targets of the Result
+block and passes only when every target passes.
 
 | Control | Default | Higher | Highest | Highest+1 |
 | --- | ---: | ---: | ---: | ---: |
