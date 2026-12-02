@@ -41,6 +41,12 @@ returning numbers computed from the earlier settings.
 The covariance sector does not read `frozen/`; it builds its own small
 inputs and needs the covariance build.
 
+# Table of contents
+
+1. [Running the tests](#running_tests)
+2. [Checking the hybrid examples](#hybrid_example_checks)
+3. [Slower numerical checks](#slower_checks)
+
 ## Running the tests <a name="running_tests"></a>
 
 We assume Cocoa and this project are installed, the Cocoa Conda environment

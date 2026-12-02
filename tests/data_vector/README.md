@@ -417,6 +417,8 @@ default settings and evaluates the 50 points.
 Use the activated `Cocoa/` directory and the thread settings in
 [Running the tests](#run_tests).
 
+**Compare with the saved vectors**
+
 **Step :one:** Compare the ordinary predictions with the saved vectors.
 
 ```bash
@@ -425,6 +427,8 @@ python -m pytest -s projects/lsst_y1/tests/data_vector/test_accuracy.py -k nmode
 
 If the prior, draw rules, fiducial or pushed settings change, refresh
 the reference from the same environment.
+
+**Refresh the saved vectors**
 
 **Step :one:** Recompute and save the pushed predictions.
 
