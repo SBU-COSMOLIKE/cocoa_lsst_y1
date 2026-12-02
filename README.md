@@ -2,15 +2,44 @@
 
 1. [Reading path through the examples](#reading_path)
 2. [Running Cosmolike projects (Basic instructions)](#running_cosmolike_projects)
+    1. [Jupyter notebooks](#running_notebooks)
+    2. [Running the examples](#running_examples)
 3. [Baryonic feedback on EXAMPLE_EVALUATE1 and EXAMPLE_EVALUATE3](#lsst_y1_baryonic_feedback)
 4. [Running ML emulators](#cobaya_base_code_examples_emul)
+    1. [MCMC (Metropolis-Hastings Algorithm)](#emul_mcmc)
+    2. [Before the large MPI examples](#emul_large_mpi)
+    3. [PolyChord](#emul_polychord)
+    4. [Nautilus](#emul_nautilus)
+        1. [Nautilus proposal options](#nautilus_proposals)
+    5. [Emcee](#emul_emcee)
+    6. [Sampler Comparison](#emul_sampler_comparison)
+    7. [Global Minimizer](#emul_minimizer)
+        1. [Minimizer convergence](#emul_minimizer_convergence)
+    8. [Profile](#emul_profile)
+        1. [The profile range](#emul_profile_range)
+        2. [Slurm scripts for profiles](#emul_profile_slurm)
+        3. [Profile figures](#emul_profile_figures)
 5. [Running Hybrid Cosmolike-ML emulators](#cobaya_base_code_examples_emul2)
+    1. [Hybrid example files](#emul2_example_files)
+    2. [Cobaya MCMC](#emul2_mcmc)
+    3. [Minimization and profiles](#emul2_min_profiles)
+    4. [Nautilus](#emul2_nautilus)
+    5. [EMUL2 minimization and profiles on UArizona](#emul2_slurm_profiles)
+    6. [Emulator design and optional approximations](#emul2_design)
+    7. [MPI across nodes](#mpi_across_nodes)
 6. [Running Fisher](#lsst_examples_fisher)
 7. [Unit tests](#unit_tests)
 8. [Computing covariances](#computing_covariances)
 9. [Exploring notebooks](#notebooks)
 10. [Appendix: Which accuracy settings are available?](#accuracy)
 11. [Appendix: Which accuracy settings should I choose?](#accuracy_choice)
+    1. [Why the error grows away from the fiducial](#accuracy_error_growth)
+    2. [Why real data call for more caution](#accuracy_real_data)
+    3. [For MCMC on real data, set `integration_accuracy: 3`](#accuracy_level3)
+    4. [The defaults are not safe at the edge of the prior](#accuracy_prior_edge)
+    5. [Aliasing of the n(z) bumps](#accuracy_aliasing)
+    6. [Prior cuts in the examples](#accuracy_prior_cuts)
+    7. [Other settings and the tests](#accuracy_other_settings)
 
 # Reading path through the examples <a name="reading_path"></a>
 
@@ -94,8 +123,10 @@ From `Cocoa/Readme` instructions:
 >
 >       source ./projects/lsst_y1/scripts/compile_lsst_y1.sh
 
+## Jupyter notebooks <a name="running_notebooks"></a>
+
 > [!TIP]
-> Assuming Cocoa is installed on a local (not remote!) machine, type the command below after step 2️⃣ to run Jupyter Notebooks.
+> Assuming Cocoa is installed on a local (not remote!) machine, type the command below after Step :two: of [Running the examples](#running_examples) to run Jupyter Notebooks.
 >
 >     jupyter notebook --no-browser --port=8888
 >
@@ -122,6 +153,8 @@ From `Cocoa/Readme` instructions:
 > `interface/cosmolike_lsst_y1_notebook_wrappers.py`, imported as `nw`:
 > the fiducial point and the probe, $`\chi^2`$, Fisher and `bfmt`
 > wrappers around the compiled-interface calls.
+
+## Running the examples <a name="running_examples"></a>
 
 To run the example
 
@@ -292,77 +325,52 @@ Now, users must follow all the steps below.
         mpirun -n 1 --oversubscribe \
           cobaya-run ./projects/lsst_y1/EXAMPLE_EMUL_EVALUATE1.yaml -f
     
-- **MCMC (Metropolis-Hastings Algorithm)**:
+## MCMC (Metropolis-Hastings Algorithm) <a name="emul_mcmc"></a>
 
-  - Linux
+We assume Cocoa is activated (`source start_cocoa.sh`), the shell is
+Bash, and the current folder is `cocoa/Cocoa/`.
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 4 --oversubscribe \
-          --mca pml ob1 --mca btl vader,tcp,self \
-          --bind-to core:overload-allowed --report-bindings \
-          --rank-by slot --map-by slot \
-          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC1.yaml -r
+**Step :one:**: Ensure OpenMP is **OFF**.
 
-  - macOS (arm)
+    export OMP_NUM_THREADS=1
 
-        mpirun -n 4 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC1.yaml -r
+**Step :two:**: run `cobaya-run` on the MCMC example.
 
-    
-  or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` - $n_{\rm param} = 38$)
+- Linux
 
-  - Linux
+      "${CONDA_PREFIX}"/bin/mpirun -n 4 --oversubscribe \
+        --mca pml ob1 --mca btl vader,tcp,self \
+        --bind-to core:overload-allowed --report-bindings \
+        --rank-by slot --map-by slot \
+        cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC1.yaml -r
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 4 --oversubscribe \
-          --mca pml ob1 --mca btl vader,tcp,self \
-          --bind-to core:overload-allowed --report-bindings \
-          --rank-by slot --map-by slot \
-          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC2.yaml -r
+- macOS (arm)
 
-  - macOS (arm)
+      mpirun -n 4 --oversubscribe \
+        cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC1.yaml -r
 
-        mpirun -n 4 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC2.yaml -r
-      
+
+or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` - $n_{\rm param} = 38$)
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 4 --oversubscribe \
+        --mca pml ob1 --mca btl vader,tcp,self \
+        --bind-to core:overload-allowed --report-bindings \
+        --rank-by slot --map-by slot \
+        cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC2.yaml -r
+
+- macOS (arm)
+
+      mpirun -n 4 --oversubscribe \
+        cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_MCMC2.yaml -r
+
+## Before the large MPI examples <a name="emul_large_mpi"></a>
+
 > [!Note]
 > The examples below may require a large number of MPI workers. Before running them, it may be necessary to increase 
 > the limit of threads that can be created (at UofA HPC type `ulimit -u 1000000`), otherwise users 
 > may encounter the error `libgomp: Thread creation failed`
-
-- **PolyChord**:
-
-  - Linux
-
-        "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY1.yaml -r
-
-  - macOS (arm)
-
-        mpirun -n 12 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY1.yaml -r
-    
-  or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
-
-  - Linux
-    
-        "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY2.yaml -r
-
-  - macOS (arm)
- 
-        mpirun -n 12 --oversubscribe \
-          cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY2.yaml -r
 
 For multi-node runs, see [MPI across nodes](#mpi_across_nodes).
 
@@ -378,66 +386,124 @@ likelihoods, and the theory code, all following Cobaya Conventions. The `Nautilu
 driver `cosmolike_core/cocoa_hybrid_sampling.py`: Nautilus samples each parameter's own prior, and extra prior factors enter the likelihood once.
 Add `--check` to evaluate the yaml's fiducial point without sampling.
 
-- **Nautilus**:
+## PolyChord <a name="emul_polychord"></a>
 
-  - Linux
-    
-        "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS1.py \
-            --root ./projects/lsst_y1/ --outroot "EXAMPLE_EMUL_NAUTILUS1"  \
-            --nlive 2048 --neff 15000 \
-            --flive 0.01 --nnetworks 5
+We assume Cocoa is activated (`source start_cocoa.sh`), the shell is
+Bash, and the current folder is `cocoa/Cocoa/`.
 
-  - macOS (arm)
+See [Before the large MPI examples](#emul_large_mpi) first.
 
-        mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS1.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_NAUTILUS1" \
-            --nlive 2048 --neff 15000 \
-            --flive 0.01 --nnetworks 5
+**Step :one:**: Ensure OpenMP is **OFF**.
 
-  The Colab example [Test Nautilus](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSSTY1)_Test_Nautilus.ipynb) illustrates how stable Nautilus results are as a function of `nlive` 
+    export OMP_NUM_THREADS=1
 
-  or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+**Step :two:**: run `cobaya-run` on the PolyChord example.
 
-  - Linux
-    
-        "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_NAUTILUS2"  \
-            --nlive 3072 --neff 15000 \
-            --flive 0.01 --nnetworks 5
+- Linux
 
-  - macOS (arm)
+      "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY1.yaml -r
 
-        mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_NAUTILUS2"  \
-            --nlive 3072 --neff 15000 \
-            --flive 0.01 --nnetworks 5
-    
-  Set `--maxfeval` to limit likelihood evaluations in a bounded run.
-  Nautilus saves the checkpoint at `chains/outroot_checkpoint.hdf5`.
-  The chain `chains/outroot.1.txt` holds the weight, minus the log likelihood
-  and the sampled parameters. `chains/outroot.yaml` records the log evidence.
-  Use `--resume` at the same prefix to continue a matching unfinished run.
+- macOS (arm)
 
-<a name="nautilus_proposals"></a>
+      mpirun -n 12 --oversubscribe \
+        cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY1.yaml -r
+
+or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY2.yaml -r
+
+- macOS (arm)
+
+      mpirun -n 12 --oversubscribe \
+        cobaya-run ./projects/lsst_y1/poly/EXAMPLE_EMUL_POLY2.yaml -r
+
+## Nautilus <a name="emul_nautilus"></a>
+
+We assume Cocoa is activated (`source start_cocoa.sh`), the shell is
+Bash, and the current folder is `cocoa/Cocoa/`.
+
+See [Before the large MPI examples](#emul_large_mpi) first.
+
+**Step :one:**: Ensure OpenMP is **OFF**.
+
+    export OMP_NUM_THREADS=1
+
+**Step :two:**: run the Nautilus example.
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS1.py \
+          --root ./projects/lsst_y1/ --outroot "EXAMPLE_EMUL_NAUTILUS1"  \
+          --nlive 2048 --neff 15000 \
+          --flive 0.01 --nnetworks 5
+
+- macOS (arm)
+
+      mpirun -n 12 --oversubscribe \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS1.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_NAUTILUS1" \
+          --nlive 2048 --neff 15000 \
+          --flive 0.01 --nnetworks 5
+
+The Colab example [Test Nautilus](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSSTY1)_Test_Nautilus.ipynb) illustrates how stable Nautilus results are as a function of `nlive` 
+
+or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 90 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_NAUTILUS2"  \
+          --nlive 3072 --neff 15000 \
+          --flive 0.01 --nnetworks 5
+
+- macOS (arm)
+
+      mpirun -n 12 --oversubscribe \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_NAUTILUS2"  \
+          --nlive 3072 --neff 15000 \
+          --flive 0.01 --nnetworks 5
+
+Set `--maxfeval` to limit likelihood evaluations in a bounded run.
+Nautilus saves the checkpoint at `chains/outroot_checkpoint.hdf5`.
+The chain `chains/outroot.1.txt` holds the weight, minus the log likelihood
+and the sampled parameters. `chains/outroot.yaml` records the log evidence.
+Use `--resume` at the same prefix to continue a matching unfinished run.
+
+### Nautilus proposal options <a name="nautilus_proposals"></a>
 
 > [!Warning]
 > A Nautilus proposal is a candidate parameter point. Nautilus can reject
@@ -461,247 +527,292 @@ Add `--check` to evaluate the yaml's fiducial point without sampling.
 > Both options control proposal generation. Nautilus checks that the
 > likelihood and priors match the saved input on resume.
 
-- **Emcee**:
+## Emcee <a name="emul_emcee"></a>
 
-  - Linux
+We assume Cocoa is activated (`source start_cocoa.sh`), the shell is
+Bash, and the current folder is `cocoa/Cocoa/`.
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 51 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE1.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_EMCEE1" \
-            --maxfeval 1000000
+See [Before the large MPI examples](#emul_large_mpi) first.
 
-  - macOS (arm)
+**Step :one:**: Ensure OpenMP is **OFF**.
 
-        mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE1.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_EMCEE1" \
-            --maxfeval 1000000
-    
-  or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+    export OMP_NUM_THREADS=1
 
-  - Linux
+**Step :two:**: run the Emcee example.
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 114 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE2.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_EMCEE2" \
-            --maxfeval 2000000
+- Linux
 
-  - macOS (arm)
+      "${CONDA_PREFIX}"/bin/mpirun -n 51 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE1.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_EMCEE1" \
+          --maxfeval 1000000
 
-        mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE2.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_EMCEE2" \
-            --maxfeval 2000000
-    
-  The number of steps per MPI worker is $n_{\rm sw} =  {\rm maxfeval}/n_{\rm w}$,
-  with the number of walkers being $n_{\rm w}={\rm max}(3n_{\rm params},n_{\rm MPI})$.
+- macOS (arm)
 
-  For proper convergence, each walker should traverse 50 times the autocorrelation length ($\tau$),
-  which is provided in the header of the output chain file. A reasonable rule of thumb is to assume
-  $\tau > 200$ and therefore set ${\rm maxfeval} > 10,000 \times n_{\rm w}$.
-  Finally, the script sets burn-in (per walker) at $`5 \times \tau`$.
+      mpirun -n 12 --oversubscribe \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE1.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_EMCEE1" \
+          --maxfeval 1000000
 
-  With these numbers, users may ask when `Emcee` is preferable to `Metropolis-Hastings`?
-  Here are a few numbers from the `Planck CMB (l < 396) + SN + BAO + LSST-Y1` test case.
-  1) `MH` achieves convergence with $n_{\rm sw} \sim 150,000$ (number of steps per walker), but only requires four walkers.
-  2) `Emcee` has $\tau \sim 300$, so it requires $n_{\rm sw} \sim 15,000$ when running with $n_{\rm w}=114$.
-  
-  Conclusion: `Emcee` requires $\sim 3$ more evaluations in this case, but the number of evaluations per MPI worker (assuming one MPI worker per walker) is reduced by $\sim 10$.
-  Therefore, `Emcee` seems well-suited for chains where the evaluation of a single cosmology is time-consuming (and there is no slow/fast decomposition).
+or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
 
-  What if the user runs an `Emcee` chain with `--maxfeval` insufficient for convergence? `Emcee` saves the chain checkpoint at `chains/outroot.h5`.
+- Linux
 
-- **Sampler Comparison**
+      "${CONDA_PREFIX}"/bin/mpirun -n 114 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE2.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_EMCEE2" \
+          --maxfeval 2000000
 
-  The scripts that generated the plots below are provided at `scripts/EXAMPLE_PLOT_COMPARE_CHAINS_EMUL[2].py`.
+- macOS (arm)
 
-  The Google Colab notebooks [Example Sampler Comparison (LSST-Y1 only)](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSSTY1).ipynb) and
-  [Example Sampler Comparison (LSST+Others)](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSSTY1)_Sampler_Comparison_2.ipynb) can also reconstruct a similar version of these figures.
+      mpirun -n 12 --oversubscribe \
+        python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL_EMCEE2.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_EMCEE2" \
+          --maxfeval 2000000
 
-  <p align="center">
-  <img width="750" height="750" alt="project_lsst_plot_sampler_comparison_1" src="https://github.com/user-attachments/assets/ffc72bb0-1843-4a55-9a69-ca4c7d6b34c2" />
-  </p>
+The number of steps per MPI worker is $n_{\rm sw} =  {\rm maxfeval}/n_{\rm w}$,
+with the number of walkers being $n_{\rm w}={\rm max}(3n_{\rm params},n_{\rm MPI})$.
 
-  Another Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` - $n_{\rm param} = 38$:
+For proper convergence, each walker should traverse 50 times the autocorrelation length ($\tau$),
+which is provided in the header of the output chain file. A reasonable rule of thumb is to assume
+$\tau > 200$ and therefore set ${\rm maxfeval} > 10,000 \times n_{\rm w}$.
+Finally, the script sets burn-in (per walker) at $`5 \times \tau`$.
 
-  <p align="center">
-  <img width="750" height="750" alt="project_lsst_plot_sampler_comparison_2" src="https://github.com/user-attachments/assets/5bd7318e-864e-439d-9c3c-eaf07e267654" />
-  </p>
+With these numbers, users may ask when `Emcee` is preferable to `Metropolis-Hastings`?
+Here are a few numbers from the `Planck CMB (l < 396) + SN + BAO + LSST-Y1` test case.
+1) `MH` achieves convergence with $n_{\rm sw} \sim 150,000$ (number of steps per walker), but only requires four walkers.
+2) `Emcee` has $\tau \sim 300$, so it requires $n_{\rm sw} \sim 15,000$ when running with $n_{\rm w}=114$.
 
-- **Global Minimizer**:
+Conclusion: `Emcee` requires $\sim 3$ more evaluations in this case, but the number of evaluations per MPI worker (assuming one MPI worker per walker) is reduced by $\sim 10$.
+Therefore, `Emcee` seems well-suited for chains where the evaluation of a single cosmology is time-consuming (and there is no slow/fast decomposition).
 
-  The minimizer reimplements `Procoli`, developed by Karwal et al (arXiv:2401.14225).
+What if the user runs an `Emcee` chain with `--maxfeval` insufficient for convergence? `Emcee` saves the chain checkpoint at `chains/outroot.h5`.
 
-  - Linux
+## Sampler Comparison <a name="emul_sampler_comparison"></a>
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 51 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE1.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_MIN1" \
-            --nstw 350
+The scripts that generated the plots below are provided at `scripts/EXAMPLE_PLOT_COMPARE_CHAINS_EMUL[2].py`.
 
-  - macOS (arm)
+The Google Colab notebooks [Example Sampler Comparison (LSST-Y1 only)](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSSTY1).ipynb) and
+[Example Sampler Comparison (LSST+Others)](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSSTY1)_Sampler_Comparison_2.ipynb) can also reconstruct a similar version of these figures.
 
-        mpirun -n 12 --oversubscribe \
-          python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE1.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_MIN1" \
-            --nstw 350
-    
-  or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+<p align="center">
+<img width="750" height="750" alt="project_lsst_plot_sampler_comparison_1" src="https://github.com/user-attachments/assets/ffc72bb0-1843-4a55-9a69-ca4c7d6b34c2" />
+</p>
 
-  - Linux
+Another Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` - $n_{\rm param} = 38$:
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 114 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE2.py \
-            --root ./projects/lsst_y1/ \
-            --outroot "EXAMPLE_EMUL_MIN2" \
-            --nstw 750
+<p align="center">
+<img width="750" height="750" alt="project_lsst_plot_sampler_comparison_2" src="https://github.com/user-attachments/assets/5bd7318e-864e-439d-9c3c-eaf07e267654" />
+</p>
 
-  - macOS (arm)
+## Global Minimizer <a name="emul_minimizer"></a>
 
-        mpirun -n 12 \
-          --oversubscribe python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE2.py \
+We assume Cocoa is activated (`source start_cocoa.sh`), the shell is
+Bash, and the current folder is `cocoa/Cocoa/`.
+
+See [Before the large MPI examples](#emul_large_mpi) first.
+
+**Step :one:**: Ensure OpenMP is **OFF**.
+
+    export OMP_NUM_THREADS=1
+
+**Step :two:**: run the minimizer example.
+
+The minimizer reimplements `Procoli`, developed by Karwal et al (arXiv:2401.14225).
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 51 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE1.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_MIN1" \
+          --nstw 350
+
+- macOS (arm)
+
+      mpirun -n 12 --oversubscribe \
+        python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE1.py \
+          --root ./projects/lsst_y1/ \
+          --outroot "EXAMPLE_EMUL_MIN1" \
+          --nstw 350
+
+or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 114 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE2.py \
           --root ./projects/lsst_y1/ \
           --outroot "EXAMPLE_EMUL_MIN2" \
           --nstw 750
-    
-  The number of steps per Emcee walker per temperature is $n_{\rm stw}$,
-  and the number of walkers is $n_{\rm w}={\rm max}(3n_{\rm params},n_{\rm MPI})$.
-  The minimum number of total evaluations is $3n_{\rm params} \times n_{\rm T} \times n_{\rm stw}$, which can be distributed among $n_{\rm MPI} = 3n_{\rm params}$ MPI processes for faster results.
 
-  The scripts that generated the plots below are provided at `scripts/EXAMPLE_PLOT_MIN_COMPARE_CONV[2].py`
+- macOS (arm)
 
-  <p align="center">
-  <img width="750" height="750" alt="Minimum convergence against n_stw for LSST-Y1 cosmic shear (EXAMPLE_PLOT_MIN_COMPARE_CONV.py)" src="https://github.com/user-attachments/assets/31c36592-2d6c-4232-b5b4-5f686f9f2b8e" />
-  </p>
+      mpirun -n 12 \
+        --oversubscribe python ./projects/lsst_y1/min/EXAMPLE_EMUL_MINIMIZE2.py \
+        --root ./projects/lsst_y1/ \
+        --outroot "EXAMPLE_EMUL_MIN2" \
+        --nstw 750
 
-  In the tests of these examples, $n_{\rm stw} \sim 200$ worked reasonably well up to $`n_{\rm param} \sim \mathcal{O}(10)`$.
-  The case below, with $`n_{\rm param} = 38`$, illustrates the need for performing convergence tests on a case-by-case basis.
+### Minimizer convergence <a name="emul_minimizer_convergence"></a>
 
-  In this example, the total number of evaluations for a reliable minimum is approximately $319,200$ ($n_{\rm stw} \sim 700$), distributed among $n_{\rm MPI} = 114$ processes for faster results.
-  With the use of emulators, such minima can be computed with $\mathcal{O}(1)$ MPI workers.
+The number of steps per Emcee walker per temperature is $n_{\rm stw}$,
+and the number of walkers is $n_{\rm w}={\rm max}(3n_{\rm params},n_{\rm MPI})$.
+The minimum number of total evaluations is $3n_{\rm params} \times n_{\rm T} \times n_{\rm stw}$, which can be distributed among $n_{\rm MPI} = 3n_{\rm params}$ MPI processes for faster results.
 
-  <p align="center">
-  <img width="750" height="750" alt="Minimum convergence against n_stw for Planck + SN + BAO + LSST-Y1 (EXAMPLE_PLOT_MIN_COMPARE_CONV2.py)" src="https://github.com/user-attachments/assets/c43b8eea-ee2e-443d-a497-cb9b2dae2fc3" />
-  </p>
+The scripts that generated the plots below are provided at `scripts/EXAMPLE_PLOT_MIN_COMPARE_CONV[2].py`
 
-- **Profile**: 
+<p align="center">
+<img width="750" height="750" alt="Minimum convergence against n_stw for LSST-Y1 cosmic shear (EXAMPLE_PLOT_MIN_COMPARE_CONV.py)" src="https://github.com/user-attachments/assets/31c36592-2d6c-4232-b5b4-5f686f9f2b8e" />
+</p>
 
-  - Linux
+In the tests of these examples, $n_{\rm stw} \sim 200$ worked reasonably well up to $`n_{\rm param} \sim \mathcal{O}(10)`$.
+The case below, with $`n_{\rm param} = 38`$, illustrates the need for performing convergence tests on a case-by-case basis.
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 51 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE1.py \
-            --root ./projects/lsst_y1/ --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
-            --outroot "EXAMPLE_EMUL_PROFILE1" \
-            --factor 3 --nstw 350 --numpts 10 \
-            --profile ns \
-            --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN1.txt"
+In this example, the total number of evaluations for a reliable minimum is approximately $319,200$ ($n_{\rm stw} \sim 700$), distributed among $n_{\rm MPI} = 114$ processes for faster results.
+With the use of emulators, such minima can be computed with $\mathcal{O}(1)$ MPI workers.
 
-  - macOS (arm)
-        
-        mpirun -n 51 --oversubscribe \
-          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE1.py \
-            --root ./projects/lsst_y1/ \
-            --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
-            --outroot "EXAMPLE_EMUL_PROFILE1" \
-            --factor 3 --nstw 350 --numpts 10 --profile ns \
-            --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN1.txt"
-       
-  or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+<p align="center">
+<img width="750" height="750" alt="Minimum convergence against n_stw for Planck + SN + BAO + LSST-Y1 (EXAMPLE_PLOT_MIN_COMPARE_CONV2.py)" src="https://github.com/user-attachments/assets/c43b8eea-ee2e-443d-a497-cb9b2dae2fc3" />
+</p>
 
-  - Linux
+## Profile <a name="emul_profile"></a>
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 114 --oversubscribe \
-          -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
-          -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
-          -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
-          -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
-          --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
-          --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
-          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE2.py \
-            --root ./projects/lsst_y1/ \
-            --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
-            --outroot "EXAMPLE_EMUL_PROFILE2" \
-            --factor 3 --nstw 750 --numpts 10 --profile ns \
-            --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN2.txt"
+We assume Cocoa is activated (`source start_cocoa.sh`), the shell is
+Bash, and the current folder is `cocoa/Cocoa/`.
 
-  - macOS (arm)
+See [Before the large MPI examples](#emul_large_mpi) first.
 
-        mpirun -n 114 --oversubscribe \
-          python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE2.py \
-            --root ./projects/lsst_y1/ \
-            --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
-            --outroot "EXAMPLE_EMUL_PROFILE2" \
-            --factor 3 --nstw 750 --numpts 10 --profile ns \
-            --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN2.txt"
-     
-  The argument `factor` specifies the start and end of the parameter being profiled:
+The profile reads a minimum from the [Global Minimizer](#emul_minimizer)
+(`--minfile`) and, optionally, a chain covariance from the
+[MCMC](#emul_mcmc) (`--cov`); run those first.
 
-      start value ~ minimum value - factor*np.sqrt(np.diag(cov))
-      end   value ~ minimum value + factor*np.sqrt(np.diag(cov))
+**Step :one:**: Ensure OpenMP is **OFF**.
 
-  Use ${\rm factor} \sim 3$ for parameters that are well constrained by the data when a covariance matrix is provided.
-  If `cov` is not supplied, the code estimates one internally from the prior.
-  If a parameter is poorly constrained or `cov` is not given, use $`{\rm factor} \ll 1`$.
+    export OMP_NUM_THREADS=1
 
-  The script of the plot below is provided at `projects/lsst_y1/scripts/EXAMPLE_PLOT_PROFILE1[2].py`
+**Step :two:**: run the profile example.
 
-  The legacy EMUL Slurm scripts for
-  [UArizona](scripts/random_scripts_used_by_dev/EXAMPLE_EMUL_PROFILEX_UOFA.sbatch)
-  and [Stony Brook](scripts/random_scripts_used_by_dev/EXAMPLE_EMUL_PROFILEX_SBU.sbatch)
-  use array task 1 for the shear model and task 2 for the joint model.
-  Pass `--profile` with a sampled parameter name after the script path.
-  The default is `ns`, with `--factor 1` for task 1 and `--factor 3`
-  for task 2. Each task uses its matching EMUL covariance and text minimum.
+- Linux
 
-  Profile 1: `LSST-Y1 Cosmic Shear only`
+      "${CONDA_PREFIX}"/bin/mpirun -n 51 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE1.py \
+          --root ./projects/lsst_y1/ --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
+          --outroot "EXAMPLE_EMUL_PROFILE1" \
+          --factor 3 --nstw 350 --numpts 10 \
+          --profile ns \
+          --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN1.txt"
 
-  The Google Colab [Profile Likelihood (LSST-Y1 only)](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSST_Y1)_Profile_Likelihoods.ipynb) can be used to reconstruct a similar figure.
-  
-  <p align="center">
-  <img width="1156" height="858" alt="example_lssty1_profile1" src="https://github.com/user-attachments/assets/11f0f0dd-23e6-4875-bd8e-afbb11ac4e48" />
-  </p>
+- macOS (arm)
 
-  Profile 2: `Planck CMB (l < 396) + SN + BAO + LSST-Y1 Cosmic Shear`
+      mpirun -n 51 --oversubscribe \
+        python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE1.py \
+          --root ./projects/lsst_y1/ \
+          --cov 'chains/EXAMPLE_EMUL_MCMC1.covmat' \
+          --outroot "EXAMPLE_EMUL_PROFILE1" \
+          --factor 3 --nstw 350 --numpts 10 --profile ns \
+          --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN1.txt"
 
-  <p align="center">
-  <img width="1156" height="858" alt="example_lssty1_profile2" src="https://github.com/user-attachments/assets/cd041f96-dc42-426e-84a7-2d6498218b5f" />
-  </p>
+or (Example with `Planck CMB (l < 396) + SN + BAO + LSST-Y1` -  $n_{\rm param} = 38$)
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 114 --oversubscribe \
+        -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x OMP_DYNAMIC \
+        -x ROOTDIR -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES \
+        -x CLIK_PLUGIN -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CLIK_PATH \
+        -x CLIK_DATA --mca mpi_yield_when_idle 1 --rank-by slot --map-by slot \
+        --mca pml ob1 --mca btl vader,tcp,self --bind-to core:overload-allowed \
+        --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 --report-bindings \
+        python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE2.py \
+          --root ./projects/lsst_y1/ \
+          --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
+          --outroot "EXAMPLE_EMUL_PROFILE2" \
+          --factor 3 --nstw 750 --numpts 10 --profile ns \
+          --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN2.txt"
+
+- macOS (arm)
+
+      mpirun -n 114 --oversubscribe \
+        python ./projects/lsst_y1/prof/EXAMPLE_EMUL_PROFILE2.py \
+          --root ./projects/lsst_y1/ \
+          --cov 'chains/EXAMPLE_EMUL_MCMC2.covmat' \
+          --outroot "EXAMPLE_EMUL_PROFILE2" \
+          --factor 3 --nstw 750 --numpts 10 --profile ns \
+          --minfile="./projects/lsst_y1/chains/EXAMPLE_EMUL_MIN2.txt"
+
+### The profile range <a name="emul_profile_range"></a>
+
+The argument `factor` specifies the start and end of the parameter being profiled:
+
+    start value ~ minimum value - factor*np.sqrt(np.diag(cov))
+    end   value ~ minimum value + factor*np.sqrt(np.diag(cov))
+
+Use ${\rm factor} \sim 3$ for parameters that are well constrained by the data when a covariance matrix is provided.
+If `cov` is not supplied, the code estimates one internally from the prior.
+If a parameter is poorly constrained or `cov` is not given, use $`{\rm factor} \ll 1`$.
+
+### Slurm scripts for profiles <a name="emul_profile_slurm"></a>
+
+The legacy EMUL Slurm scripts for
+[UArizona](scripts/random_scripts_used_by_dev/EXAMPLE_EMUL_PROFILEX_UOFA.sbatch)
+and [Stony Brook](scripts/random_scripts_used_by_dev/EXAMPLE_EMUL_PROFILEX_SBU.sbatch)
+use array task 1 for the shear model and task 2 for the joint model.
+Pass `--profile` with a sampled parameter name after the script path.
+The default is `ns`, with `--factor 1` for task 1 and `--factor 3`
+for task 2. Each task uses its matching EMUL covariance and text minimum.
+
+### Profile figures <a name="emul_profile_figures"></a>
+
+The script of the plot below is provided at `projects/lsst_y1/scripts/EXAMPLE_PLOT_PROFILE1[2].py`
+
+Profile 1: `LSST-Y1 Cosmic Shear only`
+
+The Google Colab [Profile Likelihood (LSST-Y1 only)](https://github.com/CosmoLike/CoCoAGoogleColabExamples/blob/main/Cocoa_Example_(LSST_Y1)_Profile_Likelihoods.ipynb) can be used to reconstruct a similar figure.
+
+<p align="center">
+<img width="1156" height="858" alt="example_lssty1_profile1" src="https://github.com/user-attachments/assets/11f0f0dd-23e6-4875-bd8e-afbb11ac4e48" />
+</p>
+
+Profile 2: `Planck CMB (l < 396) + SN + BAO + LSST-Y1 Cosmic Shear`
+
+<p align="center">
+<img width="1156" height="858" alt="example_lssty1_profile2" src="https://github.com/user-attachments/assets/cd041f96-dc42-426e-84a7-2d6498218b5f" />
+</p>
 
 # Running Hybrid Cosmolike-ML emulators <a name="cobaya_base_code_examples_emul2"></a>
 
@@ -774,6 +885,8 @@ per MPI rank (`OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`); on macOS also
 use `VECLIB_MAXIMUM_THREADS=1`. The Python sampler entry points set these
 BLAS limits before importing numerical libraries.
 
+### Hybrid example files <a name="emul2_example_files"></a>
+
 | Example | Configuration 1 | Configuration 2 | Configuration 3 |
 |---|---|---|---|
 | Fixed evaluation | [EXAMPLE_EMUL2_EVALUATE1.yaml](EXAMPLE_EMUL2_EVALUATE1.yaml) | [EXAMPLE_EMUL2_EVALUATE2.yaml](EXAMPLE_EMUL2_EVALUATE2.yaml) | [EXAMPLE_EMUL2_EVALUATE3.yaml](EXAMPLE_EMUL2_EVALUATE3.yaml) |
@@ -800,7 +913,7 @@ the specified fiducial and prints the sampled parameter order without sampling.
 Use an unused `--outroot` for a new run. Nautilus can continue a matching
 unfinished checkpoint at the same prefix with `--resume`.
 
-### Cobaya MCMC
+### Cobaya MCMC <a name="emul2_mcmc"></a>
 
 With Cocoa activated in Bash from `cocoa/Cocoa/`, run the first MCMC
 example. Use
@@ -845,7 +958,7 @@ export CUDA_VISIBLE_DEVICES=""
         cobaya-run ./projects/lsst_y1/mcmc/EXAMPLE_EMUL2_MCMC1.yaml
 
 
-### Minimization, profiles and Nautilus
+### Minimization and profiles <a name="emul2_min_profiles"></a>
 
 We assume Cocoa and this project are installed, the Cocoa Conda environment
 is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
@@ -872,8 +985,15 @@ export CUDA_VISIBLE_DEVICES=""
 
 **Step :three:**: check the hybrid setup of configurations 1 and 3 before a long run.
 
+- Configuration 1
+
 ```bash
 python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
+```
+
+- Configuration 3
+
+```bash
 python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
 ```
 
@@ -919,7 +1039,46 @@ python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
         python ./projects/lsst_y1/prof/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/lsst_y1/chains/hybrid_min1.json --outroot hybrid_profile1
 
 
-**Step :six:**: run Nautilus as an independent sampling example.
+The annealed Emcee search follows the DES × Planck template. Its objective
+is **−2 log posterior**, including nuisance and cosmological priors; the
+profile is therefore a penalized profile, not a pure likelihood profile.
+`--nstw` sets steps per walker per temperature. More steps and independent
+starts are needed to assess whether a minimum is reliable.
+
+Pass a sampled parameter name with `--profile`, such as `--profile ns`.
+`--factor` gives the half-width in proposal standard deviations, clipped to
+the prior bounds. `--cov` accepts a covariance whose header lists the sampled
+parameters in order; without it, the prior covariance sets the proposal.
+The minimum JSON must come from the same input YAML and parameter order.
+Older plain-text minimum files are not accepted. Set any additional priors
+in the input YAML; these scripts do not insert hidden cosmological priors.
+
+### Nautilus <a name="emul2_nautilus"></a>
+
+We assume Cocoa and this project are installed, the Cocoa Conda environment
+is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
+
+**Step :one:**: Select the number of OpenMP cores (below, we set it to 8).
+
+  - Linux
+
+        export OMP_NUM_THREADS=8; export OMP_PROC_BIND=close; \
+        export OMP_PLACES=cores; export OMP_DYNAMIC=FALSE; \
+        export OPENBLAS_NUM_THREADS=1; export MKL_NUM_THREADS=1
+
+  - macOS (arm)
+
+        export OMP_NUM_THREADS=8; export OMP_PROC_BIND=disabled; \
+        export OMP_PLACES=cores; export OMP_DYNAMIC=FALSE; \
+        export OPENBLAS_NUM_THREADS=1; export MKL_NUM_THREADS=1
+
+**Step :two:**: remove GPU access on Linux; these examples use the CPU.
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+```
+
+**Step :three:**: run Nautilus as an independent sampling example.
 
 - Linux
 
@@ -940,21 +1099,6 @@ python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
         python ./projects/lsst_y1/mcmc/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
 
 The [Nautilus proposal options](#nautilus_proposals) also apply here.
-
-
-The annealed Emcee search follows the DES × Planck template. Its objective
-is **−2 log posterior**, including nuisance and cosmological priors; the
-profile is therefore a penalized profile, not a pure likelihood profile.
-`--nstw` sets steps per walker per temperature. More steps and independent
-starts are needed to assess whether a minimum is reliable.
-
-Pass a sampled parameter name with `--profile`, such as `--profile ns`.
-`--factor` gives the half-width in proposal standard deviations, clipped to
-the prior bounds. `--cov` accepts a covariance whose header lists the sampled
-parameters in order; without it, the prior covariance sets the proposal.
-The minimum JSON must come from the same input YAML and parameter order.
-Older plain-text minimum files are not accepted. Set any additional priors
-in the input YAML; these scripts do not insert hidden cosmological priors.
 
 Nautilus writes weighted GetDist-compatible rows and a YAML convergence
 record. Reaching `--maxfeval` is not convergence. If the budget ends before
@@ -1007,7 +1151,7 @@ The profile defaults to `ns` and `--factor 1`. Use `--outroot` for
 additional profiles so each parameter has its own result prefix. The
 saved minimum and its proposal covariance must match the same MCMC model.
 
-### Emulator design and optional approximations
+### Emulator design and optional approximations <a name="emul2_design"></a>
 
 Details on the matter power spectrum emulator designs will be presented in the [emulator_code](https://github.com/SBU-COSMOLIKE/emulators_code) repository.
 
@@ -1225,7 +1369,9 @@ explained below.
 The synthetic data vectors of the tests sit at the fiducial by
 construction, so this is the regime the tests certify.
 
-**Why the error grows away from the fiducial.** Let the finite accuracy
+### Why the error grows away from the fiducial <a name="accuracy_error_growth"></a>
+
+Let the finite accuracy
 settings leave a roughly fixed fractional error $`\varepsilon`$ on the
 theory vector $`m`$, so the data-vector error is
 $`\delta = \varepsilon\, m`$. An MCMC keeps the covariance $`C`$ fixed
@@ -1272,7 +1418,9 @@ clustering, shape noise for shear), the band error is
   contribution is suppressed by $`(C_\ell^{\rm fid}/N)^2`$. It still
   grows with the same factor.
 
-**Why real data call for more caution.** With simulated data the best fit
+### Why real data call for more caution <a name="accuracy_real_data"></a>
+
+With simulated data the best fit
 sits at the fiducial by construction, so the defaults are enough. With
 real data you don't know beforehand how far the best fit and the
 posterior will be from the fiducial model the covariance was built at.
@@ -1310,7 +1458,9 @@ of $`\Omega_m`$ and $`A_s b_i^2`$, which is what the N-random-models
 check tests, also bounds the outlier-driven term. Even without a test on
 real residuals, the pipeline gains that robustness as a by-product.
 
-**For MCMC on real data, set `integration_accuracy: 3`.** Levels 3
+### For MCMC on real data, set `integration_accuracy: 3` <a name="accuracy_level3"></a>
+
+Levels 3
 through 10 agree with each other to about $`\Delta\chi^2 = 0.01`$ at
 every point tested, so level 3 is converged.
 
@@ -1329,7 +1479,9 @@ At the fiducial, levels 0 and 3 differ by $`\Delta\chi^2 = 0.0013`$. A
 full evaluation takes about 2.7 s at level 3 against 2.6 s at level 0
 (laptop, one data vector), so the cost is nearly the same.
 
-**The defaults are not safe at the edge of the prior.** The
+### The defaults are not safe at the edge of the prior <a name="accuracy_prior_edge"></a>
+
+The
 intrinsic-alignment amplitude makes this concrete. NLA scales the
 alignment signal with the redshift power law
 
@@ -1346,7 +1498,9 @@ has $`\eta = 4.43`$. A redshift power $`\eta \approx 4`$ is very far
 from anything data-like. A chain that must be precise there needs
 `integration_accuracy: 3` or higher, for the following reason.
 
-**Aliasing of the n(z) bumps.** The intrinsic-alignment terms of the
+### Aliasing of the n(z) bumps <a name="accuracy_aliasing"></a>
+
+The intrinsic-alignment terms of the
 shear $`C_\ell`$ (GI, alignment times lensing, and II, alignment times
 alignment) integrate the source n(z) directly. That n(z) is a cubic
 spline through the 300 histogram cells of the source file, so it
@@ -1377,6 +1531,8 @@ of order 10 to 100. With the alignment amplitudes set to zero, every
 level agrees to $`\Delta\chi^2 = 7\times10^{-5}`$. Over 99.9% of the
 error sits in cosmic shear $`\xi_\pm`$.
 
+### Prior cuts in the examples <a name="accuracy_prior_cuts"></a>
+
 The example yamls also carry prior cuts that keep the sampler out of
 corners where no data set would place the posterior:
 
@@ -1401,6 +1557,8 @@ allow. The upper wall at $`w_0 + w_a < -0.4`$, the training-range limit
 of the matter-power emulator, crosses the $`2\sigma`$ region, as does
 the physical requirement $`w_0 + w_a < 0`$ that keeps dark energy
 subdominant at early times.
+
+### Other settings and the tests <a name="accuracy_other_settings"></a>
 
 A one-setting-at-a-time scan at the worst points found that the other
 settings did not matter: `accuracyboost: 2`, the non-Limber grid and
