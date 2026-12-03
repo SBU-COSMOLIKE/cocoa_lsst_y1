@@ -429,5 +429,18 @@ if "__main__" == __name__:
         from shared_test_units.accuracy_diagnostic import main
 
         main(u=u, argv=sys.argv[2:])
+    elif sys.argv[1:2] == ["--redraw-native"]:
+        import argparse
+        from shared_test_units.figures import plot_native_integration
+
+        parser = argparse.ArgumentParser(description="Redraw the native integration comparison.")
+        parser.add_argument("--redraw-native", required=True, metavar="TABLE_DIRECTORY")
+        args = parser.parse_args()
+        plot_native_integration(
+            directory=args.redraw_native,
+            families=NATIVE_FAMILIES,
+            n_candidates=len(projection_suites.NATIVE_CANDIDATES),
+            tolerance=0.2,
+        )
     else:
         unittest.main(verbosity=2)
