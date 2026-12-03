@@ -171,6 +171,12 @@ NMODELS_AMPLITUDE_CUT = 8.0
 # for each replacement. The three separate boundary probes are excluded.
 # Resolve ordinary and pushed physics from the active Evaluate configuration.
 NMODELS_CURRENT_PRIOR = True
+NMODELS_FOCUSED_POINT_TABLES = {
+    "example2": (
+        "nmodels_focused_example2.npz",
+        "87798cb99adb1ac811872af4586270e14a76972dc9e294d3d07340a3d926a6a7",
+    ),
+}
 NMODELS_POINT_TABLES = {
     "example2": (
         "nmodels_points_example2.npz",
@@ -190,6 +196,8 @@ EXAMPLES = {
         "frozen_module": "frozen_config_example2.py",
         "provenance": "EXAMPLE_EVALUATE2.yaml",
         "nmodels_fisher": "fisher_reference/3x2pt/contours.json",
+        "nmodels_focused_fisher": "fisher_reference/3x2pt/lcdm_accuracy_contours.json",
+        "nmodels_broad_scores": "data_vector/accuracy_nmodels_example2_seed137.txt",
         "likelihood": "lsst_y1.combo_3x2pt",
         "tatt_dataset": TATT_DATASET,
         "fastpt_reference": True,

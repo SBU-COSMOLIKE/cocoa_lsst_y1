@@ -65,6 +65,15 @@ it. The reference physics choices:
 
 ## Shared guidance
 
+- Keep test explanations direct: purpose, settings, result and command.
+  Trim about 10% from verbose sections without losing equations or failure
+  limits. The data-vector guide explains the progression from selected
+  integration settings to fiducial checks and then parameter-space checks.
+  Avoid `\operatorname` in README math; follow the main skill's rendering rules.
+- The combined numerical-accuracy check retains 50 saved stress points and
+  adds 25 joint Fisher-focused draws, varying every sampled coordinate.
+  Require Δχ² < 0.2 for the focused points. CMB TT/TE/EE accuracy belongs in
+  the emulator repository's `test/`; retain project sampler-wiring checks here.
 - Emulator accuracy and cheap FoM tests follow Cocoa's
   [emulator accuracy and cheap FoM guidance](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#emulator-accuracy-and-cheap-fom-tests-keep-their-purposes-separate);
   the benchmark and FoM recipes live only there.

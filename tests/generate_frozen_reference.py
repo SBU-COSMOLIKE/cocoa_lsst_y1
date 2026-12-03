@@ -23,7 +23,13 @@ state against the manifest, then re-pins it):
   --baryons regenerates the feedback vectors;
   --nmodels [example ...] computes the stored high-accuracy
     vectors of the N-random-models check (all of its examples
-    when none is listed; hours on the thin DESI layouts).
+    when none is listed).
+  --replay-focused-draws example2 reproduces the 25 complete coordinate
+    rows from the saved conditional Fisher precision, center and seed.
+    It checks the full prior, accepted proposal numbers and joint 95%
+    Gaussian ellipsoid without running a cosmological model.
+  --nmodels-focused example2 [--mpi] adds the 25 pushed vectors for
+    the joint Fisher-region check, preserving the original 50 rows.
 """
 
 import os
