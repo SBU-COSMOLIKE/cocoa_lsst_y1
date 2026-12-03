@@ -77,7 +77,12 @@ def test_emul2_applies_external_baryon_suppression():
             """Advertise the product the likelihood reads."""
             return ["baryon_suppression"]
 
-        def calculate(self, state, want_derived=True, **params_values_dict):
+        def calculate(
+            self,
+            state,  # Cobaya state receiving the baryon-suppression table
+            want_derived=True,  # Cobaya derived-output request, unused here
+            **params_values_dict,  # sampled feedback_factor used to construct the table
+        ):
             """Write the sampled factor's table into the Cobaya state."""
             factor = params_values_dict["feedback_factor"]
             rows = {}

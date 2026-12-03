@@ -40,7 +40,10 @@ class FastPTTable(Structure):
     ]
 
 
-def _table_rows(table, count):
+def _table_rows(
+    table,  # native FAST-PT table holding the spectrum and wavenumber rows
+    count,  # number of native rows to copy
+):
     """Copy the read-only native table before a producer replaces its allocation.
 
     Arguments:
@@ -58,7 +61,11 @@ def _table_rows(table, count):
     return np.array(rows)
 
 
-def _switch_fastpt(ci, sector, changed_payload):
+def _switch_fastpt(
+    ci,  # compiled LSST Y1 interface
+    sector,  # FAST-PT table: ia for alignment or bias for galaxy bias
+    changed_payload,  # True perturbs one value of the supplied Python spectrum
+):
     """Check that native FAST-PT replaces a Python table at the same cosmology.
 
     Arguments:
@@ -106,7 +113,11 @@ def _switch_fastpt(ci, sector, changed_payload):
         column = int(np.argmax(np.abs(payload[0])))
         assert payload[0, column] != 0.0
         payload[0, column] *= 1.125
-    ci.init_IA(ia_model=1, ia_redshift_evolution=3, ia_code=1)
+    ci.init_IA(
+        ia_model=1,
+        ia_redshift_evolution=3,
+        ia_code=1,
+    )
     address = cast(table.table, c_void_p).value
     install(PS=payload.ravel(), **arguments)
     read()
@@ -147,7 +158,11 @@ def _run_sequence(check):
     u.verify_frozen()
     info = u.load_frozen_info("example2", tatt=False)
     with u.make_model(info) as model:
-        point = u.build_point(model, "example2", tatt=False)
+        point = u.build_point(
+            model,
+            "example2",
+            tatt=False,
+        )
         result = model.logposterior(point, cached=False)
         assert np.isfinite(result.logpost)
         assert CDLL(ci.__file__).omp_get_max_threads() == int(threads)
@@ -163,8 +178,16 @@ def _run_sequence(check):
         mask = np.asarray(ci.get_mask(), dtype=bool)
         assert mask.any() and baseline.shape == mask.shape
         if check.startswith(("ia", "bias")):
-            sector, _, payload = check.partition("_")
-            _switch_fastpt(ci, sector=sector, changed_payload=payload == "changed")
+            (
+                sector,
+                _,
+                payload,
+            ) = check.partition("_")
+            _switch_fastpt(
+                ci,
+                sector=sector,
+                changed_payload=payload == "changed",
+            )
             return
         if check.startswith("geometry_"):
             # Finer quadrature acts on the same measured rows and must
@@ -240,7 +263,10 @@ def _run_sequence(check):
         ("bias_changed", ""),
     ],
 )
-def test_native_cache_transition(check, expected):
+def test_native_cache_transition(
+    check,  # cache transition selected in the worker process
+    expected,  # required diagnostic, or an empty string for normal exit
+):
     """Check one restored or refused state in an independent interpreter.
 
     The sequences (see _run_sequence and _switch_fastpt):
@@ -272,8 +298,14 @@ def test_native_cache_transition(check, expected):
         expected = diagnostic after a native refusal, or empty for normal exit.
     """
     worker = subprocess.run(
-        [sys.executable, str(Path(__file__).resolve()), check],
-        capture_output=True, text=True, timeout=120,
+        [
+            sys.executable,
+            str(Path(__file__).resolve()),
+            check,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
     )
     output = worker.stdout + worker.stderr
     if expected:

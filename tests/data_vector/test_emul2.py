@@ -95,7 +95,12 @@ class TestEmul2Advisory(unittest.TestCase):
         u.verify_frozen()
         cls.reference = u.load_reference()
 
-    def _accuracy_check(self, name, example, label):
+    def _accuracy_check(
+        self,
+        name,  # advisory identifier printed in the report
+        example,  # emulator configuration key in EXAMPLES
+        label,  # description of the emulated configuration
+    ):
         """Evaluate one emulated configuration and print the verdict.
 
         Arguments:
@@ -110,10 +115,20 @@ class TestEmul2Advisory(unittest.TestCase):
         chi2 = u.single_model_chi2(example, tatt=False)
         frozen_ref = self.reference[f"{example}_nla"]
         exact_ref = self.reference[u.EXAMPLES[example]["exact_reference"]]
-        u.report_emul2_advisory(f"{name}: {label}", chi2, frozen_ref,
-                                exact_ref, RECOMMENDATION_LIMIT)
+        u.report_emul2_advisory(
+            f"{name}: {label}",
+            chi2,
+            frozen_ref,
+            exact_ref,
+            RECOMMENDATION_LIMIT,
+        )
 
-    def _race_check(self, name, example, label):
+    def _race_check(
+        self,
+        name,  # advisory identifier printed in the report
+        example,  # emulator configuration key in EXAMPLES
+        label,  # description of the emulated configuration
+    ):
         """Require repeatability after changing and restoring emulator inputs.
 
         Arguments:
@@ -129,34 +144,51 @@ class TestEmul2Advisory(unittest.TestCase):
         # the function returns a (fresh, tenth) pair; the assignment
         # unpacks it into the two names
         fresh, tenth = u.ten_in_a_row_chi2(example, tatt=False)
-        u.report_emul2_race(f"{name}: {label}", fresh, tenth)
+        u.report_emul2_race(
+            f"{name}: {label}",
+            fresh,
+            tenth,
+        )
         # Emulator accuracy against CAMB is advisory; identical inputs
         # must still give a repeatable numerical likelihood.
         self.assertLess(
-            abs(tenth - fresh), u.RACE_TOLERANCE,
+            abs(tenth - fresh),
+            u.RACE_TOLERANCE,
             msg="The emulated likelihood changed after returning "
                 "to its fiducial point.",
         )
 
     def test_e1_emul2_example1_accuracy(self):
         """emul2 example1: agreement with the non-emulated chi2, advisory."""
-        self._accuracy_check("E1", "emul2_example1",
-                             "example1 (cosmic shear, emulated)")
+        self._accuracy_check(
+            "E1",
+            "emul2_example1",
+            "example1 (cosmic shear, emulated)",
+        )
 
     def test_e2_emul2_example1_race(self):
         """emul2 example1: 10-in-a-row race check, required repeatability."""
-        self._race_check("E2", "emul2_example1",
-                         "example1 (cosmic shear, emulated) race check")
+        self._race_check(
+            "E2",
+            "emul2_example1",
+            "example1 (cosmic shear, emulated) race check",
+        )
 
     def test_e3_emul2_example2_accuracy(self):
         """emul2 example2: agreement with the non-emulated chi2, advisory."""
-        self._accuracy_check("E3", "emul2_example2",
-                             "example2 (3x2pt, emulated)")
+        self._accuracy_check(
+            "E3",
+            "emul2_example2",
+            "example2 (3x2pt, emulated)",
+        )
 
     def test_e4_emul2_example2_race(self):
         """emul2 example2: 10-in-a-row race check, required repeatability."""
-        self._race_check("E4", "emul2_example2",
-                         "example2 (3x2pt, emulated) race check")
+        self._race_check(
+            "E4",
+            "emul2_example2",
+            "example2 (3x2pt, emulated) race check",
+        )
 
 
 class TestHybridEmulator(unittest.TestCase):
@@ -189,12 +221,18 @@ class TestHybridEmulator(unittest.TestCase):
 
         project = Path(__file__).resolve().parents[2]
         root = project.parents[1]
-        code = Path(os.environ.get(
-            "EMULATOR_CODE_DIR", root / "external_modules/code/emulators/emultrf",
-        ))
-        data = Path(os.environ.get(
-            "EMULATOR_DATA_DIR", root / "external_modules/data/emultrf",
-        ))
+        code = Path(
+            os.environ.get(
+                "EMULATOR_CODE_DIR",
+                root / "external_modules/code/emulators/emultrf",
+            ),
+        )
+        data = Path(
+            os.environ.get(
+                "EMULATOR_DATA_DIR",
+                root / "external_modules/data/emultrf",
+            ),
+        )
         # The CLI uses the installed linear network and the selected hybrid
         # nonlinear network. Missing installations are a skip, while an
         # installed but broken numerical pipeline is a failed test.
@@ -210,12 +248,18 @@ class TestHybridEmulator(unittest.TestCase):
         ]
         missing = [str(path) for path in required if not path.is_file()]
         if missing:
-            self.skipTest("Hybrid emulator inputs are not installed: " + ", ".join(missing))
+            self.skipTest(
+                "Hybrid emulator inputs are not installed: " + ", ".join(
+                    missing,
+                ),
+            )
 
         # Each invocation gets its own output folder. Earlier scientific
         # results are retained, including failed draws and their provenance.
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        output = project / "chains/hybrid_emulator_tests" / (stamp + "_" + str(os.getpid()))
+        output = project / "chains/hybrid_emulator_tests" / (stamp + "_" + str(
+            os.getpid(),
+        ))
         environment = os.environ.copy()
         environment["OPENBLAS_NUM_THREADS"] = "1"
         environment["MKL_NUM_THREADS"] = "1"
@@ -229,18 +273,34 @@ class TestHybridEmulator(unittest.TestCase):
                 for path, count in ((prior, 50), (focused, 25)):
                     rows = [s for s in path.read_text().splitlines()
                             if s.strip() and not s.startswith("#")]
-                    self.assertEqual(len(rows), count, str(path))
+                    self.assertEqual(
+                        len(rows),
+                        count,
+                        str(path),
+                    )
                 destination = output.with_name(f"{output.name}-{probe}")
-                print("E5 hybrid emulator vector accuracy:", destination, flush=True)
+                print(
+                    "E5 hybrid emulator vector accuracy:",
+                    destination,
+                    flush=True,
+                )
                 result = subprocess.run(
-                    [sys.executable, str(project / "tests/compare_emulator_camb.py"),
-                     "--probe", probe, "--advisory", "--output", str(destination)],
+                    [
+                        sys.executable,
+                        str(project / "tests/compare_emulator_camb.py"),
+                        "--probe",
+                        probe,
+                        "--advisory",
+                        "--output",
+                        str(destination),
+                    ],
                     cwd=root,
                     env=environment,
                     check=False,
                 )
                 self.assertEqual(
-                    result.returncode, 0,
+                    result.returncode,
+                    0,
                     "Emulator vector comparison failed; inspect " + str(destination),
                 )
 

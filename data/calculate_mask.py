@@ -38,7 +38,14 @@ ggl_efficiency_cut = [0.05]
 # l_max = 3000, theta_min = 2.4048/3000 rad = 2.756 arcmin. Each mask halves
 # l_max, so the cutoffs double from M1 to M5.
 for Year in [1]:
-  for mask_choice in [1,2,3,4,5,6]:
+  for mask_choice in [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+  ]:
     if (mask_choice == 1):
       # LSST_Y1_M1.mask (l_max = 3000) -------------------------------------
       ξp_CUTOFF = 2.756  # cutoff scale in arcminutes
@@ -128,11 +135,13 @@ for Year in [1]:
 
     # zavg = mean redshift of each of the five Y1 lens bins
     if (Year == 1):
-      zavg = [0.3269670081723307,
-              0.5086885453137051,
-              0.6699437575466684,
-              0.848472949839094,
-              1.0712458524571165]
+      zavg = [
+          0.3269670081723307,
+          0.5086885453137051,
+          0.6699437575466684,
+          0.848472949839094,
+          1.0712458524571165,
+      ]
 
     # Cosmic-shear masks ------------------------------------------------------
     # (theta[:-1] > cutoff) is a boolean array over the 26 angles; the list
@@ -149,11 +158,41 @@ for Year in [1]:
     # pair at or below ggl_efficiency_cut is removed at every angle.
     if (Year == 1):
       ggl_efficiency = [
-        [0.4456315654,0.8790767396,0.9389947229,0.8354926862,0.631370374],
-        [0.0334525378,0.3739779295,0.8338207849,0.9821921200,0.8639203163],
-        [0.0004551936,0.0536064628,0.4178650771,0.8715050829,0.9711497877],
-        [0.0000006072,0.0015727852,0.0818817759,0.5363472954,0.9782246343],
-        [0.0000000000,0.0000024903,0.0025740396,0.1465300465,0.8300740215]
+          [
+              0.4456315654,
+              0.8790767396,
+              0.9389947229,
+              0.8354926862,
+              0.631370374,
+          ],
+          [
+              0.0334525378,
+              0.3739779295,
+              0.8338207849,
+              0.9821921200,
+              0.8639203163,
+          ],
+          [
+              0.0004551936,
+              0.0536064628,
+              0.4178650771,
+              0.8715050829,
+              0.9711497877,
+          ],
+          [
+              0.0000006072,
+              0.0015727852,
+              0.0818817759,
+              0.5363472954,
+              0.9782246343,
+          ],
+          [
+              0.0000000000,
+              0.0000024903,
+              0.0025740396,
+              0.1465300465,
+              0.8300740215,
+          ],
       ]
 
     γt_mask = [] 
@@ -171,10 +210,17 @@ for Year in [1]:
 
     # Output: the four blocks in data-vector order, written as two columns
     # (element index, 0.0 or 1.0) to the current folder ----------------------
-    mask = np.hstack([ξp_mask, ξm_mask, γt_mask, w_mask])
+    mask = np.hstack([
+        ξp_mask,
+        ξm_mask,
+        γt_mask,
+        w_mask,
+    ])
     if (Year == 1):
-      np.savetxt("LSST_Y" + str(Year) + "_M" + str(mask_choice) +
-        "_GGLOLAP" + str(ggl_efficiency_cut[0]) + ".mask", 
-        np.column_stack((np.arange(0,len(mask)), mask)),
-        fmt='%d %1.1f')
+      np.savetxt(
+          "LSST_Y" + str(Year) + "_M" + str(mask_choice) +
+        "_GGLOLAP" + str(ggl_efficiency_cut[0]) + ".mask",
+          np.column_stack((np.arange(0,len(mask)), mask)),
+          fmt='%d %1.1f',
+      )
 

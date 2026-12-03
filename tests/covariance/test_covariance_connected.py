@@ -22,7 +22,11 @@ from abort_check import assert_aborts
 import pytest
 
 
-def connected_inputs(nbin, nnode, one_probe=False):
+def connected_inputs(
+    nbin,  # number of bins per probe
+    nnode,  # number of radial integration nodes
+    one_probe=False,  # True selects only the first observable
+):
     """Return mixed probe groups and signed windows/trispectrum samples.
 
     The three nontrivial group lengths are 1, 3 and 5, exercising incomplete
@@ -43,20 +47,54 @@ def connected_inputs(nbin, nnode, one_probe=False):
     """
     # probes[o] = the probe (0-3) of observable row o; the seed 721 only
     # fixes the random draws
-    probes = np.array([3, 0, 2, 1, 0, 0, 2, 2, 2, 2], dtype=np.int32)
+    probes = np.array([
+        3,
+        0,
+        2,
+        1,
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+    ], dtype=np.int32)
     if one_probe:
         probes = probes[:1].copy()
     rng = np.random.default_rng(seed=721)
     window = rng.normal(size=(len(probes), nnode))
-    projected = rng.normal(size=(4*nbin, 4*nbin, nnode))
+    projected = rng.normal(size=(
+        4*nbin,
+        4*nbin,
+        nnode,
+    ))
     # adding the transpose of the first two axes makes the table
     # symmetric, like a covariance
-    projected = projected+projected.transpose(1, 0, 2)
-    measure = np.linspace(0.3, 1.1, nnode)
-    return probes, window, projected, measure
+    projected = projected+projected.transpose(
+        1,
+        0,
+        2,
+    )
+    measure = np.linspace(
+        0.3,
+        1.1,
+        nnode,
+    )
+    return (
+        probes,
+        window,
+        projected,
+        measure,
+    )
 
 
-def connected_block_reference(interface, probes, window, projected, measure):
+def connected_block_reference(
+    interface,  # compiled LSST Y1 interface
+    probes,  # probe index for each observable row
+    window,  # radial window for each observable row
+    projected,  # trispectrum samples indexed by two probe-bin pairs and node
+    measure,  # integration weight at each radial node
+):
     """Assemble the matrix block by block with the covariance_project primitive.
 
     One call per (probe, bin) block pair, with the primitive's upper
@@ -94,7 +132,8 @@ def connected_block_reference(interface, probes, window, projected, measure):
                     ]
                     block = interface.covariance_project(
                         left=window[left_rows].copy(),
-                        right=window[right_rows].copy(), weight=weight,
+                        right=window[right_rows].copy(),
+                        weight=weight,
                     )
                     # a diagonal block is symmetric: rebuild it from its
                     # upper triangle (np.triu with k=1 excludes the
@@ -115,19 +154,37 @@ def connected_block_reference(interface, probes, window, projected, measure):
 # incomplete SIMD tile and a complete one
 @pytest.mark.parametrize("one_probe", [False, True])
 @pytest.mark.parametrize("nbin", [1, 3])
-@pytest.mark.parametrize("nnode", [1, 7, 8])
-def test_connected_blocks_and_threads(one_probe, nbin, nnode):
+@pytest.mark.parametrize("nnode", [
+    1,
+    7,
+    8,
+])
+def test_connected_blocks_and_threads(
+    one_probe,  # True selects only the first observable
+    nbin,  # number of bins per probe
+    nnode,  # number of radial integration nodes
+):
     """Whole matrices equal the block-by-block sums bit for bit, at any thread count."""
     import cosmolike_lsst_y1_interface as ci
     from cosmolike_notebook_utils.covariance.survey import project_connected
 
-    probes, window, projected, measure = connected_inputs(
-        nbin=nbin, nnode=nnode, one_probe=one_probe
+    (
+        probes,
+        window,
+        projected,
+        measure,
+    ) = connected_inputs(
+        nbin=nbin,
+        nnode=nnode,
+        one_probe=one_probe,
     )
     ci.set_omp_threads(n=1)
     expected = connected_block_reference(
-        interface=ci, probes=probes, window=window,
-        projected=projected, measure=measure,
+        interface=ci,
+        probes=probes,
+        window=window,
+        projected=projected,
+        measure=measure,
     )
 
     # Evaluate the covariance equation independently with NumPy sums.
@@ -145,7 +202,9 @@ def test_connected_blocks_and_threads(one_probe, nbin, nnode):
             integrand *= projected[first, second]*measure
             direct[left, right] = np.sum(integrand)
     np.testing.assert_allclose(
-        actual=expected, desired=direct, rtol=1.e-14,
+        actual=expected,
+        desired=direct,
+        rtol=1.e-14,
         atol=1.e-14*np.max(np.abs(direct)),
     )
 
@@ -155,14 +214,23 @@ def test_connected_blocks_and_threads(one_probe, nbin, nnode):
     rows[:, 0] = probes
     # .view(np.uint64) reinterprets each double's 64 bits as an
     # integer, so the comparison below demands identical bit patterns
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(n=threads)
         actual = project_connected(
-            interface=ci, rows=rows, pair_window=window,
-            projected=projected, measure=measure,
+            interface=ci,
+            rows=rows,
+            pair_window=window,
+            projected=projected,
+            measure=measure,
         )
         np.testing.assert_array_equal(
-            x=actual.view(np.uint64), y=expected.view(np.uint64)
+            x=actual.view(np.uint64),
+            y=expected.view(np.uint64),
         )
         np.testing.assert_array_equal(x=actual, y=actual.T)
         # CARMA (the library converting the C++ Armadillo matrices to
@@ -174,7 +242,9 @@ def test_connected_blocks_and_threads(one_probe, nbin, nnode):
 
     # Later calls cannot change an already returned owned matrix.
     changed = ci.covariance_project_connected(
-        probes=probes, pair_window=window, projected=projected*2,
+        probes=probes,
+        pair_window=window,
+        projected=projected*2,
         measure=measure,
     )
     assert not np.array_equal(changed, actual)
@@ -186,7 +256,12 @@ def test_connected_rejects_invalid_inputs():
     import cosmolike_lsst_y1_interface as ci
     from cosmolike_notebook_utils.covariance.survey import project_connected
 
-    probes, window, projected, measure = connected_inputs(nbin=3, nnode=7)
+    (
+        probes,
+        window,
+        projected,
+        measure,
+    ) = connected_inputs(nbin=3, nnode=7)
     valid = {
         "probes": probes,
         "pair_window": window,
@@ -194,7 +269,11 @@ def test_connected_rejects_invalid_inputs():
         "measure": measure,
     }
     invalid = [
-        ("probes", np.full(len(probes), 4, dtype=np.int32)),
+        ("probes", np.full(
+            len(probes),
+            4,
+            dtype=np.int32,
+        )),
         ("pair_window", window[:, :-1].copy()),
         ("projected", projected[:-1].copy()),
         ("measure", np.full(7, np.nan)),
@@ -213,7 +292,10 @@ def test_connected_rejects_invalid_inputs():
         rows[:, 0] = value
         def attempt():
             project_connected(
-                interface=ci, rows=rows, pair_window=window,
-                projected=projected, measure=measure,
+                interface=ci,
+                rows=rows,
+                pair_window=window,
+                projected=projected,
+                measure=measure,
             )
         assert_aborts(attempt)

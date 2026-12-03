@@ -86,7 +86,15 @@ def row_addresses(values):
     return result
 
 
-def project(library, chi, radial, powers, first, count, threads):
+def project(
+    library,  # native transform library from the test fixture
+    chi,  # log-spaced radial grid
+    radial,  # radial functions [n_field, n_chi]
+    powers,  # kernel denominator power per field: 0 or 2
+    first,  # first multipole of the block
+    count,  # number of consecutive multipoles
+    threads,  # OpenMP thread count for the transform
+):
     """Execute twice with one workspace; outputs remain owned by NumPy.
 
     Arguments:
@@ -116,12 +124,22 @@ def project(library, chi, radial, powers, first, count, threads):
     spacing = np.log(chi[1]/chi[0])
     powers = np.asarray(powers, dtype=np.int32)
     workspace = library.fftlog_create_cov(
-        len(chi), padding, nfft, extra, chi[0], spacing, len(radial),
+        len(chi),
+        padding,
+        nfft,
+        extra,
+        chi[0],
+        spacing,
+        len(radial),
         powers.ctypes.data_as(ctypes.POINTER(ctypes.c_int)),
         row_addresses(values=radial),
     )
     wave = np.empty((count, nk))
-    transfer = np.empty((count, len(radial), nk))
+    transfer = np.empty((
+        count,
+        len(radial),
+        nk,
+    ))
     rows = ctypes.POINTER(ctypes.POINTER(ctypes.c_double))
     planes = (rows*count)()
     owners = []
@@ -133,10 +151,18 @@ def project(library, chi, radial, powers, first, count, threads):
         # A different preceding multipole must not leave stale kernels in
         # the workspace, and inverse FFTs must not overwrite saved forwards.
         library.fftlog_execute_cov(
-            workspace, first+19, count, row_addresses(values=wave), planes,
+            workspace,
+            first+19,
+            count,
+            row_addresses(values=wave),
+            planes,
         )
         library.fftlog_execute_cov(
-            workspace, first, count, row_addresses(values=wave), planes,
+            workspace,
+            first,
+            count,
+            row_addresses(values=wave),
+            planes,
         )
     finally:
         library.fftlog_free_cov(workspace)
@@ -144,8 +170,15 @@ def project(library, chi, radial, powers, first, count, threads):
 
 
 # pytest runs the test once per value of first (three multipole blocks)
-@pytest.mark.parametrize("first", [2, 32, 96])
-def test_gaussian_bessel_integrals(transform_library, first):
+@pytest.mark.parametrize("first", [
+    2,
+    32,
+    96,
+])
+def test_gaussian_bessel_integrals(
+    transform_library,  # native transform library from the test fixture
+    first,  # first multipole of the block
+):
     """Check normalization, both kernels, parity recurrence and team reuse.
 
     "Parity recurrence": the C code computes the Bessel-integral factors
@@ -155,9 +188,17 @@ def test_gaussian_bessel_integrals(transform_library, first):
     bit for bit. The pass limit 1e-8 of the peak is the accuracy of the
     FFTLog sampling (2049 nodes over eight decades).
     """
-    chi = np.geomspace(1.e-4, 1.e4, 2049)
+    chi = np.geomspace(
+        1.e-4,
+        1.e4,
+        2049,
+    )
     count = 16
-    multipoles = (first, first+1, first+15)
+    multipoles = (
+        first,
+        first+1,
+        first+15,
+    )
     radial = []
     powers = []
     for ell in multipoles:
@@ -169,8 +210,13 @@ def test_gaussian_bessel_integrals(transform_library, first):
     reference = None
     for threads in (1, 8):
         wave, transfer = project(
-            library=transform_library, chi=chi, radial=radial, powers=powers,
-            first=first, count=count, threads=threads,
+            library=transform_library,
+            chi=chi,
+            radial=radial,
+            powers=powers,
+            first=first,
+            count=count,
+            threads=threads,
         )
         if reference is None:
             reference = transfer.copy()
@@ -190,7 +236,9 @@ def test_gaussian_bessel_integrals(transform_library, first):
                 )
                 exact = np.exp(logarithm)
                 error = np.max(np.abs(transfer[ell-first, field]-exact))
-                print(f"ell={ell}, p={power}: peak-scaled error {error/np.max(exact):.3e}")
+                print(
+                    f"ell={ell}, p={power}: peak-scaled error {error/np.max(exact):.3e}",
+                )
                 assert error/np.max(exact) < 1.e-8
                 field += 1
 
@@ -204,11 +252,24 @@ def test_lensing_observer_endpoint(transform_library):
     chi = 1e-6, close to the observer, where a chi^-2 factor would blow
     up if the kernel and the weight were not combined.
     """
-    chi = np.geomspace(1.e-6, 10.0, 2049)
+    chi = np.geomspace(
+        1.e-6,
+        10.0,
+        2049,
+    )
     radial = (chi**2*np.exp(-chi**2))[None, :]
     wave, transfer = project(
-        library=transform_library, chi=chi, radial=radial, powers=[2],
-        first=2, count=1, threads=8,
+        library=transform_library,
+        chi=chi,
+        radial=radial,
+        powers=[2],
+        first=2,
+        count=1,
+        threads=8,
     )
-    exact = hyp1f1(1.0, 3.5, -wave[0]**2/4)/30
+    exact = hyp1f1(
+        1.0,
+        3.5,
+        -wave[0]**2/4,
+    )/30
     assert np.max(np.abs(transfer[0, 0]-exact))/np.max(exact) < 2.e-9

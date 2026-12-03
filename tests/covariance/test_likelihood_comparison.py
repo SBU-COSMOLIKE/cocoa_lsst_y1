@@ -21,10 +21,34 @@ from cosmolike_notebook_utils.covariance.likelihood import (
 # rows with the two parts in columns 8 and 9; a packed .npy upper
 # triangle. pytest runs the test once per format; tmp_path is a fresh
 # temporary folder per run.
-@pytest.mark.parametrize("format", ["three", "four", "ten", "packed"])
-def test_supplied_formats_and_cuts(tmp_path, format):
+@pytest.mark.parametrize("format", [
+    "three",
+    "four",
+    "ten",
+    "packed",
+])
+def test_supplied_formats_and_cuts(
+    tmp_path,  # temporary directory supplied by pytest
+    format,  # covariance representation: packed, three, four or ten columns
+):
     """All supported files preserve a negative cross and the same row cuts."""
-    expected = np.array([[4., -1., 0.5], [-1., 9., 0.2], [0.5, 0.2, 16.]])
+    expected = np.array([
+        [
+            4.,
+            -1.,
+            0.5,
+        ],
+        [
+            -1.,
+            9.,
+            0.2,
+        ],
+        [
+            0.5,
+            0.2,
+            16.,
+        ],
+    ])
     # np.triu_indices(n=3) lists the (row, column) indices of the upper
     # triangle, diagonal included, row by row
     first, second = np.triu_indices(n=3)
@@ -35,9 +59,18 @@ def test_supplied_formats_and_cuts(tmp_path, format):
         np.save(file=tmp_path/filename, arr=values)
     else:
         if format == "three":
-            table = np.column_stack(tup=(first, second, values))
+            table = np.column_stack(tup=(
+                first,
+                second,
+                values,
+            ))
         elif format == "four":
-            table = np.column_stack(tup=(first, second, values*0.25, values*0.75))
+            table = np.column_stack(tup=(
+                first,
+                second,
+                values*0.25,
+                values*0.75,
+            ))
         else:
             table = np.zeros(shape=(len(values), 10))
             table[:, 0] = first
@@ -49,7 +82,11 @@ def test_supplied_formats_and_cuts(tmp_path, format):
     # DEFAULT(...) include; the mask (index, 0/1) cuts row 2
     (tmp_path/"base.dataset").write_text(f"cov_file = {filename}\nmask_file = cut.mask\n")
     (tmp_path/"selected.dataset").write_text("DEFAULT(base.dataset)\n")
-    np.savetxt(fname=tmp_path/"cut.mask", X=[[0, 1], [1, 1], [2, 0]])
+    np.savetxt(fname=tmp_path/"cut.mask", X=[
+        [0, 1],
+        [1, 1],
+        [2, 0],
+    ])
 
     supplied = read_likelihood_covariance(dataset=tmp_path/"selected.dataset")
     np.testing.assert_array_equal(supplied["total"], expected)
@@ -60,8 +97,10 @@ def test_supplied_formats_and_cuts(tmp_path, format):
         "cng": expected*0.25,
     }
     selected = select_likelihood_entries(
-        forecast=forecast, supplied=supplied,
-        block_sizes=[2, 1], block_labels=["shear", "clustering"],
+        forecast=forecast,
+        supplied=supplied,
+        block_sizes=[2, 1],
+        block_labels=["shear", "clustering"],
     )
     np.testing.assert_array_equal(selected["supplied"], expected[:2, :2])
     np.testing.assert_array_equal(selected["total"], expected[:2, :2]*2)
@@ -93,11 +132,17 @@ def test_defined_null_rows_require_a_physical_mask():
         "cng": np.zeros(shape=(3, 3)),
         "valid_indices": np.array([0, 1]),
     }
-    supplied = {"total": np.eye(3), "mask": np.array([True, False, True])}
+    supplied = {"total": np.eye(3), "mask": np.array([
+        True,
+        False,
+        True,
+    ])}
     with pytest.raises(ValueError, match="Y null row"):
         select_likelihood_entries(
-            forecast=forecast, supplied=supplied,
-            block_sizes=[3], block_labels=["cluster lensing"],
+            forecast=forecast,
+            supplied=supplied,
+            block_sizes=[3],
+            block_labels=["cluster lensing"],
         )
 
 
@@ -105,6 +150,22 @@ def test_bad_file_indices_fail_before_selection(tmp_path):
     """Fractional file indices cannot silently become integer row labels."""
     (tmp_path/"example.dataset").write_text("cov_file = cov.txt\nmask_file = cut.mask\n")
     np.savetxt(fname=tmp_path/"cut.mask", X=[[0, 1], [1, 1]])
-    np.savetxt(fname=tmp_path/"cov.txt", X=[[0, 0, 1], [0.5, 1, 0.2], [1, 1, 2]])
+    np.savetxt(fname=tmp_path/"cov.txt", X=[
+        [
+            0,
+            0,
+            1,
+        ],
+        [
+            0.5,
+            1,
+            0.2,
+        ],
+        [
+            1,
+            1,
+            2,
+        ],
+    ])
     with pytest.raises(ValueError, match="covariance indices"):
         read_likelihood_covariance(dataset=tmp_path/"example.dataset")

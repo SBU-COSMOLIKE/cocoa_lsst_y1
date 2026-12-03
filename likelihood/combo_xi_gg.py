@@ -10,7 +10,10 @@ selects the probe "xi_gg": the xi_+- and w(theta) blocks of the data vector
 """
 # Cocoa links this likelihood directory into Cobaya as the package
 # cobaya.likelihoods.lsst_y1, hence the import path below.
-from cobaya.likelihoods.lsst_y1._cosmolike_prototype_base import _cosmolike_prototype_base, survey
+from cobaya.likelihoods.lsst_y1._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+    survey,
+)
 import cosmolike_lsst_y1_interface as ci
 import numpy as np
 

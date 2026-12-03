@@ -28,7 +28,9 @@ def test_production_matches_notebook(tmp_path):
     # the full layouts: 1560 rows in real space, 675 bandpowers in Fourier
     # space; tmp_path is a fresh temporary folder pytest creates
     check_project_forecast(
-        interface=ci, survey=survey, expected_sizes=(1560, 675),
+        interface=ci,
+        survey=survey,
+        expected_sizes=(1560, 675),
         directory=tmp_path,
     )
 
@@ -40,17 +42,35 @@ def test_production_array_ownership_and_layout():
 
     left = np.arange(24, dtype=np.float64).reshape(4, 6)/10.0
     right = np.arange(18, dtype=np.float64).reshape(3, 6)/7.0
-    weight = np.linspace(0.2, 1.0, 6)
+    weight = np.linspace(
+        0.2,
+        1.0,
+        6,
+    )
     saved = left.copy()
     left.flags.writeable = False
     result = ci.covariance.covariance_project(
-        left=left, right=right, weight=weight,
+        left=left,
+        right=right,
+        weight=weight,
     )
     expected = (left*weight) @ right.T
-    np.testing.assert_allclose(result, expected, rtol=5.e-16)
+    np.testing.assert_allclose(
+        result,
+        expected,
+        rtol=5.e-16,
+    )
     np.testing.assert_array_equal(left, saved)
-    ci.covariance.covariance_project(left=right, right=left, weight=weight)
-    np.testing.assert_allclose(result, expected, rtol=5.e-16)
+    ci.covariance.covariance_project(
+        left=right,
+        right=left,
+        weight=weight,
+    )
+    np.testing.assert_allclose(
+        result,
+        expected,
+        rtol=5.e-16,
+    )
     assert result.flags.c_contiguous
     assert result.flags.owndata
 
@@ -58,5 +78,7 @@ def test_production_array_ownership_and_layout():
     # Fortran and sliced arrays; callers of this direct path must pack them.
     with pytest.raises(TypeError):
         ci.covariance.covariance_project(
-            left=np.asfortranarray(left), right=right, weight=weight,
+            left=np.asfortranarray(left),
+            right=right,
+            weight=weight,
         )

@@ -39,4 +39,8 @@ from cocoa_hybrid_sampling import run
 # __name__ is "__main__" only when this file runs as a script; run()
 # parses the command line and performs the whole run
 if __name__ == "__main__":
-    run(mode="profile", project=project, example=1)
+    run(
+        mode="profile",
+        project=project,
+        example=1,
+    )

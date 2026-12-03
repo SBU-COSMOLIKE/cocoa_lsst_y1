@@ -40,9 +40,17 @@ REFERENCE_FILE = os.path.join(FROZEN_DIR, "reference_chi2.json")
 # The import is path-based (tests/ is three levels below Cocoa/, which
 # holds external_modules/code/cosmolike_core) so it works before
 # start_cocoa.sh's python-path setup runs.
-_CORE_DIR = os.path.abspath(os.path.join(
-    TESTS_DIR, "..", "..", "..", "external_modules", "code",
-    "cosmolike_core"))
+_CORE_DIR = os.path.abspath(
+    os.path.join(
+        TESTS_DIR,
+        "..",
+        "..",
+        "..",
+        "external_modules",
+        "code",
+        "cosmolike_core",
+    ),
+)
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
 import cocoa_testing as _cct
@@ -155,7 +163,11 @@ NMODELS_BOX = None
 # lens biases at the fiducial (the clustering amplitude A_s b_i^2 with
 # them), so its delta chi2 shows what the other parameters do to the
 # accuracy
-NMODELS_HOLD = ("omegam", "As_1e9", "LSST_B1_")
+NMODELS_HOLD = (
+    "omegam",
+    "As_1e9",
+    "LSST_B1_",
+)
 # every drawn lens bin keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8, the
 # amplitude cut of the examples' prior and of every project
 NMODELS_AMPLITUDE_CUT = 8.0
@@ -233,15 +245,46 @@ HIGH_ACCURACY_LIKELIHOOD = {
 # one is blamed. kmax_boltzmann and camb kmax are one physical cutoff
 # seen from the two sides, so the scan moves them together.
 ACCURACY_KNOBS = [
-    ("accuracyboost 1->3", {"accuracyboost": 3.0}, {}),
-    ("accuracyboost 1->5 (stress)", {"accuracyboost": 5.0}, {}),
-    ("internal_accuracyboost 1->2", {"internal_accuracyboost": 2.0}, {}),
-    ("integration_accuracy 0->10", {"integration_accuracy": 10}, {}),
-    ("lmax 50000->200000", {"lmax": 200000}, {}),
-    ("kmax_boltzmann -> 40 + camb kmax -> 50",
-     {"kmax_boltzmann": 40.0}, {"kmax": 50.0}),
-    ("camb AccuracyBoost 1.05->2", {}, {"AccuracyBoost": 2.0}),
-    ("camb k_per_logint 10->50", {}, {"k_per_logint": 50}),
+    (
+        "accuracyboost 1->3",
+        {"accuracyboost": 3.0},
+        {},
+    ),
+    (
+        "accuracyboost 1->5 (stress)",
+        {"accuracyboost": 5.0},
+        {},
+    ),
+    (
+        "internal_accuracyboost 1->2",
+        {"internal_accuracyboost": 2.0},
+        {},
+    ),
+    (
+        "integration_accuracy 0->10",
+        {"integration_accuracy": 10},
+        {},
+    ),
+    (
+        "lmax 50000->200000",
+        {"lmax": 200000},
+        {},
+    ),
+    (
+        "kmax_boltzmann -> 40 + camb kmax -> 50",
+        {"kmax_boltzmann": 40.0},
+        {"kmax": 50.0},
+    ),
+    (
+        "camb AccuracyBoost 1.05->2",
+        {},
+        {"AccuracyBoost": 2.0},
+    ),
+    (
+        "camb k_per_logint 10->50",
+        {},
+        {"k_per_logint": 50},
+    ),
 ]
 
 # Pass limit on the covariance-weighted difference of the two TATT

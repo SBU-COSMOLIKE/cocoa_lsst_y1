@@ -39,8 +39,17 @@ import cocoa_test_utils as u
 # functions) and four multipoles, two of them on the low-l branch
 # (l <= 20); RTOL = the agreement required between the scalar and
 # array overloads, which run the same batch engines (rounding only)
-KK = np.array([0.05, 0.2, 1.0])       # wavenumbers in (Mpc/h)^-1
-ELL = np.array([3.0, 10.0, 100.0, 1000.0])  # includes the old fatal l <= 20
+KK = np.array([
+    0.05,
+    0.2,
+    1.0,
+])       # wavenumbers in (Mpc/h)^-1
+ELL = np.array([
+    3.0,
+    10.0,
+    100.0,
+    1000.0,
+])  # includes the old fatal l <= 20
 RTOL = 1e-10
 
 
@@ -60,7 +69,11 @@ def shear_state():
     """
     info = u.load_frozen_info("example1", tatt=True)
     model = u.make_model(info)
-    point = u.build_point(model, "example1", tatt=True)
+    point = u.build_point(
+        model,
+        "example1",
+        tatt=True,
+    )
     u.evaluate_chi2(model, point)
     import cosmolike_lsst_y1_interface as ci
     return ci
@@ -75,10 +88,22 @@ def test_dlnC_ss_dlnk(shear_state):
     (EE, BB) = ci.dlnC_ss_dlnk_tomo_limber(k=KK, l=ELL)
     EE, BB = np.asarray(EE), np.asarray(BB)
     assert np.isfinite(EE).all() and np.isfinite(BB).all()
-    (ee, bb) = ci.dlnC_ss_dlnk_tomo_limber(k=float(KK[1]), l=float(ELL[2]),
-                                           ni=0, nj=1)
-    assert np.isclose(ee, EE[1, 2, 0, 1], rtol=RTOL)
-    assert np.isclose(bb, BB[1, 2, 0, 1], rtol=RTOL)
+    (ee, bb) = ci.dlnC_ss_dlnk_tomo_limber(
+        k=float(KK[1]),
+        l=float(ELL[2]),
+        ni=0,
+        nj=1,
+    )
+    assert np.isclose(
+        ee,
+        EE[1, 2, 0, 1],
+        rtol=RTOL,
+    )
+    assert np.isclose(
+        bb,
+        BB[1, 2, 0, 1],
+        rtol=RTOL,
+    )
 
 
 def test_rf_C_ss(shear_state):
@@ -95,9 +120,17 @@ def test_rf_C_ss(shear_state):
     # below EE[0] (smallest cutoff) on them
     filled = np.abs(EE[-1]) > 1e-12
     assert (EE[-1][filled] >= EE[0][filled] - 1e-6).all()
-    (ee, bb) = ci.rf_C_ss_tomo_limber(k=float(KK[1]), l=float(ELL[0]),
-                                      ni=0, nj=1)  # l = 3: the old fatal
-    assert np.isclose(ee, EE[1, 0, 0, 1], rtol=RTOL)
+    (ee, bb) = ci.rf_C_ss_tomo_limber(
+        k=float(KK[1]),
+        l=float(ELL[0]),
+        ni=0,
+        nj=1,
+    )  # l = 3: the old fatal
+    assert np.isclose(
+        ee,
+        EE[1, 0, 0, 1],
+        rtol=RTOL,
+    )
 
 
 def test_dlnxi_dlnk(shear_state):
@@ -107,8 +140,16 @@ def test_dlnxi_dlnk(shear_state):
     XP, XM = np.asarray(XP), np.asarray(XM)
     assert np.isfinite(XP).all() and np.isfinite(XM).all()
     (xp, xm) = ci.dlnxi_dlnk_pm_tomo_limber(k=float(KK[1]))
-    assert np.allclose(np.asarray(xp), XP[1], rtol=RTOL)
-    assert np.allclose(np.asarray(xm), XM[1], rtol=RTOL)
+    assert np.allclose(
+        np.asarray(xp),
+        XP[1],
+        rtol=RTOL,
+    )
+    assert np.allclose(
+        np.asarray(xm),
+        XM[1],
+        rtol=RTOL,
+    )
 
 
 def test_rf_xi(shear_state):
@@ -120,6 +161,19 @@ def test_rf_xi(shear_state):
     XP, XM = np.asarray(XP), np.asarray(XM)
     assert np.isfinite(XP).all() and np.isfinite(XM).all()
     assert (XP > -1e-6).all() and (XP < 1.0 + 1e-2).all()
-    (xp, xm) = ci.rf_xi_tomo_limber(k=float(KK[0]), nt=5, ni=0, nj=1)
-    assert np.isclose(xp, XP[0, 5, 0, 1], rtol=RTOL)
-    assert np.isclose(xm, XM[0, 5, 0, 1], rtol=RTOL)
+    (xp, xm) = ci.rf_xi_tomo_limber(
+        k=float(KK[0]),
+        nt=5,
+        ni=0,
+        nj=1,
+    )
+    assert np.isclose(
+        xp,
+        XP[0, 5, 0, 1],
+        rtol=RTOL,
+    )
+    assert np.isclose(
+        xm,
+        XM[0, 5, 0, 1],
+        rtol=RTOL,
+    )

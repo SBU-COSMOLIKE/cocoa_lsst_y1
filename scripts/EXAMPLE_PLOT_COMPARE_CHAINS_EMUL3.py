@@ -53,8 +53,16 @@ matplotlib.rcParams['savefig.format'] = 'pdf'
 # parameter = the chain columns to plot, by their Cobaya names (chi2v2 is
 # added below); chaindir = the project's chains folder, from ROOTDIR (the
 # Cocoa/ folder, set by start_cocoa.sh)
-parameter = [u'As_1e9', u'ns', u'H0', u'omegam', u'omegab', 
-             u'LSST_A1_1', u'LSST_A1_2', u'chi2v2']
+parameter = [
+    u'As_1e9',
+    u'ns',
+    u'H0',
+    u'omegam',
+    u'omegab',
+    u'LSST_A1_1',
+    u'LSST_A1_2',
+    u'chi2v2',
+]
 chaindir  = os.environ['ROOTDIR'] + "/projects/lsst_y1/chains/"
 
 # getdist analysis settings:
@@ -69,21 +77,25 @@ chaindir  = os.environ['ROOTDIR'] + "/projects/lsst_y1/chains/"
 #       the 1D grid is fine_bins).
 # analysissettings (ignore_rows = 0.3) is for the two Metropolis-Hastings
 # chains.
-analysissettings={'smooth_scale_1D':0.25, 
-                  'smooth_scale_2D':0.25,
-                  'ignore_rows': u'0.3',
-                  'range_confidence' : u'0.005',
-                  'fine_bins_2D': 1024,
-                  'fine_bins_1D': 1024}
+analysissettings={
+    'smooth_scale_1D':0.25,
+    'smooth_scale_2D':0.25,
+    'ignore_rows': u'0.3',
+    'range_confidence' : u'0.005',
+    'fine_bins_2D': 1024,
+    'fine_bins_1D': 1024,
+}
 
 # analysissettings2 (ignore_rows = 0) is for the plotter, which reads the
 # files saved below; their burn-in was removed when the chains were loaded.
-analysissettings2={'smooth_scale_1D':0.25,
-                   'smooth_scale_2D':0.25,
-                   'ignore_rows': u'0.0',
-                   'range_confidence' : u'0.005',
-                   'fine_bins_2D': 1024,
-                   'fine_bins_1D': 1024}
+analysissettings2={
+    'smooth_scale_1D':0.25,
+    'smooth_scale_2D':0.25,
+    'ignore_rows': u'0.0',
+    'range_confidence' : u'0.005',
+    'fine_bins_2D': 1024,
+    'fine_bins_1D': 1024,
+}
 
 # root_chains = chain names (file prefixes) in chaindir, in the order of the
 # legend labels below
@@ -101,14 +113,22 @@ root_chains = (
 # likelihood and minuslogprior = -log prior, so chi2v2 = chi2 + 2 minuslogprior
 samples=loadMCSamples(chaindir + root_chains[0],settings=analysissettings)
 p = samples.getParams()
-samples.addDerived(p.chi2+2*p.minuslogprior,name='chi2v2', label='{\\chi^2_{\\rm post}}')
+samples.addDerived(
+    p.chi2+2*p.minuslogprior,
+    name='chi2v2',
+    label='{\\chi^2_{\\rm post}}',
+)
 samples.saveAsText(chaindir + '/.VM_P3_TMP1')
 # --------------------------------------------------------------------------------
 # EXAMPLE_EMUL2_MCMC1, a Cobaya Metropolis-Hastings chain: chi2v2 = chi2 + 2
 # minuslogprior
 samples=loadMCSamples(chaindir + root_chains[1],settings=analysissettings)
 p = samples.getParams()
-samples.addDerived(p.chi2+2*p.minuslogprior,name='chi2v2', label='{\\chi^2_{\\rm post}}')
+samples.addDerived(
+    p.chi2+2*p.minuslogprior,
+    name='chi2v2',
+    label='{\\chi^2_{\\rm post}}',
+)
 samples.saveAsText(chaindir + '/.VM_P3_TMP2')
 # --------------------------------------------------------------------------------
 
@@ -116,9 +136,11 @@ samples.saveAsText(chaindir + '/.VM_P3_TMP2')
 # (ignore_rows = 0), since their burn-in is already removed; width_inch =
 # figure width in inches; g.settings sets fonts, line widths, the rotation of
 # the x tick labels and the legend style.
-g=gplot.getSubplotPlotter(chain_dir=chaindir,
-                          analysis_settings=analysissettings2,
-                          width_inch=10.5)
+g=gplot.getSubplotPlotter(
+    chain_dir=chaindir,
+    analysis_settings=analysissettings2,
+    width_inch=10.5,
+)
 g.settings.axis_tick_x_rotation=65
 g.settings.lw_contour=1.0
 g.settings.legend_rect_border = False
@@ -135,26 +157,72 @@ g.legend_labels=False
 # style per chain, in the order of roots; extra entries are not used. The
 # legend labels are plain text written for these runs.
 g.triangle_plot(
-  params=parameter,
-  roots=[chaindir + '/.VM_P3_TMP1',
+    params=parameter,
+    roots=[chaindir + '/.VM_P3_TMP1',
          chaindir + '/.VM_P3_TMP2'],
-  plot_3d_with_param=None,
-  line_args=[ {'lw': 1.0,'ls': 'solid', 'color': 'cornflowerblue'},
-              {'lw': 2.1,'ls': '--', 'color': 'maroon'},
-              {'lw': 1.0,'ls': 'solid', 'color': 'lightcoral'},
-              {'lw': 1.2,'ls': 'dotted', 'color': 'black'},
-              {'lw': 1.6,'ls': '-.', 'color': 'indigo'}
-            ],
-  contour_colors=['cornflowerblue','maroon','lightcoral', 'black','indigo'],
-  contour_ls=['solid', '--', 'solid','dotted','-.'], 
-  contour_lws=[1.0,2.1,1.0,1.2,1.6],
-  filled=[True,False,True,False,True],
-  shaded=False,
-  legend_labels=[
-    'Full cosmic shear data vector emul (Halofit), MH',
-    'Hybrid-emul (baseline analytical-syren w/o corrections), MH',
-  ],
-  legend_loc=(0.32, 0.875))
+    plot_3d_with_param=None,
+    line_args=[
+        {
+            'lw': 1.0,
+            'ls': 'solid',
+            'color': 'cornflowerblue',
+        },
+        {
+            'lw': 2.1,
+            'ls': '--',
+            'color': 'maroon',
+        },
+        {
+            'lw': 1.0,
+            'ls': 'solid',
+            'color': 'lightcoral',
+        },
+        {
+            'lw': 1.2,
+            'ls': 'dotted',
+            'color': 'black',
+        },
+        {
+            'lw': 1.6,
+            'ls': '-.',
+            'color': 'indigo',
+        },
+    ],
+    contour_colors=[
+        'cornflowerblue',
+        'maroon',
+        'lightcoral',
+        'black',
+        'indigo',
+    ],
+    contour_ls=[
+        'solid',
+        '--',
+        'solid',
+        'dotted',
+        '-.',
+    ],
+    contour_lws=[
+        1.0,
+        2.1,
+        1.0,
+        1.2,
+        1.6,
+    ],
+    filled=[
+        True,
+        False,
+        True,
+        False,
+        True,
+    ],
+    shaded=False,
+    legend_labels=[
+        'Full cosmic shear data vector emul (Halofit), MH',
+        'Hybrid-emul (baseline analytical-syren w/o corrections), MH',
+    ],
+    legend_loc=(0.32, 0.875),
+)
 
 # ----------------------------------------------------
 # ----------------------------------------------------

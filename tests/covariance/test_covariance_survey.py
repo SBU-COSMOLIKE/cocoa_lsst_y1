@@ -24,7 +24,13 @@ def test_observable_layout():
     # 36 + 36 + (64 - 3) + 8 = 141 rows, 61 of them gamma_t (probe 2)
     lsst = observable_rows(nlens=5, nsource=5)
     roman = observable_rows(
-        nlens=8, nsource=8, excluded_gammat=((6, 0), (7, 0), (7, 1))
+        nlens=8,
+        nsource=8,
+        excluded_gammat=(
+            (6, 0),
+            (7, 0),
+            (7, 1),
+        ),
     )
     assert lsst.shape == (60, 3)
     assert roman.shape == (141, 3)
@@ -45,9 +51,17 @@ def test_compressed_transform():
     # log-spaced in l + 1/2, with the end nodes on the first and last l
     rng = np.random.default_rng(seed=729)
     ell = np.arange(2., 60.)
-    coarse = np.exp(np.linspace(np.log(2.5), np.log(59.5), 7))-0.5
+    coarse = np.exp(np.linspace(
+        np.log(2.5),
+        np.log(59.5),
+        7,
+    ))-0.5
     coarse[[0, -1]] = ell[[0, -1]]
-    kernels = rng.normal(size=(4, 3, len(ell)))
+    kernels = rng.normal(size=(
+        4,
+        3,
+        len(ell),
+    ))
     raw = rng.normal(size=(7, 7))
     trispectrum = raw+raw.T
     # hats[:, node] = the linear-interpolation "hat" function of one
@@ -56,19 +70,35 @@ def test_compressed_transform():
     for node in range(len(coarse)):
         basis = np.zeros(len(coarse))
         basis[node] = 1.0
-        hats[:, node] = np.interp(np.log(ell+0.5), np.log(coarse+0.5), basis)
+        hats[:, node] = np.interp(
+            np.log(ell+0.5),
+            np.log(coarse+0.5),
+            basis,
+        )
     dense = hats @ trispectrum @ hats.T
     spin = (ell-1)*(ell+2)/(ell+0.5)**2
     physical = kernels.copy()
-    for probe, count in enumerate((2, 2, 1, 0)):
+    for probe, count in enumerate((
+        2,
+        2,
+        1,
+        0,
+    )):
         physical[probe] *= spin**count
     physical = physical.reshape(12, -1)
     expected = physical @ dense @ physical.T
     compressed = compress_operators(
-        operators=kernels, ell=ell, coarse_ell=coarse
+        operators=kernels,
+        ell=ell,
+        coarse_ell=coarse,
     ).reshape(12, -1)
     actual = compressed @ trispectrum @ compressed.T
-    np.testing.assert_allclose(actual, expected, rtol=3.e-12, atol=2.e-12)
+    np.testing.assert_allclose(
+        actual,
+        expected,
+        rtol=3.e-12,
+        atol=2.e-12,
+    )
 
 
 def test_complete_connected_projection():
@@ -80,8 +110,16 @@ def test_complete_connected_projection():
     ntheta = 3
     nradial = 9
     pair = rng.uniform(size=(len(rows), nradial))
-    raw = rng.normal(size=(4*ntheta, 4*ntheta, nradial))
-    projected = raw+raw.transpose(1, 0, 2)
+    raw = rng.normal(size=(
+        4*ntheta,
+        4*ntheta,
+        nradial,
+    ))
+    projected = raw+raw.transpose(
+        1,
+        0,
+        2,
+    )
     measure = rng.uniform(size=nradial)
     expected = np.empty((len(rows)*ntheta, len(rows)*ntheta))
     # Expand one observable at a time, independently of the grouped C calls.
@@ -93,13 +131,26 @@ def test_complete_connected_projection():
                     value = np.sum(pair[first]*pair[second]*measure*integrand)
                     expected[first*ntheta+i, second*ntheta+j] = value
     baseline = None
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(threads)
         actual = project_connected(
-            interface=ci, rows=rows, pair_window=pair,
-            projected=projected, measure=measure,
+            interface=ci,
+            rows=rows,
+            pair_window=pair,
+            projected=projected,
+            measure=measure,
         )
-        np.testing.assert_allclose(actual, expected, rtol=1.e-12, atol=1.e-14)
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=1.e-12,
+            atol=1.e-14,
+        )
         np.testing.assert_array_equal(actual, actual.T)
         if baseline is None:
             baseline = actual

@@ -19,7 +19,11 @@ from test_covariance_fftlog import row_addresses
 from test_covariance_nonlimber import survey, spectra
 
 
-def set_alignment(model, a2=(0.0, 0.0), bta=(0.0, 0.0)):
+def set_alignment(
+    model,  # alignment model: 0 for NLA, 1 for TATT
+    a2=(0.0, 0.0),  # tidal-torquing amplitude per source bin
+    bta=(0.0, 0.0),  # tidal-alignment density-weighting amplitude per source bin
+):
     """Use independent per-bin amplitudes in the core's established convention.
 
     ia_redshift_evolution = 2 is one amplitude per source bin; ia_code =
@@ -33,18 +37,39 @@ def set_alignment(model, a2=(0.0, 0.0), bta=(0.0, 0.0)):
     Returns:
       nothing; cosmolike's IA state is changed.
     """
-    ci.init_IA(ia_model=model, ia_redshift_evolution=2, ia_code=0)
-    ci.set_nuisance_ia(A1=[0.6, 0.8], A2=list(a2), B_TA=list(bta))
+    ci.init_IA(
+        ia_model=model,
+        ia_redshift_evolution=2,
+        ia_code=0,
+    )
+    ci.set_nuisance_ia(
+        A1=[0.6, 0.8],
+        A2=list(a2),
+        B_TA=list(bta),
+    )
 
 
 def test_tatt_nla_limit_and_nonlimber(survey):
     """Zero quadratic/density-weighting amplitudes recover NLA exactly."""
     edges, unused = survey
-    ell = [2., 8., 30., 1000.]
+    ell = [
+        2.,
+        8.,
+        30.,
+        1000.,
+    ]
     set_alignment(model=0)
-    nla = spectra(edges=edges, ell=ell, cutoff=30)
+    nla = spectra(
+        edges=edges,
+        ell=ell,
+        cutoff=30,
+    )
     set_alignment(model=1)
-    tatt = spectra(edges=edges, ell=ell, cutoff=30)
+    tatt = spectra(
+        edges=edges,
+        ell=ell,
+        cutoff=30,
+    )
     np.testing.assert_array_equal(tatt["spectra"], nla["spectra"])
     np.testing.assert_array_equal(tatt["b_spectra"], 0.0)
     set_alignment(model=0)
@@ -53,30 +78,54 @@ def test_tatt_nla_limit_and_nonlimber(survey):
 def test_tatt_against_data_vector_projection(survey):
     """Compare E corrections and B power with the independent data-vector integrator."""
     edges, library = survey
-    ell = np.array([10., 50., 200., 1000., 5000.])
+    ell = np.array([
+        10.,
+        50.,
+        200.,
+        1000.,
+        5000.,
+    ])
     ci.init_accuracy_boost(accuracy_boost=2, integration_accuracy=2)
     # the data-vector integrator, called through ctypes:
     # C_ss_tomo_limber_nointerp_ells(ell[], n_ell, n_pairs, EE[][], BB[][])
     pointer = ctypes.POINTER(ctypes.c_double)
     library.C_ss_tomo_limber_nointerp_ells.argtypes = [
-        pointer, ctypes.c_int, ctypes.c_int,
-        ctypes.POINTER(pointer), ctypes.POINTER(pointer),
+        pointer,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.POINTER(pointer),
+        ctypes.POINTER(pointer),
     ]
     base = None
     for a2, bta in (([0., 0.], [0., 0.]), ([0.4, -0.3], [0.7, 1.1])):
-        set_alignment(model=1, a2=a2, bta=bta)
-        actual = spectra(edges=edges, ell=ell, nquad=256)
+        set_alignment(
+            model=1,
+            a2=a2,
+            bta=bta,
+        )
+        actual = spectra(
+            edges=edges,
+            ell=ell,
+            nquad=256,
+        )
         ee = np.empty((3, len(ell)))
         bb = np.empty_like(ee)
         library.C_ss_tomo_limber_nointerp_ells(
-            ell.ctypes.data_as(pointer), len(ell), 3,
-            row_addresses(values=ee), row_addresses(values=bb),
+            ell.ctypes.data_as(pointer),
+            len(ell),
+            3,
+            row_addresses(values=ee),
+            row_addresses(values=bb),
         )
         # the three source pairs, as field indices of the covariance
         # spectra (lenses are fields 0-1, sources 2-3); the comparison
         # error is relative to each pair's largest |value| (5e-4 allows
         # for the different radial grids of the two integrators)
-        source_pairs = ((2, 2), (2, 3), (3, 3))
+        source_pairs = (
+            (2, 2),
+            (2, 3),
+            (3, 3),
+        )
         measured_e = np.array([actual["spectra"][:, i, j] for i, j in source_pairs])
         measured_b = np.array([actual["b_spectra"][:, i, j] for i, j in source_pairs])
         if base is None:
@@ -95,7 +144,12 @@ def test_tatt_against_data_vector_projection(survey):
             print(f"TATT BB vs data vector: {error_b:.3e}")
             assert error_b < 5.e-4
             ci.set_omp_threads(1)
-            repeated = spectra(edges=edges, ell=ell, nquad=256, backend=ci.covariance)
+            repeated = spectra(
+                edges=edges,
+                ell=ell,
+                nquad=256,
+                backend=ci.covariance,
+            )
             np.testing.assert_array_equal(repeated["spectra"], actual["spectra"])
             np.testing.assert_array_equal(repeated["b_spectra"], actual["b_spectra"])
             ci.set_omp_threads(8)
@@ -113,22 +167,63 @@ def test_b_covariance_signs_and_noise_once():
     N^2 term belongs to the E part and must not be added a second time
     ("noise once").
     """
-    ell = np.arange(2, 21, dtype=float)
-    spectra_e = np.zeros((len(ell), 3, 3))
+    ell = np.arange(
+        2,
+        21,
+        dtype=float,
+    )
+    spectra_e = np.zeros((
+        len(ell),
+        3,
+        3,
+    ))
     spectra_b = np.zeros_like(spectra_e)
     spectra_e[:, 1, 1] = 2.e-5/(ell+1)
     spectra_b[:, 1, 1] = 3.e-6/(ell+1)
-    noise = np.array([1.e-8, 4.e-7, 5.e-7])
+    noise = np.array([
+        1.e-8,
+        4.e-7,
+        5.e-7,
+    ])
     # rows (probe, A, B): xi+ and xi- of field 1 (a source), and gamma_t
     # of field 0 (a lens) with field 1; operators = per-probe angular-bin
     # weights [probe, angular bin, multipole]
-    rows = np.array([[0, 1, 1], [1, 1, 1], [2, 0, 1]], dtype=np.int32)
-    operators = np.ones((4, 2, len(ell)))
-    operators[:, 1] *= np.linspace(0.5, 1.2, len(ell))
+    rows = np.array([
+        [
+            0,
+            1,
+            1,
+        ],
+        [
+            1,
+            1,
+            1,
+        ],
+        [
+            2,
+            0,
+            1,
+        ],
+    ], dtype=np.int32)
+    operators = np.ones((
+        4,
+        2,
+        len(ell),
+    ))
+    operators[:, 1] *= np.linspace(
+        0.5,
+        1.2,
+        len(ell),
+    )
     area = 2.0
     kwargs = dict(
-        spectra=spectra_e, noise=noise, rows=rows, operators=operators,
-        ell_min=2, area_sr=area, pair_area_sr2=np.array([0.01, 0.02]),
+        spectra=spectra_e,
+        noise=noise,
+        rows=rows,
+        operators=operators,
+        ell_min=2,
+        area_sr=area,
+        pair_area_sr2=np.array([0.01, 0.02]),
     )
     baseline = ci.covariance_gaussian_real(**kwargs)
     actual = ci.covariance_gaussian_real(**kwargs, b_spectra=spectra_b)
@@ -142,7 +237,12 @@ def test_b_covariance_signs_and_noise_once():
             sign = 1 if first == second else -1
             block = (operators[first]*harmonic) @ operators[second].T
             expected[2*first:2*first+2, 2*second:2*second+2] = sign*block
-    np.testing.assert_allclose(actual-baseline, expected, rtol=2.e-12, atol=1.e-25)
+    np.testing.assert_allclose(
+        actual-baseline,
+        expected,
+        rtol=2.e-12,
+        atol=1.e-25,
+    )
     zero_b = ci.covariance_gaussian_real(**kwargs, b_spectra=np.zeros_like(spectra_b))
     np.testing.assert_array_equal(zero_b, baseline)
 
@@ -155,43 +255,102 @@ def test_gaussian_options_leave_ssc_cng_unchanged(survey):
 
     edges, unused = survey
     ci.set_nuisance_bias(
-        B1=[1.4, 1.8], B2=[0., 0.], B_MAG=[0., 0.],
-        B3nl=[0., 0.], BK=[0., 0.],
+        B1=[1.4, 1.8],
+        B2=[0., 0.],
+        B_MAG=[0., 0.],
+        B3nl=[0., 0.],
+        BK=[0., 0.],
     )
-    settings = covariance_accuracy(ell_max=64, mask_ell_max=64, ng_ell_intervals=3)
-    settings.update({
-        "mnu": 0.0,
-        "a_edges": edges,
-        "lnm_edges": np.linspace(np.log(1.e6), np.log(1.e17), 3),
-        "area_sr": 2.0,
-        "edges_rad": np.geomspace(0.001, 0.01, 4),
-        "nonlimber_lmax": 30,
-    })
-    rows = np.array([[0, 2, 2], [1, 2, 2], [2, 0, 2], [3, 0, 0]], dtype=np.int32)
+    settings = covariance_accuracy(
+        ell_max=64,
+        mask_ell_max=64,
+        ng_ell_intervals=3,
+    )
+    settings.update(
+        {
+            "mnu": 0.0,
+            "a_edges": edges,
+            "lnm_edges": np.linspace(
+                np.log(1.e6),
+                np.log(1.e17),
+                3,
+            ),
+            "area_sr": 2.0,
+            "edges_rad": np.geomspace(
+                0.001,
+                0.01,
+                4,
+            ),
+            "nonlimber_lmax": 30,
+        },
+    )
+    rows = np.array([
+        [
+            0,
+            2,
+            2,
+        ],
+        [
+            1,
+            2,
+            2,
+        ],
+        [
+            2,
+            0,
+            2,
+        ],
+        [
+            3,
+            0,
+            0,
+        ],
+    ], dtype=np.int32)
     noise = np.full(4, 1.e-7)
     reference = None
     choices = (
         {"nonlimber": False, "ia": "none"},
-        {"nonlimber": True, "ia": "NLA", "A1": [0.6, 0.8]},
-        {"nonlimber": True, "ia": "TATT", "A1": [0.6, 0.8],
-         "A2": [0.4, -0.3], "B_TA": [0.7, 1.1]},
+        {
+            "nonlimber": True,
+            "ia": "NLA",
+            "A1": [0.6, 0.8],
+        },
+        {
+            "nonlimber": True,
+            "ia": "TATT",
+            "A1": [0.6, 0.8],
+            "A2": [0.4, -0.3],
+            "B_TA": [0.7, 1.1],
+        },
     )
     for choice in choices:
         model = gaussian_model(gaussian=choice, nsource=2)
         settings["gaussian"] = model
-        ci.init_IA(ia_model=1 if model["ia"] == "TATT" else 0,
-                   ia_redshift_evolution=2, ia_code=0)
-        ci.set_nuisance_ia(A1=model["A1"], A2=model["A2"], B_TA=model["B_TA"])
+        ci.init_IA(
+            ia_model=1 if model["ia"] == "TATT" else 0,
+            ia_redshift_evolution=2,
+            ia_code=0,
+        )
+        ci.set_nuisance_ia(
+            A1=model["A1"],
+            A2=model["A2"],
+            B_TA=model["B_TA"],
+        )
         actual = realspace_covariance(
-            interface=ci.covariance, settings=settings, rows=rows, noise=noise,
+            interface=ci.covariance,
+            settings=settings,
+            rows=rows,
+            noise=noise,
         )
         if reference is None:
             reference = actual
         else:
             np.testing.assert_array_equal(actual["ssc"], reference["ssc"])
             np.testing.assert_array_equal(actual["cng"], reference["cng"])
-            np.testing.assert_array_equal(actual["ssc_normalization_signal"],
-                                          reference["ssc_normalization_signal"])
+            np.testing.assert_array_equal(
+                actual["ssc_normalization_signal"],
+                reference["ssc_normalization_signal"],
+            )
             assert np.any(actual["gaussian"] != reference["gaussian"])
         # the total, normalized to unit diagonal (a correlation matrix),
         # must be positive definite: its smallest eigenvalue is positive

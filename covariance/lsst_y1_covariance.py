@@ -31,7 +31,11 @@ from cosmolike_notebook_utils.covariance.forecast import (
 from cosmolike_notebook_utils import covariance as cov
 
 
-def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
+def configuration(
+    accuracy_boost=None,  # common covariance accuracy multiplier; None reads default.yaml
+    gaussian=None,  # Gaussian covariance options for projection and alignments
+    **accuracy_overrides,  # per-setting overrides for default.yaml
+):
     """Return resolved survey, cosmology and YAML accuracy choices.
 
     Densities are equally allocated across the project's five bins. The
@@ -58,13 +62,18 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
     """
     numerical = cov.load_covariance_accuracy(
         filename=Path(__file__).with_name("default.yaml"),
-        accuracy_boost=accuracy_boost, **accuracy_overrides,
+        accuracy_boost=accuracy_boost,
+        **accuracy_overrides,
     )
     # Inclusive integer bands cover 30..4000 without gaps or overlap: 16
     # log-spaced edges give 15 Fourier bands [band_first, band_last]. With 15
     # source pairs, 25 lens-source pairs and 5 lens bins the Fourier data
     # vector has 15*(15 + 25 + 5) = 675 entries.
-    band_edges = np.rint(np.geomspace(30, 4001, 16)).astype(np.int32)
+    band_edges = np.rint(np.geomspace(
+        30,
+        4001,
+        16,
+    )).astype(np.int32)
     settings = {
         # Fiducial cosmology and CAMB settings: As_1e9 = 10^9 A_s,
         # w0pwa = w0 + wa (-1 with w = -1 means wa = 0), mnu = 0 eV
@@ -111,24 +120,47 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
         "lens_density_arcmin2": [3.6]*5,
         "source_density_arcmin2": [2.0]*5,
         "sigma_e_component": [0.26]*5,
-        "bias": [1.72716, 1.65168, 1.61423, 1.92886, 2.11633],
+        "bias": [
+            1.72716,
+            1.65168,
+            1.61423,
+            1.92886,
+            2.11633,
+        ],
         # source bin (zero-based) of the single-bin example shear_gaussian
         "source_bin": 0,
         # 27 log-spaced edges: the 26 angular bins of the .dataset files
-        "theta_edges_arcmin": np.geomspace(start=2.5, stop=900.0, num=27),
+        "theta_edges_arcmin": np.geomspace(
+            start=2.5,
+            stop=900.0,
+            num=27,
+        ),
         # scale-factor edges of the line-of-sight integration panels, at
         # z = 3.5, 2, 1.5, 1, 0.7, 0.4, 0.2 and 1e-5 (the last edge stops
         # just short of the observer at z = 0)
-        "a_edges": 1.0/(1.0+np.array([3.5, 2., 1.5, 1., .7, .4, .2, 1.e-5])),
+        "a_edges": 1.0/(1.0+np.array([
+            3.5,
+            2.,
+            1.5,
+            1.,
+            .7,
+            .4,
+            .2,
+            1.e-5,
+        ])),
     }
     settings.update(numerical)
     settings["gaussian"] = gaussian_model(
-        gaussian=gaussian, nsource=len(settings["source_density_arcmin2"]),
+        gaussian=gaussian,
+        nsource=len(settings["source_density_arcmin2"]),
     )
     return settings
 
 
-def initialize(interface, settings):
+def initialize(
+    interface,  # compiled LSST Y1 interface
+    settings,  # survey, cosmology and accuracy settings from configuration()
+):
     """Run CAMB once and install the complete forecast state without a covariance.
 
     Arguments:
@@ -141,13 +173,20 @@ def initialize(interface, settings):
         likelihood covariance, data vector and mask are never loaded.
     """
     return initialize_forecast(
-        interface=interface, settings=settings,
+        interface=interface,
+        settings=settings,
         project=Path(__file__).resolve().parents[1],
     )
 
 
-def compute(interface, settings, space="real", rows=None, progress=None,
-            backend=None):
+def compute(
+    interface,  # compiled LSST Y1 interface
+    settings,  # survey, cosmology and accuracy settings from configuration()
+    space="real",  # real-space angular bins or Fourier-space E-mode bands
+    rows=None,  # optional [n_rows, 3] subset of (probe, field A, field B)
+    progress=None,  # optional callback receiving the stage and elapsed seconds
+    backend=None,  # direct covariance bindings; None uses the notebook wrappers
+):
     """Return the LSST forecast with G, SSC, connected and total matrices.
 
     Arguments:
@@ -167,13 +206,20 @@ def compute(interface, settings, space="real", rows=None, progress=None,
         settings. The full real layout has 1560 entries; Fourier has 675.
     """
     return compute_forecast(
-        interface=interface, settings=settings, space=space, rows=rows,
-        progress=progress, backend=backend,
+        interface=interface,
+        settings=settings,
+        space=space,
+        rows=rows,
+        progress=progress,
+        backend=backend,
     )
 
 
 
-def shear_gaussian(interface, settings):
+def shear_gaussian(
+    interface,  # compiled LSST Y1 interface
+    settings,  # survey, cosmology and accuracy settings from configuration()
+):
     """Bind LSST survey choices to the shared single-source shear calculation.
 
     Computes the Gaussian covariance of xi_+ and xi_- for the one source bin

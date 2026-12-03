@@ -20,9 +20,20 @@ import sys
 # independent of that import order.
 _TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _TESTS_DIR)
-sys.path.insert(0, os.path.abspath(os.path.join(
-    _TESTS_DIR, "..", "..", "..", "external_modules", "code",
-    "cosmolike_core")))
+sys.path.insert(
+    0,
+    os.path.abspath(
+        os.path.join(
+            _TESTS_DIR,
+            "..",
+            "..",
+            "..",
+            "external_modules",
+            "code",
+            "cosmolike_core",
+        ),
+    ),
+)
 import cocoa_test_utils as u
 import cocoa_testing as _cct
 

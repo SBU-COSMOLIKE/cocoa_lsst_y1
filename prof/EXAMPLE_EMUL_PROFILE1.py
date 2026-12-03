@@ -51,27 +51,27 @@ warnings.filterwarnings("ignore", category=InconsistentVersionWarning)
 warnings.filterwarnings(
     "ignore",
     message=".*column is deprecated.*",
-    module=r"sacc\.sacc"
+    module=r"sacc\.sacc",
 )
 warnings.filterwarnings(
     "ignore",
     category=RuntimeWarning,
-    message=r".*invalid value encountered*"
+    message=r".*invalid value encountered*",
 )
 warnings.filterwarnings(
     "ignore",
     category=RuntimeWarning,
-    message=r".*overflow encountered*"
+    message=r".*overflow encountered*",
 )
 warnings.filterwarnings(
     "ignore",
     category=UserWarning,
-    message=r".*Function not smooth or differentiabl*"
+    message=r".*Function not smooth or differentiabl*",
 )
 warnings.filterwarnings(
     "ignore",
     category=UserWarning,
-    message=r".*Hartlap correction*"
+    message=r".*Hartlap correction*",
 )
 import functools, iminuit, copy, argparse, random, time 
 import emcee, itertools
@@ -87,56 +87,70 @@ from schwimmbad import MPIPool
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 parser = argparse.ArgumentParser(prog='EXAMPLE_EMUL_PROFILE1')
-parser.add_argument("--nstw",
-                    dest="nstw",
-                    help="Number of likelihood evaluations (steps) per temperature per walker",
-                    type=int,
-                    nargs='?',
-                    const=1,
-                    default=200)
-parser.add_argument("--root",
-                    dest="root",
-                    help="Name of the Output File",
-                    nargs='?',
-                    const=1,
-                    default="./projects/example/")
-parser.add_argument("--outroot",
-                    dest="outroot",
-                    help="Name of the Output File",
-                    nargs='?',
-                    const=1,
-                    default="test.dat")
+parser.add_argument(
+    "--nstw",
+    dest="nstw",
+    help="Number of likelihood evaluations (steps) per temperature per walker",
+    type=int,
+    nargs='?',
+    const=1,
+    default=200,
+)
+parser.add_argument(
+    "--root",
+    dest="root",
+    help="Name of the Output File",
+    nargs='?',
+    const=1,
+    default="./projects/example/",
+)
+parser.add_argument(
+    "--outroot",
+    dest="outroot",
+    help="Name of the Output File",
+    nargs='?',
+    const=1,
+    default="test.dat",
+)
 parser.add_argument(
     "--profile",
     metavar="NAME",
     default="ns",
     help="Name of the sampled parameter to profile (default: ns)",
 )
-parser.add_argument("--factor",
-                    dest="factor",
-                    help="Factor that set the bounds (multiple of cov matrix)",
-                    type=float,
-                    nargs='?',
-                    const=1.0,
-                    default=3.0)
-parser.add_argument("--numpts",
-                    dest="numpts",
-                    help="Number of Points to Compute Minimum",
-                    type=int,
-                    nargs='?',
-                    const=1,
-                    default=20)
-parser.add_argument("--minfile",
-                    dest="minfile",
-                    help="Minimization Result",
-                    nargs='?',
-                    const=1)
-parser.add_argument("--cov",
-                    dest="cov",
-                    help="Chain Covariance Matrix",
-                    nargs='?',
-                    const=1,
-                    default=None)
+parser.add_argument(
+    "--factor",
+    dest="factor",
+    help="Factor that set the bounds (multiple of cov matrix)",
+    type=float,
+    nargs='?',
+    const=1.0,
+    default=3.0,
+)
+parser.add_argument(
+    "--numpts",
+    dest="numpts",
+    help="Number of Points to Compute Minimum",
+    type=int,
+    nargs='?',
+    const=1,
+    default=20,
+)
+parser.add_argument(
+    "--minfile",
+    dest="minfile",
+    help="Minimization Result",
+    nargs='?',
+    const=1,
+)
+parser.add_argument(
+    "--cov",
+    dest="cov",
+    help="Chain Covariance Matrix",
+    nargs='?',
+    const=1,
+    default=None,
+)
 # parse_known_args (unlike parse_args) ignores options it does not define,
 # such as those an MPI launcher adds, instead of stopping
 args, unknown = parser.parse_known_args()
@@ -404,7 +418,7 @@ if args.profile not in names:
     sampled_names = ", ".join(names)
     parser.error(
         f"--profile {args.profile!r} must name a sampled parameter. "
-        f"Choose from: {sampled_names}"
+        f"Choose from: {sampled_names}",
     )
 profile_index = names.index(args.profile)
 
@@ -430,10 +444,12 @@ def chi2(p):
     res1 = model.logprior(point,make_finite=False)
     if np.isinf(res1) or  np.any(np.isnan(res1)):
       return 1e20
-    res2 = model.loglike(point,
-                         make_finite=False,
-                         cached=False,
-                         return_derived=False)
+    res2 = model.loglike(
+        point,
+        make_finite=False,
+        cached=False,
+        return_derived=False,
+    )
     if np.isinf(res2) or  np.any(np.isnan(res2)):
       return 1e20
     return -2.0*(res1+res2)
@@ -459,12 +475,14 @@ def chi2v2(p):
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-def min_chi2(x0,
-             cov, 
-             fixed=-1, 
-             nstw=200,
-             nwalkers=5,
-             pool=None):
+def min_chi2(
+    x0,  # starting parameter vector in full sampled order
+    cov,  # proposal covariance of the sampled parameters
+    fixed=-1,  # index held at its initial value; -1 varies all parameters
+    nstw=200,  # steps per temperature per walker
+    nwalkers=5,  # number of ensemble walkers
+    pool=None,  # MPI pool for walker evaluations, or None
+):
     """Return the minimum of chi2 found by an annealed emcee search.
 
     Each temperature T of the ladder runs nwalkers walkers for nstw steps
@@ -485,27 +503,57 @@ def min_chi2(x0,
       parameter. With a fixed parameter the ladder starts at T = 0.3.
     """
 
-    def mychi2(params, *args):
+    def mychi2(
+        params,  # free parameter values for one walker
+        *args,  # fixed value, fixed index and annealing temperature
+    ):
         """Return chi2/T, with the fixed parameter reinserted.
 
         args = (z, fixed, T): the value z of the fixed parameter, its index
         (-1 or below = none) and the temperature T.
         """
-        z, fixed, T = args
+        (
+            z,
+            fixed,
+            T,
+        ) = args
         params = np.array(params, dtype='float64')
         if fixed > -1:
-            params = np.insert(params, fixed, z)
+            params = np.insert(
+                params,
+                fixed,
+                z,
+            )
         return chi2(p=params)/T
     if fixed > -1:
         z      = x0[fixed]
         x0     = np.delete(x0, (fixed))
-        args = (z, fixed, 1.0)
-        cov = np.delete(cov, (fixed), axis=0)
-        cov = np.delete(cov, (fixed), axis=1)
+        args = (
+            z,
+            fixed,
+            1.0,
+        )
+        cov = np.delete(
+            cov,
+            (fixed),
+            axis=0,
+        )
+        cov = np.delete(
+            cov,
+            (fixed),
+            axis=1,
+        )
     else:
-        args = (0.0, -2.0, 1.0)
+        args = (
+            0.0,
+            -2.0,
+            1.0,
+        )
 
-    def logprob(params, *args):
+    def logprob(
+        params,  # free parameter values for one walker
+        *args,  # fixed value, fixed index and annealing temperature
+    ):
         """Return the log probability -chi2/2 emcee samples (-inf if forbidden)."""
         res = mychi2(params, *args)
         if (res > 1.e19 or np.isinf(res) or  np.isnan(res)):
@@ -525,15 +573,30 @@ def min_chi2(x0,
            self.cov = stepsize*cov
        def __call__(self, x):
            """Return one Gaussian draw around x, shape [1, len(x)]."""
-           return np.random.multivariate_normal(x, self.cov, size=1)
+           return np.random.multivariate_normal(
+               x,
+               self.cov,
+               size=1,
+           )
     
     ndim        = int(x0.shape[0])
     nwalkers    = int(nwalkers)
     nstw        = int(nstw)
     if fixed == -1:
-      temperature = np.array([1.0, 0.25, 0.1, 0.005, 0.001], dtype='float64')
+      temperature = np.array([
+          1.0,
+          0.25,
+          0.1,
+          0.005,
+          0.001,
+      ], dtype='float64')
     else:
-      temperature = np.array([0.3, 0.1, 0.005, 0.001], dtype='float64')
+      temperature = np.array([
+          0.3,
+          0.1,
+          0.005,
+          0.001,
+      ], dtype='float64')
     stepsz      = temperature/3.0
 
     partial_samples = [x0]
@@ -543,16 +606,26 @@ def min_chi2(x0,
         x = [] # Initial point
         for j in range(nwalkers):
             x.append(GaussianStep(stepsize=stepsz[i])(x0)[0,:]) 
-        sampler = emcee.EnsembleSampler(nwalkers=nwalkers, 
-                                        ndim=ndim, 
-                                        log_prob_fn=logprob, 
-                                        args=(args[0], args[1], temperature[i]),
-                                        moves=[(emcee.moves.DEMove(), 0.8),
-                                               (emcee.moves.DESnookerMove(), 0.2)],
-                                        pool=pool)
-        sampler.run_mcmc(np.array(x,dtype='float64'), 
-                         nstw, 
-                         skip_initial_state_check=True)
+        sampler = emcee.EnsembleSampler(
+            nwalkers=nwalkers,
+            ndim=ndim,
+            log_prob_fn=logprob,
+            args=(
+                args[0],
+                args[1],
+                temperature[i],
+            ),
+            moves=[
+                (emcee.moves.DEMove(), 0.8),
+                (emcee.moves.DESnookerMove(), 0.2),
+            ],
+            pool=pool,
+        )
+        sampler.run_mcmc(
+            np.array(x,dtype='float64'),
+            nstw,
+            skip_initial_state_check=True,
+        )
         samples = sampler.get_chain(flat=True, discard=0)
         j = np.argmin(-1.0*np.array(sampler.get_log_prob(flat=True)))
         partial_samples.append(samples[j])
@@ -568,14 +641,23 @@ def min_chi2(x0,
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-def prf(x0, nstw, cov, fixed=-1, nwalkers=5, pool=None):
+def prf(
+    x0,  # starting parameter vector in full sampled order
+    nstw,  # steps per temperature per walker
+    cov,  # proposal covariance of the sampled parameters
+    fixed=-1,  # index held at its initial value; -1 varies all parameters
+    nwalkers=5,  # number of ensemble walkers
+    pool=None,  # MPI pool for walker evaluations, or None
+):
     """Return min_chi2 at x0 (same arguments; fixed = profiled index)."""
-    res =  min_chi2(x0=np.array(x0, dtype='float64'), 
-                    fixed=fixed,
-                    cov=cov, 
-                    nstw=nstw, 
-                    nwalkers=nwalkers,
-                    pool=pool)
+    res =  min_chi2(
+        x0=np.array(x0, dtype='float64'),
+        fixed=fixed,
+        cov=cov,
+        nstw=nstw,
+        nwalkers=nwalkers,
+        pool=pool,
+    )
     return res
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
@@ -586,12 +668,19 @@ def prf(x0, nstw, cov, fixed=-1, nwalkers=5, pool=None):
 # etheta = the theta* emulator (emultheta), which converts thetastar into
 # H0; this script builds it but does not use it
 from cobaya.theories.emultheta.emultheta2 import emultheta
-etheta = emultheta(extra_args={ 
-    'device': "cuda",
-    'file': ['external_modules/data/emultrf/CMB_TRF/emul_lcdm_thetaH0_GP.joblib'],
-    'extra':['external_modules/data/emultrf/CMB_TRF/extra_lcdm_thetaH0.npy'],
-    'ord':  [['omegabh2','omegach2','thetastar']],
-    'extrapar': [{'MLA' : "GP"}]})
+etheta = emultheta(
+    extra_args={
+        'device': "cuda",
+        'file': ['external_modules/data/emultrf/CMB_TRF/emul_lcdm_thetaH0_GP.joblib'],
+        'extra':['external_modules/data/emultrf/CMB_TRF/extra_lcdm_thetaH0.npy'],
+        'ord':  [[
+            'omegabh2',
+            'omegach2',
+            'thetastar',
+        ]],
+        'extrapar': [{'MLA' : "GP"}],
+    },
+)
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
@@ -630,15 +719,24 @@ if __name__ == '__main__':
           chi20 = x0[-1]
           x0 = x0[0:model.prior.d()]
         else: # Compute the minimum (slow)
-          (x0, results) = model.get_valid_point(max_tries=1000, 
-                                     ignore_fixed_ref=False,
-                                     logposterior_as_dict=True)
-          res = np.array(list(prf(x0=x0, 
-                                  nstw=int(5.*nstw/4.), 
-                                  nwalkers=nwalkers,
-                                  pool=pool,
-                                  cov=cov,
-                                  fixed=-1)), dtype="object")
+          (x0, results) = model.get_valid_point(
+              max_tries=1000,
+              ignore_fixed_ref=False,
+              logposterior_as_dict=True,
+          )
+          res = np.array(
+              list(
+                  prf(
+                      x0=x0,
+                      nstw=int(5.*nstw/4.),
+                      nwalkers=nwalkers,
+                      pool=pool,
+                      cov=cov,
+                      fixed=-1,
+                  ),
+              ),
+              dtype="object",
+          )
           x0 = np.array(res, dtype='float64')[0:model.prior.d()]
           chi20 = chi2(x0)
           print(f"Global Min: params = {x0}, and chi2 = {chi20}")
@@ -666,16 +764,24 @@ if __name__ == '__main__':
        
         numpts = args.numpts-1 if args.numpts%2 == 1 else args.numpts 
       
-        param  = np.linspace(start = x0[profile_index] - half_range,
-                             stop  = x0[profile_index] + half_range,
-                             num = numpts)
+        param  = np.linspace(
+            start = x0[profile_index] - half_range,
+            stop  = x0[profile_index] + half_range,
+            num = numpts,
+        )
         numpts=numpts+1
-        param = np.insert(param, numpts//2, x0[profile_index])
+        param = np.insert(
+            param,
+            numpts//2,
+            x0[profile_index],
+        )
         
         # 4th: print the setup to the terminal --------------------------------
-        print(f"nstw (evals/Temp/walkers)={args.nstw}, "
-              f" param={names[profile_index]}\n"
-              f"profile param values = {param}")
+        print(
+            f"nstw (evals/Temp/walkers)={args.nstw}, "
+            f" param={names[profile_index]}\n"
+            f"profile param values = {param}",
+        )
         
         # 5th: one row per grid value: the minimum, with the profiled
         # parameter set to the grid value; the central row is the minimum ---
@@ -690,28 +796,44 @@ if __name__ == '__main__':
         tmp = np.array(xf[numpts//2,:], dtype='float64')
         for i in range(numpts//2+1,numpts): 
             tmp[profile_index] = param[i]
-            res = prf(tmp, 
-                      fixed=profile_index,
-                      nstw=int(nstw), 
-                      nwalkers=nwalkers,
-                      pool=pool,
-                      cov=cov)
-            xf[i,:] = np.insert(res, profile_index, param[i])
+            res = prf(
+                tmp,
+                fixed=profile_index,
+                nstw=int(nstw),
+                nwalkers=nwalkers,
+                pool=pool,
+                cov=cov,
+            )
+            xf[i,:] = np.insert(
+                res,
+                profile_index,
+                param[i],
+            )
             tmp = np.array(xf[i,:],dtype='float64')
             chi2res[i] = chi2(xf[i,:])
             print(f"Partial ({i+1}/{numpts}): params={tmp}, and chi2={chi2res[i]}")
         
         # 7th: run from the midpoint to the left, the same way ---------------
         tmp = np.array(xf[numpts//2,:], dtype='float64')
-        for i in range(numpts//2-1, -1, -1):
+        for i in range(
+            numpts//2-1,
+            -1,
+            -1,
+        ):
             tmp[profile_index] = param[i]
-            res = prf(tmp, 
-                      fixed=profile_index,
-                      nstw=int(nstw), 
-                      nwalkers=nwalkers,
-                      pool=pool,
-                      cov=cov)
-            xf[i,:] = np.insert(res, profile_index, param[i])
+            res = prf(
+                tmp,
+                fixed=profile_index,
+                nstw=int(nstw),
+                nwalkers=nwalkers,
+                pool=pool,
+                cov=cov,
+            )
+            xf[i,:] = np.insert(
+                res,
+                profile_index,
+                param[i],
+            )
             tmp = np.array(xf[i,:],dtype='float64')
             chi2res[i] = chi2(xf[i,:])
             print(f"Partial ({i+1}/{numpts}): params={tmp}, and chi2={chi2res[i]}")
@@ -724,11 +846,13 @@ if __name__ == '__main__':
         os.makedirs(os.path.dirname(f"{args.root}chains/"),exist_ok=True)
         hd = [names[profile_index],"chi2"] + names
         hd = hd + list(model.info()['likelihood'].keys()) + ["prior"]
-        np.savetxt(f"{args.root}chains/{args.outroot}.{names[profile_index]}.txt",
-                   np.concatenate([np.c_[param, chi2res],xf], axis=1),
-                   fmt="%.9e",
-                   header=f"nstw={args.nstw}, param={names[profile_index]}\n"+' '.join(hd),
-                   comments="# ")
+        np.savetxt(
+            f"{args.root}chains/{args.outroot}.{names[profile_index]}.txt",
+            np.concatenate([np.c_[param, chi2res],xf], axis=1),
+            fmt="%.9e",
+            header=f"nstw={args.nstw}, param={names[profile_index]}\n"+' '.join(hd),
+            comments="# ",
+        )
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------

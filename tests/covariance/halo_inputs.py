@@ -75,7 +75,11 @@ class CosmologyPrefix(ctypes.Structure):
 class HaloInputs:
     """Keep the explicitly supplied project and covariance C symbols."""
 
-    def __init__(self, project_library, covariance_library):
+    def __init__(
+        self,
+        project_library,  # path to the compiled interface containing the core readers
+        covariance_library,  # path to the library containing halo_moments_cov
+    ):
         """Bind public core readers and the new moment entry, without setters.
 
         Declares the C signatures: halo_moments_cov(na, a[], nk, k[][],
@@ -99,10 +103,24 @@ class HaloInputs:
         cube = ctypes.POINTER(rows)
         integer = ctypes.c_int
         self.library.halo_moments_cov.argtypes = [
-            integer, pointer, integer, rows, integer, pointer, integer, rows, cube,
+            integer,
+            pointer,
+            integer,
+            rows,
+            integer,
+            pointer,
+            integer,
+            rows,
+            cube,
         ]
         self.library.halo_moments_cov.restype = None
-        for name in ("sigma2", "dlognudlogm", "fnu", "hb1nu", "conc"):
+        for name in (
+            "sigma2",
+            "dlognudlogm",
+            "fnu",
+            "hb1nu",
+            "conc",
+        ):
             function = getattr(self.core, name)
             function.argtypes = [ctypes.c_double, ctypes.c_double]
             function.restype = ctypes.c_double
@@ -110,7 +128,13 @@ class HaloInputs:
         self.core.u_nfw_c.restype = ctypes.c_double
         self.cosmology = CosmologyPrefix.in_dll(self.core, "cosmology")
 
-    def compute(self, a, k, edges, nquad):
+    def compute(
+        self,
+        a,  # scale factors [na]
+        k,  # wavenumbers in H0/c units [na, nk]
+        edges,  # panel edges in ln(M/[Msun/h])
+        nquad,  # Gauss–Legendre nodes per mass panel
+    ):
         """Return production I11 and pair moments, checking padded output rows.
 
         The output arrays get three extra columns filled with NaN; the C
@@ -135,7 +159,11 @@ class HaloInputs:
         na, nk = k.shape
         npair = nk*(nk+1)//2
         single = np.full((na, nk+3), np.nan)
-        moments = np.full((5, na, npair+3), np.nan)
+        moments = np.full((
+            5,
+            na,
+            npair+3,
+        ), np.nan)
         pointer = ctypes.POINTER(ctypes.c_double)
         rows = ctypes.POINTER(pointer)
         # cube = the C type double***: five row-pointer arrays, one per
@@ -144,9 +172,15 @@ class HaloInputs:
         for role in range(5):
             cube[role] = row_pointers(moments[role])
         self.library.halo_moments_cov(
-            len(a), a.ctypes.data_as(pointer), nk, row_pointers(k),
-            len(edges)-1, edges.ctypes.data_as(pointer), nquad,
-            row_pointers(single), cube,
+            len(a),
+            a.ctypes.data_as(pointer),
+            nk,
+            row_pointers(k),
+            len(edges)-1,
+            edges.ctypes.data_as(pointer),
+            nquad,
+            row_pointers(single),
+            cube,
         )
         if not np.all(np.isnan(single[:, nk:])):
             raise AssertionError("I11 wrote beyond its physical rows")
@@ -154,7 +188,13 @@ class HaloInputs:
             raise AssertionError("moments wrote beyond their physical rows")
         return single[:, :nk].copy(), moments[:, :, :npair].copy()
 
-    def sample(self, a, k, edges, nquad):
+    def sample(
+        self,
+        a,  # scale factors [na]
+        k,  # wavenumbers in H0/c units [na, nk]
+        edges,  # panel edges in ln(M/[Msun/h])
+        nquad,  # Gauss–Legendre nodes per mass panel
+    ):
         """Sample physical halo inputs on an independently generated NumPy rule.
 
         Returns a dict consumable by halo_reference.moments. Public core
@@ -188,7 +228,11 @@ class HaloInputs:
                                           -self.cosmology.Omega_nu)
         abundance = np.empty((len(a), len(mass)))
         bias = np.empty_like(abundance)
-        profile = np.empty((len(a), k.shape[1], len(mass)))
+        profile = np.empty((
+            len(a),
+            k.shape[1],
+            len(mass),
+        ))
         profile_min = np.empty_like(k)
         mass_min = np.exp(edges[0])
         for row, scale_factor in enumerate(a):
@@ -202,15 +246,23 @@ class HaloInputs:
                 for index, wavenumber in enumerate(k[row]):
                     value = 1.0
                     if wavenumber > 0:
-                        value = self.core.u_nfw_c(concentration, wavenumber,
-                                                  halo_mass, scale_factor)
+                        value = self.core.u_nfw_c(
+                            concentration,
+                            wavenumber,
+                            halo_mass,
+                            scale_factor,
+                        )
                     profile[row, index, node] = value
             concentration = self.core.conc(mass_min, scale_factor)
             for index, wavenumber in enumerate(k[row]):
                 value = 1.0
                 if wavenumber > 0:
-                    value = self.core.u_nfw_c(concentration, wavenumber,
-                                              mass_min, scale_factor)
+                    value = self.core.u_nfw_c(
+                        concentration,
+                        wavenumber,
+                        mass_min,
+                        scale_factor,
+                    )
                 profile_min[row, index] = value
         return {
             "mass": mass,

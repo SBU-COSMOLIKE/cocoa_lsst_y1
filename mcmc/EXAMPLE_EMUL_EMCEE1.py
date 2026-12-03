@@ -51,27 +51,27 @@ warnings.filterwarnings("ignore", category=InconsistentVersionWarning)
 warnings.filterwarnings(
     "ignore",
     message=".*column is deprecated.*",
-    module=r"sacc\.sacc"
+    module=r"sacc\.sacc",
 )
 warnings.filterwarnings(
     "ignore",
     category=RuntimeWarning,
-    message=r".*invalid value encountered*"
+    message=r".*invalid value encountered*",
 )
 warnings.filterwarnings(
     "ignore",
     category=RuntimeWarning,
-    message=r".*overflow encountered*"
+    message=r".*overflow encountered*",
 )
 warnings.filterwarnings(
     "ignore",
     category=UserWarning,
-    message=r".*Function not smooth or differentiabl*"
+    message=r".*Function not smooth or differentiabl*",
 )
 warnings.filterwarnings(
     "ignore",
     category=UserWarning,
-    message=r".*Hartlap correction*"
+    message=r".*Hartlap correction*",
 )
 import functools, iminuit, copy, argparse, random, time 
 import emcee, itertools
@@ -90,31 +90,39 @@ from schwimmbad import MPIPool
 # ------------------------------------------------------------------------------
 parser = argparse.ArgumentParser(prog='EXAMPLE_EMUL_EMCEE')
 
-parser.add_argument("--maxfeval",
-                    dest="maxfeval",
-                    help="Minimizer: maximum number of likelihood evaluations",
-                    type=int,
-                    nargs='?',
-                    const=1,
-                    default=5000)
-parser.add_argument("--root",
-                    dest="root",
-                    help="Name of the Output File",
-                    nargs='?',
-                    const=1,
-                    default="./projects/example/")
-parser.add_argument("--outroot",
-                    dest="outroot",
-                    help="Name of the Output File",
-                    nargs='?',
-                    const=1,
-                    default="test.dat")
-parser.add_argument("--progress",
-                    dest="progress",
-                    help="Show Emcee Progress",
-                    nargs='?',
-                    type=bool,
-                    default=False)
+parser.add_argument(
+    "--maxfeval",
+    dest="maxfeval",
+    help="Minimizer: maximum number of likelihood evaluations",
+    type=int,
+    nargs='?',
+    const=1,
+    default=5000,
+)
+parser.add_argument(
+    "--root",
+    dest="root",
+    help="Name of the Output File",
+    nargs='?',
+    const=1,
+    default="./projects/example/",
+)
+parser.add_argument(
+    "--outroot",
+    dest="outroot",
+    help="Name of the Output File",
+    nargs='?',
+    const=1,
+    default="test.dat",
+)
+parser.add_argument(
+    "--progress",
+    dest="progress",
+    help="Show Emcee Progress",
+    nargs='?',
+    type=bool,
+    default=False,
+)
 # parse_known_args (unlike parse_args) ignores options it does not define,
 # such as those an MPI launcher adds, instead of stopping
 args, unknown = parser.parse_known_args()
@@ -392,10 +400,12 @@ def chi2(p):
     res1 = model.logprior(point, make_finite=False)
     if np.isinf(res1) or  np.any(np.isnan(res1)):
       return 1.e20
-    res2 = model.loglike(point,
-                         make_finite=False,
-                         cached=False,
-                         return_derived=False)
+    res2 = model.loglike(
+        point,
+        make_finite=False,
+        cached=False,
+        return_derived=False,
+    )
     if np.isinf(res2) or  np.any(np.isnan(res2)):
       return 1e20
     return -2.0*(res1+res2)
@@ -421,14 +431,16 @@ def chi2v2(p):
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-def chain(x0,
-          ndim,
-          nwalkers,
-          cov,
-          names,
-          maxfeval=3000, 
-          pool=None,
-          checkpoint=None): 
+def chain(
+    x0,  # initial walker positions [nwalkers, ndim]
+    ndim,  # number of sampled parameters
+    nwalkers,  # number of ensemble walkers
+    cov,  # parameter covariance, unused by these emcee moves
+    names,  # sampled parameter names
+    maxfeval=3000,  # number of steps per walker
+    pool=None,  # MPI pool for walker evaluations, or None
+    checkpoint=None,  # HDF5 chain filename
+):
     """Run emcee and return the thinned, burned-in chain.
 
     Arguments:
@@ -447,7 +459,10 @@ def chain(x0,
       autocorrelation time of each parameter, in steps.
     """
 
-    def logprob(params, *args):
+    def logprob(
+        params,  # sampled parameter vector of one walker
+        *args,  # additional callback arguments, unused here
+    ):
         """Return the log probability -chi2/2 emcee samples (-inf if forbidden)."""
         res = chi2(params)
         if (res > 1.e19 or np.isinf(res) or  np.isnan(res)):
@@ -457,33 +472,49 @@ def chain(x0,
 
     backend = emcee.backends.HDFBackend(checkpoint)
     
-    sampler = emcee.EnsembleSampler(nwalkers=nwalkers, 
-                                    ndim=ndim, 
-                                    log_prob_fn=logprob, 
-                                    parameter_names=names,
-                                    moves=[(emcee.moves.DEMove(), 0.8),
-                                           (emcee.moves.DESnookerMove(), 0.2)],
-                                    pool=pool,
-                                    backend=backend)
-    sampler.run_mcmc(x0, 
-                     maxfeval, 
-                     skip_initial_state_check=True, 
-                     progress=args.progress)
+    sampler = emcee.EnsembleSampler(
+        nwalkers=nwalkers,
+        ndim=ndim,
+        log_prob_fn=logprob,
+        parameter_names=names,
+        moves=[
+            (emcee.moves.DEMove(), 0.8),
+            (emcee.moves.DESnookerMove(), 0.2),
+        ],
+        pool=pool,
+        backend=backend,
+    )
+    sampler.run_mcmc(
+        x0,
+        maxfeval,
+        skip_initial_state_check=True,
+        progress=args.progress,
+    )
     
     tau = sampler.get_autocorr_time(quiet=True, has_walkers=True)
     print(f"Partial Result: tau = {tau}, nwalkers={nwalkers}")
 
     burn_in = int(5*np.max(tau))
     thin    = int(0.5*np.min(tau))
-    xf      = sampler.get_chain(flat=True, discard=burn_in, thin=thin)
-    lnpf    = sampler.get_log_prob(flat=True, discard=burn_in, thin=thin)
+    xf      = sampler.get_chain(
+        flat=True,
+        discard=burn_in,
+        thin=thin,
+    )
+    lnpf    = sampler.get_log_prob(
+        flat=True,
+        discard=burn_in,
+        thin=thin,
+    )
     weights = np.ones((len(xf),1), dtype='float64')
     local_chi2 = -2*lnpf
     
-    return [np.concatenate([weights,
-                           lnpf[:,None], 
-                           xf, 
-                           local_chi2[:,None]], axis=1), 
+    return [np.concatenate([
+        weights,
+        lnpf[:,None],
+        xf,
+        local_chi2[:,None],
+    ], axis=1),
             tau]
 
 # ------------------------------------------------------------------------------
@@ -510,17 +541,21 @@ if __name__ == '__main__':
         names    = list(model.parameterization.sampled_params().keys()) # Cobaya Call
         nwalkers = max(3*dim,pool.comm.Get_size())
         maxevals = int(args.maxfeval/(nwalkers))
-        print(f"\n\n\n"
-              f"maxfeval={args.maxfeval}, "
-              f"nwalkers={nwalkers}, "
-              f"maxfeval per walker = {maxevals}"
-              f"\n\n\n")
+        print(
+            f"\n\n\n"
+            f"maxfeval={args.maxfeval}, "
+            f"nwalkers={nwalkers}, "
+            f"maxfeval per walker = {maxevals}"
+            f"\n\n\n",
+        )
         # get initial points: one draw per walker from the yaml ref -----------
         x0 = [] # Initial point x0
         for j in range(nwalkers):
-          (tmp_x0, tmp) = model.get_valid_point(max_tries=10000, 
-                                                ignore_fixed_ref=False,
-                                                logposterior_as_dict=True)
+          (tmp_x0, tmp) = model.get_valid_point(
+              max_tries=10000,
+              ignore_fixed_ref=False,
+              logposterior_as_dict=True,
+          )
           x0.append(tmp_x0[0:dim])
         x0 = np.array(x0, dtype='float64')
         
@@ -532,47 +567,73 @@ if __name__ == '__main__':
       
         #emcee.backends.HDFBackend(filename)
         # run the chains (chain() returns [rows, autocorrelation times]) ------
-        res = chain(x0=np.array(x0, dtype='float64'),
-                    ndim=dim,
-                    nwalkers=nwalkers,
-                    cov=cov, 
-                    names=names,
-                    maxfeval=maxevals,
-                    pool=pool,
-                    checkpoint=checkpoint)
+        res = chain(
+            x0=np.array(x0, dtype='float64'),
+            ndim=dim,
+            nwalkers=nwalkers,
+            cov=cov,
+            names=names,
+            maxfeval=maxevals,
+            pool=pool,
+            checkpoint=checkpoint,
+        )
 
         # save the chain in getdist's text format: <outroot>.1.txt -----------
         os.makedirs(os.path.dirname(f"{args.root}chains/"),exist_ok=True)
         hd=f"nwalkers={nwalkers}, maxfeval={args.maxfeval}, max tau={res[1]}\n"
-        np.savetxt(f"{args.root}chains/{args.outroot}.1.txt",
-                   res[0],
-                   fmt="%.7e",
-                   header=hd + ' '.join(names),
-                   comments="# ")
+        np.savetxt(
+            f"{args.root}chains/{args.outroot}.1.txt",
+            res[0],
+            fmt="%.7e",
+            header=hd + ' '.join(names),
+            comments="# ",
+        )
         # save the .ranges file (prior bounds, read by getdist) --------------
         hd = ["weights","lnp"] + names + ["chi2*"]
-        rows = [(str(n),float(l),float(h)) for n,l,h in zip(names, bounds[:,0], bounds[:,1])]
+        rows = [(
+            str(n),
+            float(l),
+            float(h),
+        ) for (
+            n,
+            l,
+            h,
+        ) in zip(
+            names,
+            bounds[:,0],
+            bounds[:,1],
+        )]
         with open(f"{args.root}chains/{args.outroot}.ranges", "w") as f: 
           f.write(f"# {' '.join(hd)}\n")
-          f.writelines(f"{n} {l:.5e} {h:.5e}\n" for n, l, h in rows)
+          f.writelines(f"{n} {l:.5e} {h:.5e}\n" for (
+              n,
+              l,
+              h,
+          ) in rows)
 
         # save the .paramnames file (name and LaTeX label per column) --------
         param_info = model.info()['params']
         latex  = [param_info[x]['latex'] for x in names]
         names.append("chi2*")
         latex.append("\\chi^2")
-        np.savetxt(f"{args.root}chains/{args.outroot}.paramnames", 
-                   np.column_stack((names,latex)),
-                   fmt="%s")
+        np.savetxt(
+            f"{args.root}chains/{args.outroot}.paramnames",
+            np.column_stack((names,latex)),
+            fmt="%s",
+        )
     
         # save the chain covariance (.covmat), read back with getdist --------
-        samples = loadMCSamples(f"{args.root}chains/{args.outroot}",
-                                settings={'ignore_rows': u'0.0'})
-        np.savetxt(f"{args.root}chains/{args.outroot}.covmat",
-                   np.array(samples.cov(), dtype='float64'),
-                   fmt="%.5e",
-                   header=' '.join(names),
-                   comments="# ")
+        samples = loadMCSamples(
+            f"{args.root}chains/{args.outroot}",
+            settings={'ignore_rows': u'0.0'},
+        )
+        np.savetxt(
+            f"{args.root}chains/{args.outroot}.covmat",
+            np.array(samples.cov(), dtype='float64'),
+            fmt="%.5e",
+            header=' '.join(names),
+            comments="# ",
+        )
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------

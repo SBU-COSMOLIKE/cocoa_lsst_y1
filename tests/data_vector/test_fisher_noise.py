@@ -64,9 +64,21 @@ from cosmolike_notebook_utils.fisher import (get_FoM, get_ddv,
 # sizeable correlation of o with the pair. Its inverse is
 # (1/18) [[11, -10, 3], [-10, 14, -6], [3, -6, 9]].
 TOY_F = np.array([
-    [5.0, 4.0, 1.0],
-    [4.0, 5.0, 2.0],
-    [1.0, 2.0, 3.0],
+    [
+        5.0,
+        4.0,
+        1.0,
+    ],
+    [
+        4.0,
+        5.0,
+        2.0,
+    ],
+    [
+        1.0,
+        2.0,
+        3.0,
+    ],
 ])
 
 # The synthetic data vector: N_DATA entries; three parameters with the
@@ -74,7 +86,11 @@ TOY_F = np.array([
 # a zero fiducial (absolute step) and a negative fiducial (relative
 # step whose signed size h p0 is negative)
 N_DATA = 240
-FIDUCIAL = np.array([0.3, 0.0, -0.9])
+FIDUCIAL = np.array([
+    0.3,
+    0.0,
+    -0.9,
+])
 # the relative step of the checks: get_ddv's default
 STEP = 0.02
 
@@ -97,18 +113,49 @@ def smooth_model_coefficients():
     # seed 20261117 only fixes the coefficients; any seed works
     rng = np.random.default_rng(seed=20261117)
     coefficients = {
-        "A": rng.uniform(low=0.5, high=1.5, size=N_DATA),
-        "c": rng.uniform(low=-1.5, high=1.5, size=N_DATA),
-        "B": rng.uniform(low=0.2, high=0.8, size=N_DATA),
-        "k": rng.uniform(low=0.5, high=2.0, size=N_DATA),
-        "phase": rng.uniform(low=0.0, high=2.0*np.pi, size=N_DATA),
-        "G": rng.uniform(low=-0.3, high=0.3, size=N_DATA),
-        "E": rng.uniform(low=-0.5, high=0.5, size=N_DATA),
+        "A": rng.uniform(
+            low=0.5,
+            high=1.5,
+            size=N_DATA,
+        ),
+        "c": rng.uniform(
+            low=-1.5,
+            high=1.5,
+            size=N_DATA,
+        ),
+        "B": rng.uniform(
+            low=0.2,
+            high=0.8,
+            size=N_DATA,
+        ),
+        "k": rng.uniform(
+            low=0.5,
+            high=2.0,
+            size=N_DATA,
+        ),
+        "phase": rng.uniform(
+            low=0.0,
+            high=2.0*np.pi,
+            size=N_DATA,
+        ),
+        "G": rng.uniform(
+            low=-0.3,
+            high=0.3,
+            size=N_DATA,
+        ),
+        "E": rng.uniform(
+            low=-0.5,
+            high=0.5,
+            size=N_DATA,
+        ),
     }
     return coefficients
 
 
-def smooth_model(param, coefficients):
+def smooth_model(
+    param,  # three model parameters (p0, p1, p2)
+    coefficients,  # smooth-model coefficient arrays from smooth_model_coefficients
+):
     """Evaluate the smooth synthetic model at one parameter vector.
 
     Arguments:
@@ -119,8 +166,10 @@ def smooth_model(param, coefficients):
       1D array (N_DATA,).
     """
     exponential = coefficients["A"]*np.exp(coefficients["c"]*param[0])
-    oscillation = coefficients["B"]*np.cos(coefficients["k"]*param[1]
-                                           + coefficients["phase"])
+    oscillation = coefficients["B"]*np.cos(
+        coefficients["k"]*param[1]
+                                           + coefficients["phase"],
+    )
     power = coefficients["G"]*param[2]**5
     coupling = coefficients["E"]*param[0]*param[2]
     return exponential + oscillation + power + coupling
@@ -140,14 +189,22 @@ def synthetic_covariance():
     # error bars between 2% and 8% of an order-one data vector; seed
     # 7 only fixes them
     rng = np.random.default_rng(seed=7)
-    error_bars = rng.uniform(low=0.02, high=0.08, size=N_DATA)
+    error_bars = rng.uniform(
+        low=0.02,
+        high=0.08,
+        size=N_DATA,
+    )
     entry = np.arange(N_DATA)
     distance = np.abs(entry[:, None] - entry[None, :])
     correlation = 0.6**distance
     covariance = error_bars[:, None]*correlation*error_bars[None, :]
     inverse_covariance = np.linalg.inv(covariance)
     cholesky = np.linalg.cholesky(covariance)
-    return covariance, inverse_covariance, cholesky
+    return (
+        covariance,
+        inverse_covariance,
+        cholesky,
+    )
 
 
 class NoisyModel:
@@ -164,8 +221,14 @@ class NoisyModel:
     check what the functions under test did.
     """
 
-    def __init__(self, sigma0, cholesky, coefficients, seed=0,
-                 deterministic=False):
+    def __init__(
+        self,
+        sigma0,  # whitened noise amplitude per model evaluation
+        cholesky,  # lower Cholesky factor of the data covariance
+        coefficients,  # smooth-model coefficient arrays from smooth_model_coefficients
+        seed=0,  # seed for the noise generator
+        deterministic=False,  # True seeds each noise draw from the parameters
+    ):
         """Store the noise size, the covariance factor and the generator.
 
         Arguments:
@@ -184,7 +247,11 @@ class NoisyModel:
         self.calls = 0
         self.boosts = []
 
-    def dv(self, param, AccuracyBoost=1.0):
+    def dv(
+        self,
+        param,  # three model parameters (p0, p1, p2)
+        AccuracyBoost=1.0,  # recorded accuracy multiplier; the synthetic model ignores it
+    ):
         """Return the noisy data vector at param (the dv argument form).
 
         Arguments:
@@ -199,8 +266,10 @@ class NoisyModel:
         if self.deterministic:
             # the 3 float64 parameters as 6 unsigned 32-bit integers:
             # numpy's seed sequence takes such a list as the seed
-            words = np.frombuffer(np.asarray(param, dtype=np.float64).tobytes(),
-                                  dtype=np.uint32)
+            words = np.frombuffer(
+                np.asarray(param, dtype=np.float64).tobytes(),
+                dtype=np.uint32,
+            )
             generator = np.random.default_rng(seed=[int(w) for w in words])
         else:
             generator = self.rng
@@ -225,22 +294,66 @@ def test_toy_example_of_the_note():
         gives the exact 1.251 against the first order 1 + 0.269, and
         a = (0.05, 0.05, 0) gives 1.034 against 1 + 0.035.
     """
-    steps = np.array([0.1, 0.2, 0.3])
-    weights = get_fom_noise_weights(F=TOY_F, i=0, j=1, eps=steps)
-    np.testing.assert_allclose(weights["sigma2"], [11/18, 14/18, 0.5],
-                               rtol=1e-13)
-    np.testing.assert_allclose(weights["R2"], [1.0, 1.0, 1.0/3.0],
-                               rtol=1e-13)
+    steps = np.array([
+        0.1,
+        0.2,
+        0.3,
+    ])
+    weights = get_fom_noise_weights(
+        F=TOY_F,
+        i=0,
+        j=1,
+        eps=steps,
+    )
+    np.testing.assert_allclose(
+        weights["sigma2"],
+        [
+            11/18,
+            14/18,
+            0.5,
+        ],
+        rtol=1e-13,
+    )
+    np.testing.assert_allclose(
+        weights["R2"],
+        [
+            1.0,
+            1.0,
+            1.0/3.0,
+        ],
+        rtol=1e-13,
+    )
     quadratic_form = weights["R2"][2]*weights["sigma2"][2]
     assert quadratic_form == pytest.approx(1.0/6.0, rel=1e-13)
     expected_lever = weights["R2"]*weights["sigma2"]/steps**2
-    np.testing.assert_allclose(weights["lever"], expected_lever, rtol=1e-15)
+    np.testing.assert_allclose(
+        weights["lever"],
+        expected_lever,
+        rtol=1e-15,
+    )
 
     # the o column alone
-    result = predict_fom_noise(F=TOY_F, i=0, j=1, a=[0.0, 0.0, 0.6])
+    result = predict_fom_noise(
+        F=TOY_F,
+        i=0,
+        j=1,
+        a=[
+            0.0,
+            0.0,
+            0.6,
+        ],
+    )
     assert result["dlnFoM"] == pytest.approx(0.05, rel=1e-13)
-    np.testing.assert_allclose(result["terms"], [0.0, 0.0, 0.1],
-                               rtol=1e-13, atol=1e-15)
+    np.testing.assert_allclose(
+        result["terms"],
+        [
+            0.0,
+            0.0,
+            0.1,
+        ],
+        rtol=1e-13,
+        atol=1e-15,
+    )
     assert result["ratio"] == pytest.approx(np.sqrt(6.5/6.0), rel=1e-13)
     assert round(result["ratio"], 3) == 1.041
 
@@ -249,20 +362,46 @@ def test_toy_example_of_the_note():
     # det F' = 18 + 11 a_w0 + 14 a_wa + 3 a_w0 a_wa, against the two
     # rounded reference values worked out by hand in the note
     cases = (
-        (0.5, 0.3, 1.251, 0.269),
-        (0.05, 0.05, 1.034, 0.035),
+        (
+            0.5,
+            0.3,
+            1.251,
+            0.269,
+        ),
+        (
+            0.05,
+            0.05,
+            1.034,
+            0.035,
+        ),
     )
-    for a_w0, a_wa, exact_rounded, first_order_rounded in cases:
-        result = predict_fom_noise(F=TOY_F, i=0, j=1, a=[a_w0, a_wa, 0.0])
+    for (
+        a_w0,
+        a_wa,
+        exact_rounded,
+        first_order_rounded,
+    ) in cases:
+        result = predict_fom_noise(
+            F=TOY_F,
+            i=0,
+            j=1,
+            a=[
+                a_w0,
+                a_wa,
+                0.0,
+            ],
+        )
         determinant_ratio = (18.0 + 11.0*a_w0 + 14.0*a_wa
                              + 3.0*a_w0*a_wa)/18.0
         assert result["ratio"] == pytest.approx(np.sqrt(determinant_ratio),
                                                 rel=1e-13)
         assert round(result["ratio"], 3) == exact_rounded
         assert round(result["dlnFoM"], 3) == first_order_rounded
-    print(f"\n  toy: R_o^2 = {weights['R2'][2]:.6f}, "
-          f"first order 0.05 against exact ratio "
-          f"{np.sqrt(6.5/6.0):.4f}")
+    print(
+        f"\n  toy: R_o^2 = {weights['R2'][2]:.6f}, "
+        f"first order 0.05 against exact ratio "
+        f"{np.sqrt(6.5/6.0):.4f}",
+    )
 
 
 def test_first_order_agrees_with_exact_ratio_at_small_a():
@@ -277,12 +416,25 @@ def test_first_order_agrees_with_exact_ratio_at_small_a():
     rng = np.random.default_rng(seed=11)
     factor = rng.standard_normal(size=(6, 6))
     fisher = factor @ factor.T + 0.5*np.eye(6)
-    directions = rng.uniform(low=0.5, high=1.5, size=6)
+    directions = rng.uniform(
+        low=0.5,
+        high=1.5,
+        size=6,
+    )
     sigma2 = np.diag(np.linalg.inv(fisher))
     differences = []
-    for scale in (1e-2, 1e-3, 1e-4):
+    for scale in (
+        1e-2,
+        1e-3,
+        1e-4,
+    ):
         additions = scale*directions/sigma2
-        result = predict_fom_noise(F=fisher, i=0, j=1, a=additions)
+        result = predict_fom_noise(
+            F=fisher,
+            i=0,
+            j=1,
+            a=additions,
+        )
         exact = np.log(result["ratio"])
         differences.append(abs(exact - result["dlnFoM"]))
         # the first order itself is of order s
@@ -292,8 +444,10 @@ def test_first_order_agrees_with_exact_ratio_at_small_a():
         assert 0.0095 < reduction < 0.0105, (
             f"|ln ratio - dlnFoM| fell by {reduction} for a tenfold "
             "smaller a; second order predicts 0.01")
-    print(f"\n  |ln ratio - dlnFoM| at s = 1e-2, 1e-3, 1e-4: "
-          f"{differences[0]:.3e}, {differences[1]:.3e}, {differences[2]:.3e}")
+    print(
+        f"\n  |ln ratio - dlnFoM| at s = 1e-2, 1e-3, 1e-4: "
+        f"{differences[0]:.3e}, {differences[1]:.3e}, {differences[2]:.3e}",
+    )
 
 
 def test_noise_estimate_recovers_sigma0():
@@ -309,31 +463,54 @@ def test_noise_estimate_recovers_sigma0():
     sqrt(2/N_DATA)/sqrt(400) = 0.5%.
     """
     coefficients = smooth_model_coefficients()
-    _, inverse_covariance, cholesky = synthetic_covariance()
+    (
+        _,
+        inverse_covariance,
+        cholesky,
+    ) = synthetic_covariance()
     sigma0 = 1e-2
     n_seeds = 400
-    smooth = NoisyModel(sigma0=0.0, cholesky=cholesky,
-                        coefficients=coefficients)
+    smooth = NoisyModel(
+        sigma0=0.0,
+        cholesky=cholesky,
+        coefficients=coefficients,
+    )
     for index in range(len(FIDUCIAL)):
-        smooth_result = get_stencil_noise(smooth.dv, index=index, h=STEP,
-                                          CV=FIDUCIAL, AccuracyBoost=1.0,
-                                          invcov=inverse_covariance)
+        smooth_result = get_stencil_noise(
+            smooth.dv,
+            index=index,
+            h=STEP,
+            CV=FIDUCIAL,
+            AccuracyBoost=1.0,
+            invcov=inverse_covariance,
+        )
         assert smooth_result["sigma"] < 0.02*sigma0
         ratios = np.zeros(n_seeds)
         for seed in range(n_seeds):
-            model = NoisyModel(sigma0=sigma0, cholesky=cholesky,
-                               coefficients=coefficients, seed=seed)
-            result = get_stencil_noise(model.dv, index=index, h=STEP,
-                                       CV=FIDUCIAL, AccuracyBoost=1.0,
-                                       invcov=inverse_covariance)
+            model = NoisyModel(
+                sigma0=sigma0,
+                cholesky=cholesky,
+                coefficients=coefficients,
+                seed=seed,
+            )
+            result = get_stencil_noise(
+                model.dv,
+                index=index,
+                h=STEP,
+                CV=FIDUCIAL,
+                AccuracyBoost=1.0,
+                invcov=inverse_covariance,
+            )
             ratios[seed] = (result["sigma"]/sigma0)**2
         mean = np.mean(ratios)
         standard_error = np.std(ratios, ddof=1)/np.sqrt(n_seeds)
         assert abs(mean - 1.0) < 5.0*standard_error, (
             f"parameter {index}: <sigma^2>/sigma0^2 = {mean} +- "
             f"{standard_error}; it must be 1")
-        print(f"\n  parameter {index}: <sigma^2>/sigma0^2 = {mean:.4f} "
-              f"+- {standard_error:.4f}")
+        print(
+            f"\n  parameter {index}: <sigma^2>/sigma0^2 = {mean:.4f} "
+            f"+- {standard_error:.4f}",
+        )
 
 
 def test_smooth_vector_gives_eps4_noise():
@@ -347,25 +524,41 @@ def test_smooth_vector_gives_eps4_noise():
     and halving the step must divide it by 16.
     """
     coefficients = smooth_model_coefficients()
-    _, inverse_covariance, cholesky = synthetic_covariance()
-    model = NoisyModel(sigma0=0.0, cholesky=cholesky,
-                       coefficients=coefficients)
+    (
+        _,
+        inverse_covariance,
+        cholesky,
+    ) = synthetic_covariance()
+    model = NoisyModel(
+        sigma0=0.0,
+        cholesky=cholesky,
+        coefficients=coefficients,
+    )
     estimates = []
     for step in (STEP, 0.5*STEP):
-        result = get_stencil_noise(model.dv, index=0, h=step, CV=FIDUCIAL,
-                                   AccuracyBoost=1.0,
-                                   invcov=inverse_covariance)
+        result = get_stencil_noise(
+            model.dv,
+            index=0,
+            h=step,
+            CV=FIDUCIAL,
+            AccuracyBoost=1.0,
+            invcov=inverse_covariance,
+        )
         eps = step*FIDUCIAL[0]
         fourth_derivative = (coefficients["A"]*coefficients["c"]**4
                              *np.exp(coefficients["c"]*FIDUCIAL[0]))
-        whitened_length = np.sqrt(fourth_derivative @ inverse_covariance
-                                  @ fourth_derivative)
+        whitened_length = np.sqrt(
+            fourth_derivative @ inverse_covariance
+                                  @ fourth_derivative,
+        )
         expected = eps**4*whitened_length/np.sqrt(70.0)
         assert result["sigma"] == pytest.approx(expected, rel=1e-3)
         estimates.append(result["sigma"])
     assert estimates[0]/estimates[1] == pytest.approx(16.0, rel=1e-3)
-    print(f"\n  smooth vector: sigma = {estimates[0]:.3e} at h = {STEP}, "
-          f"ratio {estimates[0]/estimates[1]:.4f} for half the step")
+    print(
+        f"\n  smooth vector: sigma = {estimates[0]:.3e} at h = {STEP}, "
+        f"ratio {estimates[0]/estimates[1]:.4f} for half the step",
+    )
 
 
 def test_derivative_equals_get_ddv():
@@ -380,20 +573,42 @@ def test_derivative_equals_get_ddv():
     (or h) and leaves CV unchanged.
     """
     coefficients = smooth_model_coefficients()
-    _, inverse_covariance, cholesky = synthetic_covariance()
-    expected_eps = (STEP*0.3, STEP, STEP*0.9)
+    (
+        _,
+        inverse_covariance,
+        cholesky,
+    ) = synthetic_covariance()
+    expected_eps = (
+        STEP*0.3,
+        STEP,
+        STEP*0.9,
+    )
     for index in range(len(FIDUCIAL)):
-        model = NoisyModel(sigma0=1e-3, cholesky=cholesky,
-                           coefficients=coefficients, deterministic=True)
+        model = NoisyModel(
+            sigma0=1e-3,
+            cholesky=cholesky,
+            coefficients=coefficients,
+            deterministic=True,
+        )
         fiducial = FIDUCIAL.copy()
-        result = get_stencil_noise(model.dv, index=index, h=STEP,
-                                   CV=fiducial, AccuracyBoost=2.5,
-                                   invcov=inverse_covariance)
+        result = get_stencil_noise(
+            model.dv,
+            index=index,
+            h=STEP,
+            CV=fiducial,
+            AccuracyBoost=2.5,
+            invcov=inverse_covariance,
+        )
         assert model.calls == 5
         assert model.boosts == [2.5]*5
         np.testing.assert_array_equal(fiducial, FIDUCIAL)
-        reference = get_ddv(model.dv, index=index, h=STEP, CV=FIDUCIAL,
-                            AccuracyBoost=2.5)
+        reference = get_ddv(
+            model.dv,
+            index=index,
+            h=STEP,
+            CV=FIDUCIAL,
+            AccuracyBoost=2.5,
+        )
         np.testing.assert_array_equal(result["ddv"], reference)
         assert result["eps"] == pytest.approx(expected_eps[index], rel=1e-15)
         expected_a = (130.0/144.0)*(result["sigma"]/result["eps"])**2
@@ -417,32 +632,63 @@ def test_mean_spurious_prior():
     130/144 and 1, so the check tells the two apart.
     """
     coefficients = smooth_model_coefficients()
-    _, inverse_covariance, cholesky = synthetic_covariance()
-    smooth = NoisyModel(sigma0=0.0, cholesky=cholesky,
-                        coefficients=coefficients)
+    (
+        _,
+        inverse_covariance,
+        cholesky,
+    ) = synthetic_covariance()
+    smooth = NoisyModel(
+        sigma0=0.0,
+        cholesky=cholesky,
+        coefficients=coefficients,
+    )
     n_params = len(FIDUCIAL)
     columns = []
     for index in range(n_params):
-        columns.append(get_ddv(smooth.dv, index=index, h=STEP, CV=FIDUCIAL,
-                               AccuracyBoost=1.0))
+        columns.append(
+            get_ddv(
+                smooth.dv,
+                index=index,
+                h=STEP,
+                CV=FIDUCIAL,
+                AccuracyBoost=1.0,
+            ),
+        )
     derivatives_smooth = np.column_stack(columns)
     fisher_smooth = derivatives_smooth.T @ inverse_covariance @ derivatives_smooth
-    eps = np.array([STEP*0.3, STEP, STEP*0.9])
+    eps = np.array([
+        STEP*0.3,
+        STEP,
+        STEP*0.9,
+    ])
     # the smallest sigma0 with a_j >= F_jj for every column
     sigma0 = np.max(np.sqrt(np.diag(fisher_smooth)*144.0/130.0)*eps)
     expected_a = (130.0/144.0)*sigma0**2/eps**2
 
     n_seeds = 1000
-    excess = np.zeros((n_seeds, n_params, n_params))
+    excess = np.zeros((
+        n_seeds,
+        n_params,
+        n_params,
+    ))
     estimated_a = np.zeros((n_seeds, n_params))
     for seed in range(n_seeds):
-        model = NoisyModel(sigma0=sigma0, cholesky=cholesky,
-                           coefficients=coefficients, seed=seed)
+        model = NoisyModel(
+            sigma0=sigma0,
+            cholesky=cholesky,
+            coefficients=coefficients,
+            seed=seed,
+        )
         columns = []
         for index in range(n_params):
-            result = get_stencil_noise(model.dv, index=index, h=STEP,
-                                       CV=FIDUCIAL, AccuracyBoost=1.0,
-                                       invcov=inverse_covariance)
+            result = get_stencil_noise(
+                model.dv,
+                index=index,
+                h=STEP,
+                CV=FIDUCIAL,
+                AccuracyBoost=1.0,
+                invcov=inverse_covariance,
+            )
             columns.append(result["ddv"])
             estimated_a[seed, index] = result["a"]
         derivatives = np.column_stack(columns)
@@ -460,9 +706,11 @@ def test_mean_spurious_prior():
         estimate = estimated_a[:, index]/expected_a[index]
         estimate_error = np.std(estimate, ddof=1)/np.sqrt(n_seeds)
         assert abs(np.mean(estimate) - 1.0) < 5.0*estimate_error
-        print(f"\n  column {index}: <F_jj - F_jj,true>/a_j = {mean:.4f} "
-              f"+- {standard_error:.4f}; <a_estimated>/a_j = "
-              f"{np.mean(estimate):.4f} +- {estimate_error:.4f}")
+        print(
+            f"\n  column {index}: <F_jj - F_jj,true>/a_j = {mean:.4f} "
+            f"+- {standard_error:.4f}; <a_estimated>/a_j = "
+            f"{np.mean(estimate):.4f} +- {estimate_error:.4f}",
+        )
     # off the diagonal: zero on average, in units of the geometric mean
     # of the two diagonal additions
     for row in range(n_params):
@@ -476,21 +724,48 @@ def test_mean_spurious_prior():
 def test_input_validation():
     """Each malformed input stops with one ValueError naming the problem."""
     coefficients = smooth_model_coefficients()
-    _, inverse_covariance, cholesky = synthetic_covariance()
-    model = NoisyModel(sigma0=0.0, cholesky=cholesky,
-                       coefficients=coefficients)
+    (
+        _,
+        inverse_covariance,
+        cholesky,
+    ) = synthetic_covariance()
+    model = NoisyModel(
+        sigma0=0.0,
+        cholesky=cholesky,
+        coefficients=coefficients,
+    )
     bad_stencil_calls = (
         ({"CV": None, "invcov": inverse_covariance}, "CV is None"),
         ({"CV": np.ones((3, 1)), "invcov": inverse_covariance}, "1D array"),
-        ({"CV": [0.3, np.nan, 1.0], "invcov": inverse_covariance},
+        ({"CV": [
+            0.3,
+            np.nan,
+            1.0,
+        ], "invcov": inverse_covariance},
          "nonfinite"),
-        ({"CV": FIDUCIAL, "invcov": inverse_covariance, "index": 1.0},
+        ({
+            "CV": FIDUCIAL,
+            "invcov": inverse_covariance,
+            "index": 1.0,
+        },
          "not an integer"),
-        ({"CV": FIDUCIAL, "invcov": inverse_covariance, "index": 3},
+        ({
+            "CV": FIDUCIAL,
+            "invcov": inverse_covariance,
+            "index": 3,
+        },
          "outside CV"),
-        ({"CV": FIDUCIAL, "invcov": inverse_covariance, "h": "0.02"},
+        ({
+            "CV": FIDUCIAL,
+            "invcov": inverse_covariance,
+            "h": "0.02",
+        },
          "not a number"),
-        ({"CV": FIDUCIAL, "invcov": inverse_covariance, "h": 0.0},
+        ({
+            "CV": FIDUCIAL,
+            "invcov": inverse_covariance,
+            "h": 0.0,
+        },
          "finite and > 0"),
         ({"CV": FIDUCIAL, "invcov": None}, "invcov is None"),
         ({"CV": FIDUCIAL, "invcov": np.ones((N_DATA, 3))}, "square"),
@@ -503,14 +778,52 @@ def test_input_validation():
             get_stencil_noise(model.dv, **arguments)
 
     bad_weight_calls = (
-        ({"F": np.ones((3, 2)), "i": 0, "j": 1}, "square"),
-        ({"F": np.full((3, 3), np.inf), "i": 0, "j": 1}, "nonfinite"),
-        ({"F": TOY_F, "i": 0.0, "j": 1}, "not an"),
-        ({"F": TOY_F, "i": 0, "j": 3}, "outside F"),
-        ({"F": TOY_F, "i": 1, "j": 1}, "two different"),
-        ({"F": -TOY_F, "i": 0, "j": 1}, "not positive definite"),
-        ({"F": TOY_F, "i": 0, "j": 1, "eps": [0.1, 0.2]}, "one step"),
-        ({"F": TOY_F, "i": 0, "j": 1, "eps": [0.1, 0.0, 0.3]},
+        ({
+            "F": np.ones((3, 2)),
+            "i": 0,
+            "j": 1,
+        }, "square"),
+        ({
+            "F": np.full((3, 3), np.inf),
+            "i": 0,
+            "j": 1,
+        }, "nonfinite"),
+        ({
+            "F": TOY_F,
+            "i": 0.0,
+            "j": 1,
+        }, "not an"),
+        ({
+            "F": TOY_F,
+            "i": 0,
+            "j": 3,
+        }, "outside F"),
+        ({
+            "F": TOY_F,
+            "i": 1,
+            "j": 1,
+        }, "two different"),
+        ({
+            "F": -TOY_F,
+            "i": 0,
+            "j": 1,
+        }, "not positive definite"),
+        ({
+            "F": TOY_F,
+            "i": 0,
+            "j": 1,
+            "eps": [0.1, 0.2],
+        }, "one step"),
+        ({
+            "F": TOY_F,
+            "i": 0,
+            "j": 1,
+            "eps": [
+                0.1,
+                0.0,
+                0.3,
+            ],
+        },
          "finite and > 0"),
     )
     for arguments, message in bad_weight_calls:
@@ -519,18 +832,40 @@ def test_input_validation():
 
     bad_additions = (
         ([0.1, 0.2], "one addition per column"),
-        ([0.1, np.nan, 0.3], "nonfinite"),
-        ([0.1, -0.2, 0.3], "negative"),
+        ([
+            0.1,
+            np.nan,
+            0.3,
+        ], "nonfinite"),
+        ([
+            0.1,
+            -0.2,
+            0.3,
+        ], "negative"),
     )
     for additions, message in bad_additions:
         with pytest.raises(ValueError, match=message):
-            predict_fom_noise(F=TOY_F, i=0, j=1, a=additions)
+            predict_fom_noise(
+                F=TOY_F,
+                i=0,
+                j=1,
+                a=additions,
+            )
 
     # zero additions leave the FoM unchanged, exactly
-    result = predict_fom_noise(F=TOY_F, i=0, j=1, a=np.zeros(3))
+    result = predict_fom_noise(
+        F=TOY_F,
+        i=0,
+        j=1,
+        a=np.zeros(3),
+    )
     assert result["dlnFoM"] == 0.0
     assert result["ratio"] == 1.0
-    assert get_FoM(0, 1, TOY_F) == pytest.approx(np.sqrt(6.0), rel=1e-13)
+    assert get_FoM(
+        0,
+        1,
+        TOY_F,
+    ) == pytest.approx(np.sqrt(6.0), rel=1e-13)
 
 
 @pytest.mark.parametrize("real_space", [False, True])
@@ -555,16 +890,24 @@ def test_exact_shear_calibration_matches_five_point(real_space):
 
     def prediction(values):
         # Two angular entries for each of (0,0), (0,1), (1,1).
-        factors = np.repeat([(1 + values[0])**2,
-                             (1 + values[0])*(1 + values[1]),
-                             (1 + values[1])**2], 2)
+        factors = np.repeat(
+            [
+                (1 + values[0])**2,
+                (1 + values[0])*(1 + values[1]),
+                (1 + values[1])**2,
+            ],
+            2,
+        )
         if real_space:
             factors = np.tile(factors, 2)  # Separate xi+ and xi- blocks.
         return np.r_[baseline*factors, np.zeros(3)]
 
     exact = shear_calibration_derivatives(
-        vector=prediction(calibration), calibration=calibration,
-        nangular=2, real_space=real_space)
+        vector=prediction(calibration),
+        calibration=calibration,
+        nangular=2,
+        real_space=real_space,
+    )
     for index in range(2):
         for step in (0.01, 0.005):
             direction = np.eye(2)[index]*step
@@ -572,8 +915,12 @@ def test_exact_shear_calibration_matches_five_point(real_space):
                          + 8*prediction(calibration + direction)
                          - 8*prediction(calibration - direction)
                          + prediction(calibration - 2*direction))/(12*step)
-            np.testing.assert_allclose(exact[:, index], numerical,
-                                       rtol=1.e-12, atol=1.e-12)
+            np.testing.assert_allclose(
+                exact[:, index],
+                numerical,
+                rtol=1.e-12,
+                atol=1.e-12,
+            )
 
 
 def test_exact_shear_calibration_refuses_other_active_probes():
@@ -589,10 +936,16 @@ def test_exact_shear_calibration_refuses_other_active_probes():
 
     with pytest.raises(ValueError, match="shear-only"):
         shear_calibration_derivatives(
-            vector=np.ones(4), calibration=[0.0], nangular=1)
+            vector=np.ones(4),
+            calibration=[0.0],
+            nangular=1,
+        )
     with pytest.raises(ValueError, match="nonzero 1.m"):
         shear_calibration_derivatives(
-            vector=np.zeros(2), calibration=[-1.0], nangular=1)
+            vector=np.zeros(2),
+            calibration=[-1.0],
+            nangular=1,
+        )
 
 
 def test_bounded_fisher_gaussian_proposal_matches_truncated_normal(tmp_path):
@@ -608,18 +961,26 @@ def test_bounded_fisher_gaussian_proposal_matches_truncated_normal(tmp_path):
     from scipy.stats import norm
     from cocoa_testing import sample_matter_emulator_fisher
 
-    np.savez(tmp_path / "fisher.npz", names=["As_1e9", "nuisance"],
-             center=[2.0, 0.0], lower=[1.9, -1.5], upper=[2.1, 1.5],
-             fisher_fine=np.diag([100.0, 4.0]),
-             fisher_coarse=np.diag([100.0, 4.0]))
+    np.savez(
+        tmp_path / "fisher.npz",
+        names=["As_1e9", "nuisance"],
+        center=[2.0, 0.0],
+        lower=[1.9, -1.5],
+        upper=[2.1, 1.5],
+        fisher_fine=np.diag([100.0, 4.0]),
+        fisher_coarse=np.diag([100.0, 4.0]),
+    )
     result = sample_matter_emulator_fisher(tmp_path, sample_power=14)
     # For a standard Gaussian truncated symmetrically at +/-a,
     # Var = 1 - 2*a*phi(a)/(2*Phi(a)-1), from integrating x^2 phi(x).
     limits = np.array([1.0, 3.0])
     expected = np.array([0.01, 0.25]) * (
         1 - 2*limits*norm.pdf(limits)/(2*norm.cdf(limits)-1))
-    np.testing.assert_allclose(np.diag(result["covariance"]), expected,
-                               rtol=0.004)
+    np.testing.assert_allclose(
+        np.diag(result["covariance"]),
+        expected,
+        rtol=0.004,
+    )
     with np.load(tmp_path / "bounded_samples.npz") as saved:
         assert str(saved["proposal"]) == "joint Gaussian"
         values = saved["values"][saved["weights"] > 0]
@@ -636,13 +997,21 @@ def test_bounded_fisher_keeps_uniform_null_direction(tmp_path):
     """
     from cocoa_testing import sample_matter_emulator_fisher
 
-    np.savez(tmp_path / "fisher.npz", names=["As_1e9", "nuisance"],
-             center=[2.0, 0.0], lower=[1.0, -2.0], upper=[3.0, 2.0],
-             fisher_fine=np.diag([100.0, 0.0]),
-             fisher_coarse=np.diag([100.0, 0.0]))
+    np.savez(
+        tmp_path / "fisher.npz",
+        names=["As_1e9", "nuisance"],
+        center=[2.0, 0.0],
+        lower=[1.0, -2.0],
+        upper=[3.0, 2.0],
+        fisher_fine=np.diag([100.0, 0.0]),
+        fisher_coarse=np.diag([100.0, 0.0]),
+    )
     result = sample_matter_emulator_fisher(tmp_path, sample_power=14)
-    np.testing.assert_allclose(result["covariance"][1, 1], 4.0/3.0,
-                               rtol=0.005)
+    np.testing.assert_allclose(
+        result["covariance"][1, 1],
+        4.0/3.0,
+        rtol=0.005,
+    )
     with np.load(tmp_path / "bounded_samples.npz") as saved:
         assert str(saved["proposal"]) == "uniform and conditional Gaussian"
 
@@ -657,12 +1026,21 @@ def test_bounded_fisher_gaussian_keeps_coupled_amplitude_cut(tmp_path):
     """
     from cocoa_testing import sample_matter_emulator_fisher
 
-    np.savez(tmp_path / "fisher.npz", names=["As_1e9", "bias"],
-             center=[2.0, 1.0], lower=[1.0, 0.5], upper=[3.0, 1.5],
-             fisher_fine=np.diag([100.0, 100.0]),
-             fisher_coarse=np.diag([100.0, 100.0]),
-             amplitude_bias_cut_parameters=[["As_1e9", "bias"]],
-             amplitude_bias_cut_scales=[[2.0, 1.0, 1.0]])
+    np.savez(
+        tmp_path / "fisher.npz",
+        names=["As_1e9", "bias"],
+        center=[2.0, 1.0],
+        lower=[1.0, 0.5],
+        upper=[3.0, 1.5],
+        fisher_fine=np.diag([100.0, 100.0]),
+        fisher_coarse=np.diag([100.0, 100.0]),
+        amplitude_bias_cut_parameters=[["As_1e9", "bias"]],
+        amplitude_bias_cut_scales=[[
+            2.0,
+            1.0,
+            1.0,
+        ]],
+    )
     result = sample_matter_emulator_fisher(tmp_path, sample_power=13)
     values = result["values"][result["weights"] > 0]
     assert np.all((values[:, 0]/2.0)*values[:, 1]**2 <= 1.0)

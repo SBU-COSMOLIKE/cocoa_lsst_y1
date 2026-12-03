@@ -49,14 +49,26 @@ def survey(tmp_path_factory):
     library.growfac.argtypes = [ctypes.c_double]
     library.growfac.restype = ctypes.c_double
     pointer = ctypes.POINTER(ctypes.c_double)
-    library.p_lin_at_a.argtypes = [ctypes.c_double, pointer, ctypes.c_int, pointer]
+    library.p_lin_at_a.argtypes = [
+        ctypes.c_double,
+        pointer,
+        ctypes.c_int,
+        pointer,
+    ]
     library.omp_get_max_threads.restype = ctypes.c_int
     original = library.omp_get_max_threads()
     yield edges, library
     ci.set_omp_threads(original)
 
 
-def spectra(edges, ell, cutoff=0, nchi=4097, nquad=128, backend=ci):
+def spectra(
+    edges,  # scale-factor panel edges
+    ell,  # multipoles of the requested spectra
+    cutoff=0,  # upper non-Limber threshold; 0 uses only Limber
+    nchi=4097,  # radial samples in the non-Limber transform
+    nquad=128,  # Gauss–Legendre nodes per radial panel
+    backend=ci,  # notebook or production covariance bindings
+):
     """Use the shared production/notebook API with RSD explicitly disabled.
 
     Arguments:
@@ -76,13 +88,24 @@ def spectra(edges, ell, cutoff=0, nchi=4097, nquad=128, backend=ci):
       magnification, signed NLA).
     """
     return backend.covariance_spectra(
-        ell=np.asarray(ell, dtype=float), a_edges=edges, nquad=nquad,
-        nwindow=16385, include_ia=True, include_rsd=False, linear=False,
-        nonlimber_lmax=cutoff, nonlimber_nchi=nchi,
+        ell=np.asarray(ell, dtype=float),
+        a_edges=edges,
+        nquad=nquad,
+        nwindow=16385,
+        include_ia=True,
+        include_rsd=False,
+        linear=False,
+        nonlimber_lmax=cutoff,
+        nonlimber_nchi=nchi,
     )
 
 
-def direct_projection(snapshot, library, ell, nk):
+def direct_projection(
+    snapshot,  # radial geometry and field windows from the native spectra
+    library,  # native library supplying growth and linear matter power
+    ell,  # multipole of the projected spectrum
+    nk,  # number of log-spaced wavenumbers in the direct integral
+):
     """Integrate spherical Bessels directly; no FFT or Mellin kernel is used.
 
     Input windows carry the tested cosmology/catalog conventions. This
@@ -97,11 +120,18 @@ def direct_projection(snapshot, library, ell, nk):
     # a=1) to the node's time)
     measure = geometry[3]*growth
     # k grid in units of H0/c (distances are in c/H0)
-    wave = np.geomspace(0.001, 3000.0, nk)
+    wave = np.geomspace(
+        0.001,
+        3000.0,
+        nk,
+    )
     power = np.empty_like(wave)
     pointer = ctypes.POINTER(ctypes.c_double)
     library.p_lin_at_a(
-        1.0, wave.ctypes.data_as(pointer), nk, power.ctypes.data_as(pointer),
+        1.0,
+        wave.ctypes.data_as(pointer),
+        nk,
+        power.ctypes.data_as(pointer),
     )
     argument = wave[:, None]*distance[None, :]
     bessel = spherical_jn(ell, argument)
@@ -123,7 +153,9 @@ def direct_projection(snapshot, library, ell, nk):
     wave_limber = np.ascontiguousarray((ell+0.5)/distance)
     power_limber = np.empty_like(wave_limber)
     library.p_lin_at_a(
-        1.0, wave_limber.ctypes.data_as(pointer), len(distance),
+        1.0,
+        wave_limber.ctypes.data_as(pointer),
+        len(distance),
         power_limber.ctypes.data_as(pointer),
     )
     lens = windows[0, :2]+ell*(ell+1)/(ell+0.5)**2*windows[1, :2]
@@ -145,26 +177,61 @@ def test_direct_bessel_reference(survey):
     lensing only).
     """
     edges, library = survey
-    ell = np.array([2., 8., 30.])
-    baseline = spectra(edges=edges, ell=ell, nquad=256)
-    actual = spectra(edges=edges, ell=ell, cutoff=30, nquad=256)
-    fine = spectra(edges=edges, ell=ell, cutoff=30, nchi=8193, nquad=256)
-    diagonal = np.diagonal(baseline["spectra"], axis1=1, axis2=2)
+    ell = np.array([
+        2.,
+        8.,
+        30.,
+    ])
+    baseline = spectra(
+        edges=edges,
+        ell=ell,
+        nquad=256,
+    )
+    actual = spectra(
+        edges=edges,
+        ell=ell,
+        cutoff=30,
+        nquad=256,
+    )
+    fine = spectra(
+        edges=edges,
+        ell=ell,
+        cutoff=30,
+        nchi=8193,
+        nquad=256,
+    )
+    diagonal = np.diagonal(
+        baseline["spectra"],
+        axis1=1,
+        axis2=2,
+    )
     scale = np.sqrt(diagonal[:, :, None]*diagonal[:, None, :])
     error = np.max(np.abs(actual["spectra"]-fine["spectra"])/scale)
     print(f"non-Limber nested chi refinement: {error:.3e}")
     assert error < 2.e-4
     for index, mode in enumerate(ell):
-        coarse = direct_projection(snapshot=baseline, library=library, ell=mode, nk=2049)
-        reference = direct_projection(snapshot=baseline, library=library, ell=mode, nk=4097)
+        coarse = direct_projection(
+            snapshot=baseline,
+            library=library,
+            ell=mode,
+            nk=2049,
+        )
+        reference = direct_projection(
+            snapshot=baseline,
+            library=library,
+            ell=mode,
+            nk=4097,
+        )
         change = np.max(np.abs(reference[:2]-coarse[:2])/scale[index, :2])
         assert change < 2.e-5
         correction = actual["spectra"][index]-baseline["spectra"][index]
         error = np.max(np.abs(correction[:2]-reference[:2])/scale[index, :2])
         print(f"ell={mode:g}, direct Bessel comparison: {error:.3e}")
         assert error < 2.e-4
-    np.testing.assert_array_equal(actual["spectra"][:, 2:, 2:],
-                                  baseline["spectra"][:, 2:, 2:])
+    np.testing.assert_array_equal(
+        actual["spectra"][:, 2:, 2:],
+        baseline["spectra"][:, 2:, 2:],
+    )
 
 
 def test_backends_threads_and_high_ell(survey):
@@ -176,12 +243,28 @@ def test_backends_threads_and_high_ell(survey):
     positive); l = 400, above the cutoff 300, is pure Limber.
     """
     edges, unused = survey
-    ell = np.array([2., 8., 30., 100., 300., 400.])
+    ell = np.array([
+        2.,
+        8.,
+        30.,
+        100.,
+        300.,
+        400.,
+    ])
     baseline = spectra(edges=edges, ell=ell)
     ci.set_omp_threads(1)
-    result = spectra(edges=edges, ell=ell, cutoff=300)
+    result = spectra(
+        edges=edges,
+        ell=ell,
+        cutoff=300,
+    )
     ci.set_omp_threads(8)
-    production = spectra(edges=edges, ell=ell, cutoff=300, backend=ci.covariance)
+    production = spectra(
+        edges=edges,
+        ell=ell,
+        cutoff=300,
+        backend=ci.covariance,
+    )
     np.testing.assert_array_equal(result["spectra"], production["spectra"])
     np.testing.assert_array_equal(result["spectra"], result["spectra"].swapaxes(1, 2))
     np.testing.assert_array_equal(result["spectra"][-1], baseline["spectra"][-1])
@@ -190,6 +273,10 @@ def test_backends_threads_and_high_ell(survey):
     for matrix in result["spectra"]:
         norm = np.sqrt(np.outer(np.diag(matrix), np.diag(matrix)))
         assert np.linalg.eigvalsh(matrix/norm)[0] > 0.0
-    norm = np.sqrt(np.outer(np.diag(baseline["spectra"][-2]),
-                           np.diag(baseline["spectra"][-2])))
+    norm = np.sqrt(
+        np.outer(
+            np.diag(baseline["spectra"][-2]),
+            np.diag(baseline["spectra"][-2]),
+        ),
+    )
     assert np.max(np.abs(result["spectra"][-2]-baseline["spectra"][-2])/norm) < 0.01

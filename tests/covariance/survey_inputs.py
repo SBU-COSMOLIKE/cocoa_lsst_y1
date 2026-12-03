@@ -69,7 +69,11 @@ def create_inputs(directory):
         "density_source_arcmin2": [5.0, 6.0],
         "sigma_e_per_component": [0.26, 0.29],
         "area_deg2": 12300.0,
-        "theta_edges_arcmin": np.geomspace(2.5, 250.0, 21).tolist(),
+        "theta_edges_arcmin": np.geomspace(
+            2.5,
+            250.0,
+            21,
+        ).tolist(),
         "ell_max": 50000,
         "photoz_interpolation_type": 1,
         "photoz_zmid_convention": 1,
@@ -80,8 +84,11 @@ def create_inputs(directory):
     # The compact beta(3,3) density has zero value and slope at both
     # support edges. Its normalization is analytic, so there is no fitted
     # normalization hidden in the generated files.
-    z = np.arange(0.0, survey["nz_max"]+survey["nz_step"]/2,
-                  survey["nz_step"])
+    z = np.arange(
+        0.0,
+        survey["nz_max"]+survey["nz_step"]/2,
+        survey["nz_step"],
+    )
     directory.mkdir(parents=True, exist_ok=True)
     for sample in ("lens", "source"):
         columns = [z]
@@ -95,15 +102,27 @@ def create_inputs(directory):
         # one z column, then one n(z) column per bin; "%.17e" (17
         # significant digits) writes every double exactly, so the file
         # reads back bit for bit
-        np.savetxt(directory/f"{sample}.nz", np.column_stack(columns), fmt="%.17e")
+        np.savetxt(
+            directory/f"{sample}.nz",
+            np.column_stack(columns),
+            fmt="%.17e",
+        )
 
     # **configuration passes the dictionary entries as keyword
     # arguments; names lists get_camb_cosmology's returned tuple in
     # order, under the keyword names set_cosmology expects
     tables = get_camb_cosmology(**configuration)
     names = (
-        "log10k_2D", "z_2D", "lnP_linear", "lnP_nonlinear", "G", "z_G",
-        "z_1D", "chi", "omegan2", "lnP_linear_cb",
+        "log10k_2D",
+        "z_2D",
+        "lnP_linear",
+        "lnP_nonlinear",
+        "G",
+        "z_G",
+        "z_1D",
+        "chi",
+        "omegan2",
+        "lnP_linear_cb",
     )
     arrays = {}
     for name, values in zip(names, tables):
@@ -111,11 +130,15 @@ def create_inputs(directory):
     np.savez(directory/"camb.npz", **arrays)
     document = {"cosmology": configuration, "survey": survey}
     (directory/"configuration.json").write_text(
-        json.dumps(document, indent=2)+"\n", encoding="utf-8"
+        json.dumps(document, indent=2)+"\n",
+        encoding="utf-8",
     )
 
 
-def initialize(ci, directory):
+def initialize(
+    ci,  # compiled LSST Y1 interface
+    directory,  # directory holding the archived survey and cosmology inputs
+):
     """Install the archived fiducial through an explicitly supplied interface.
 
     Arguments:
@@ -125,14 +148,24 @@ def initialize(ci, directory):
         The resolved configuration dict. Mutates the supplied core state.
     """
     configuration = json.loads(
-        (directory/"configuration.json").read_text(encoding="utf-8")
+        (directory/"configuration.json").read_text(encoding="utf-8"),
     )
     survey = configuration["survey"]
     cosmology = configuration["cosmology"]
     ci.initial_setup()
     ci.init_probes(possible_probes="3x2pt")
-    ci.init_IA(ia_model=0, ia_redshift_evolution=2, ia_code=0)
-    ci.init_bias(bias_model=[0, 0, 0, 0, 0])
+    ci.init_IA(
+        ia_model=0,
+        ia_redshift_evolution=2,
+        ia_code=0,
+    )
+    ci.init_bias(bias_model=[
+        0,
+        0,
+        0,
+        0,
+        0,
+    ])
     ci.init_photoz_conventions(
         interpolation_type=survey["photoz_interpolation_type"],
         zmid_convention=survey["photoz_zmid_convention"],
@@ -156,11 +189,16 @@ def initialize(ci, directory):
     inputs["omegan2"] = float(inputs["omegan2"])
     ci.set_cosmology(**inputs)
     ci.set_nuisance_bias(
-        B1=survey["bias"], B2=[0.0, 0.0], B_MAG=survey["magnification"],
-        B3nl=[0.0, 0.0], BK=[0.0, 0.0],
+        B1=survey["bias"],
+        B2=[0.0, 0.0],
+        B_MAG=survey["magnification"],
+        B3nl=[0.0, 0.0],
+        BK=[0.0, 0.0],
     )
     ci.set_nuisance_ia(
-        A1=survey["ia_amplitude"], A2=[0.0, 0.0], B_TA=[0.0, 0.0]
+        A1=survey["ia_amplitude"],
+        A2=[0.0, 0.0],
+        B_TA=[0.0, 0.0],
     )
     ci.set_nuisance_shear_photoz(bias=[0.0, 0.0])
     ci.set_nuisance_clustering_photoz(bias=[0.0, 0.0])
@@ -183,5 +221,9 @@ def panel_edges(configuration):
     redshifts = [1.e-5, 3.0]
     for sample in ("lens", "source"):
         for lower, upper in configuration["survey"][f"{sample}_support_z"]:
-            redshifts.extend([lower, (lower+upper)/2.0, upper])
+            redshifts.extend([
+                lower,
+                (lower+upper)/2.0,
+                upper,
+            ])
     return np.unique(1.0/(1.0+np.array(redshifts)))

@@ -33,7 +33,10 @@ def input_info():
     return info
 
 
-def write_input(tmp_path, info):
+def write_input(
+    tmp_path,  # temporary directory supplied by pytest
+    info,  # Cobaya configuration to write to evaluate.yaml
+):
     """Write a test input using Cobaya's matching YAML serializer."""
     filename = tmp_path/"evaluate.yaml"
     filename.write_text(yaml_dump(info=info))
@@ -50,7 +53,8 @@ def test_fixed_cosmology_and_independent_boosts(tmp_path):
     info["covariance"]["window_accuracyboost"] = 3
     info["covariance"]["integration_accuracy"] = 1
     settings, run = load_run_configuration(
-        filename=write_input(tmp_path=tmp_path, info=info), survey=survey,
+        filename=write_input(tmp_path=tmp_path, info=info),
+        survey=survey,
     )
     assert settings["cosmology"]["H0"] == 68.0
     assert settings["cosmology"]["w0pwa"] == -0.8
@@ -73,7 +77,8 @@ def test_evaluate_override_is_explicit(tmp_path):
         load_run_configuration(filename=filename, survey=survey)
     info["sampler"]["evaluate"]["override"] = {"H0": 67.0}
     settings, run = load_run_configuration(
-        filename=write_input(tmp_path=tmp_path, info=info), survey=survey,
+        filename=write_input(tmp_path=tmp_path, info=info),
+        survey=survey,
     )
     assert settings["cosmology"]["H0"] == 67.0
 
@@ -84,31 +89,40 @@ def test_unsupported_physics_or_misspelled_options_fail(tmp_path):
     info["params"]["mnu"] = 0.06
     with pytest.raises(ValueError, match="requires mnu: 0"):
         load_run_configuration(
-            filename=write_input(tmp_path=tmp_path, info=info), survey=survey,
+            filename=write_input(tmp_path=tmp_path, info=info),
+            survey=survey,
         )
     info = input_info()
     info["theory"]["camb"]["extra_args"]["AccuracyBost"] = 2
     with pytest.raises(ValueError, match="unsupported CAMB options"):
         load_run_configuration(
-            filename=write_input(tmp_path=tmp_path, info=info), survey=survey,
+            filename=write_input(tmp_path=tmp_path, info=info),
+            survey=survey,
         )
     info = input_info()
     info["sampler"] = {"mcmc": {}}
     with pytest.raises(ValueError, match="sampler: evaluate"):
         load_run_configuration(
-            filename=write_input(tmp_path=tmp_path, info=info), survey=survey,
+            filename=write_input(tmp_path=tmp_path, info=info),
+            survey=survey,
         )
 
 
 def test_gaussian_choices_and_environment_threads(tmp_path):
     """Keep Gaussian physics and shell resource choices explicit in the YAML."""
     info = input_info()
-    info["covariance"]["gaussian"] = {"nonlimber": True, "ia": "TATT", "A1": 0.6,
-                                       "A2": 0.2, "B_TA": 0.5}
+    info["covariance"]["gaussian"] = {
+        "nonlimber": True,
+        "ia": "TATT",
+        "A1": 0.6,
+        "A2": 0.2,
+        "B_TA": 0.5,
+    }
     info["covariance"]["accuracy_boost"] = 2
     info["covariance"]["nonlimber_accuracyboost"] = 2
     settings, unused = load_run_configuration(
-        filename=write_input(tmp_path=tmp_path, info=info), survey=survey,
+        filename=write_input(tmp_path=tmp_path, info=info),
+        survey=survey,
     )
     # a scalar A1 becomes one value per source bin; nonlimber_nchi =
     # 4096 x non-Limber boost (2) x global boost (2) + 1; nonlimber_lmax
@@ -119,5 +133,6 @@ def test_gaussian_choices_and_environment_threads(tmp_path):
     info["covariance"]["threads"] = 8
     with pytest.raises(ValueError, match="OMP_NUM_THREADS"):
         load_run_configuration(
-            filename=write_input(tmp_path=tmp_path, info=info), survey=survey,
+            filename=write_input(tmp_path=tmp_path, info=info),
+            survey=survey,
         )

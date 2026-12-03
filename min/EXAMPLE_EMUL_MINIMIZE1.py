@@ -49,22 +49,22 @@ warnings.filterwarnings("ignore", category=InconsistentVersionWarning)
 warnings.filterwarnings(
     "ignore",
     message=".*column is deprecated.*",
-    module=r"sacc\.sacc"
+    module=r"sacc\.sacc",
 )
 warnings.filterwarnings(
     "ignore",
     category=RuntimeWarning,
-    message=r".*invalid value encountered.*"
+    message=r".*invalid value encountered.*",
 )
 warnings.filterwarnings(
     "ignore",
     category=RuntimeWarning,
-    message=r".*overflow encountered*"
+    message=r".*overflow encountered*",
 )
 warnings.filterwarnings(
     "ignore",
     category=UserWarning,
-    message=r".*Hartlap correction*"
+    message=r".*Hartlap correction*",
 )
 import functools, iminuit, copy, argparse, random, time 
 import emcee, itertools
@@ -80,25 +80,31 @@ from schwimmbad import MPIPool
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 parser = argparse.ArgumentParser(prog='EXAMPLE_MINIMIZE1')
-parser.add_argument("--nstw",
-                    dest="nstw",
-                    help="Number of likelihood evaluations (steps) per temperature per walker",
-                    type=int,
-                    nargs='?',
-                    const=1,
-                    default=200)
-parser.add_argument("--root",
-                    dest="root",
-                    help="Name of the Output File",
-                    nargs='?',
-                    const=1,
-                    default="./projects/lsst_y1/")
-parser.add_argument("--outroot",
-                    dest="outroot",
-                    help="Name of the Output File",
-                    nargs='?',
-                    const=1,
-                    default="example_min1")
+parser.add_argument(
+    "--nstw",
+    dest="nstw",
+    help="Number of likelihood evaluations (steps) per temperature per walker",
+    type=int,
+    nargs='?',
+    const=1,
+    default=200,
+)
+parser.add_argument(
+    "--root",
+    dest="root",
+    help="Name of the Output File",
+    nargs='?',
+    const=1,
+    default="./projects/lsst_y1/",
+)
+parser.add_argument(
+    "--outroot",
+    dest="outroot",
+    help="Name of the Output File",
+    nargs='?',
+    const=1,
+    default="example_min1",
+)
 # parse_known_args (unlike parse_args) ignores options it does not define,
 # such as those an MPI launcher adds, instead of stopping
 args, unknown = parser.parse_known_args()
@@ -376,10 +382,12 @@ def chi2(p):
     res1 = model.logprior(point,make_finite=False)
     if np.isinf(res1) or  np.any(np.isnan(res1)):
       return 1e20
-    res2 = model.loglike(point,
-                         make_finite=False,
-                         cached=False,
-                         return_derived=False)
+    res2 = model.loglike(
+        point,
+        make_finite=False,
+        cached=False,
+        return_derived=False,
+    )
     if np.isinf(res2) or  np.any(np.isnan(res2)):
       return 1e20
     return -2.0*(res1+res2)
@@ -405,12 +413,14 @@ def chi2v2(p):
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-def min_chi2(x0, 
-             cov, 
-             fixed=-1, 
-             nstw=200,
-             nwalkers=5,
-             pool=None):
+def min_chi2(
+    x0,  # starting parameter vector in full sampled order
+    cov,  # proposal covariance of the sampled parameters
+    fixed=-1,  # index held at its initial value; -1 varies all parameters
+    nstw=200,  # steps per temperature per walker
+    nwalkers=5,  # number of ensemble walkers
+    pool=None,  # MPI pool for walker evaluations, or None
+):
     """Return the minimum of chi2 found by an annealed emcee search.
 
     Each temperature T of the ladder runs nwalkers walkers for nstw steps
@@ -430,29 +440,59 @@ def min_chi2(x0,
       [best parameter vector, its chi2]; with fixed > -1 the vector
       omits the fixed parameter.
     """
-    def mychi2(params, *args):
+    def mychi2(
+        params,  # free parameter values for one walker
+        *args,  # fixed value, fixed index and annealing temperature
+    ):
         """Return chi2/T, with the fixed parameter reinserted.
 
         args = (z, fixed, T): the value z of the fixed parameter, its index
         (-1 or below = none) and the temperature T.
         """
-        z, fixed, T = args
+        (
+            z,
+            fixed,
+            T,
+        ) = args
         params = np.array(params, dtype='float64')
         if fixed > -1:
-            params = np.insert(params, fixed, z)
+            params = np.insert(
+                params,
+                fixed,
+                z,
+            )
         return chi2(p=params)/T
 
     if fixed > -1:
         z      = x0[fixed]
         x0     = np.delete(x0, (fixed))
-        args = (z, fixed, 1.0)
+        args = (
+            z,
+            fixed,
+            1.0,
+        )
         
-        cov = np.delete(cov, (fixed), axis=0)
-        cov = np.delete(cov, (fixed), axis=1)
+        cov = np.delete(
+            cov,
+            (fixed),
+            axis=0,
+        )
+        cov = np.delete(
+            cov,
+            (fixed),
+            axis=1,
+        )
     else:
-        args = (0.0, -2.0, 1.0)
+        args = (
+            0.0,
+            -2.0,
+            1.0,
+        )
     
-    def logprob(params, *args):
+    def logprob(
+        params,  # free parameter values for one walker
+        *args,  # fixed value, fixed index and annealing temperature
+    ):
         """Return the log probability -chi2/2 emcee samples (-inf if forbidden)."""
         res = mychi2(params, *args)
         if (res > 1.e19 or np.isinf(res) or  np.isnan(res)):
@@ -472,12 +512,22 @@ def min_chi2(x0,
            self.cov = stepsize*cov
        def __call__(self, x):
            """Return one Gaussian draw around x, shape [1, len(x)]."""
-           return np.random.multivariate_normal(x, self.cov, size=1)   
+           return np.random.multivariate_normal(
+               x,
+               self.cov,
+               size=1,
+           )
     
     ndim        = int(x0.shape[0])
     nwalkers    = int(nwalkers)
     nstw        = int(nstw)
-    temperature = np.array([1.0, 0.25, 0.1, 0.005, 0.001], dtype='float64')
+    temperature = np.array([
+        1.0,
+        0.25,
+        0.1,
+        0.005,
+        0.001,
+    ], dtype='float64')
     stepsz      = temperature/3.0
 
     partial_samples = []
@@ -486,16 +536,26 @@ def min_chi2(x0,
         x = [] # Initial point
         for j in range(nwalkers):
             x.append(GaussianStep(stepsize=stepsz[i])(x0)[0,:])  
-        sampler = emcee.EnsembleSampler(nwalkers, 
-                                        ndim, 
-                                        logprob, 
-                                        args=(args[0], args[1], temperature[i]),
-                                        moves=[(emcee.moves.DEMove(), 0.8),
-                                               (emcee.moves.DESnookerMove(), 0.2)],
-                                        pool=pool)    
-        sampler.run_mcmc(np.array(x, dtype='float64'), 
-                         nstw, 
-                         skip_initial_state_check=True)
+        sampler = emcee.EnsembleSampler(
+            nwalkers,
+            ndim,
+            logprob,
+            args=(
+                args[0],
+                args[1],
+                temperature[i],
+            ),
+            moves=[
+                (emcee.moves.DEMove(), 0.8),
+                (emcee.moves.DESnookerMove(), 0.2),
+            ],
+            pool=pool,
+        )
+        sampler.run_mcmc(
+            np.array(x, dtype='float64'),
+            nstw,
+            skip_initial_state_check=True,
+        )
         samples = sampler.get_chain(flat=True, discard=0)
         j = np.argmin(-1.0*np.array(sampler.get_log_prob(flat=True)))
         partial_samples.append(samples[j])
@@ -503,8 +563,10 @@ def min_chi2(x0,
         x0 = copy.deepcopy(samples[j])
         sampler.reset()    
         j = np.argmin(np.array(partial))
-        print(f"Partial ({i+1}/{len(temperature)}): "
-              f"params = {partial_samples[j]}, and chi2 = {partial[j]}")
+        print(
+            f"Partial ({i+1}/{len(temperature)}): "
+            f"params = {partial_samples[j]}, and chi2 = {partial[j]}",
+        )
     # the best point over all temperatures
     j = np.argmin(np.array(partial))
     result = [partial_samples[j], partial[j]]
@@ -515,14 +577,23 @@ def min_chi2(x0,
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
-def prf(x0, nstw, cov, fixed=-1, nwalkers=5, pool=None):
+def prf(
+    x0,  # starting parameter vector in full sampled order
+    nstw,  # steps per temperature per walker
+    cov,  # proposal covariance of the sampled parameters
+    fixed=-1,  # index held at its initial value; -1 varies all parameters
+    nwalkers=5,  # number of ensemble walkers
+    pool=None,  # MPI pool for walker evaluations, or None
+):
     """Return min_chi2 at x0 (same arguments; fixed = profiled index)."""
-    res =  min_chi2(x0=np.array(x0, dtype='float64'), 
-                    fixed=fixed,
-                    cov=cov, 
-                    nstw=nstw, 
-                    nwalkers=nwalkers,
-                    pool=pool)
+    res =  min_chi2(
+        x0=np.array(x0, dtype='float64'),
+        fixed=fixed,
+        cov=cov,
+        nstw=nstw,
+        nwalkers=nwalkers,
+        pool=pool,
+    )
     return res
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
@@ -545,32 +616,47 @@ if __name__ == '__main__':
         dim      = model.prior.d()     
         nwalkers = max(3*dim,pool.comm.Get_size())
         nstw = args.nstw
-        (x0, results) = model.get_valid_point(max_tries=1000, 
-                                             ignore_fixed_ref=False,
-                                             logposterior_as_dict=True)
+        (x0, results) = model.get_valid_point(
+            max_tries=1000,
+            ignore_fixed_ref=False,
+            logposterior_as_dict=True,
+        )
         # 1st: get the covariance of the prior --------------------------------
         cov = model.prior.covmat(ignore_external=True) # cov from prior
         
         # 2nd: run the annealed minimization (prf calls min_chi2) -------------
-        res = np.array(list(prf(np.array(x0, dtype='float64'), 
-                               fixed=-1, 
-                               nstw=nstw,
-                               nwalkers=nwalkers,
-                               pool=pool,
-                               cov=cov)), dtype="object")
+        res = np.array(
+            list(
+                prf(
+                    np.array(x0, dtype='float64'),
+                    fixed=-1,
+                    nstw=nstw,
+                    nwalkers=nwalkers,
+                    pool=pool,
+                    cov=cov,
+                ),
+            ),
+            dtype="object",
+        )
         xf = np.array([res[0]],dtype='float64')
         
         # 3rd: append the chi2 decomposition (chi2v2) and the total chi2 ------
-        xf = np.column_stack((xf, 
-                              np.array([chi2v2(d) for d in xf], dtype='float64'),
-                              res[1]))
+        xf = np.column_stack(
+            (
+                xf,
+                np.array([chi2v2(d) for d in xf], dtype='float64'),
+                res[1],
+            ),
+        )
         
         # 4th: save the output file ------------------------------------------
         names = list(model.parameterization.sampled_params().keys()) # Cobaya Call
         names = names+list(model.info()['likelihood'].keys())+["prior"]+["chi2"]
         os.makedirs(os.path.dirname(f"{args.root}chains/"),exist_ok=True)
-        np.savetxt(f"{args.root}chains/{args.outroot}.txt", 
-                   xf,
-                   fmt="%.7e",
-                   header=f"nswt (evals/Temp/walker)={nstw}\n"+' '.join(names),
-                   comments="# ")
+        np.savetxt(
+            f"{args.root}chains/{args.outroot}.txt",
+            xf,
+            fmt="%.7e",
+            header=f"nswt (evals/Temp/walker)={nstw}\n"+' '.join(names),
+            comments="# ",
+        )

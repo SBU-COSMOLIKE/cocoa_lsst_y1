@@ -63,15 +63,35 @@ class SuperSampleCovariance(unittest.TestCase):
         pointer = ctypes.POINTER(real)
         rows = ctypes.POINTER(pointer)
         cls.library.ssc_mask_variance_cov.argtypes = [
-            integer, integer, real, pointer, pointer, rows, pointer,
+            integer,
+            integer,
+            real,
+            pointer,
+            pointer,
+            rows,
+            pointer,
         ]
         cls.library.ssc_mask_variance_cov.restype = None
         cls.library.ssc_shell_response_cov.argtypes = [
-            integer, integer, pointer, pointer, rows, rows, rows, rows,
+            integer,
+            integer,
+            pointer,
+            pointer,
+            rows,
+            rows,
+            rows,
+            rows,
         ]
         cls.library.ssc_shell_response_cov.restype = None
         cls.library.gaussian_project_cov.argtypes = [
-            integer, integer, integer, rows, rows, pointer, rows, rows,
+            integer,
+            integer,
+            integer,
+            rows,
+            rows,
+            pointer,
+            rows,
+            rows,
         ]
         cls.library.gaussian_project_cov.restype = None
         cls.library.omp_set_num_threads.argtypes = [integer]
@@ -83,7 +103,13 @@ class SuperSampleCovariance(unittest.TestCase):
         """Restore the thread setting that was active before these tests."""
         cls.library.omp_set_num_threads(cls.original_threads)
 
-    def variance(self, mask, area, distance, power):
+    def variance(
+        self,
+        mask,  # mask power spectrum from the monopole upward
+        area,  # survey footprint area [sr]
+        distance,  # comoving distance of each radial node
+        power,  # linear power at (L + 1/2)/chi for each node and multipole
+    ):
         """Call C for an explicit power table and preserve an output canary.
 
         Arguments:
@@ -97,13 +123,25 @@ class SuperSampleCovariance(unittest.TestCase):
         """
         output = np.full(len(distance)+2, np.nan)
         self.library.ssc_mask_variance_cov(
-            len(distance), len(mask), area, vector_pointer(mask),
-            vector_pointer(distance), row_pointers(power), vector_pointer(output),
+            len(distance),
+            len(mask),
+            area,
+            vector_pointer(mask),
+            vector_pointer(distance),
+            row_pointers(power),
+            vector_pointer(output),
         )
         self.assertTrue(np.all(np.isnan(output[len(distance):])))
         return output[:len(distance)].copy()
 
-    def response(self, distance, signal, pair, mean, dp):
+    def response(
+        self,
+        distance,  # comoving distance of each radial node
+        signal,  # projected signal for each observable row
+        pair,  # pair windows [n_row, n_node]
+        mean,  # sum of the mean-density windows of the two galaxy legs
+        dp,  # power response dP/d(delta_b) [n_row, n_node]
+    ):
         """Call C with padded writable rows; return only the physical entries.
 
         Arguments:
@@ -118,14 +156,24 @@ class SuperSampleCovariance(unittest.TestCase):
         """
         output = np.full((len(signal), len(distance)+3), np.nan)
         self.library.ssc_shell_response_cov(
-            len(signal), len(distance), vector_pointer(distance),
-            vector_pointer(signal), row_pointers(pair), row_pointers(mean),
-            row_pointers(dp), row_pointers(output),
+            len(signal),
+            len(distance),
+            vector_pointer(distance),
+            vector_pointer(signal),
+            row_pointers(pair),
+            row_pointers(mean),
+            row_pointers(dp),
+            row_pointers(output),
         )
         self.assertTrue(np.all(np.isnan(output[:, len(distance):])))
         return output[:, :len(distance)].copy()
 
-    def project(self, left, right, weights):
+    def project(
+        self,
+        left,  # left response rows [n_left, n_node]
+        right,  # right response rows [n_right, n_node]
+        weights,  # integration weight at each radial node
+    ):
         """Reuse the production SIMD projection for any common integration axis.
 
         Arguments: left/right [nrow,nnode], weights [nnode].
@@ -134,8 +182,13 @@ class SuperSampleCovariance(unittest.TestCase):
         scratch = np.empty_like(left)
         output = np.empty((len(left), len(right)))
         self.library.gaussian_project_cov(
-            len(left), len(right), len(weights), row_pointers(left),
-            row_pointers(right), vector_pointer(weights), row_pointers(scratch),
+            len(left),
+            len(right),
+            len(weights),
+            row_pointers(left),
+            row_pointers(right),
+            vector_pointer(weights),
+            row_pointers(scratch),
             row_pointers(output),
         )
         return output
@@ -151,22 +204,58 @@ class SuperSampleCovariance(unittest.TestCase):
         mask = self.reference.cap_mask(area_sr=area, ell_max=128)
         with mp.workdps(60):
             edge = 1-mp.mpf(area)/(2*mp.pi)
-            for ell in (0, 1, 2, 7, 31, 64, 128):
+            for ell in (
+                0,
+                1,
+                2,
+                7,
+                31,
+                64,
+                128,
+            ):
                 integral = mp.quad(lambda x: mp.legendre(ell, x), [edge, 1])
                 expected = float(mp.pi*integral**2)
-                self.assertAlmostEqual(mask[ell]/expected, 1.0, delta=1.e-10)
-        distance = np.array([0.2, 0.5, 1.1])
+                self.assertAlmostEqual(
+                    mask[ell]/expected,
+                    1.0,
+                    delta=1.e-10,
+                )
+        distance = np.array([
+            0.2,
+            0.5,
+            1.1,
+        ])
         power = np.ones((3, len(mask)))
-        actual = self.variance(mask=mask, area=area, distance=distance, power=power)
-        expected = self.reference.mask_variance(
-            mask_cl=mask, area_sr=area, distance=distance, power=power
+        actual = self.variance(
+            mask=mask,
+            area=area,
+            distance=distance,
+            power=power,
         )
-        np.testing.assert_allclose(actual, expected, rtol=3.e-14)
+        expected = self.reference.mask_variance(
+            mask_cl=mask,
+            area_sr=area,
+            distance=distance,
+            power=power,
+        )
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=3.e-14,
+        )
         # Multiplying W by c multiplies both C_L by c^2 and area by c.
         # The normalized survey average and its variance must not change.
-        rescaled = self.variance(mask=mask*9, area=area*3,
-                                 distance=distance, power=power)
-        np.testing.assert_allclose(actual, rescaled, rtol=3.e-14)
+        rescaled = self.variance(
+            mask=mask*9,
+            area=area*3,
+            distance=distance,
+            power=power,
+        )
+        np.testing.assert_allclose(
+            actual,
+            rescaled,
+            rtol=3.e-14,
+        )
 
     def test_white_power_mask_closed_form_and_units(self):
         """A band-limited mask has an exact sky integral of W^2.
@@ -177,38 +266,90 @@ class SuperSampleCovariance(unittest.TestCase):
         """
         alpha = 0.6
         area = 4*np.pi
-        mask = np.array([4*np.pi, 0.0, 4*np.pi*alpha**2/25])
-        distance = np.array([0.1, 0.6, 1.0, 1.2, 1.7])
+        mask = np.array([
+            4*np.pi,
+            0.0,
+            4*np.pi*alpha**2/25,
+        ])
+        distance = np.array([
+            0.1,
+            0.6,
+            1.0,
+            1.2,
+            1.7,
+        ])
         power = np.full((len(distance), 3), 0.004)
-        actual = self.variance(mask=mask, area=area, distance=distance, power=power)
+        actual = self.variance(
+            mask=mask,
+            area=area,
+            distance=distance,
+            power=power,
+        )
         expected = 0.004*(1+alpha**2/5)/(4*np.pi*distance**2)
-        np.testing.assert_allclose(actual, expected, rtol=3.e-15)
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=3.e-15,
+        )
         scale = 4282.7494  # example c/H0 in Mpc
-        converted = self.variance(mask=mask, area=area, distance=distance*scale,
-                                  power=power*scale**3)
-        np.testing.assert_allclose(converted/scale, actual, rtol=3.e-15)
+        converted = self.variance(
+            mask=mask,
+            area=area,
+            distance=distance*scale,
+            power=power*scale**3,
+        )
+        np.testing.assert_allclose(
+            converted/scale,
+            actual,
+            rtol=3.e-15,
+        )
 
     def test_estimator_derivative_and_unit_invariance(self):
         """Differentiate an actual projected estimator, including its two means."""
         generator = np.random.default_rng(seed=13026994)
         nrow = 7
         nnode = 19  # exercises the scalar tail and padded output
-        distance = np.linspace(0.1, 1.4, nnode)
+        distance = np.linspace(
+            0.1,
+            1.4,
+            nnode,
+        )
         weights = np.full(nnode, 0.07)
         pair = generator.normal(size=(nrow, nnode))
         mean_a = generator.normal(size=(nrow, nnode))
         mean_b = generator.normal(size=(nrow, nnode))
         mean = mean_a+mean_b
-        power = generator.uniform(0.1, 0.3, size=(nrow, nnode))
-        dp = generator.uniform(0.2, 0.8, size=(nrow, nnode))
-        signal = np.sum(pair*power/distance**2*weights, axis=1)
-        actual = self.response(distance=distance, signal=signal, pair=pair,
-                                mean=mean, dp=dp)
-        expected = self.reference.shell_response(
-            distance=distance, signal=signal, pair_window=pair,
-            mean_window=mean, response_power=dp,
+        power = generator.uniform(
+            0.1,
+            0.3,
+            size=(nrow, nnode),
         )
-        np.testing.assert_allclose(actual, expected, rtol=1.e-13, atol=1.e-14)
+        dp = generator.uniform(
+            0.2,
+            0.8,
+            size=(nrow, nnode),
+        )
+        signal = np.sum(pair*power/distance**2*weights, axis=1)
+        actual = self.response(
+            distance=distance,
+            signal=signal,
+            pair=pair,
+            mean=mean,
+            dp=dp,
+        )
+        expected = self.reference.shell_response(
+            distance=distance,
+            signal=signal,
+            pair_window=pair,
+            mean_window=mean,
+            response_power=dp,
+        )
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=1.e-13,
+            atol=1.e-14,
+        )
         direction = generator.normal(size=nnode)
         step = 1.e-5
         values = []
@@ -220,14 +361,27 @@ class SuperSampleCovariance(unittest.TestCase):
             values.append(numerator/(normalization_a*normalization_b))
         finite_difference = (values[1]-values[0])/(2*step)
         predicted = np.sum(actual*weights*direction, axis=1)
-        np.testing.assert_allclose(predicted, finite_difference, rtol=2.e-8)
+        np.testing.assert_allclose(
+            predicted,
+            finite_difference,
+            rtol=2.e-8,
+        )
         # a change of length unit (c/H0 in Mpc for h = 0.7) rescales each
         # input by its length dimension; the response must follow
         scale = 4282.7494
-        converted = self.response(distance=distance*scale, signal=signal,
-                                   pair=pair/scale**2, mean=mean/scale,
-                                   dp=dp*scale**3)
-        np.testing.assert_allclose(converted*scale, actual, rtol=2.e-13, atol=1.e-13)
+        converted = self.response(
+            distance=distance*scale,
+            signal=signal,
+            pair=pair/scale**2,
+            mean=mean/scale,
+            dp=dp*scale**3,
+        )
+        np.testing.assert_allclose(
+            converted*scale,
+            actual,
+            rtol=2.e-13,
+            atol=1.e-13,
+        )
 
     def test_narrow_slice_mean_subtraction(self):
         """Two biased galaxies in one constant slice recover -(b_A+b_B)*P."""
@@ -240,38 +394,86 @@ class SuperSampleCovariance(unittest.TestCase):
         pair = np.full((1, 9), bias_a*bias_b/width**2)
         mean = np.full((1, 9), (bias_a+bias_b)/width)
         signal = np.array([bias_a*bias_b*power/(distance[0]**2*width)])
-        actual = self.response(distance=distance, signal=signal, pair=pair,
-                                mean=mean, dp=dp)
+        actual = self.response(
+            distance=distance,
+            signal=signal,
+            pair=pair,
+            mean=mean,
+            dp=dp,
+        )
         expected = pair*(dp-(bias_a+bias_b)*power)/distance**2
-        np.testing.assert_allclose(actual, expected, rtol=2.e-14)
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=2.e-14,
+        )
 
     def test_limber_and_correlated_projection(self):
         """Check S K S^T, signed correlations and non-Limber-compatible factors."""
         generator = np.random.default_rng(seed=171107467)
         response = generator.normal(size=(13, 31))
-        radial = generator.uniform(0.01, 0.03, size=31)
-        sigma2 = generator.uniform(0.02, 0.04, size=31)
-        weights = radial*sigma2
-        actual = self.project(left=response, right=response, weights=weights)
-        expected = self.reference.project_limber(
-            response=response, radial_weights=radial, sigma2=sigma2
+        radial = generator.uniform(
+            0.01,
+            0.03,
+            size=31,
         )
-        np.testing.assert_allclose(actual, expected, rtol=2.e-13, atol=1.e-16)
+        sigma2 = generator.uniform(
+            0.02,
+            0.04,
+            size=31,
+        )
+        weights = radial*sigma2
+        actual = self.project(
+            left=response,
+            right=response,
+            weights=weights,
+        )
+        expected = self.reference.project_limber(
+            response=response,
+            radial_weights=radial,
+            sigma2=sigma2,
+        )
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=2.e-13,
+            atol=1.e-16,
+        )
         # The diagonal shell kernel has sigma^2/dchi, not sigma^2*dchi:
         # both radial integrations are explicit in the general formula.
         general = self.reference.project_correlated(
-            response=response, radial_weights=radial,
+            response=response,
+            radial_weights=radial,
             background=np.diag(sigma2/radial),
         )
-        np.testing.assert_allclose(actual, general, rtol=2.e-13, atol=1.e-16)
+        np.testing.assert_allclose(
+            actual,
+            general,
+            rtol=2.e-13,
+            atol=1.e-16,
+        )
         factor = generator.normal(size=(17, 31))  # K = factor.T @ factor
-        modes = self.project(left=response, right=factor, weights=radial)
-        correlated = self.project(left=modes, right=modes, weights=np.ones(17))
+        modes = self.project(
+            left=response,
+            right=factor,
+            weights=radial,
+        )
+        correlated = self.project(
+            left=modes,
+            right=modes,
+            weights=np.ones(17),
+        )
         expected = self.reference.project_correlated(
-            response=response, radial_weights=radial,
+            response=response,
+            radial_weights=radial,
             background=factor.T @ factor,
         )
-        np.testing.assert_allclose(correlated, expected, rtol=2.e-13, atol=1.e-16)
+        np.testing.assert_allclose(
+            correlated,
+            expected,
+            rtol=2.e-13,
+            atol=1.e-16,
+        )
         # both matrices are positive semidefinite correlation matrices
         # that still contain negative (anti-correlated) entries
         for covariance in (actual, correlated):
@@ -290,17 +492,33 @@ class SuperSampleCovariance(unittest.TestCase):
         """
         generator = np.random.default_rng(seed=20261004)
         response = generator.normal(size=(13, 31))
-        weights = generator.uniform(low=0.01, high=0.03, size=31)
+        weights = generator.uniform(
+            low=0.01,
+            high=0.03,
+            size=31,
+        )
         expected = self.reference.project_limber(
             response=response,
             radial_weights=weights,
             sigma2=np.ones(shape=31),
         )
-        boundaries = (0, 3, 7, 13)
-        for threads in (1, 2, 4, 8):
+        boundaries = (
+            0,
+            3,
+            7,
+            13,
+        )
+        for threads in (
+            1,
+            2,
+            4,
+            8,
+        ):
             self.library.omp_set_num_threads(threads)
             complete = self.project(
-                left=response, right=response, weights=weights
+                left=response,
+                right=response,
+                weights=weights,
             )
             assembled = np.full_like(a=complete, fill_value=np.nan)
 
@@ -317,7 +535,10 @@ class SuperSampleCovariance(unittest.TestCase):
                     )
             np.testing.assert_array_equal(x=assembled, y=complete)
             np.testing.assert_allclose(
-                actual=assembled, desired=expected, rtol=2.e-13, atol=1.e-16
+                actual=assembled,
+                desired=expected,
+                rtol=2.e-13,
+                atol=1.e-16,
             )
             # the Cholesky factorization exists only for a positive
             # definite matrix; numpy raises LinAlgError otherwise
@@ -327,20 +548,60 @@ class SuperSampleCovariance(unittest.TestCase):
         """Odd shapes exercise SIMD tails; all outputs are bitwise repeatable."""
         generator = np.random.default_rng(seed=20261003)
         mask = self.reference.cap_mask(area_sr=1.7, ell_max=1024)
-        distance = np.linspace(0.05, 1.3, 33)
-        power = generator.uniform(0.01, 0.03, size=(33, len(mask)))
+        distance = np.linspace(
+            0.05,
+            1.3,
+            33,
+        )
+        power = generator.uniform(
+            0.01,
+            0.03,
+            size=(33, len(mask)),
+        )
         pair = generator.normal(size=(11, 33))
         mean = generator.normal(size=(11, 33))
-        dp = generator.uniform(0.01, 0.03, size=(11, 33))
-        signal = generator.uniform(0.01, 0.03, size=11)
+        dp = generator.uniform(
+            0.01,
+            0.03,
+            size=(11, 33),
+        )
+        signal = generator.uniform(
+            0.01,
+            0.03,
+            size=11,
+        )
         first = None
-        for threads in (1, 4, 8, 1, 8):
+        for threads in (
+            1,
+            4,
+            8,
+            1,
+            8,
+        ):
             self.library.omp_set_num_threads(threads)
-            sigma = self.variance(mask=mask, area=1.7, distance=distance, power=power)
-            phi = self.response(distance=distance, signal=signal, pair=pair,
-                                 mean=mean, dp=dp)
-            cov = self.project(left=phi, right=phi, weights=sigma*0.01)
-            result = (sigma, phi, cov)
+            sigma = self.variance(
+                mask=mask,
+                area=1.7,
+                distance=distance,
+                power=power,
+            )
+            phi = self.response(
+                distance=distance,
+                signal=signal,
+                pair=pair,
+                mean=mean,
+                dp=dp,
+            )
+            cov = self.project(
+                left=phi,
+                right=phi,
+                weights=sigma*0.01,
+            )
+            result = (
+                sigma,
+                phi,
+                cov,
+            )
             if first is None:
                 first = result
             for actual, expected in zip(result, first):

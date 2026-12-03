@@ -25,49 +25,121 @@ def inputs():
       diagonal) falling as 1/(l + 1), for l = 2..40.
     """
     ell = np.arange(2., 41.)
-    amplitude = np.array([1.0, 0.7, 0.5, 0.9])
+    amplitude = np.array([
+        1.0,
+        0.7,
+        0.5,
+        0.9,
+    ])
     field_power = np.outer(amplitude, amplitude)+0.2*np.eye(4)
     spectra = np.ascontiguousarray(field_power[None, :, :]/(ell[:, None, None]+1))
-    noise = np.array([0.02, 0.03, 0.01, 0.015])
-    return spectra, noise, ell
+    noise = np.array([
+        0.02,
+        0.03,
+        0.01,
+        0.015,
+    ])
+    return (
+        spectra,
+        noise,
+        ell,
+    )
 
 
 @pytest.mark.parametrize("nobs", [1, 5])
-@pytest.mark.parametrize("nbin", [1, 3, 5, 20])
-def test_realspace_wrapper_matches_blocks(nobs, nbin):
+@pytest.mark.parametrize("nbin", [
+    1,
+    3,
+    5,
+    20,
+])
+def test_realspace_wrapper_matches_blocks(
+    nobs,  # number of observable rows retained
+    nbin,  # angular bins per observable
+):
     """The whole-matrix call preserves per-block arithmetic at every thread count."""
     import cosmolike_lsst_y1_interface as ci
 
-    spectra, noise, ell = inputs()
+    (
+        spectra,
+        noise,
+        ell,
+    ) = inputs()
     # observable rows (probe, A, B): xi+ of field 2, xi- of field 3,
     # gamma_t of fields 0 and 2, w of field 1, w of field 0
     rows = np.array([
-        [0, 2, 2],
-        [1, 3, 3],
-        [2, 0, 2],
-        [3, 1, 1],
-        [3, 0, 0],
+        [
+            0,
+            2,
+            2,
+        ],
+        [
+            1,
+            3,
+            3,
+        ],
+        [
+            2,
+            0,
+            2,
+        ],
+        [
+            3,
+            1,
+            1,
+        ],
+        [
+            3,
+            0,
+            0,
+        ],
     ], dtype=np.int32)[:nobs].copy()
     operators = ci.covariance_realspace_operator(
-        edges_rad=np.geomspace(0.01, 0.08, nbin+1),
-        ell_max=int(ell[-1]), nquad=64,
+        edges_rad=np.geomspace(
+            0.01,
+            0.08,
+            nbin+1,
+        ),
+        ell_max=int(ell[-1]),
+        nquad=64,
     )
     kernels = np.ascontiguousarray(operators[:, :, 2:])
-    pair_area = np.geomspace(0.001, 0.016, nbin)
+    pair_area = np.geomspace(
+        0.001,
+        0.016,
+        nbin,
+    )
     area_sr = 0.8
     expected = np.empty((nobs*nbin, nobs*nbin))
 
     # One observable exercises C's bin-level threading; several observables
     # exercise whole-block threading. Bin counts cover full and partial
     # four-bin SIMD tiles, including the ordinary survey's twenty bins.
-    for first, (left_probe, a, b) in enumerate(rows):
+    for first, (
+        left_probe,
+        a,
+        b,
+    ) in enumerate(rows):
         for second in range(first, len(rows)):
-            right_probe, c, d = rows[second]
+            (
+                right_probe,
+                c,
+                d,
+            ) = rows[second]
             block = realspace_block(
-                interface=ci, spectra=spectra, noise=noise,
-                fields=np.array([a, b, c, d], dtype=np.int32),
-                operators=operators, probe_left=left_probe,
-                probe_right=right_probe, pair_area_sr2=pair_area,
+                interface=ci,
+                spectra=spectra,
+                noise=noise,
+                fields=np.array([
+                    a,
+                    b,
+                    c,
+                    d,
+                ], dtype=np.int32),
+                operators=operators,
+                probe_left=left_probe,
+                probe_right=right_probe,
+                pair_area_sr2=pair_area,
                 area_sr=area_sr,
             )
             # a diagonal block is symmetric: rebuild it from its upper
@@ -82,11 +154,21 @@ def test_realspace_wrapper_matches_blocks(nobs, nbin):
     # .view(np.uint64) compares the 64-bit patterns: bit-for-bit equality
     # with the block assembly and across thread counts
     baseline = None
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(n=threads)
         actual = ci.covariance_gaussian_real(
-            spectra=spectra, noise=noise, rows=rows, operators=kernels,
-            ell_min=2, area_sr=area_sr, pair_area_sr2=pair_area,
+            spectra=spectra,
+            noise=noise,
+            rows=rows,
+            operators=kernels,
+            ell_min=2,
+            area_sr=area_sr,
+            pair_area_sr2=pair_area,
         )
         np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
         if baseline is None:
@@ -97,8 +179,13 @@ def test_realspace_wrapper_matches_blocks(nobs, nbin):
     # A subsequent call cannot mutate a previously returned owned matrix.
     noise *= 2
     changed = ci.covariance_gaussian_real(
-        spectra=spectra, noise=noise, rows=rows, operators=kernels,
-        ell_min=2, area_sr=area_sr, pair_area_sr2=pair_area,
+        spectra=spectra,
+        noise=noise,
+        rows=rows,
+        operators=kernels,
+        ell_min=2,
+        area_sr=area_sr,
+        pair_area_sr2=pair_area,
     )
     assert not np.array_equal(changed, baseline)
     np.testing.assert_array_equal(actual, baseline)
@@ -108,16 +195,34 @@ def test_fourier_wrapper_matches_numpy():
     """Check overlapping bands, all Wick crossings and harmonic pure noise."""
     import cosmolike_lsst_y1_interface as ci
 
-    spectra, noise, ell = inputs()
+    (
+        spectra,
+        noise,
+        ell,
+    ) = inputs()
     # four field pairs and three overlapping bands [2, 15], [12, 31],
     # [20, 40]; the expected covariance is the Wick product of the
     # observed spectra (signal plus noise on the diagonal) divided by
     # (2l+1) f_sky, projected onto the bands
-    pairs = np.array([[2, 2], [2, 3], [0, 2], [1, 1]], dtype=np.int32)
+    pairs = np.array([
+        [2, 2],
+        [2, 3],
+        [0, 2],
+        [1, 1],
+    ], dtype=np.int32)
     operators = ci.covariance_bandpower_operator(
-        first=np.array([2, 12, 20], dtype=np.int32),
-        last=np.array([15, 31, 40], dtype=np.int32),
-        ell_min=2, nell=len(ell),
+        first=np.array([
+            2,
+            12,
+            20,
+        ], dtype=np.int32),
+        last=np.array([
+            15,
+            31,
+            40,
+        ], dtype=np.int32),
+        ell_min=2,
+        nell=len(ell),
     )
     area_sr = 0.8
     observed = spectra+np.diag(noise)[None, :, :]
@@ -132,13 +237,27 @@ def test_fourier_wrapper_matches_numpy():
             j = slice(second*3, (second+1)*3)
             expected[i, j] = block
     baseline = None
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(threads)
         actual = ci.covariance_gaussian_fourier(
-            spectra=spectra, noise=noise, pairs=pairs, operators=operators,
-            ell_min=2, area_sr=area_sr,
+            spectra=spectra,
+            noise=noise,
+            pairs=pairs,
+            operators=operators,
+            ell_min=2,
+            area_sr=area_sr,
         )
-        np.testing.assert_allclose(actual, expected, rtol=3.e-15, atol=1.e-18)
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=3.e-15,
+            atol=1.e-18,
+        )
         np.testing.assert_array_equal(actual, actual.T)
         if baseline is None:
             baseline = actual.copy()
@@ -149,7 +268,11 @@ def test_wrapper_rejects_invalid_shapes_and_fields():
     """Malformed notebook arrays raise Python errors before entering C."""
     import cosmolike_lsst_y1_interface as ci
 
-    spectra, noise, ell = inputs()
+    (
+        spectra,
+        noise,
+        ell,
+    ) = inputs()
     kwargs = {
         "spectra": spectra,
         "noise": noise,
@@ -161,7 +284,12 @@ def test_wrapper_rejects_invalid_shapes_and_fields():
     for key, value in (
         ("pairs", np.array([[0, 4]], dtype=np.int32)),
         ("operators", np.ones((2, len(ell)-1))),
-        ("noise", np.array([-1., 0., 0., 0.])),
+        ("noise", np.array([
+            -1.,
+            0.,
+            0.,
+            0.,
+        ])),
         ("area_sr", 0.0),
         ("spectra", np.full_like(spectra, np.nan)),
     ):
@@ -172,7 +300,10 @@ def test_wrapper_rejects_invalid_shapes_and_fields():
         assert_aborts(attempt)
 
 
-def notebook_layout(values, layout):
+def notebook_layout(
+    values,  # array whose physical values and axes are retained
+    layout,  # memory layout: c, fortran, sliced or readonly
+):
     """Represent the same physical axes in common notebook array layouts.
 
     Arguments:
@@ -186,21 +317,38 @@ def notebook_layout(values, layout):
       an array with the values of values in the requested memory layout.
     """
     if layout == 'fortran':
-        return np.array(values, order='F', copy=True)
+        return np.array(
+            values,
+            order='F',
+            copy=True,
+        )
     if layout == 'sliced':
         shape = tuple(2*size for size in values.shape)
         parent = np.zeros(shape=shape, dtype=values.dtype)
-        selection = tuple(slice(None, None, 2) for size in values.shape)
+        selection = tuple(slice(
+            None,
+            None,
+            2,
+        ) for size in values.shape)
         view = parent[selection]
         view[...] = values
         return view
-    result = np.array(values, order='C', copy=True)
+    result = np.array(
+        values,
+        order='C',
+        copy=True,
+    )
     if layout == 'readonly':
         result.setflags(write=False)
     return result
 
 
-@pytest.mark.parametrize('layout', ['c', 'fortran', 'sliced', 'readonly'])
+@pytest.mark.parametrize('layout', [
+    'c',
+    'fortran',
+    'sliced',
+    'readonly',
+])
 def test_armadillo_axes_and_input_ownership(layout):
     """Conversions retain axes and leave both arrays and existing views intact.
 
@@ -213,14 +361,27 @@ def test_armadillo_axes_and_input_ownership(layout):
 
     left = notebook_layout(np.arange(14.).reshape(2, 7), layout)
     right = notebook_layout(np.arange(21.).reshape(3, 7)-4.0, layout)
-    weight = notebook_layout(np.linspace(0.1, 0.7, 7), layout)
+    weight = notebook_layout(np.linspace(
+        0.1,
+        0.7,
+        7,
+    ), layout)
     old_left = left.copy()
     left_view = left[:, ::2]
     old_view = left_view.copy()
     strides = left.strides
     expected = (left*weight) @ right.T
-    actual = ci.covariance_project(left=left, right=right, weight=weight)
-    np.testing.assert_allclose(actual, expected, rtol=3.e-15, atol=1.e-14)
+    actual = ci.covariance_project(
+        left=left,
+        right=right,
+        weight=weight,
+    )
+    np.testing.assert_allclose(
+        actual,
+        expected,
+        rtol=3.e-15,
+        atol=1.e-14,
+    )
     np.testing.assert_array_equal(left, old_left)
     np.testing.assert_array_equal(left_view, old_view)
     assert left.strides == strides
@@ -230,23 +391,43 @@ def test_armadillo_axes_and_input_ownership(layout):
     # A cube of 48 elements exercises Armadillo's small-cube storage.
     # Its two transform axes differ from its three radial nodes.
     rng = np.random.default_rng(seed=772)
-    matter = rng.normal(size=(4, 4, 3))
-    matter += matter.transpose(1, 0, 2).copy()
+    matter = rng.normal(size=(
+        4,
+        4,
+        3,
+    ))
+    matter += matter.transpose(
+        1,
+        0,
+        2,
+    ).copy()
     matter = notebook_layout(matter, layout)
     windows = notebook_layout(rng.normal(size=(2, 3)), layout)
-    measure = notebook_layout(np.array([0.2, 0.5, 0.3]), layout)
+    measure = notebook_layout(np.array([
+        0.2,
+        0.5,
+        0.3,
+    ]), layout)
     probes = notebook_layout(np.array([0, 3], dtype=np.int32), layout)
     saved_matter = matter.copy()
     projected = ci.covariance_project_connected(
-        probes=probes, pair_window=windows, projected=matter, measure=measure,
+        probes=probes,
+        pair_window=windows,
+        projected=matter,
+        measure=measure,
     )
     expected = np.empty(shape=(2, 2))
     for first in range(2):
         for second in range(2):
             expected[first, second] = np.sum(
                 windows[first]*windows[second]*measure
-                *matter[probes[first], probes[second]]
+                *matter[probes[first], probes[second]],
             )
-    np.testing.assert_allclose(projected, expected, rtol=3.e-15, atol=1.e-15)
+    np.testing.assert_allclose(
+        projected,
+        expected,
+        rtol=3.e-15,
+        atol=1.e-15,
+    )
     np.testing.assert_array_equal(matter, saved_matter)
     assert not np.shares_memory(projected, matter)

@@ -23,8 +23,11 @@ import numpy as np
 RUN_SLOW = os.environ.get("COCOA_HALO_SLOW", "0") == "1"
 
 
-@unittest.skipUnless(RUN_SLOW, "slow halo covariance checks; set "
-                               "COCOA_HALO_SLOW=1 to run")
+@unittest.skipUnless(
+    RUN_SLOW,
+    "slow halo covariance checks; set "
+    "COCOA_HALO_SLOW=1 to run",
+)
 class HaloCovariance(unittest.TestCase):
     """Check all five moments, low-mass completion and high-k convergence."""
 
@@ -46,13 +49,26 @@ class HaloCovariance(unittest.TestCase):
         cls.configuration = setup.initialize(ci=ci, directory=directory/"inputs")
         import halo_inputs as adapter
         cls.inputs = adapter.HaloInputs(
-            project_library=ci.__file__, covariance_library=ci.__file__
+            project_library=ci.__file__,
+            covariance_library=ci.__file__,
         )
         cls.original_threads = cls.inputs.core.omp_get_max_threads()
         # three scale factors and seven wavenumbers, 0 to 300 h/Mpc,
         # converted to H0/c units; every scale factor uses the same row
-        cls.a = np.array([0.35, 0.7, 0.95])
-        wave = np.array([0., 0.01, 0.1, 1., 10., 100., 300.])*2997.92458
+        cls.a = np.array([
+            0.35,
+            0.7,
+            0.95,
+        ])
+        wave = np.array([
+            0.,
+            0.01,
+            0.1,
+            1.,
+            10.,
+            100.,
+            300.,
+        ])*2997.92458
         cls.k = np.tile(wave, (len(cls.a), 1))
         cls.edges = cov.halo_mass_edges()
 
@@ -71,45 +87,79 @@ class HaloCovariance(unittest.TestCase):
         from cosmolike_notebook_utils import covariance as cov
 
         single, moments = self.inputs.compute(
-            a=self.a, k=self.k, edges=self.edges, nquad=64
+            a=self.a,
+            k=self.k,
+            edges=self.edges,
+            nquad=64,
         )
         public = self.ci.covariance_halo_moments(
-            a=self.a, k=self.k, lnm_edges=self.edges, nquad=64
+            a=self.a,
+            k=self.k,
+            lnm_edges=self.edges,
+            nquad=64,
         )
         np.testing.assert_array_equal(x=public[0], y=single)
         np.testing.assert_array_equal(x=public[1], y=moments)
 
         response = cov.halo_power_response(
-            interface=self.ci, a=self.a, k=self.k[:, 1:4],
-            lnm_edges=self.edges, accuracy_boost=1, mnu=0.0,
+            interface=self.ci,
+            a=self.a,
+            k=self.k[:, 1:4],
+            lnm_edges=self.edges,
+            accuracy_boost=1,
+            mnu=0.0,
         )
         refined = cov.halo_power_response(
-            interface=self.ci, a=self.a, k=self.k[:, 1:4],
-            lnm_edges=self.edges, accuracy_boost=2, mnu=0.0,
+            interface=self.ci,
+            a=self.a,
+            k=self.k[:, 1:4],
+            lnm_edges=self.edges,
+            accuracy_boost=2,
+            mnu=0.0,
         )
         self.assertEqual(response.shape, (3, 3))
         self.assertTrue(np.all(np.isfinite(response)))
-        np.testing.assert_allclose(actual=response, desired=refined, rtol=5.e-4)
+        np.testing.assert_allclose(
+            actual=response,
+            desired=refined,
+            rtol=5.e-4,
+        )
 
         trispectrum = cov.halo_trispectrum(
-            interface=self.ci, a=0.7, k=self.k[1, 1:4],
-            lnm_edges=self.edges, accuracy_boost=1, mnu=0.0,
+            interface=self.ci,
+            a=0.7,
+            k=self.k[1, 1:4],
+            lnm_edges=self.edges,
+            accuracy_boost=1,
+            mnu=0.0,
         )
         self.assertEqual(trispectrum["terms"].shape, (5, 6))
         self.assertTrue(np.all(np.isfinite(trispectrum["terms"])))
         with self.assertRaises(ValueError):
             cov.halo_power_response(
-                interface=self.ci, a=self.a, k=self.k[:, 1:4],
-                lnm_edges=self.edges, accuracy_boost=1, mnu=0.06,
+                interface=self.ci,
+                a=self.a,
+                k=self.k[:, 1:4],
+                lnm_edges=self.edges,
+                accuracy_boost=1,
+                mnu=0.06,
             )
 
     def test_power_vector_and_matrix_axes(self):
         """A singleton matrix axis stays a matrix; a vector stays 1D."""
         wave = self.k[1, 1:4].copy()
-        vector = self.ci.covariance_power(a=0.7, k=wave, linear=True)
+        vector = self.ci.covariance_power(
+            a=0.7,
+            k=wave,
+            linear=True,
+        )
         self.assertEqual(vector.shape, (3,))
         for grid in (wave[None, :], wave[:, None]):
-            matrix = self.ci.covariance_power(a=0.7, k=grid, linear=True)
+            matrix = self.ci.covariance_power(
+                a=0.7,
+                k=grid,
+                linear=True,
+            )
             self.assertEqual(matrix.shape, grid.shape)
             np.testing.assert_array_equal(matrix.ravel(), vector)
 
@@ -123,14 +173,30 @@ class HaloCovariance(unittest.TestCase):
         """
         self.ci.set_omp_threads(1)
         expected, unused = self.ci.covariance_halo_moments(
-            a=self.a, k=self.k, lnm_edges=self.edges, nquad=64
+            a=self.a,
+            k=self.k,
+            lnm_edges=self.edges,
+            nquad=64,
         )
-        for threads in (1, 2, 4, 8):
+        for threads in (
+            1,
+            2,
+            4,
+            8,
+        ):
             self.ci.set_omp_threads(threads)
-            for count in (1, 2, 3, 7):
+            for count in (
+                1,
+                2,
+                3,
+                7,
+            ):
                 actual, omitted = self.ci.covariance_halo_moments(
-                    a=self.a, k=self.k[:, :count].copy(),
-                    lnm_edges=self.edges, nquad=64, pair_moments=False,
+                    a=self.a,
+                    k=self.k[:, :count].copy(),
+                    lnm_edges=self.edges,
+                    nquad=64,
+                    pair_moments=False,
                 )
                 self.assertIsNone(omitted)
                 self.assertFalse(np.shares_memory(actual, self.k))
@@ -146,22 +212,41 @@ class HaloCovariance(unittest.TestCase):
         Compare retained endpoints after grouping them by redshift against
         independent calls with a repeated redshift for each wavenumber.
         """
-        shift = np.exp(np.array([-0.01, 0.0, 0.01]))
-        expected = np.empty((len(self.a), 6, 2))
+        shift = np.exp(np.array([
+            -0.01,
+            0.0,
+            0.01,
+        ]))
+        expected = np.empty((
+            len(self.a),
+            6,
+            2,
+        ))
         self.ci.set_omp_threads(1)
         for row, a in enumerate(self.a):
             shifted = self.k[row, 1:, None]*shift
             single, unused = self.ci.covariance_halo_moments(
-                a=np.full(6, a), k=shifted, lnm_edges=self.edges, nquad=64
+                a=np.full(6, a),
+                k=shifted,
+                lnm_edges=self.edges,
+                nquad=64,
             )
             expected[row] = single[:, [0, 2]]
 
         endpoints = self.k[:, 1:, None]*shift[[0, 2]]
-        for threads in (1, 2, 4, 8):
+        for threads in (
+            1,
+            2,
+            4,
+            8,
+        ):
             self.ci.set_omp_threads(threads)
             actual, unused = self.ci.covariance_halo_moments(
-                a=self.a, k=endpoints.reshape(len(self.a), -1),
-                lnm_edges=self.edges, nquad=64, pair_moments=False,
+                a=self.a,
+                k=endpoints.reshape(len(self.a), -1),
+                lnm_edges=self.edges,
+                nquad=64,
+                pair_moments=False,
             )
             np.testing.assert_array_equal(
                 x=actual.reshape(expected.shape).view(np.uint64),
@@ -170,16 +255,32 @@ class HaloCovariance(unittest.TestCase):
 
     def test_power_row_batch(self):
         """Batched reads preserve serial interpolation bits at every thread count."""
-        wave = np.geomspace(0.001, 1.e6, 39).reshape(3, 13)
+        wave = np.geomspace(
+            0.001,
+            1.e6,
+            39,
+        ).reshape(3, 13)
         for linear in (True, False):
             expected = self.ci.covariance_power(
-                a=0.7, k=wave.ravel(), linear=linear
+                a=0.7,
+                k=wave.ravel(),
+                linear=linear,
             ).reshape(wave.shape)
-            for threads in (1, 2, 4, 8):
+            for threads in (
+                1,
+                2,
+                4,
+                8,
+            ):
                 self.ci.set_omp_threads(threads)
-                actual = self.ci.covariance_power(a=0.7, k=wave, linear=linear)
+                actual = self.ci.covariance_power(
+                    a=0.7,
+                    k=wave,
+                    linear=linear,
+                )
                 np.testing.assert_array_equal(
-                    actual.view(np.uint64), expected.view(np.uint64)
+                    actual.view(np.uint64),
+                    expected.view(np.uint64),
                 )
 
     def test_independent_mass_contraction(self):
@@ -189,11 +290,25 @@ class HaloCovariance(unittest.TestCase):
         # Wynn extrapolation has a separate convergence test below.
         midpoint = (self.edges[0]+self.edges[1])/2
         edges = np.sort(np.append(self.edges, midpoint))
-        actual = self.inputs.compute(a=self.a, k=self.k, edges=edges, nquad=64)
-        samples = self.inputs.sample(a=self.a, k=self.k, edges=edges, nquad=64)
+        actual = self.inputs.compute(
+            a=self.a,
+            k=self.k,
+            edges=edges,
+            nquad=64,
+        )
+        samples = self.inputs.sample(
+            a=self.a,
+            k=self.k,
+            edges=edges,
+            nquad=64,
+        )
         expected = self.reference.moments(**samples)
         for measured, reference in zip(actual, expected):
-            np.testing.assert_allclose(measured, reference, rtol=2.e-11)
+            np.testing.assert_allclose(
+                measured,
+                reference,
+                rtol=2.e-11,
+            )
 
     def test_wynn_tail_against_resolved_integral(self):
         """Check extrapolation against deep finite sums, including zero k.
@@ -206,46 +321,101 @@ class HaloCovariance(unittest.TestCase):
         midpoint = (self.edges[0]+self.edges[1])/2
         edges = np.sort(np.append(self.edges, midpoint))
         expected = self.inputs.compute(
-            a=self.a, k=self.k, edges=edges, nquad=256,
+            a=self.a,
+            k=self.k,
+            edges=edges,
+            nquad=256,
         )
-        for nquad in (96, 128, 256):
+        for nquad in (
+            96,
+            128,
+            256,
+        ):
             actual = self.inputs.compute(
-                a=self.a, k=self.k, edges=self.edges, nquad=nquad,
+                a=self.a,
+                k=self.k,
+                edges=self.edges,
+                nquad=nquad,
             )
-            np.testing.assert_allclose(actual[0][:, 0], 1, rtol=0, atol=4.e-15)
+            np.testing.assert_allclose(
+                actual[0][:, 0],
+                1,
+                rtol=0,
+                atol=4.e-15,
+            )
             # At k <= 10 h/Mpc the normal mass quadrature is converged.
             # The existing high-k test separately refines oscillatory NFW
             # profiles with 512/1024 nodes, leaving its tolerance intact.
-            np.testing.assert_allclose(actual[0][:, :5], expected[0][:, :5],
-                                       rtol=1.e-6, atol=0)
+            np.testing.assert_allclose(
+                actual[0][:, :5],
+                expected[0][:, :5],
+                rtol=1.e-6,
+                atol=0,
+            )
             # Hold the upper quadrature fixed when checking the cheap
             # tail's effect on pair moments. Otherwise differences in the
             # resolved halo quadrature would obscure this test's purpose.
             finite = self.inputs.compute(
-                a=self.a, k=self.k, edges=edges, nquad=nquad,
+                a=self.a,
+                k=self.k,
+                edges=edges,
+                nquad=nquad,
             )
-            np.testing.assert_allclose(actual[1], finite[1],
-                                       rtol=2.e-11, atol=0)
+            np.testing.assert_allclose(
+                actual[1],
+                finite[1],
+                rtol=2.e-11,
+                atol=0,
+            )
 
     def test_unresolved_mass_and_diagonal_identity(self):
         """I11(0)=1 and the two I13 orderings agree for identical wavenumbers."""
-        for minimum in (1.e6, 1.e9, 1.e11):
-            edges = np.linspace(np.log(minimum), np.log(1.e17), 9)
-            single, moments = self.inputs.compute(a=self.a, k=self.k,
-                                                   edges=edges, nquad=128)
-            np.testing.assert_allclose(single[:, 0], 1.0, rtol=0, atol=4.e-15)
+        for minimum in (
+            1.e6,
+            1.e9,
+            1.e11,
+        ):
+            edges = np.linspace(
+                np.log(minimum),
+                np.log(1.e17),
+                9,
+            )
+            single, moments = self.inputs.compute(
+                a=self.a,
+                k=self.k,
+                edges=edges,
+                nquad=128,
+            )
+            np.testing.assert_allclose(
+                single[:, 0],
+                1.0,
+                rtol=0,
+                atol=4.e-15,
+            )
             pair = 0
             for first in range(self.k.shape[1]):
                 for second in range(first, self.k.shape[1]):
                     if first == second:
-                        np.testing.assert_array_equal(moments[2, :, pair],
-                                                      moments[3, :, pair])
+                        np.testing.assert_array_equal(
+                            moments[2, :, pair],
+                            moments[3, :, pair],
+                        )
                     pair += 1
 
     def test_mass_refinement_at_large_wavenumber(self):
         """Resolve profile oscillations through 300 h/Mpc before choosing a rule."""
-        coarse = self.inputs.compute(a=self.a, k=self.k, edges=self.edges, nquad=512)
-        fine = self.inputs.compute(a=self.a, k=self.k, edges=self.edges, nquad=1024)
+        coarse = self.inputs.compute(
+            a=self.a,
+            k=self.k,
+            edges=self.edges,
+            nquad=512,
+        )
+        fine = self.inputs.compute(
+            a=self.a,
+            k=self.k,
+            edges=self.edges,
+            nquad=1024,
+        )
         for first, second in zip(coarse, fine):
             relative = np.max(np.abs(first/second-1))
             print(f"  halo moment mass refinement: {relative:.9e}", flush=True)
@@ -253,7 +423,12 @@ class HaloCovariance(unittest.TestCase):
 
     def test_reference_length_dimensions(self):
         """Shared samples preserve each moment's dimension under length conversion."""
-        samples = self.inputs.sample(a=self.a, k=self.k, edges=self.edges, nquad=64)
+        samples = self.inputs.sample(
+            a=self.a,
+            k=self.k,
+            edges=self.edges,
+            nquad=64,
+        )
         original = self.reference.moments(**samples)
         # c/H0 in Mpc for h = 0.7 (2997.92458/0.7): a change of length unit
         # divides the densities by scale^3 and multiplies the moments by
@@ -263,10 +438,23 @@ class HaloCovariance(unittest.TestCase):
         converted["number_density"] = samples["number_density"]/scale**3
         converted["rho_cb"] = samples["rho_cb"]/scale**3
         result = self.reference.moments(**converted)
-        np.testing.assert_allclose(original[0], result[0], rtol=1.e-13)
-        for role, exponent in enumerate((3, 3, 6, 6, 9)):
-            np.testing.assert_allclose(original[1][role], result[1][role]/scale**exponent,
-                                       rtol=1.e-13)
+        np.testing.assert_allclose(
+            original[0],
+            result[0],
+            rtol=1.e-13,
+        )
+        for role, exponent in enumerate((
+            3,
+            3,
+            6,
+            6,
+            9,
+        )):
+            np.testing.assert_allclose(
+                original[1][role],
+                result[1][role]/scale**exponent,
+                rtol=1.e-13,
+            )
 
     def test_small_batches_match_shared_tables(self):
         """Small k batches retain the corresponding complete-table moments.
@@ -278,14 +466,26 @@ class HaloCovariance(unittest.TestCase):
         """
         self.ci.set_omp_threads(1)
         single, moments = self.inputs.compute(
-            a=self.a, k=self.k, edges=self.edges, nquad=128
+            a=self.a,
+            k=self.k,
+            edges=self.edges,
+            nquad=128,
         )
         # the pair order of the moments: (first, second) runs over the
         # upper triangle of the k grid, diagonal included
         first, second = np.triu_indices(n=self.k.shape[1])
-        for threads in (1, 2, 4, 8):
+        for threads in (
+            1,
+            2,
+            4,
+            8,
+        ):
             self.ci.set_omp_threads(threads)
-            for nk in (1, 2, 3):
+            for nk in (
+                1,
+                2,
+                3,
+            ):
                 selected_pairs = np.flatnonzero(a=(first < nk) & (second < nk))
                 for row in range(len(self.a)):
                     actual_single, actual_moments = self.inputs.compute(
@@ -308,17 +508,37 @@ class HaloCovariance(unittest.TestCase):
     def test_repeated_threads_and_state_refresh(self):
         """Repeat complete builds at 1/4/8 threads; no static covariance state."""
         original = None
-        for threads in (1, 4, 8, 1, 8):
+        for threads in (
+            1,
+            4,
+            8,
+            1,
+            8,
+        ):
             self.ci.set_omp_threads(threads)
-            actual = self.inputs.compute(a=self.a, k=self.k, edges=self.edges, nquad=128)
+            actual = self.inputs.compute(
+                a=self.a,
+                k=self.k,
+                edges=self.edges,
+                nquad=128,
+            )
             if original is None:
                 original = actual
             for measured, reference in zip(actual, original):
                 np.testing.assert_array_equal(measured, reference)
-        changed = self.inputs.compute(a=self.a*0.99, k=self.k,
-                                       edges=self.edges, nquad=128)
+        changed = self.inputs.compute(
+            a=self.a*0.99,
+            k=self.k,
+            edges=self.edges,
+            nquad=128,
+        )
         self.assertFalse(np.array_equal(changed[1], original[1]))
-        restored = self.inputs.compute(a=self.a, k=self.k, edges=self.edges, nquad=128)
+        restored = self.inputs.compute(
+            a=self.a,
+            k=self.k,
+            edges=self.edges,
+            nquad=128,
+        )
         for measured, reference in zip(restored, original):
             np.testing.assert_array_equal(measured, reference)
 
