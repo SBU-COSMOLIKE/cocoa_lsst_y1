@@ -25,22 +25,22 @@ We assume users have run `conda activate cocoa`, use Bash, and are in
 | Test file | Calculation checked |
 | --- | --- |
 | `test_covariance_wrappers.py` | Whole real/Fourier Gaussian matrices, overlapping bands, array ownership and thread determinism. |
-| `test_power_refinement.py` | Natural-cubic preparation of linear, nonlinear and cb powers; nested grids and preservation of original inputs. |
-| `test_production.py` | Production/notebook agreement at one and eight threads, direct-array ownership and layout requirements. |
+| `test_covariance_wrappers.py` | Natural-cubic preparation of linear, nonlinear and cb powers; nested grids and preservation of original inputs. |
+| `test_command_line.py` | Production/notebook agreement at one and eight threads, direct-array ownership and layout requirements. |
 | `test_command_line.py` | Cobaya YAML cosmology, explicit evaluate overrides, independent accuracy controls and unsupported-input errors. |
 | `test_covariance_primitives.py` | Gaussian field pairings, projection and analytic count/shape noise. |
-| `test_covariance_spectra.py` | All lens/source Limber cross spectra on common radial nodes. |
+| `test_covariance_fftlog.py` | All lens/source Limber cross spectra on common radial nodes. |
 | `test_covariance_halo.py` | Halo mass integrals, mass completion, small batches and threaded power reads. |
 | `test_covariance_perturbation.py` | Angular averages of gravitational mode coupling. |
-| `test_covariance_non_gaussian.py` | Halo trispectrum terms and background-density responses. |
+| `test_covariance_halo.py` | Halo trispectrum terms and background-density responses. |
 | `test_covariance_ssc.py` | Background fluctuations, mean subtraction and complete cross-block projection. |
 | `test_covariance_operators.py` | Full-sky angular-bin and integer-band operators. |
-| `test_likelihood_comparison.py` | Read the text and packed-triangle covariance formats; preserve signs and apply the same scale-cut indices to every component; reject retained Y null rows. |
+| `test_covariance_survey.py` | Read the text and packed-triangle covariance formats; preserve signs and apply the same scale-cut indices to every component; reject retained Y null rows. |
 | `test_notebook_tools.py` | Owned-array Python calls, interpolation, mode diagnostics and plotting normalization. |
 | `test_covariance_mask.py` | Pair area for a supplied survey footprint. |
-| `test_covariance_fourier.py` | Complete bandpower G/SSC/cNG assembly, two-sided band rebinning, Fourier means and thread determinism. |
+| `test_covariance_survey.py` | Complete bandpower G/SSC/cNG assembly, two-sided band rebinning, Fourier means and thread determinism. |
 | `test_covariance_survey.py` | Survey row layouts, compressed angular projection and complete cross-lens cNG assembly against independent NumPy sums. |
-| `test_covariance_connected.py` | Connected projections over radial nodes: whole matrices equal block-by-block sums bit for bit at any thread count; invalid shapes are rejected before threaded access. |
+| `test_covariance_primitives.py` | Connected projections over radial nodes: whole matrices equal block-by-block sums bit for bit at any thread count; invalid shapes are rejected before threaded access. |
 | `test_covariance_fftlog.py` | FFTLog spherical-Bessel transforms against closed-form integrals, including the lensing kernel near the observer. |
 | `test_covariance_nonlimber.py` | All-pairs Gaussian non-Limber spectra against direct spherical-Bessel sums; crossed pairs, symmetry and thread repeatability. |
 | `test_covariance_ia.py` | Gaussian NLA/TATT spectra: the TATT-to-NLA limit, E and B spectra against the data-vector integrator, B-mode covariance signs, and SSC/cNG unchanged by Gaussian options. |
