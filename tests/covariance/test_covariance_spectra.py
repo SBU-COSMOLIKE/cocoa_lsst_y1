@@ -235,7 +235,7 @@ class CovarianceSpectra(unittest.TestCase):
             for matrix in spectra:
                 # np.ix_(active, active) keeps the rows and columns of the
                 # fields with nonzero auto spectra
-                active = np.diag(matrix) > 0.0
+                active = 0.0 < np.diag(matrix)
                 selected = matrix[np.ix_(active, active)]
                 normalization = np.sqrt(np.outer(np.diag(selected), np.diag(selected)))
                 self.assertGreaterEqual(
@@ -247,10 +247,10 @@ class CovarianceSpectra(unittest.TestCase):
         """Retain foreground magnification and a nonzero cross-lens spectrum."""
         result = self.compute()
         redshift = 1.0/result["geometry"][0]-1.0
-        foreground = redshift < 0.2
-        self.assertTrue(np.any(result["windows"][1, 0, foreground] < 0.0))
-        self.assertTrue(np.any(result["windows"][1, 1, foreground] > 0.0))
-        self.assertTrue(np.all(result["spectra"][:, 0, 1] > 0.0))
+        foreground = 0.2 > redshift
+        self.assertTrue(np.any(0.0 > result["windows"][1, 0, foreground]))
+        self.assertTrue(np.any(0.0 < result["windows"][1, 1, foreground]))
+        self.assertTrue(np.all(0.0 < result["spectra"][:, 0, 1]))
         self.assertEqual(result["spectra"].shape, (
             len(self.ell),
             4,
@@ -314,7 +314,7 @@ class CovarianceSpectra(unittest.TestCase):
                 catalog = field-2
                 amplitude = 1.0
                 reader = self.library.nz_source_photoz
-                if field < 2:
+                if 2 > field:
                     sample = "lens"
                     catalog = field
                     amplitude = self.configuration["survey"]["magnification"][field]
@@ -424,5 +424,5 @@ class CovarianceSpectra(unittest.TestCase):
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

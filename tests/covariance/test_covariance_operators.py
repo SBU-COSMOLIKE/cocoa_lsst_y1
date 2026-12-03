@@ -256,7 +256,7 @@ class CovarianceOperators(unittest.TestCase):
                 # tolerance would hide losing it. The almost full-sky last
                 # bin can instead have a vanishing scalar integral.
                 absolute_tolerance = 0.0
-                if row == 2:
+                if 2 == row:
                     absolute_tolerance = 5.e-15
                 np.testing.assert_allclose(
                     actual[probe, row, 7],
@@ -343,8 +343,8 @@ class CovarianceOperators(unittest.TestCase):
             8192,
         ):
             nodes, weights = ci.covariance_integration_rule(nquad=count)
-            self.assertTrue(np.all(np.diff(nodes) > 0.0))
-            self.assertTrue(np.all(weights > 0.0))
+            self.assertTrue(np.all(0.0 < np.diff(nodes)))
+            self.assertTrue(np.all(0.0 < weights))
             for degree in (
                 0,
                 2,
@@ -355,8 +355,8 @@ class CovarianceOperators(unittest.TestCase):
                 np.testing.assert_allclose(
                     integral,
                     2/(degree+1),
-                    rtol=2.e-14 if count <= 1024 else 0.,
-                    atol=0. if count <= 1024 else 1.e-9,
+                    rtol=2.e-14 if 1024 >= count else 0.,
+                    atol=0. if 1024 >= count else 1.e-9,
                 )
         for count in (
             16,
@@ -485,5 +485,5 @@ class CovarianceOperators(unittest.TestCase):
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

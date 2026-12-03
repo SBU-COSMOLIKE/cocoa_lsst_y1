@@ -114,11 +114,11 @@ def test_rf_C_ss(shear_state):
     assert np.isfinite(EE).all()
     # a normalized cumulative fraction, monotone in the cutoff; the
     # slack (1e-6 below 0, 1% above 1) absorbs quadrature error
-    assert (EE > -1e-6).all() and (EE < 1.0 + 1e-2).all()
+    assert (-1e-6 < EE).all() and (EE < 1.0 + 1e-2).all()
     # filled = the entries the array overload computes (bin pairs with
     # i <= j; the others stay 0); EE[-1] (largest cutoff) must not lie
     # below EE[0] (smallest cutoff) on them
-    filled = np.abs(EE[-1]) > 1e-12
+    filled = 1e-12 < np.abs(EE[-1])
     assert (EE[-1][filled] >= EE[0][filled] - 1e-6).all()
     (ee, bb) = ci.rf_C_ss_tomo_limber(
         k=float(KK[1]),
@@ -160,7 +160,7 @@ def test_rf_xi(shear_state):
     (XP, XM) = ci.rf_xi_tomo_limber(k=KK[:2])
     XP, XM = np.asarray(XP), np.asarray(XM)
     assert np.isfinite(XP).all() and np.isfinite(XM).all()
-    assert (XP > -1e-6).all() and (XP < 1.0 + 1e-2).all()
+    assert (-1e-6 < XP).all() and (XP < 1.0 + 1e-2).all()
     (xp, xm) = ci.rf_xi_tomo_limber(
         k=float(KK[0]),
         nt=5,

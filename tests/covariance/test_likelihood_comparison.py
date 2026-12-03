@@ -54,17 +54,17 @@ def test_supplied_formats_and_cuts(
     first, second = np.triu_indices(n=3)
     values = expected[first, second]
     filename = "cov.txt"
-    if format == "packed":
+    if "packed" == format:
         filename = "cov.npy"
         np.save(file=tmp_path/filename, arr=values)
     else:
-        if format == "three":
+        if "three" == format:
             table = np.column_stack(tup=(
                 first,
                 second,
                 values,
             ))
-        elif format == "four":
+        elif "four" == format:
             table = np.column_stack(tup=(
                 first,
                 second,
@@ -113,7 +113,7 @@ def test_supplied_formats_and_cuts(
     # A leading submatrix supports the galaxy/shear block in a joint CMB
     # file. It must preserve the original file size in the saved metadata.
     prefix = read_likelihood_covariance(dataset=tmp_path/"selected.dataset", size=2)
-    assert prefix["file_size"] == 3
+    assert 3 == prefix["file_size"]
     np.testing.assert_array_equal(prefix["total"], expected[:2, :2])
 
 

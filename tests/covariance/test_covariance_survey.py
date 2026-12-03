@@ -34,7 +34,7 @@ def test_observable_layout():
     )
     assert lsst.shape == (60, 3)
     assert roman.shape == (141, 3)
-    assert np.sum(roman[:, 0] == 2) == 61
+    assert 61 == np.sum(2 == roman[:, 0])
 
 
 def test_compressed_transform():

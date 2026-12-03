@@ -76,7 +76,7 @@ def _switch_fastpt(
     import numpy as np
 
     library = CDLL(ci.__file__)
-    if sector == "ia":
+    if "ia" == sector:
         symbol = "FPTIA"
         rebuild = library.get_FPT_IA
         read = library.FPT_IA_tables
@@ -104,14 +104,14 @@ def _switch_fastpt(
         "cutoff": table.cutoff / scale,
         "N": table.count,
     }
-    if sector == "bias":
+    if "bias" == sector:
         arguments["sigma4"] = table.sigma4 * scale**3
     payload = original * scale**3
     payload[k_row] = original[k_row] / scale
     if changed_payload:
         # A changed spectrum makes the producer switch visible in the table.
         column = int(np.argmax(np.abs(payload[0])))
-        assert payload[0, column] != 0.0
+        assert 0.0 != payload[0, column]
         payload[0, column] *= 1.125
     ci.init_IA(
         ia_model=1,
@@ -169,7 +169,7 @@ def _run_sequence(check):
         blas_threads = {
             pool["num_threads"]
             for pool in threadpool_info()
-            if pool["user_api"] == "blas"
+            if "blas" == pool["user_api"]
         }
         assert blas_threads == {1}, blas_threads
         name = u.EXAMPLES["example2"]["likelihood"]
@@ -186,7 +186,7 @@ def _run_sequence(check):
             _switch_fastpt(
                 ci,
                 sector=sector,
-                changed_payload=payload == "changed",
+                changed_payload="changed" == payload,
             )
             return
         if check.startswith("geometry_"):
@@ -220,12 +220,12 @@ def _run_sequence(check):
             np.testing.assert_array_equal(ci.compute_data_vector_masked(), baseline)
             assert np.isfinite(ci.compute_chi2(datavector=baseline))
             ci.init_binning(**shifted)
-            if check == "geometry_vector":
+            if "geometry_vector" == check:
                 ci.compute_data_vector_masked()
             else:
                 ci.compute_chi2(datavector=baseline)
             return
-        if check == "pca":
+        if "pca" == check:
             assert not like.use_baryon_pca
             # One PC of ones with amplitude Q = 1 adds exactly 1 to every
             # unmasked row, a known change. The next model (below) must
@@ -236,12 +236,12 @@ def _run_sequence(check):
             shifted = np.asarray(ci.compute_data_vector_masked_with_baryon_pcs(Q=[1.0]))
             np.testing.assert_array_equal(shifted[mask], baseline[mask] + 1.0)
 
-    if check == "data":
+    if "data" == check:
         ci.initial_setup()
-        assert np.asarray(ci.get_mask()).size == 0
-        assert np.asarray(ci.get_dv_masked()).size == 0
-        assert np.asarray(ci.get_cov_masked()).size == 0
-        assert np.asarray(ci.get_inv_cov_masked()).size == 0
+        assert 0 == np.asarray(ci.get_mask()).size
+        assert 0 == np.asarray(ci.get_dv_masked()).size
+        assert 0 == np.asarray(ci.get_cov_masked()).size
+        assert 0 == np.asarray(ci.get_inv_cov_masked()).size
     else:
         with u.make_model(info) as model:
             result = model.logposterior(point, cached=False)
@@ -309,10 +309,10 @@ def test_native_cache_transition(
     )
     output = worker.stdout + worker.stderr
     if expected:
-        assert worker.returncode == 1 and expected in output, output
+        assert 1 == worker.returncode and expected in output, output
     else:
-        assert worker.returncode == 0, output
+        assert 0 == worker.returncode, output
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     _run_sequence(sys.argv[1])

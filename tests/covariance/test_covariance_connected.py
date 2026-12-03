@@ -118,11 +118,11 @@ def connected_block_reference(
         groups.append(np.flatnonzero(probes == probe))
     for left_probe in range(4):
         left_rows = groups[left_probe]
-        if len(left_rows) == 0:
+        if 0 == len(left_rows):
             continue
         for right_probe in range(left_probe, 4):
             right_rows = groups[right_probe]
-            if len(right_rows) == 0:
+            if 0 == len(right_rows):
                 continue
             for first in range(nbin):
                 start = first if left_probe == right_probe else 0

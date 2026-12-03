@@ -355,7 +355,7 @@ def test_toy_example_of_the_note():
         atol=1e-15,
     )
     assert result["ratio"] == pytest.approx(np.sqrt(6.5/6.0), rel=1e-13)
-    assert round(result["ratio"], 3) == 1.041
+    assert 1.041 == round(result["ratio"], 3)
 
     # noise on the pair's own columns: the exact determinant of
     # F + diag(a_w0, a_wa, 0) by cofactor expansion,
@@ -599,7 +599,7 @@ def test_derivative_equals_get_ddv():
             AccuracyBoost=2.5,
             invcov=inverse_covariance,
         )
-        assert model.calls == 5
+        assert 5 == model.calls
         assert model.boosts == [2.5]*5
         np.testing.assert_array_equal(fiducial, FIDUCIAL)
         reference = get_ddv(
@@ -859,8 +859,8 @@ def test_input_validation():
         j=1,
         a=np.zeros(3),
     )
-    assert result["dlnFoM"] == 0.0
-    assert result["ratio"] == 1.0
+    assert 0.0 == result["dlnFoM"]
+    assert 1.0 == result["ratio"]
     assert get_FoM(
         0,
         1,
@@ -982,8 +982,8 @@ def test_bounded_fisher_gaussian_proposal_matches_truncated_normal(tmp_path):
         rtol=0.004,
     )
     with np.load(tmp_path / "bounded_samples.npz") as saved:
-        assert str(saved["proposal"]) == "joint Gaussian"
-        values = saved["values"][saved["weights"] > 0]
+        assert "joint Gaussian" == str(saved["proposal"])
+        values = saved["values"][0 < saved["weights"]]
         assert np.all((values >= saved["lower"]) & (values <= saved["upper"]))
 
 
@@ -1013,7 +1013,7 @@ def test_bounded_fisher_keeps_uniform_null_direction(tmp_path):
         rtol=0.005,
     )
     with np.load(tmp_path / "bounded_samples.npz") as saved:
-        assert str(saved["proposal"]) == "uniform and conditional Gaussian"
+        assert "uniform and conditional Gaussian" == str(saved["proposal"])
 
 
 def test_bounded_fisher_gaussian_keeps_coupled_amplitude_cut(tmp_path):
@@ -1042,6 +1042,6 @@ def test_bounded_fisher_gaussian_keeps_coupled_amplitude_cut(tmp_path):
         ]],
     )
     result = sample_matter_emulator_fisher(tmp_path, sample_power=13)
-    values = result["values"][result["weights"] > 0]
-    assert np.all((values[:, 0]/2.0)*values[:, 1]**2 <= 1.0)
-    assert len(values) > 1000
+    values = result["values"][0 < result["weights"]]
+    assert np.all(1.0 >= (values[:, 0]/2.0)*values[:, 1]**2)
+    assert 1000 < len(values)

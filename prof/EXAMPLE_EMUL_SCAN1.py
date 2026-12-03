@@ -380,14 +380,14 @@ def min_chi2(
             T,
         ) = args
         params = np.array(params, dtype='float64')
-        if fixed > -1:
+        if -1 < fixed:
             params = np.insert(
                 params,
                 fixed,
                 z,
             )
         return chi2(p=params)/T
-    if fixed > -1:
+    if -1 < fixed:
         z      = x0[fixed]
         x0     = np.delete(x0, (fixed))
         args = (
@@ -534,7 +534,7 @@ etheta = emultheta(
 from mpi4py import MPI
 from mpi4py.futures import MPIPoolExecutor
 
-if __name__ == '__main__':
+if '__main__' == __name__:
     # 1st: Set the parameter range ---------------------------------------------
     executor = MPIPoolExecutor()
     comm = MPI.COMM_WORLD

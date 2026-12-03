@@ -66,7 +66,7 @@ def test_band_rebinning_and_thread_determinism(tmp_path):
     # 3 w; Fourier space has one shear spectrum per pair, so the xi-
     # rows (probe 1) are dropped
     rows = cov.observable_rows(nlens=2, nsource=2)
-    rows = np.ascontiguousarray(rows[rows[:, 0] != 1])
+    rows = np.ascontiguousarray(rows[1 != rows[:, 0]])
     noise = cov.noise_powers(
         lens_density=[3., 4.],
         source_density=[5., 6.],
@@ -131,7 +131,7 @@ def test_band_rebinning_and_thread_determinism(tmp_path):
                 rtol=3.e-14,
                 atol=0.,
             )
-    assert result["pair_area_sr2"].size == 0
+    assert 0 == result["pair_area_sr2"].size
     assert cov.covariance_modes(matrix=result["total"])["positive_definite"]
 
     # A band's normalization is its number of harmonic modes. Averaging

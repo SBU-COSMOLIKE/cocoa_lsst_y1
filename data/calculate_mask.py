@@ -46,32 +46,32 @@ for Year in [1]:
       5,
       6,
   ]:
-    if (mask_choice == 1):
+    if (1 == mask_choice):
       # LSST_Y1_M1.mask (l_max = 3000) -------------------------------------
       ξp_CUTOFF = 2.756  # cutoff scale in arcminutes
       ξm_CUTOFF = 8.6955 # cutoff scale in arcminutes
       gc_CUTOFF = 21     # Galaxy clustering cutoff in Mpc/h
-    elif (mask_choice == 2):
+    elif (2 == mask_choice):
       # LSST_Y1_M2.mask (l_max = 1500) -------------------------------------
       ξp_CUTOFF = 5.512  # cutoff scale in arcminutes
       ξm_CUTOFF = 17.391 # cutoff scale in arcminutes
       gc_CUTOFF = 21     # Galaxy clustering cutoff in Mpc/h
-    elif (mask_choice == 3):
+    elif (3 == mask_choice):
       # LSST_Y1_M3.mask (l_max = 750) --------------------------------------
       ξp_CUTOFF = 11.024  # cutoff scale in arcminutes
       ξm_CUTOFF = 34.782 # cutoff scale in arcminutes
       gc_CUTOFF = 21     # Galaxy clustering cutoff in Mpc/h
-    elif (mask_choice == 4):
+    elif (4 == mask_choice):
       # LSST_Y1_M4.mask (l_max = 375) --------------------------------------
       ξp_CUTOFF = 22.048 # cutoff scale in arcminutes
       ξm_CUTOFF = 69.564 # cutoff scale in arcminutes
       gc_CUTOFF = 21     # Galaxy clustering cutoff in Mpc/h
-    elif (mask_choice == 5):
+    elif (5 == mask_choice):
       # LSST_Y1_M5.mask (l_max = 187.5) ------------------------------------
       ξp_CUTOFF = 44.096  # cutoff scale in arcminutes
       ξm_CUTOFF = 139.128 # cutoff scale in arcminutes
       gc_CUTOFF = 21      # Galaxy clustering cutoff in Mpc/h
-    elif (mask_choice == 6):
+    elif (6 == mask_choice):
       # LSST_Y1_M6.mask: no angular cut; gamma_t still drops the
       # low-efficiency lens-source pairs, so not every entry is 1 ----------
       ξp_CUTOFF = 0 # cutoff scale in arcminutes
@@ -134,7 +134,7 @@ for Year in [1]:
       return theta_rad * 180. / np.pi * 60.
 
     # zavg = mean redshift of each of the five Y1 lens bins
-    if (Year == 1):
+    if (1 == Year):
       zavg = [
           0.3269670081723307,
           0.5086885453137051,
@@ -156,7 +156,7 @@ for Year in [1]:
     # of bin i (dimensionless, between 0 and 1). The pairs are visited lens
     # bin first, source bin fastest, the gamma_t order of the data vector; a
     # pair at or below ggl_efficiency_cut is removed at every angle.
-    if (Year == 1):
+    if (1 == Year):
       ggl_efficiency = [
           [
               0.4456315654,
@@ -196,7 +196,7 @@ for Year in [1]:
       ]
 
     γt_mask = [] 
-    if (Year == 1):
+    if (1 == Year):
       for i in range(N_LENS): 
         for j in range(N_SRC):
           if ggl_efficiency[i][j] > ggl_efficiency_cut[0]:
@@ -216,7 +216,7 @@ for Year in [1]:
         γt_mask,
         w_mask,
     ])
-    if (Year == 1):
+    if (1 == Year):
       np.savetxt(
           "LSST_Y" + str(Year) + "_M" + str(mask_choice) +
         "_GGLOLAP" + str(ggl_efficiency_cut[0]) + ".mask",

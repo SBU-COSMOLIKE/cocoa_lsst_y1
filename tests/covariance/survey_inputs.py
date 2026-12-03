@@ -95,7 +95,7 @@ def create_inputs(directory):
         for lower, upper in survey[f"{sample}_support_z"]:
             fraction = (z-lower)/(upper-lower)
             density = np.zeros_like(z)
-            inside = (fraction > 0.0) & (fraction < 1.0)
+            inside = (0.0 < fraction) & (1.0 > fraction)
             t = fraction[inside]
             density[inside] = 30*t**2*(1-t)**2/(upper-lower)
             columns.append(density)

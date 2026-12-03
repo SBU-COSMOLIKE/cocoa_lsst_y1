@@ -57,7 +57,7 @@ from cosmolike_notebook_utils.covariance.command_line import run_covariance
 # __name__ is "__main__" only when this file runs as a script. run_covariance
 # parses the command line, checks the output path and the yaml before any
 # numerical work, runs CAMB and the covariance terms, and writes the archive.
-if __name__ == "__main__":
+if "__main__" == __name__:
     run_covariance(
         interface=ci,
         survey=survey,

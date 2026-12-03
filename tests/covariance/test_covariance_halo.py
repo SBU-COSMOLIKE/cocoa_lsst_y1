@@ -20,7 +20,7 @@ import numpy as np
 # The halo checks are the fleet's opt-in tier (dozens of full mass
 # integrations): they run only when COCOA_HALO_SLOW=1 is set, the
 # same flag the halo-model suites of every project read.
-RUN_SLOW = os.environ.get("COCOA_HALO_SLOW", "0") == "1"
+RUN_SLOW = "1" == os.environ.get("COCOA_HALO_SLOW", "0")
 
 
 @unittest.skipUnless(
@@ -545,5 +545,5 @@ class HaloCovariance(unittest.TestCase):
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

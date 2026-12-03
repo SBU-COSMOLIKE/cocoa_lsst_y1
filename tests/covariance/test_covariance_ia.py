@@ -138,11 +138,11 @@ def test_tatt_against_data_vector_projection(survey):
             scale = np.max(np.abs(expected_e), axis=1)[:, None]
             error = np.max(np.abs(change_e-expected_e)/scale)
             print(f"TATT E correction vs data vector: {error:.3e}")
-            assert error < 5.e-4
+            assert 5.e-4 > error
             scale_b = np.max(np.abs(bb), axis=1)[:, None]
             error_b = np.max(np.abs(measured_b-bb)/scale_b)
             print(f"TATT BB vs data vector: {error_b:.3e}")
-            assert error_b < 5.e-4
+            assert 5.e-4 > error_b
             ci.set_omp_threads(1)
             repeated = spectra(
                 edges=edges,
@@ -327,7 +327,7 @@ def test_gaussian_options_leave_ssc_cng_unchanged(survey):
         model = gaussian_model(gaussian=choice, nsource=2)
         settings["gaussian"] = model
         ci.init_IA(
-            ia_model=1 if model["ia"] == "TATT" else 0,
+            ia_model=1 if "TATT" == model["ia"] else 0,
             ia_redshift_evolution=2,
             ia_code=0,
         )
@@ -355,5 +355,5 @@ def test_gaussian_options_leave_ssc_cng_unchanged(survey):
         # the total, normalized to unit diagonal (a correlation matrix),
         # must be positive definite: its smallest eigenvalue is positive
         scale = np.sqrt(np.outer(np.diag(actual["total"]), np.diag(actual["total"])))
-        assert np.linalg.eigvalsh(actual["total"]/scale)[0] > 0.0
+        assert 0.0 < np.linalg.eigvalsh(actual["total"]/scale)[0]
     set_alignment(model=0)

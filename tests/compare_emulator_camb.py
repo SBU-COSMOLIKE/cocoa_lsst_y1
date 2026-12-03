@@ -109,7 +109,7 @@ def fisher_calibration_columns(
       {name: (derivative, derivative)}: the h and h/2 slots of the
       shared driver hold the same exact column.
     """
-    if (likelihood.probe != "xi" or likelihood.use_baryon_pca
+    if ("xi" != likelihood.probe or likelihood.use_baryon_pca
             or likelihood.create_baryon_pca):
         return {}
     from cosmolike_notebook_utils.fisher import shear_calibration_derivatives
@@ -271,7 +271,7 @@ def main(
     if args.ladder and args.validate_fisher_steps:
         parser.error("--ladder belongs to the cheap screen, not --validate-fisher-steps.")
     benchmark = project / "tests/fisher_reference"
-    if args.probe != "shear":
+    if "shear" != args.probe:
         benchmark /= args.probe
     benchmark_yaml = benchmark / "benchmark.yaml"
     if args.configuration is None:
@@ -284,13 +284,13 @@ def main(
     if args.mpi:
         from mpi4py import MPI
         mpi_comm = MPI.COMM_WORLD
-    elif int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
+    elif 1 < int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")):
         parser.error("Use --mpi with mpirun to distribute work without duplicate writes.")
-    if args.models < 1 or args.limit <= 0:
+    if 1 > args.models or 0 >= args.limit:
         parser.error("models and limit must be positive")
     points_file = args.points.resolve() if args.points is not None else None
     if args.plot_only is not None:
-        if mpi_comm is not None and mpi_comm.Get_rank() != 0:
+        if mpi_comm is not None and 0 != mpi_comm.Get_rank():
             sys.exit(0)
         output = args.plot_only.resolve()
         local = output / "local"
@@ -307,8 +307,8 @@ def main(
     local_points = args.local_points.resolve() if args.local_points is not None else None
     # The standard run (benchmark YAML, 50 models, seed 137, no
     # --points table) reads the saved point tables instead of drawing.
-    official = (standard_configuration and args.models == 50
-                and args.seed == 137 and points_file is None)
+    official = (standard_configuration and 50 == args.models
+                and 137 == args.seed and points_file is None)
     fisher_reference = args.fisher_reference
     if fisher_reference is not None:
         fisher_reference = fisher_reference.resolve()
@@ -322,7 +322,7 @@ def main(
     if standard_configuration and fisher_reference is None:
         fisher_reference = benchmark
     cuts = {}
-    if fisher and standard_configuration and args.probe == "3x2pt":
+    if fisher and standard_configuration and "3x2pt" == args.probe:
         # EXAMPLE_EVALUATE2 keeps the clustering amplitude bounded with
         # one prior, (A_s/2.1)(b_i/b_i,fid)^2 <= 8 for the largest ratio
         # over the five lens bins (10^9 A_s = As_1e9, b_i = LSST_B1_i).
@@ -399,5 +399,5 @@ def main(
     )
     sys.exit(1 if failed else 0)
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     main()

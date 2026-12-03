@@ -239,7 +239,7 @@ def test_gaussian_bessel_integrals(
                 print(
                     f"ell={ell}, p={power}: peak-scaled error {error/np.max(exact):.3e}",
                 )
-                assert error/np.max(exact) < 1.e-8
+                assert 1.e-8 > error/np.max(exact)
                 field += 1
 
 
@@ -272,4 +272,4 @@ def test_lensing_observer_endpoint(transform_library):
         3.5,
         -wave[0]**2/4,
     )/30
-    assert np.max(np.abs(transfer[0, 0]-exact))/np.max(exact) < 2.e-9
+    assert 2.e-9 > np.max(np.abs(transfer[0, 0]-exact))/np.max(exact)

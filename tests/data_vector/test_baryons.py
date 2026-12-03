@@ -88,7 +88,7 @@ def test_emul2_applies_external_baryon_suppression():
             rows = {}
             k = self.grid["k"]
             for z in self.grid["z"]:
-                if factor == 1.0:
+                if 1.0 == factor:
                     rows[z] = np.ones_like(k)
                 else:
                     rows[z] = factor * (1.0 + 0.005 * z + 0.02 * np.log10(k))
@@ -142,5 +142,5 @@ def test_emul2_applies_external_baryon_suppression():
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays
 # idle under pytest
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main(verbosity=2)

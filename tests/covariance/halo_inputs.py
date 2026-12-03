@@ -245,7 +245,7 @@ class HaloInputs:
                 concentration = self.core.conc(halo_mass, scale_factor)
                 for index, wavenumber in enumerate(k[row]):
                     value = 1.0
-                    if wavenumber > 0:
+                    if 0 < wavenumber:
                         value = self.core.u_nfw_c(
                             concentration,
                             wavenumber,
@@ -256,7 +256,7 @@ class HaloInputs:
             concentration = self.core.conc(mass_min, scale_factor)
             for index, wavenumber in enumerate(k[row]):
                 value = 1.0
-                if wavenumber > 0:
+                if 0 < wavenumber:
                     value = self.core.u_nfw_c(
                         concentration,
                         wavenumber,

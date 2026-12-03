@@ -379,7 +379,7 @@ class NonGaussianCovariance(unittest.TestCase):
             moments=moments,
             tree=tree,
         )
-        self.assertTrue(np.any(actual[4] < 0.0))
+        self.assertTrue(np.any(0.0 > actual[4]))
         scale = 4282.7494
         converted_moments = moments.copy()
         for role, exponent in enumerate((
@@ -462,5 +462,5 @@ class NonGaussianCovariance(unittest.TestCase):
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

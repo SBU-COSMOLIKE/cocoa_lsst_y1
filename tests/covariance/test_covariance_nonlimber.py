@@ -208,7 +208,7 @@ def test_direct_bessel_reference(survey):
     scale = np.sqrt(diagonal[:, :, None]*diagonal[:, None, :])
     error = np.max(np.abs(actual["spectra"]-fine["spectra"])/scale)
     print(f"non-Limber nested chi refinement: {error:.3e}")
-    assert error < 2.e-4
+    assert 2.e-4 > error
     for index, mode in enumerate(ell):
         coarse = direct_projection(
             snapshot=baseline,
@@ -223,11 +223,11 @@ def test_direct_bessel_reference(survey):
             nk=4097,
         )
         change = np.max(np.abs(reference[:2]-coarse[:2])/scale[index, :2])
-        assert change < 2.e-5
+        assert 2.e-5 > change
         correction = actual["spectra"][index]-baseline["spectra"][index]
         error = np.max(np.abs(correction[:2]-reference[:2])/scale[index, :2])
         print(f"ell={mode:g}, direct Bessel comparison: {error:.3e}")
-        assert error < 2.e-4
+        assert 2.e-4 > error
     np.testing.assert_array_equal(
         actual["spectra"][:, 2:, 2:],
         baseline["spectra"][:, 2:, 2:],
@@ -272,11 +272,11 @@ def test_backends_threads_and_high_ell(survey):
     assert np.any(result["spectra"][:3, :2, 2:] != baseline["spectra"][:3, :2, 2:])
     for matrix in result["spectra"]:
         norm = np.sqrt(np.outer(np.diag(matrix), np.diag(matrix)))
-        assert np.linalg.eigvalsh(matrix/norm)[0] > 0.0
+        assert 0.0 < np.linalg.eigvalsh(matrix/norm)[0]
     norm = np.sqrt(
         np.outer(
             np.diag(baseline["spectra"][-2]),
             np.diag(baseline["spectra"][-2]),
         ),
     )
-    assert np.max(np.abs(result["spectra"][-2]-baseline["spectra"][-2])/norm) < 0.01
+    assert 0.01 > np.max(np.abs(result["spectra"][-2]-baseline["spectra"][-2])/norm)

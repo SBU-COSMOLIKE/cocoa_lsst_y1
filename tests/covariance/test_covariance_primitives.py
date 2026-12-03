@@ -417,7 +417,7 @@ class CovariancePrimitives(unittest.TestCase):
                 for right in range(4):
                     # An auto pair cannot have both a lens and a source ID.
                     # gamma_t is only defined with lens-first/source-second IDs.
-                    if np.array_equal(ids, auto_ids) and (left == 2 or right == 2):
+                    if np.array_equal(ids, auto_ids) and (2 == left or 2 == right):
                         continue
                     actual = self.library.gaussian_noise_pair_cov(
                         left,
@@ -542,5 +542,5 @@ class CovariancePrimitives(unittest.TestCase):
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

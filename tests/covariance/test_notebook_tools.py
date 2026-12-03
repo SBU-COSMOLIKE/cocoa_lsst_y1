@@ -59,7 +59,7 @@ class NotebookCovariance(unittest.TestCase):
             num=9,
         )
         np.testing.assert_array_equal(edges[13:], upper)
-        self.assertTrue(np.all(np.diff(edges) > 0.0))
+        self.assertTrue(np.all(0.0 < np.diff(edges)))
 
     def test_single_accuracy_boost(self):
         """Refinement keeps every old interpolation node, even as cutoffs grow.
@@ -223,8 +223,8 @@ class NotebookCovariance(unittest.TestCase):
         ):
             nodes, weights = ci.covariance_integration_rule(nquad=count)
             self.assertEqual(nodes.size, count)
-            self.assertTrue(np.all(np.diff(nodes) > 0))
-            self.assertTrue(np.all(weights > 0))
+            self.assertTrue(np.all(0 < np.diff(nodes)))
+            self.assertTrue(np.all(0 < weights))
             np.testing.assert_array_equal(nodes, -nodes[::-1])
             np.testing.assert_array_equal(weights, weights[::-1])
             for degree in (
@@ -268,7 +268,7 @@ class NotebookCovariance(unittest.TestCase):
                 np.testing.assert_array_equal(retained, grid[:len(retained)])
                 self.assertGreaterEqual(retained[-1], cutoff)
                 self.assertGreaterEqual(len(retained), 2)
-                if cutoff > 2:
+                if 2 < cutoff:
                     self.assertLess(retained[-2], cutoff)
                 self.assertFalse(np.shares_memory(retained, grid))
 
@@ -725,9 +725,9 @@ def test_forecast_archive_preserves_arrays_and_resolved_settings(tmp_path):
             np.testing.assert_array_equal(saved[name], result[name])
         settings = json.loads(str(saved["settings_json"]))
         assert settings["band_first"] == [5, 15]
-        assert settings["cosmology"]["mnu"] == 0.0
-        assert settings["space"] == "fourier"
-        assert settings["accuracy_boost"] == 2
+        assert 0.0 == settings["cosmology"]["mnu"]
+        assert "fourier" == settings["space"]
+        assert 2 == settings["accuracy_boost"]
 
     del result["ssc_normalization_signal"]
     save_forecast(result=result, filename=output)
@@ -738,5 +738,5 @@ def test_forecast_archive_preserves_arrays_and_resolved_settings(tmp_path):
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

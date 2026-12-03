@@ -217,7 +217,7 @@ class PerturbationCovariance(unittest.TestCase):
                     # not the rearranged double-precision expression used by C.
                     mu = -mp.cos(gap)
                     s2 = (k-q)**2+4*k*q*mp.sin(gap/2)**2
-                    if s2 == 0:
+                    if 0 == s2:
                         return mp.mpf(0)  # P(0)=0; bracket has a finite limit
                     ps = mp.sqrt(s2)/(1+s2)**2
                     dot_k = -(k*k+k*q*mu)
@@ -306,5 +306,5 @@ class PerturbationCovariance(unittest.TestCase):
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

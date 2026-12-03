@@ -465,7 +465,7 @@ def chain(
     ):
         """Return the log probability -chi2/2 emcee samples (-inf if forbidden)."""
         res = chi2(params)
-        if (res > 1.e19 or np.isinf(res) or  np.isnan(res)):
+        if (1.e19 < res or np.isinf(res) or  np.isnan(res)):
           return -np.inf
         else:
           return -0.5*res
@@ -527,7 +527,7 @@ def chain(
 # MPIPool (schwimmbad) makes MPI rank 0 the master, which runs the block;
 # every other rank waits in pool.wait(), evaluating the walkers the master
 # sends, until the master closes the pool, and then exits.
-if __name__ == '__main__':
+if '__main__' == __name__:
     with MPIPool() as pool:
         if not pool.is_master():
             pool.wait()

@@ -56,15 +56,15 @@ def test_fixed_cosmology_and_independent_boosts(tmp_path):
         filename=write_input(tmp_path=tmp_path, info=info),
         survey=survey,
     )
-    assert settings["cosmology"]["H0"] == 68.0
-    assert settings["cosmology"]["w0pwa"] == -0.8
-    assert settings["cosmology"]["CAMBAccuracyBoost"] == 1.5
+    assert 68.0 == settings["cosmology"]["H0"]
+    assert -0.8 == settings["cosmology"]["w0pwa"]
+    assert 1.5 == settings["cosmology"]["CAMBAccuracyBoost"]
     # covariance_accuracy's rules: nwindow = 16384 x window boost (3) x
     # global boost (2) + 1 samples; integration_accuracy 1 selects the
     # 128-node quadrature rule
     assert settings["nwindow"] == 16384*3*2+1
-    assert settings["radial_nquad"] == 128
-    assert run["space"] == "real"
+    assert 128 == settings["radial_nquad"]
+    assert "real" == run["space"]
     assert run["threads"] == int(os.environ["OMP_NUM_THREADS"])
 
 
@@ -80,7 +80,7 @@ def test_evaluate_override_is_explicit(tmp_path):
         filename=write_input(tmp_path=tmp_path, info=info),
         survey=survey,
     )
-    assert settings["cosmology"]["H0"] == 67.0
+    assert 67.0 == settings["cosmology"]["H0"]
 
 
 def test_unsupported_physics_or_misspelled_options_fail(tmp_path):
@@ -129,7 +129,7 @@ def test_gaussian_choices_and_environment_threads(tmp_path):
     # = 1000 x global boost
     assert settings["gaussian"]["A1"] == [0.6]*5
     assert settings["nonlimber_nchi"] == 4096*2*2+1
-    assert settings["nonlimber_lmax"] == 2000
+    assert 2000 == settings["nonlimber_lmax"]
     info["covariance"]["threads"] = 8
     with pytest.raises(ValueError, match="OMP_NUM_THREADS"):
         load_run_configuration(

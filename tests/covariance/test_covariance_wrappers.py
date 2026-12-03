@@ -316,13 +316,13 @@ def notebook_layout(
     Returns:
       an array with the values of values in the requested memory layout.
     """
-    if layout == 'fortran':
+    if 'fortran' == layout:
         return np.array(
             values,
             order='F',
             copy=True,
         )
-    if layout == 'sliced':
+    if 'sliced' == layout:
         shape = tuple(2*size for size in values.shape)
         parent = np.zeros(shape=shape, dtype=values.dtype)
         selection = tuple(slice(
@@ -338,7 +338,7 @@ def notebook_layout(
         order='C',
         copy=True,
     )
-    if layout == 'readonly':
+    if 'readonly' == layout:
         result.setflags(write=False)
     return result
 

@@ -103,9 +103,9 @@ for i in range(7):
     data = np.loadtxt(root + params[i] + '.txt', comments="#",)
     # Panels 2 and 3 show 100 x omegab and 10 x omegam, so the tick labels
     # stay short; the parabola and the interval text use the scaled values
-    if i == 2:
+    if 2 == i:
         data[:,0] = 100*data[:,0]
-    if i == 3:
+    if 3 == i:
         data[:,0] = 10*data[:,0]
     # x = the fixed values; y = Delta chi2, the minimum chi2 at each value
     # minus the smallest of them
@@ -170,7 +170,7 @@ for i in range(7):
         labelsize=15,
     )
     ax[i].set_xlabel(latex[i],fontsize = 19)
-    if i == 0 or i==4:
+    if 0 == i or 4 == i:
         ax[i].set_ylabel('$\\Delta \\chi^2$',fontsize = 19)
     ax[i].set_ylim(np.min(y),np.max(y))
     ax[i].set_xlim(data[0,0]-0.075*(data[-1,0]-data[0,0]),
@@ -196,7 +196,7 @@ for i in range(7):
             c - y0,
         ])
         real_roots = [np.real(r) for r in roots if np.isreal(r)]
-        if len(real_roots) == 2:
+        if 2 == len(real_roots):
             sigma_lines[y0] = sorted(real_roots)
             for r in real_roots:
                 ax[i].axvline(
