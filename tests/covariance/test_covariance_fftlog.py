@@ -87,7 +87,7 @@ def row_addresses(values):
 
 
 def project(
-    library,  # native transform library from the test fixture
+    library,  # native transform library initialized for this check
     chi,  # log-spaced radial grid
     radial,  # radial functions [n_field, n_chi]
     powers,  # kernel denominator power per field: 0 or 2
@@ -176,7 +176,7 @@ def project(
     96,
 ])
 def test_gaussian_bessel_integrals(
-    transform_library,  # native transform library from the test fixture
+    transform_library,  # native transform library initialized for this check
     first,  # first multipole of the block
 ):
     """Check normalization, both kernels, parity recurrence and team reuse.

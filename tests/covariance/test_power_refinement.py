@@ -83,7 +83,7 @@ def test_refinement_one_preserves_every_input(tables):
 
 @pytest.mark.parametrize("refinement", [8, 16])
 def test_nested_natural_cubic_all_fields(
-    tables,  # input power and background tables from the test fixture
+    tables,  # power spectra and background tables used in the refinement check
     refinement,  # number of subdivisions of each original wavenumber interval
 ):
     """Every original node survives, and only the inserted powers use cubics."""
