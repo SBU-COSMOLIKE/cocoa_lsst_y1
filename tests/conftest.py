@@ -3,7 +3,7 @@
 pytest requires a conftest.py inside each project's tests folder (it
 discovers the file by walking up from the collected tests), so this
 file cannot move; its content is the shared implementation in
-cosmolike_core/cocoa_testing.py, bound here. This project's --mask
+cosmolike_core/cocoa_testing/, bound here. This project's --mask
 choices come from its FASTPT_MASK_DATASETS table: the frozen M1
 mask, the M2-M6 variants, and the all-ones mask.
 """
@@ -15,7 +15,7 @@ import sys
 # (cocoa_testing), both computed from this file's location so the
 # imports work no matter where pytest was launched from.
 # cocoa_test_utils.py is the project's short binding to the shared
-# harness cosmolike_core/cocoa_testing.py (it adds the core path
+# harness cosmolike_core/cocoa_testing/ (it adds the core path
 # itself); the explicit core path below only keeps this file
 # independent of that import order.
 _TESTS_DIR = os.path.dirname(os.path.abspath(__file__))

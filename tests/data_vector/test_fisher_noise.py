@@ -39,7 +39,7 @@ The last five tests cover two helpers of the FoM convergence check
     the exact derivative of cosmic shear with respect to the shear
     calibration m_i, checked against a five-point stencil on a toy
     vector and for its refusal of vectors that contain other probes;
-  - sample_matter_emulator_fisher (cosmolike_core, cocoa_testing.py),
+  - sample_matter_emulator_fisher (cosmolike_core, cocoa_testing/),
     the sampler of the bounded Fisher contours, checked against the
     variance of a truncated Gaussian, a flat prior direction and a
     coupled amplitude-bias cut.
