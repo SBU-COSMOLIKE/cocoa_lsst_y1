@@ -483,7 +483,11 @@ def redraw_nonlinear_comparison(directory):
 
 
 if "__main__" == __name__:
-    if "--redraw" in sys.argv[1:]:
+    if "--ee2-benchmark" in sys.argv[1:] or "--redraw-ee2" in sys.argv[1:]:
+        from shared_test_units.ee2_benchmark import main
+
+        main(u, sys.argv[1:])
+    elif "--redraw" in sys.argv[1:]:
         import argparse
 
         parser = argparse.ArgumentParser(description="Redraw the nonlinear comparison.")

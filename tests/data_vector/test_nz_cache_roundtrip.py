@@ -154,6 +154,11 @@ def test_histogram_reader_refinement(
                 atol=2.e-13,
             )
         np.testing.assert_array_equal(results[1, parallel_threads], results[1, 1])
+        print(f"  PASS {'irregular' if irregular else 'uniform'} histogram: "
+              f"preparation factor {preparation_factor}, lookup refinements agree "
+              f"at rtol=atol=2e-13; requested thread limits 1 and "
+              f"{parallel_threads} give exactly equal results",
+              flush=True)
     finally:
         library.omp_set_num_threads(previous_threads)
         ci.initial_setup()

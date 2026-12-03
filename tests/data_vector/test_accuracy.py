@@ -193,12 +193,16 @@ class TestAccuracyBoundaries(unittest.TestCase):
                         0,
                         result.stderr,
                     )
+                    print(f"  PASS integration_accuracy={level}: accepted", flush=True)
                 else:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(
                         "must be in [-126, 126]",
                         result.stdout + result.stderr,
                     )
+                    print(f"  PASS integration_accuracy={level}: rejected; "
+                          "message confirms the allowed interval [-126, 126]",
+                          flush=True)
 
 
 # The six likelihoods, in the order of the A-checks. Each entry names its
@@ -421,4 +425,9 @@ def test_native_cost_ranking():
 # script; pytest imports the module instead, so this block stays
 # idle under pytest
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if sys.argv[1:2] == ["diagnose"]:
+        from shared_test_units.accuracy_diagnostic import main
+
+        main(u=u, argv=sys.argv[2:])
+    else:
+        unittest.main(verbosity=2)

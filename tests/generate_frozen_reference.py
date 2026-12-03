@@ -17,6 +17,9 @@ start_cocoa.sh sourced):
 
     python ./projects/lsst_y1/tests/generate_frozen_reference.py --overwrite
 
+To redraw the combined accuracy figure from saved points and scores:
+    python projects/lsst_y1/tests/generate_frozen_reference.py --plot-nmodels example2 --output /tmp/lsst_nmodels75.png
+
 Incremental modes on an existing frozen state (each verifies the
 state against the manifest, then re-pins it):
   --tatt-masks rewrites the per-mask descriptors;

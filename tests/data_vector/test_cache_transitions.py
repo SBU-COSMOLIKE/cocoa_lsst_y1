@@ -310,8 +310,10 @@ def test_native_cache_transition(
     output = worker.stdout + worker.stderr
     if expected:
         assert 1 == worker.returncode and expected in output, output
+        print(f"  PASS {check}: expected rejection: {expected}", flush=True)
     else:
         assert 0 == worker.returncode, output
+        print(f"  PASS {check}: all reset and restoration assertions passed", flush=True)
 
 
 if "__main__" == __name__:

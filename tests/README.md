@@ -21,26 +21,11 @@ flowchart TB
   G --> H["Covariance checks: algebra, quadrature, production"]
 ```
 
-The regression checks compare predictions with the saved inputs and
-results in `frozen/`. Accuracy scans also read explicitly saved parameter
-tables; the hybrid-example checks read the production YAMLs. The
-data-vector guide identifies the inputs and pass condition of each check.
-
-Regression failures identify changed predictions, thread-dependent
-results or stale cached calculations. Numerical-accuracy checks measure
-the prediction distance $\Delta\chi^2$ against a more precise calculation.
-The HMCode2020 versus EuclidEmulator2 and hybrid-emulator comparisons
-report model differences as advisory measurements.
-
-The setting-sequence tests (`data_vector/test_cache_consistency.py::TestSettingSequences`)
-change cosmolike settings in one process, as a notebook does between
-evaluations, and compare every result bit for bit with a separate
-process that saw only the final settings. A change the loaded data
-layout cannot follow must stop with a clear message instead of
-returning numbers computed from the earlier settings.
-
-The covariance sector does not read `frozen/`; it builds its own small
-inputs and needs the covariance build.
+Frozen regressions read `frozen/`; numerical scans also use saved
+parameter tables and hybrid checks read the production YAMLs. The
+[data-vector guide](data_vector/README.md#cache_ladder) shows how to
+compare cached and fresh predictions. The covariance sector builds
+independent inputs and requires the covariance-enabled project.
 
 # Table of contents
 
@@ -129,11 +114,11 @@ CAMB using the cropped Planck likelihood.
 Two slower numerical checks have their own sections in the data-vector guide:
 
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
-  compares EMUL2 and CAMB at 50 broad and 25 focused cosmologies per
+  compares EMUL2 and CAMB at 25 broad and 25 focused joint cosmology–nuisance draws per
   probe. The guide gives the measurements, figures and procedure for
   [regenerating the Fisher references](data_vector/README.md#fisher_reference_regeneration).
 - [FoM convergence](data_vector/README.md#fom-convergence)
-  explains how the quick screen and radial ladder test finite differences
+  explains how the quick screen and short global ladder test finite differences
   with both early exits disabled. The standard forecast varies CPL at
   $w_0=-1,w_a=0$. Its full baseline supports three targets, including
   the amplitude–matter constraint with dark energy fixed.

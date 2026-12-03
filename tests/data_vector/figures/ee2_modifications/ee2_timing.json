@@ -1,0 +1,108 @@
+{
+  "system": "macOS-13.7.5-arm64-arm-64bit",
+  "processor": "arm64",
+  "upstream_commit": "ff59f6683069417f6b4d2fb5d59197044d424445",
+  "cocoa_commit": "77084311ef6ce94b44f731281b157be75260c8ad",
+  "training_data_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01",
+  "survey": "Cosmic shear, NLA",
+  "grid": [
+    111,
+    1500
+  ],
+  "timings": {
+    "cocoa1": {
+      "implementation": "Cocoa",
+      "omp_max_threads": 1,
+      "blas_threads": [
+        1
+      ],
+      "seconds": [
+        0.04569604201242328,
+        0.044235790614038706,
+        0.04403233388438821,
+        0.0437610000371933,
+        0.04367154184728861,
+        0.04436133289709687,
+        0.04350408399477601,
+        0.04514495795592666,
+        0.04509729100391269,
+        0.04644079180434346
+      ],
+      "mean_seconds": 0.04459451660513878,
+      "binary_sha256": "e8fd4c2c1bc4372a1b60fbbde2be99b096bad5d4d733c03226bbc9d0b070ece2",
+      "binary": "/Users/vivianmiranda/data/COCOA/november2026/sbu_cosmolike/cocoa/Cocoa/.local/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
+    },
+    "cocoa4": {
+      "implementation": "Cocoa",
+      "omp_max_threads": 4,
+      "blas_threads": [
+        1
+      ],
+      "seconds": [
+        0.02219983283430338,
+        0.022163457702845335,
+        0.022817749995738268,
+        0.02270470792427659,
+        0.022596292197704315,
+        0.021964499726891518,
+        0.02077729208394885,
+        0.02110079163685441,
+        0.020793083123862743,
+        0.020390290766954422
+      ],
+      "mean_seconds": 0.021750799799337982,
+      "binary_sha256": "e8fd4c2c1bc4372a1b60fbbde2be99b096bad5d4d733c03226bbc9d0b070ece2",
+      "binary": "/Users/vivianmiranda/data/COCOA/november2026/sbu_cosmolike/cocoa/Cocoa/.local/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
+    },
+    "cocoa8": {
+      "implementation": "Cocoa",
+      "omp_max_threads": 8,
+      "blas_threads": [
+        1
+      ],
+      "seconds": [
+        0.020243166014552116,
+        0.021439707837998867,
+        0.020213250070810318,
+        0.022010041400790215,
+        0.021054083947092295,
+        0.01999116688966751,
+        0.021200125105679035,
+        0.020076041109859943,
+        0.018026416189968586,
+        0.018768874928355217
+      ],
+      "mean_seconds": 0.02030228734947741,
+      "binary_sha256": "e8fd4c2c1bc4372a1b60fbbde2be99b096bad5d4d733c03226bbc9d0b070ece2",
+      "binary": "/Users/vivianmiranda/data/COCOA/november2026/sbu_cosmolike/cocoa/Cocoa/.local/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
+    },
+    "original": {
+      "implementation": "upstream serial",
+      "omp_max_threads": null,
+      "blas_threads": [
+        1
+      ],
+      "seconds": [
+        0.31169774988666177,
+        0.3169435830786824,
+        0.3206691248342395,
+        0.31555745797231793,
+        0.31418895814567804,
+        0.3119574999436736,
+        0.3114294591359794,
+        0.3108039586804807,
+        0.313143708743155,
+        0.3096722918562591
+      ],
+      "mean_seconds": 0.31360637922771273,
+      "binary_sha256": "b02ebf2b14e8505e4b37ef65a83c6c8258b245540e9528d30a21c4682a44973e",
+      "binary": "/private/var/folders/8m/fbnlt6rs00g8g5nshfw27mfw0000gn/T/ee2_test_gfbemxxk/upstream/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
+    }
+  },
+  "maximum_delta_chi2": 1.0966639983983131e-05,
+  "maximum_relative_boost_difference": 0.006430153051989462
+}

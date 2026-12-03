@@ -76,7 +76,7 @@ import cocoa_test_utils as u
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
 #
-#     python -m pytest ./projects/lsst_y1/tests/data_vector/test_cache_consistency.py::TestCacheConsistency
+#     python -m pytest -s -v ./projects/lsst_y1/tests/data_vector/test_cache_consistency.py::TestCacheConsistency
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
@@ -100,7 +100,7 @@ TestCacheConsistency = u.cache_ladder_suite(
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
 #
-#     python -m pytest ./projects/lsst_y1/tests/data_vector/test_cache_consistency.py::TestSettingSequences
+#     python -m pytest -s -v ./projects/lsst_y1/tests/data_vector/test_cache_consistency.py::TestSettingSequences
 
 # The shared sequences on this project's examples: example 1 computes
 # cosmic shear (5 source bins), example 2 has 5 lens bins.
