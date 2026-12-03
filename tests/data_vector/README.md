@@ -223,10 +223,10 @@ points); `M2` to `M5` cut progressively more points (854, 749, 659,
 
 This is a decision record, built from this check's own sweeps.
 
-- Before the two-grid upgrade of the fastpt theory block (2026-09)
-  there was no upsampling: one shared 1,100-point grid played both
-  roles, and the difference against cfastpt reached
-  $\Delta\chi^2 = 21$ across the intrinsic-alignment prior.
+- Without upsampling (one shared 1,100-point grid playing both
+  roles), the difference against cfastpt reaches
+  $\Delta\chi^2 = 21$ across the intrinsic-alignment prior (first
+  row of the table below).
 - Separating the two grids located the entire divergence in the
   density of the interpolated table and none of it in the
   convolutions.
@@ -236,7 +236,7 @@ This is a decision record, built from this check's own sweeps.
   their default grid, and the dense splined table removes the
   interpolation error at almost no cost.
 
-Table measured on 2026-09-22 (cosmic shear, test 15):
+Measured on cosmic shear (test 15):
 
 | output table (points) | internal grid (points) | max Δχ² | Runtime / first row |
 |---|---|---|---|
@@ -254,7 +254,7 @@ project; absolute runtimes depend on the machine.
 
 ![The 30 comparison points, colored by the per-point difference](cfastpt_vs_fastpt_points.png)
 
-Measured on 2026-09-23:
+Measured values:
 
 - Test 16 (3x2pt): max $\Delta\chi^2 = 0.00018$ at the defaults,
   $0.00008$ at the pushed camb/cosmolike settings - smaller than
@@ -297,7 +297,7 @@ settings (the full comparison is both invocations):
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_halofit_ee2):
 NL1 evaluates the cosmic-shear data vector and NL2 the 3x2pt one, each
 with both nonlinear-power sources at the ten shared cosmologies.
-Measured on 2026-09-23 (the figure below, frozen M1 mask):
+Measured with the frozen M1 mask (the figure below):
 
 - NL1 (cosmic shear): median $\Delta\chi^2$ 23.2, maximum 189.1;
   33.0 and 329.0 under `--mask=ones`.
@@ -316,7 +316,7 @@ Measured on 2026-09-23 (the figure below, frozen M1 mask):
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2):
 test 18 pins the physics of Cocoa's EuclidEmulator2 modifications
 against the pre-modification build (commit `ff59f66`); test 19 is the
-race check with EE2 on. Measured on 2026-09-23:
+race check with EE2 on. Measured values:
 
 - Test 18: max $\Delta\chi^2 = 8.6\times10^{-6}$ over the ten
   cosmologies (the modifications change no emulated physics).
@@ -391,7 +391,7 @@ Every likelihood yaml of this project and the notebook wrappers set
 library's own default, 0.5 (`structs.c`), applies only where no
 caller sets it.
 
-- 2026-09-25: the lsst_y1 scan measured
+- The lsst_y1 scan measured
   $\Delta^T C^{-1} \Delta \le 10^{-9}$ against the single-grid path
   down to 0.27.
 
@@ -490,7 +490,7 @@ option**; the FAQ
 [Which accuracy settings should I choose?](../../README.md#accuracy_choice)
 of the project README explains the choice.
 
-Measured on 2026-12-01, at the production non-Limber settings (no
+Measured at the production non-Limber settings (no
 early exit, cap `lmax_nonlimber: 200`), on the 50 stored models (seed
 base 137):
 
@@ -529,7 +529,7 @@ each method's frozen prediction. Run them with
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz):
 the frozen cosmic-shear fiducial under the default, each alternative
-convention, and the default again. Measured on 2026-09-24:
+convention, and the default again. Measured values:
 
 - default: $\chi^2 = 0.267263$ (the frozen reference exactly).
 - linear: $\Delta\chi^2 = 6.3\times10^{-4}$; Steffen:
@@ -555,7 +555,7 @@ measured differences below are too large to absorb.
 Galaxy-galaxy lensing (the test pins $\Delta\chi^2 = 1.888$ to 5%):
 
 - $\Delta\chi^2 = 1.89$ for the 3x2pt data vector.
-- The largest contributions (measured 2026-10-01) come from the pairs
+- The largest contributions come from the pairs
   with lens bin = source bin, (1,1), (0,0), (3,3), (2,2) with 0.66,
   0.65, 0.43, 0.38, and from pairs with the source bin in front of the
   lens bin, (3,2) and (4,3) with 0.39 and 0.21 (their signal is the
@@ -567,8 +567,8 @@ Galaxy clustering (the test pins $\Delta\chi^2 = 148.97$ to 5%):
 - $\Delta\chi^2 = 149$ for the 3x2pt data vector, against 1.89 for
   the same comparison in galaxy-galaxy lensing.
 - It grows with lens redshift: lens bins 4, 3, 2, 1, 0 contribute
-  $\Delta\chi^2 =$ 57.9, 50.1, 27.7, 16.6, 4.1 (measured 2026-10-01;
-  each bin's block alone).
+  $\Delta\chi^2 =$ 57.9, 50.1, 27.7, 16.6, 4.1 (each bin's
+  block alone).
 
 ### The sector-ladder cache check (`test_cache_consistency.py`) <a name="cache_ladder"></a>
 
@@ -634,7 +634,7 @@ $\sigma$ of `get_stencil_noise`
 of five evaluations spaced $h = 0.025$ apart, in $\sqrt{\chi^2}$ units,
 the jitter one evaluation adds to a derivative column.
 
-Measured on 2026-11-18 (OMP 4), $\sigma$ in $\sqrt{\chi^2}$ units:
+Measured with 4 OpenMP threads, $\sigma$ in $\sqrt{\chi^2}$ units:
 
 | stencil noise σ | w₀ | wₐ | `LSST_B1_5` |
 |---|---|---|---|
@@ -649,7 +649,7 @@ and the largest $|C_\ell^{\rm FKEM}/C_\ell^{\rm Limber} - 1|$ over
 the lens bins is 1.7e-3 / 6.5e-4 at $\ell$ = 149 / 199. Test 4 bounds
 every tolerance-0 column by 2e-3; test 5 allows cap 150 at most 1.1
 times cap 200; test 6 allows the SVD noise at most 1.15 times FKEM
-(the 2026-11-19 matched-cap run is recorded in
+(the matched-cap run is recorded in
 `tests/nonlimber_matched_caps_20261119.json`).
 
 Run it alone with

@@ -81,24 +81,30 @@ flowchart TB
 From `Cocoa/Readme` instructions:
 
 > [!Note]
-> `setup_cocoa.sh` and `compile_cocoa.sh` install and compile the cosmolike projects selected in `set_installation_options.sh`. A commented `IGNORE_COSMOLIKE_*_CODE` key enables a project; an active key skips it. The defaults enable LSST Y1, DES × Planck and Roman real.
+> `setup_cocoa.sh` and `compile_cocoa.sh` install and compile the cosmolike projects selected in `set_installation_options.sh`. A commented `IGNORE_COSMOLIKE_*_CODE` key enables a project; an active key skips it. The defaults enable LSST Y1, DES 3PCF, DES × Planck, Roman real, DES Y6 and LSST Y1 × DESI.
 > 
 >     [Adapted from Cocoa/set_installation_options.sh shell script]
 >     #export IGNORE_COSMOLIKE_LSST_Y1_CODE=1
+>     #export IGNORE_COSMOLIKE_DES_3PCF_CODE=1
 >     export IGNORE_COSMOLIKE_DES_Y3_CODE=1
 >     #export IGNORE_COSMOLIKE_DESXPLANCK_CODE=1
 >     export IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE=1
 >     #export IGNORE_COSMOLIKE_ROMAN_REAL_CODE=1
->     export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
->     export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1
 >     # WARNING: des_y6 is not production ready.
->     export IGNORE_COSMOLIKE_DES_Y6_CODE=1
+>     #export IGNORE_COSMOLIKE_DES_Y6_CODE=1
 >     (...)
->     export LSST_Y1_URL="https://github.com/CosmoLike/cocoa_lsst_y1.git"
+>     # Private CosmoLike projects
+>     #export IGNORE_COSMOLIKE_LSSTY1XDESI_CODE=1
+>     export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
+>     # Generic project for testing CosmoLike cluster code.
+>     # DES cluster data are maintained in the DES Y6 project.
+>     export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1
+>     (...)
+>     export LSST_Y1_URL="https://github.com/SBU-COSMOLIKE/cocoa_lsst_y1.git"
 >     export LSST_Y1_NAME="lsst_y1"
->     export LSST_Y1_GIT_TAG="v5.05"
+>     export LSST_Y1_GIT_BRANCH="lowrank_fftlog"
 >
-> Each released project is pinned to a tag. To select another revision, set only one of its `GIT_COMMIT`, `GIT_BRANCH` or `GIT_TAG` keys (here `LSST_Y1_GIT_COMMIT`, `LSST_Y1_GIT_BRANCH` or `LSST_Y1_GIT_TAG`): a commit takes precedence over a branch, and a branch over a tag. With none set, Cocoa clones the repository's default branch.
+> The shipped file pins each project to a branch. To select another revision, set only one of its `GIT_COMMIT`, `GIT_BRANCH` or `GIT_TAG` keys (here `LSST_Y1_GIT_COMMIT`, `LSST_Y1_GIT_BRANCH` or `LSST_Y1_GIT_TAG`): a commit takes precedence over a branch, and a branch over a tag. With none set, Cocoa clones the repository's default branch.
 
 > [!NOTE]
 > Rerunning `setup_cocoa.sh` (or `./installation_scripts/setup_cosmolike_projects.sh`) keeps an existing `projects/lsst_y1` folder, so uncommitted work survives. To replace the folder with a fresh clone, add the key below to `set_installation_options.sh` before rerunning; it deletes the folder first.
@@ -1465,7 +1471,7 @@ through 10 agree with each other to about $`\Delta\chi^2 = 0.01`$ at
 every point tested, so level 3 is converged.
 
 The table gives $`\Delta\chi^2`$ against the pushed accuracy settings,
-on the 3×2pt data vector, measured 2026-11-05. "Held" means $`\Omega_m`$,
+on the 3×2pt data vector. "Held" means $`\Omega_m`$,
 $`A_s`$ and the lens biases at the fiducial.
 
 | Point | $`\Delta\chi^2`$, level 0 | $`\Delta\chi^2`$, level 3 |
