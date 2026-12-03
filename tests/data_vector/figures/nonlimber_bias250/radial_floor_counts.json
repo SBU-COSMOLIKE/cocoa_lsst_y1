@@ -1,0 +1,46 @@
+{
+  "source": "C_gg_lowrank_decomp_work debug output from single-process radial study",
+  "log_sha256": "3ee5dfeda6dcfb01fe57d7ca56b4840880d81674ed9304458c6958efc145da2b",
+  "counts": [
+    {
+      "engine_and_resolution": "svd16_radial1",
+      "point_index": 5,
+      "counts": [
+        [
+          51488,
+          327680
+        ]
+      ]
+    },
+    {
+      "engine_and_resolution": "svd16_radial1",
+      "point_index": 29,
+      "counts": [
+        [
+          17,
+          327680
+        ]
+      ]
+    },
+    {
+      "engine_and_resolution": "svd16_radial2",
+      "point_index": 5,
+      "counts": [
+        [
+          51488,
+          327680
+        ]
+      ]
+    },
+    {
+      "engine_and_resolution": "svd16_radial2",
+      "point_index": 29,
+      "counts": [
+        [
+          17,
+          327680
+        ]
+      ]
+    }
+  ]
+}

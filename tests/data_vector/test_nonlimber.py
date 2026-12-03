@@ -323,5 +323,108 @@ TestWggScaleCut = u.w_gg_scale_cut_suite(
 )
 
 
+def test_focused_projection_tolerance():
+    """A broad disagreement is advisory and a focused value at the limit fails."""
+    import numpy as np
+    import pytest
+    from nonlimber_bias import check_focused_agreement
+
+    groups = np.repeat(["prior", "focused"], 25)
+    distances = np.zeros(len(groups))
+    distances[0] = 1.
+    check_focused_agreement(
+        distances=distances,
+        groups=groups,
+        limit=.2,
+    )
+    distances[-1] = .2
+    with pytest.raises(ValueError, match="strictly below"):
+        check_focused_agreement(
+            distances=distances,
+            groups=groups,
+            limit=.2,
+        )
+
+
+def test_svd_nonlinear_bias_white_noise_window():
+    """Split the SVD white-noise term at high k and recover ordinary clustering.
+
+    With nonzero quadratic bias, k_cut = 4 h/Mpc and a multipole cap of
+    250, this projection samples spherical Bessel functions far above the
+    turning point in their argument. Check both the spectrum near the cap
+    and the angular correlation that sums all retained multipoles.
+    """
+    import numpy as np
+    from nonlimber_bias import configuration, model_at_center, prediction
+    from shared_test_units.projection_suites import W_GG_SCALE_CUT_PARTITION_RTOL
+
+    (
+        info,
+        center,
+        _,
+    ) = configuration(u, mode="svd16")
+    (
+        model,
+        ordinary,
+        _,
+    ) = model_at_center(
+        u=u,
+        ci=ci,
+        info=info,
+        center=center,
+    )
+    with model:
+        # Orders below 249 enter the Bessel table; 249–251 straddle the splice.
+        ells = np.array([
+            100.,
+            248.,
+            249.,
+            250.,
+            251.,
+        ])
+        for observable in ("spectrum", "angular correlation"):
+            pieces = []
+            for cut, keep_ir in (
+                (-1., 1),
+                (4., 1),
+                (4., 0),
+            ):
+                if observable == "spectrum":
+                    part, _ = ci.C_gg_kwindow_tomo_ells(
+                        kmax=cut,
+                        keep_ir=keep_ir,
+                        ells=ells,
+                    )
+                else:
+                    part = ci.w_gg_kwindow_tomo(kmax=cut, keep_ir=keep_ir)
+                assert np.isfinite(part).all(), observable
+                pieces.append(part)
+            (
+                full,
+                infrared,
+                ultraviolet,
+            ) = pieces
+            scale = np.abs(infrared) + np.abs(ultraviolet)
+            residual = np.abs(infrared + ultraviolet - full)
+            assert np.all(residual <= W_GG_SCALE_CUT_PARTITION_RTOL * scale), observable
+        np.testing.assert_array_equal(
+            ordinary,
+            prediction(
+                model=model,
+                ci=ci,
+                point=center,
+            ),
+        )
+
+
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if "--bias-study" in sys.argv[1:]:
+        from nonlimber_bias import main
+
+        main(
+            u=u,
+            ci=ci,
+            argv=sys.argv[1:],
+        )
+    else:
+        unittest.main(verbosity=2)

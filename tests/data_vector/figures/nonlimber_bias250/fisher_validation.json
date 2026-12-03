@@ -1,0 +1,38 @@
+{
+  "dimension": 32,
+  "data_rows": 959,
+  "gaussian_priors": 15,
+  "min_eigen": 0.02332374532319785,
+  "max_eigen": 10203067.419467498,
+  "condition": 437454074.4249377,
+  "hard_cuts": [
+    "emulator_omegabh2_cap",
+    "amplitude_cut_LSST_B1_1",
+    "amplitude_cut_LSST_B1_2",
+    "amplitude_cut_LSST_B1_3",
+    "amplitude_cut_LSST_B1_4",
+    "amplitude_cut_LSST_B1_5"
+  ],
+  "B2_bounds": [
+    [
+      -3.0,
+      3.0
+    ],
+    [
+      -3.0,
+      3.0
+    ],
+    [
+      -3.0,
+      3.0
+    ],
+    [
+      -3.0,
+      3.0
+    ],
+    [
+      -3.0,
+      3.0
+    ]
+  ]
+}

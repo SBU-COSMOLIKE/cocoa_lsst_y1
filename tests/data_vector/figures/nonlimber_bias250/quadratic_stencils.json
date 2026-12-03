@@ -1,0 +1,33 @@
+{
+  "config_sha256": "64656a58db9b63e92afbb7f48811d6b278643b59678ecfa71bc11a81eb1550e4",
+  "LSST_B2_1": {
+    "center": -0.4768029380211384,
+    "h": 0.01192007345052846,
+    "relative_derivative_difference": 7.805708150587201e-11
+  },
+  "LSST_B2_2": {
+    "center": -0.5571478589854263,
+    "h": 0.013928696474635658,
+    "relative_derivative_difference": 1.9787179668489483e-10
+  },
+  "LSST_B2_3": {
+    "center": -0.5929137401167478,
+    "h": 0.014822843502918695,
+    "relative_derivative_difference": 2.3877783985841167e-10
+  },
+  "LSST_B2_4": {
+    "center": -0.20779104134997933,
+    "h": 0.005194776033749484,
+    "relative_derivative_difference": 7.325200285283064e-10
+  },
+  "LSST_B2_5": {
+    "center": 0.1133887815582864,
+    "h": 0.00283471953895716,
+    "relative_derivative_difference": 3.12012842611989e-09
+  },
+  "zero_switch": {
+    "name": "LSST_B2_1",
+    "epsilon": 1e-05,
+    "even_jump_delta_chi2_at_zero": 0.05375164676102444
+  }
+}
