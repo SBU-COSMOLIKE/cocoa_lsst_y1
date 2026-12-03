@@ -266,7 +266,7 @@ def fisher_accuracy(settings):
                 nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]),
             )
             ci.init_ntable_lmax(lmax=int(_CONFIG["lmax"]))
-            ci.init_accuracy_boost(1.0, 3)
+            ci.init_accuracy_boost(1.0, 0)
         else:
             ci.init_nonlimber_accuracy_boost(nonlimber_boost=previous["radial"])
             ci.init_ntable_lmax(lmax=previous["native_lmax"])
@@ -428,9 +428,9 @@ def init_cosmolike(
         nrank=int(_CONFIG["nonlimber_lowrank_rank"]),
         lmax=int(_CONFIG["nonlimber_lowrank_lmax"]),
     )
-    # Boost 1 and integration level 3 initialize the session. Each
+    # Boost 1 and integration level 0 initialize the session. Each
     # wrapper call sets both again in _set_state.
-    ci.init_accuracy_boost(1.0, 3)
+    ci.init_accuracy_boost(1.0, 0)
     return ini
 
 
@@ -711,7 +711,7 @@ def C_ss_tomo_limber(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -797,7 +797,7 @@ def xi(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -892,7 +892,7 @@ def C_gs_tomo_limber(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -995,7 +995,7 @@ def C_gg_tomo(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1089,7 +1089,7 @@ def gamma_t(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1202,7 +1202,7 @@ def w_theta(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1295,7 +1295,7 @@ def get_chi2(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1404,7 +1404,7 @@ def dlnC_dlss_tomo_limber(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1487,7 +1487,7 @@ def dlnxi_dlnk_pm_tomo_limber(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1573,7 +1573,7 @@ def rf_C_ss_tomo_limber(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1659,7 +1659,7 @@ def rf_xi_tomo_limber(
     k_per_logint=10,          # CAMB wavenumbers per log interval
     CAMBAccuracyBoost=1.05,   # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
-    CLIntegrationAccuracy=3,  # CosmoLike integration-accuracy level
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
     allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
 ):
@@ -1849,7 +1849,7 @@ def get_dv(
       AccuracyBoost = overall multiplier applied once to CosmoLike and
               its input-table sampling; CLAccuracyBoost stays 1.0.
               CAMB receives 1.05*(1 + (AccuracyBoost - 1)/3). Native
-              integration uses int(3 + abs(3*(AccuracyBoost - 1))), and the
+              integration uses int(abs(3*(AccuracyBoost - 1))), and the
               multipole-table cap (init_ntable_lmax, the largest
               multipole of the Legendre sums that turn C_ell into
               xi(theta)) is _CONFIG["lmax"] + 20000*(AccuracyBoost - 1).
@@ -1895,7 +1895,7 @@ def get_dv(
         k_per_logint=10,
         CAMBAccuracyBoost=1.05,
         CLAccuracyBoost=1.0,
-        CLIntegrationAccuracy=3,
+        CLIntegrationAccuracy=0,
         non_linear_emul=_CONFIG["non_linear_emul"],
         M=M,
         shear_photoz_bias=shear_photoz_bias,
@@ -2293,7 +2293,7 @@ def compute_probes(
     # configured one even when this is the first init_accuracy_boost of
     # the process
     ci.init_fpt_internal_boost(float(_CONFIG["internal_accuracyboost"]))
-    ci.init_accuracy_boost(1.0, 3)
+    ci.init_accuracy_boost(1.0, 0)
     ci.set_cosmology(
         omegam=omegam,
         H0=H0,

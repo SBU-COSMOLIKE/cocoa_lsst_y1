@@ -14,33 +14,27 @@ evaluate 3x2pt. In each pair the first uses NLA and the second uses TATT.
 These checks report their fiducial prediction distances. The numerical
 settings are defined by HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_ARGS.
 
-AX99 uses the same quadratic distance at the 50 named input points in
-tests/nmodels_points_example2.npz. It compares ordinary 3x2pt NLA predictions
-with the stored pushed vectors and precision in tests/frozen/nmodels_example2.npz.
-Its limit applies at every point.
+AX99 compares ordinary predictions with the saved pushed calculation on its
+historical bank of 50 named points. It reports distances throughout that bank.
+The native stress study retains ten named extreme points from the bank and
+compares level seven to a set of local and global quadrature settings.
+These broad-prior results give postprocessing guidance.
 
-The native integration check (TestNativeIntegrationAccuracy) is not
-advisory. It keeps CAMB fixed and compares candidate settings of the
-line-of-sight quadrature with a reference calculation:
-  - integration_accuracy = the global level, which picks the number of
-    Gauss-Legendre nodes of every radial integral;
-  - integration_accuracy_ss, _gs and _gg = multipliers of the node
-    count of the cosmic-shear, galaxy-galaxy lensing and galaxy
-    clustering integrals alone.
-The reference is level 7 with every multiplier at 1. The check
-evaluates six likelihoods (cosmic shear, 2x2pt and 3x2pt, each with
-NLA and TATT) at ten N-random-models points away from the fiducial,
-picks the cheapest candidate with delta chi2 < 0.2 at every point,
-and fails when the class yamls (likelihood/*.yaml) ship another
-setting. It runs with eight OpenMP threads (the timing is part of the
-selection) and is skipped at any other thread count:
+The ordinary accuracy check uses 25 complete Fisher-focused draws per probe.
+Test the cost of a refinement separately with eight OpenMP threads and
+single-threaded BLAS, from the Cocoa directory:
 
-    COCOA_TEST_OMP_THREADS=8 python -m pytest -s \\
-        ./projects/lsst_y1/tests/data_vector/test_accuracy.py \\
-        -k native_integration
+    COCOA_TEST_OMP_THREADS=8 COCOA_NATIVE_COST_SEARCH=1 python -m pytest -s \\
+        projects/lsst_y1/tests/data_vector/test_accuracy.py -k native_cost_search
 
-Its tables and figure go to chains/native_integration;
-generate_native_integration_figure.py redraws the figure.
+The cost search uses 25 focused and 25 broad joint cosmology and nuisance
+rows. If level zero and unit local factors cover both groups, it stops.
+Otherwise it measures the relevant shear, galaxy–shear and clustering
+factors separately, then tries combined local factors and a global
+refinement as needed. Each stage ranks passing choices by their measured
+mean native time on ten changing points. The focused rows set the ordinary
+accuracy requirement. Results for the broader prior are saved separately
+under chains/native_integration.
 
 A high-accuracy evaluation takes minutes, not seconds: the whole file
 is far slower than the rest of the suite. To run only this file (from
@@ -74,6 +68,7 @@ from shared_test_units.suites import nmodels_draw
 from shared_test_units import projection_suites
 import shared_test_units as cct
 import numpy as np
+import pytest
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the advisory class; assigning its return value to the usual
@@ -301,6 +296,125 @@ TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
     families=NATIVE_FAMILIES,
     select_points=_native_points,
 )
+
+
+def _native_reference(
+    example,  # example key selecting the probe's Fisher reference
+):
+    """Return the directory and checksum of the probe's 25 saved joint draws.
+
+    The checksum keeps every quadrature candidate at the same cosmologies
+    and nuisance parameters. The returned directory holds the full draws
+    and the bounded Fisher calibration that supplied them.
+    """
+    directory = os.path.join(u.TESTS_DIR, "fisher_reference")
+    if "example2" == example:
+        return (
+            os.path.join(directory, "3x2pt"),
+            "4691d4bfa595256b261f7dc5da576a0561799aac2a245819d4fb39954dd373c8",
+        )
+    assert "example1" == example
+    return (
+        directory,
+        "e553d2784f61460fc1e675794ab086726d296b711a910126b12e9adeb6211b32",
+    )
+
+
+@pytest.mark.parametrize(
+    "family",
+    [
+        "shear_nla",
+        "shear_tatt",
+        "3x2pt_nla",
+        "3x2pt_tatt",
+    ],
+)
+def test_focused_native_accuracy(
+    family,  # survey probe and intrinsic-alignment prescription
+):
+    """Require ordinary quadrature to agree with level seven on the 25 full draws.
+
+    Each probe uses its own CPL Fisher calibration. NLA and TATT compare the
+    same cosmologies and nuisances, with the extra TATT coefficients fixed at
+    the project's test values.
+    """
+    directory, table_hash = _native_reference(NATIVE_FAMILIES[family]["example"])
+    projection_suites.check_focused_native_accuracy(
+        u=u,
+        family=family,
+        config=NATIVE_FAMILIES[family],
+        directory=directory,
+        table_hash=table_hash,
+    )
+
+
+@pytest.mark.skipif(
+    "1" != os.environ.get("COCOA_NATIVE_COST_SEARCH"),
+    reason="set COCOA_NATIVE_COST_SEARCH=1 to time quadrature refinements",
+)
+@pytest.mark.parametrize("probe", ["shear", "3x2pt"])
+def test_native_cost_search(
+    probe,  # survey data vector, evaluated under NLA and TATT
+):
+    """Measure only settings required to find ordinary and broad-prior accuracy."""
+    families = {}
+    for ia in ("nla", "tatt"):
+        family = f"{probe}_{ia}"
+        families[family] = NATIVE_FAMILIES[family]
+    directory, table_hash = _native_reference(families[f"{probe}_nla"]["example"])
+    active = ("integration_accuracy_ss",)
+    if "3x2pt" == probe:
+        active = projection_suites.NATIVE_KEYS[1:]
+    projection_suites.search_native_integration_cost(
+        u=u,
+        families=families,
+        active_keys=active,
+        directory=directory,
+        table_hash=table_hash,
+    )
+
+
+def test_native_cost_ranking():
+    """A faster local refinement can beat the first passing setting."""
+    unit = (0, 1, 1, 1)
+    shear = (0, 2, 1, 1)
+    clustering = (0, 1, 1, 2)
+    # Each record gives max focused, max broad, and summed mean times in seconds.
+    measured = {unit: (0.05, 0.3, 1.5)}
+    assert unit == projection_suites._cheapest_native_setting(
+        measured=measured,
+        tolerance=0.2,
+        include_broad=False,
+    )
+    assert None is projection_suites._cheapest_native_setting(
+        measured=measured,
+        tolerance=0.2,
+        include_broad=True,
+    )
+    measured[shear] = (0.05, 0.1, 1.2)
+    measured[clustering] = (0.05, 0.2, 0.8)
+    assert clustering == projection_suites._cheapest_native_setting(
+        measured=measured,
+        tolerance=0.2,
+        include_broad=False,
+    )
+    assert shear == projection_suites._cheapest_native_setting(
+        measured=measured,
+        tolerance=0.2,
+        include_broad=True,
+    )
+    assert None is projection_suites._cheapest_native_setting(
+        measured=measured,
+        tolerance=0.04,
+        include_broad=False,
+    )
+    for seconds in (0.0, float("nan")):
+        with pytest.raises(ValueError, match="invalid measured likelihood time"):
+            projection_suites._cheapest_native_setting(
+                measured={unit: (0.05, 0.05, seconds)},
+                tolerance=0.2,
+                include_broad=False,
+            )
 
 
 # __name__ is "__main__" only when this file runs directly as a

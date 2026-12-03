@@ -234,7 +234,7 @@ HIGH_ACCURACY_LIKELIHOOD = {
     # keeps 5 as a deliberate stress knob
     "accuracyboost": 3.0,       # default 1.0
     "internal_accuracyboost": 2.0, # default 1.0 (denser convolution grid)
-    "integration_accuracy": 10,  # ordinary level 3
+    "integration_accuracy": 10,  # ordinary level 0
     "lmax": 200000,             # default 50000-65000
     "kmax_boltzmann": 40.0,     # default 5.0
 }
@@ -270,7 +270,7 @@ ACCURACY_KNOBS = [
         {},
     ),
     (
-        "integration_accuracy 3->10",
+        "integration_accuracy 0->10",
         {"integration_accuracy": 10},
         {},
     ),

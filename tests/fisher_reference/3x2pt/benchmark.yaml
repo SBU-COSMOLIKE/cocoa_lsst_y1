@@ -97,7 +97,7 @@ likelihood:
     nonlimber_tolerance_gg: 0.0001
     nonlimber_tolerance_gs: 0.0001
     lmax_nonlimber: 225
-    integration_accuracy: 3
+    integration_accuracy: 0
     photoz_histogram_akima: 0
     photoz_histogram_akima_factor: 3
     photoz_interpolation_type: 0

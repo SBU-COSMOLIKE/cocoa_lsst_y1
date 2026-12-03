@@ -1,0 +1,118 @@
+{
+  "probe": "shear",
+  "rows_per_table": 25,
+  "columns": [
+    "As_1e9",
+    "H0",
+    "LSST_A1_1",
+    "LSST_A1_2",
+    "LSST_A2_1",
+    "LSST_A2_2",
+    "LSST_BTA_1",
+    "LSST_DZ_S1",
+    "LSST_DZ_S2",
+    "LSST_DZ_S3",
+    "LSST_DZ_S4",
+    "LSST_DZ_S5",
+    "LSST_M1",
+    "LSST_M2",
+    "LSST_M3",
+    "LSST_M4",
+    "LSST_M5",
+    "ns",
+    "omegab",
+    "omegam",
+    "w",
+    "w0pwa"
+  ],
+  "sha256": {
+    "prior_25_joint.txt": "ceef253d3f50da39bc3efd6af094307063bf08d39c27493ef2e2aee03fc7e836",
+    "focused_25_joint.txt": "b6a87f7931b46450e85af2abb35cac02f0de8fe04106492af53895c46f8efe80"
+  },
+  "benchmark_at_generation": {
+    "file": "benchmark.yaml",
+    "sha256": "8590fa16fae2c5fbf679138dc190bcb44ea1658277e4c35b5d05382a2b2f9230"
+  },
+  "broad": {
+    "base_seed": 137,
+    "accepted_seeds_in_table_order": [
+      137,
+      139,
+      141,
+      143,
+      144,
+      148,
+      150,
+      151,
+      153,
+      155,
+      157,
+      160,
+      161,
+      163,
+      165,
+      167,
+      168,
+      169,
+      171,
+      172,
+      174,
+      175,
+      176,
+      180,
+      182
+    ],
+    "method": "For each consecutive seed, draw from the benchmark priors using NumPy default_rng and Cobaya Prior.sample. Reject proposals failing the full prior, physical baryon-density cut or EMUL2 support. Accept a seed only when its supported proposal also passes the CAMB sigma8 window.",
+    "CAMB_sigma8_window": [
+      0.6,
+      1.0
+    ]
+  },
+  "focused": {
+    "source": "focused_nuisance_25.npz",
+    "source_sha256": "e553d2784f61460fc1e675794ab086726d296b711a910126b12e9adeb6211b32",
+    "original_cosmology_table": "focused_25.txt",
+    "original_cosmology_table_sha256": "8f96a6246bfa1ca2b2a02191064ad23e3855d1ab433f1c5096935a0836faa7d2",
+    "origin_relative_to_project": "chains/fisher_reference_cap225_L3_20261203/shear/fisher/bounded_samples.npz",
+    "origin_sha256": "4b6cf5b3b001804c90db255e2e1d2149d866f6ed282d1563b8d6028417e3e3fa",
+    "zero_based_origin_rows_in_table_order": [
+      248711,
+      294365,
+      98161,
+      184543,
+      233759,
+      285165,
+      48665,
+      189409,
+      129035,
+      495782,
+      404206,
+      476569,
+      32648,
+      55682,
+      95507,
+      343751,
+      113105,
+      332373,
+      125497,
+      99367,
+      96428,
+      424584,
+      318443,
+      79954,
+      28616
+    ],
+    "method": "Match each saved focused cosmology to its complete bounded NLA Fisher row and preserve its nuisance coordinates. The original bounded draws approximate the forecast region.",
+    "nla_fixed_columns": {
+      "LSST_A2_1": 0.0,
+      "LSST_A2_2": -1.51541,
+      "LSST_BTA_1": 0.0
+    },
+    "tatt_fixed_for_native_crosscheck": {
+      "LSST_A2_1": 0.05,
+      "LSST_A2_2": -1.51541,
+      "LSST_BTA_1": 0.05
+    },
+    "scope": "The native TATT response is evaluated on the NLA focused rows with its extra coefficients fixed. These points do not independently sample the TATT nuisance posterior."
+  }
+}

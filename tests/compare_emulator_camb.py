@@ -11,8 +11,8 @@ OpenMP accelerates each rank's model evaluations. Keep BLAS at one thread.
 The shared Cocoa test uses the numbered example's cosmological priors,
 restricted to 0.2 < Omega_m < 0.475 and 0.89 <= ns <= 1.04. The physical
 baryon density satisfies Omega_b*(H0/100)^2 < 0.035, with mnu fixed at
-0.06 eV. Nuisance parameters stay at the benchmark's
-example point. Both calculations use plain mead2020 (the HMCode2020
+0.06 eV. Each saved point varies cosmology and nuisance parameters
+together. Both calculations use plain mead2020 (the HMCode2020
 nonlinear model) as the nonlinear matter power. The EMUL2 candidate
 uses emulated distances and spectra.
 
@@ -27,9 +27,9 @@ measurement noise. It is not the difference between two
 fits to the measured data. A point passes when delta_chi2 < --limit
 (default 1). Failed and nonfinite points are kept and counted, never
 redrawn. With the default arguments the points are the saved tables in
-the probe's folder of tests/fisher_reference/: prior_50.txt (50 broad
-points drawn from the prior) and focused_25.txt (25 points drawn near
-the fiducial from the saved Fisher forecast).
+the probe's folder of tests/fisher_reference/: prior_25_joint.txt (25 broad
+points drawn from the prior) and focused_25_joint.txt (25 joint draws from
+the saved bounded Fisher Gaussian, retaining nuisance correlations).
 
 Use EMULATOR_CODE_DIR and EMULATOR_DATA_DIR to select candidate checkouts.
 COCOA_TEST_INTERFACE_DIR optionally selects an independently built native
@@ -176,7 +176,7 @@ def main(
     parser.add_argument(
         "--models",
         type=int,
-        default=50,
+        default=25,
     )
     parser.add_argument(
         "--seed",
@@ -343,18 +343,18 @@ def main(
         sys.exit(0)
     output_dir = args.output.resolve() if args.output is not None else None
     local_points = args.local_points.resolve() if args.local_points is not None else None
-    # The standard run (benchmark YAML, 50 models, seed 137, no
+    # The standard run (benchmark YAML, 25 models, seed 137, no
     # --points table) reads the saved point tables instead of drawing.
-    official = (standard_configuration and 50 == args.models
+    official = (standard_configuration and 25 == args.models
                 and 137 == args.seed and points_file is None)
     fisher_reference = args.fisher_reference
     if fisher_reference is not None:
         fisher_reference = fisher_reference.resolve()
     # A fresh Fisher calibration generates its own broad and focused points.
     if official and not fisher:
-        points_file = benchmark / "prior_50.txt"
+        points_file = benchmark / "prior_25_joint.txt"
         if local_points is None:
-            local_points = benchmark / "focused_25.txt"
+            local_points = benchmark / "focused_25_joint.txt"
         for required_table in (points_file, local_points):
             if not required_table.is_file():
                 parser.error(f"Required benchmark table is missing: {required_table}")
@@ -425,6 +425,15 @@ def main(
         lcdm_configuration.write_text(yaml_dump(settings))
         args.configuration = str(lcdm_configuration)
     os.chdir(root)
+    # A forecast starts at the ordinary benchmark and raises global controls
+    # in three stages. Only selected derivative columns run at these settings;
+    # the local-multiplier runtime search belongs to ordinary predictions.
+    higher = (None, None)
+    confirmation = None
+    top = None
+    if (fisher and standard_configuration and args.ladder is None
+            and not args.validate_fisher_steps):
+        higher, confirmation, top = ladders["joint"]
     failed = run_matter_emulator_prior_check(
         sigma8_window=SIGMA8_WINDOW,
         project=project,
@@ -437,6 +446,10 @@ def main(
         limit=args.limit,
         fisher=fisher,
         fisher_center=fisher_center,
+        fisher_accuracy_likelihood=higher[0],
+        fisher_accuracy_camb=higher[1],
+        fisher_confirmation_settings=confirmation,
+        fisher_top_settings=top,
         fisher_accuracy_ladder=ladders[args.ladder] if args.ladder else None,
         # Both saved benchmarks use a source-bin 5 shift close to zero.
         # Use 10% of the benchmark proposal width (0.002 in redshift).

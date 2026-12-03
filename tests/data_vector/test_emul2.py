@@ -8,8 +8,8 @@ project's regression tolerance. E2 and E4 return to each original point
 after nine intervening cosmologies and check repeatability.
 
 E5 runs tests/compare_emulator_camb.py once per probe (cosmic shear
-and full 3×2pt). At 50 saved broad points of the prior and 25 saved
-focused points near the fiducial, it scores each emulated prediction
+and full 3×2pt). At 25 saved broad-prior points and 25 saved focused
+points, each varying cosmology and nuisance parameters together, it scores each emulated prediction
 against a fresh CAMB prediction with the prediction distance
 delta_chi2 = (m_EMUL2 - m_CAMB)^T C^-1 (m_EMUL2 - m_CAMB), where m is
 the masked data vector and C the benchmark covariance. The saved
@@ -21,7 +21,7 @@ TestEmul2YamlsUseOnlyEmulators parses every EXAMPLE_EMUL2_*.yaml of
 the project and requires that none can call CAMB: no camb block, the
 distances from emulbaosn, the linear power, the boost and sigma8 from
 emulmps. TestBenchmarkTables requires that the saved
-point tables of both probes hold exactly 50 broad and 25 focused
+point tables of both probes hold exactly 25 broad and 25 focused
 rows, and that every row lies inside the emulator-test box that E5
 itself builds from the probe's benchmark.yaml (support caps included),
 with omegab h^2 < 0.035. A row outside that box makes E5 stop before
@@ -86,12 +86,12 @@ E5_BENCHMARKS = (
 )
 
 # The saved point tables of every benchmark and the number of rows each
-# must hold: 50 broad points drawn from the prior and 25 focused points
+# must hold: 25 broad points drawn from the prior and 25 focused points
 # drawn near the fiducial. E5 scores exactly these points, so a changed
 # count changes the benchmark itself.
 E5_TABLES = (
-    ("prior_50.txt", 50),
-    ("focused_25.txt", 25),
+    ("prior_25_joint.txt", 25),
+    ("focused_25_joint.txt", 25),
 )
 
 
@@ -279,11 +279,13 @@ class TestBenchmarkTables(unittest.TestCase):
     "Regenerating the saved reference"), never an edited table.
     """
 
-    def test_tables_hold_50_and_25_points_inside_the_box(self):
-        """Both probes: 50 and 25 rows, each inside the emulator-test box."""
+    def test_tables_hold_25_joint_points_inside_the_box(self):
+        """Both probes: two sets of 25 joint rows inside the emulator-test box."""
         from pathlib import Path
 
         import numpy as np
+        from cobaya.parameterization import Parameterization
+        from cobaya.prior import Prior
         # cocoa_test_utils (imported above) put cosmolike_core on the
         # import path; these two functions are the ones E5 itself uses
         from shared_test_units import (
@@ -299,12 +301,17 @@ class TestBenchmarkTables(unittest.TestCase):
             # {parameter: (lower, upper)} and the fixed omegab and H0
             # of a benchmark that does not sample them.
             (
-                _,
+                info,
                 base_point,
                 test_bounds,
                 fixed_baryon_coordinates,
                 _,
             ) = _matter_emulator_configuration(benchmark / "benchmark.yaml")
+            prior = Prior(
+                parameterization=Parameterization(info_params=info["params"]),
+                info_prior=info.get("prior"),
+            )
+            self.assertEqual(set(prior.params), set(base_point))
             for name, count in E5_TABLES:
                 path = benchmark / name
                 with self.subTest(probe=probe, table=name):
@@ -326,10 +333,23 @@ class TestBenchmarkTables(unittest.TestCase):
                     # and each row overrides the yaml fiducial point.
                     # atleast_1d keeps a one-row table iterable.
                     table = np.atleast_1d(np.genfromtxt(path, names=True))
+                    self.assertEqual(set(table.dtype.names), set(base_point))
+                    for key in base_point:
+                        # The NLA Fisher has no information in the extra TATT
+                        # coordinates. Only these remain fixed in focused rows.
+                        if "focused_25_joint.txt" == name and key in u.TATT_POINT:
+                            self.assertTrue(np.all(table[key] == base_point[key]))
+                            continue
+                        self.assertGreater(np.ptp(table[key]), 0, f"{path}: fixed {key}")
                     for index, row in enumerate(table):
                         point = dict(base_point)
                         for column in table.dtype.names:
                             point[column] = float(row[column])
+                        ordered = np.array([point[key] for key in prior.params])
+                        self.assertTrue(
+                            np.isfinite(prior.logps(x=ordered)).all(),
+                            f"{path} row {index}: outside the joint analysis prior",
+                        )
                         for parameter, (lower, upper) in test_bounds.items():
                             if parameter not in point:
                                 continue
@@ -473,7 +493,7 @@ class TestHybridEmulator(unittest.TestCase):
     """
 
     def test_e5_hybrid_emulator_accuracy(self):
-        """Compare 50 saved broad points and 25 saved focused points per probe.
+        """Compare 25 broad and 25 focused joint parameter points per probe.
 
         The point tables are counted before the run: a missing row would
         change the fraction of passing points even when CAMB succeeds.
@@ -528,10 +548,10 @@ class TestHybridEmulator(unittest.TestCase):
         frozen = project / "tests/fisher_reference"
         for probe, benchmark in (("shear", frozen), ("3x2pt", frozen / "3x2pt")):
             with self.subTest(probe=probe):
-                prior = benchmark / "prior_50.txt"
-                focused = benchmark / "focused_25.txt"
+                prior = benchmark / "prior_25_joint.txt"
+                focused = benchmark / "focused_25_joint.txt"
                 # A missing row changes the denominator even when CAMB succeeds.
-                for path, count in ((prior, 50), (focused, 25)):
+                for path, count in ((prior, 25), (focused, 25)):
                     rows = [s for s in path.read_text().splitlines()
                             if s.strip() and not s.startswith("#")]
                     self.assertEqual(

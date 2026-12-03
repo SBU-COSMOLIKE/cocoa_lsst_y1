@@ -1234,7 +1234,12 @@ supply the hosts and slots with the cluster's `--hostfile` or `--host` recipe.
   <img width="1156" height="858" alt="example_lssty1_fisher" src="https://github.com/user-attachments/assets/4f4e5775-6522-4eca-af82-4d1a10f4b1c8" />
   </p>
 
-  Section 18 of `projects/lsst_y1/EXAMPLE_EVALUATE2.ipynb` computes the 3×2pt Fisher matrix with cosmological, intrinsic-alignment, photo-z, shear-calibration and lens-bias parameters. It uses the baseline derivative settings tested in the [FoM convergence check](tests/data_vector/README.md#fom-convergence) and compares the forecast with the example priors.
+  Section 18 of `projects/lsst_y1/EXAMPLE_EVALUATE2.ipynb`
+  computes the 3×2pt Fisher matrix with cosmological, intrinsic-alignment, photo-z,
+  shear-calibration and lens-bias parameters. It uses explicit derivative settings and
+  compares the forecast with the example priors.
+  The [FoM convergence check](tests/data_vector/README.md#fom-convergence)
+  tests numerical refinement from the ordinary likelihood settings.
 
 
 
@@ -1355,14 +1360,23 @@ claim of survey or Fisher convergence.
 
 ## FAQ: Which accuracy settings should I choose? <a name="accuracy_choice"></a>
 
-Use the settings in `likelihood/*.yaml` for likelihood evaluations and
-sampling. They use global `integration_accuracy: 3` and individual
-integration multipliers of 1. Galaxy clustering and galaxy–galaxy lensing
-use `lmax_nonlimber: 225` and both early-exit tolerances at `0.0001`.
-The [native integration check](tests/data_vector/README.md#native_integration_accuracy)
-selects the quadrature settings, and the
-[N-random-models check](tests/data_vector/README.md#nmodels_check) compares
-all numerical controls together at 50 saved parameter points.
+For sampling, evaluate, minimization, Nautilus and profiles, use native
+`integration_accuracy: 0` and unit shear, galaxy–galaxy lensing and
+clustering multipliers. The galaxy projections use `lmax_nonlimber: 225`
+and both early-exit tolerances at `0.0001`.
+
+Level 0 met the prediction-distance criterion at all 25 focused cosmology and nuisance
+draws for shear and all 25 for 3×2pt, with both NLA and TATT. The two
+IA prescriptions reuse the same draws within each probe.
+Broad-prior draws with large negative alignment amplitudes can exceed it.
+When interpreting such points, reevaluate them with the shear multiplier
+`integration_accuracy_ss: 4` and leave the other two multipliers at 1.
+Compare the runtime of accuracy-qualified settings on changing models,
+trying local controls before global boosts. The
+[native integration checks](tests/data_vector/README.md#native_integration_accuracy)
+show the measured errors and the scope of that postprocessing choice.
+The [50-point comparison](tests/data_vector/README.md#nmodels_check)
+checks the combined effect of refining all numerical controls.
 
 These tests measure the prediction distance
 $`\Delta\chi^2 = (m_{\rm test}-m_{\rm ref})^{\rm T} C^{-1}
