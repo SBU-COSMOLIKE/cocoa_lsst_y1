@@ -31,6 +31,11 @@ it. The reference physics choices:
 - IA_code: 0 (C FAST-PT) is the default; 1 (Python FAST-PT) only for accuracy
   comparisons.
 - As_1e9 sampled, sigma8 derived; nuisance parameters prefixed `LSST_`.
+- Intersect each analysis prior with 0.89 ≤ n_s ≤ 1.04 and Ω_m < 0.475.
+  Retain narrower case-specific priors, including Ω_m ≤ 0.40 in MCMC3–4.
+- Real-space galaxy clustering and galaxy–galaxy lensing use a non-Limber
+  cap of 225. Ordinary predictions use 0.0001 for both early-exit tolerances.
+  Every Fisher stencil uses the same cap and zero for both tolerances.
 
 ## Files an agent needs
 
