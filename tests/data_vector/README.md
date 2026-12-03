@@ -49,13 +49,14 @@ measured.
     4. [Running the comparison](#emulator_running)
     5. [Plot a saved comparison](#emulator_plot)
     6. [Regenerating the saved reference](#fisher_reference_regeneration)
-4. [FoM convergence](#fom-convergence)
+4. [CMB emulator accuracy](#cmb_emulator_accuracy)
+5. [FoM convergence](#fom-convergence)
     1. [Measured FoM changes along the ladder](#fom_ladder_results)
     2. [What the FoM measures](#fom_definition)
     3. [Why one full Fisher calculation is enough for this estimate](#fom_noise_model)
     4. [Quick screen](#fom_quick_screen)
     5. [Running the FoM checks](#fom_running)
-5. [Appendix](#appendix)
+6. [Appendix](#appendix)
     1. [FAQ: What does this project's snapshot hold?](#frozen_copy)
     2. [FAQ: How can maintainers refresh the snapshot?](#refreeze)
 
@@ -890,6 +891,84 @@ The run writes the candidate to `reference/` inside the output folder;
 
 **Step :two:** Review the candidate's tables and contours, then replace
 the files of the probe's folder under `tests/fisher_reference/` with them.
+
+## CMB emulator accuracy <a name="cmb_emulator_accuracy"></a>
+
+**Mechanism.** The acoustic-scale emulator calculates $`H_0`$ from
+$`100\theta_*`$, and the spectrum emulator predicts the temperature and
+polarization spectra. The comparison with CAMB includes both emulator
+errors. Plik, the Planck TT, TE and EE likelihood over $`35\leq\ell\leq396`$,
+supplies the covariance for the prediction-distance statistic
+$`\Delta\chi^2`$. Foreground and calibration parameters stay fixed.
+
+[compare_cmb_emulators_camb.py](../compare_cmb_emulators_camb.py) reads the
+CMB theory blocks of [the ΛCDM sampler](../../mcmc/EXAMPLE_EMUL2_MCMC2.yaml).
+It tests three cosmologies inside its priors, varying the densities,
+primordial amplitude, spectral index and expansion rate together. Their
+prediction distances range from **1.9 × 10⁻³ to 5.3 × 10⁻³**, below 0.2.
+This checks the CMB contribution; the survey comparison is separate.
+
+![CMB emulator residuals](figures/cmb_emulator_residuals.png)
+
+The curves show emulator minus CAMB in percent. TT and EE use their
+respective CAMB spectra as denominators; TE uses
+$`\sqrt{C_\ell^{TT}C_\ell^{EE}}`$ to remain finite at its zero crossings.
+
+<details>
+<summary>The three tested cosmologies</summary>
+
+| Input | Fiducial | Test A | Test B |
+| --- | ---: | ---: | ---: |
+| H₀ (km/s/Mpc), for the CAMB reference | 67.32 | 71 | 62 |
+| Ωb h² | 0.022383 | 0.023 | 0.0215 |
+| Ωc h² | 0.12011 | 0.1135 | 0.13 |
+| 10⁹ Aₛ | 2.1 | 2.23 | 1.94 |
+| nₛ | 0.966 | 0.98 | 0.95 |
+
+All points fix τ = 0.055, w₀ = −1 and wₐ = 0, with neutrino mass 0.06 eV.
+CAMB uses one massive neutrino and N_eff = 3.046. The emulator has no
+N_eff input; its installed training metadata does not record that fixed
+value. CAMB first supplies the acoustic scale
+at the tabulated H₀. The emulator then receives that scale and predicts
+its own H₀. Input coordinates retain their defining digits; results use
+two significant figures. The [saved measurements](figures/cmb_emulator_accuracy.json)
+and [paired spectra](figures/cmb_emulator_accuracy.npz) reproduce the figure.
+
+</details>
+
+### Running the CMB comparison
+
+Use activated Cocoa in the main `Cocoa/` directory.
+
+**Step :one:** Set the CPU environment.
+
+- Linux
+
+      export OMP_NUM_THREADS=4 OMP_DYNAMIC=FALSE OMP_PROC_BIND=close \
+        OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1 \
+        MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+
+- macOS (arm)
+
+      export OMP_NUM_THREADS=4 OMP_DYNAMIC=FALSE OMP_PROC_BIND=disabled \
+        OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1 \
+        MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+
+**Step :two:** Compute the three comparisons and save their spectra and figures.
+
+```bash
+python projects/lsst_y1/tests/compare_cmb_emulators_camb.py \
+  --output projects/lsst_y1/chains/cmb_comparison/accuracy.json
+```
+
+The command returns a nonzero status if any prediction distance is not
+finite or reaches 0.2. To redraw the saved figure without model evaluations,
+run this alternative:
+
+```bash
+python projects/lsst_y1/tests/compare_cmb_emulators_camb.py \
+  --redraw projects/lsst_y1/tests/data_vector/figures/cmb_emulator_accuracy.json
+```
 
 ## FoM convergence <a name="fom-convergence"></a>
 
