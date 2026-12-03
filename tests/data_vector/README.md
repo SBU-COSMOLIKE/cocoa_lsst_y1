@@ -427,16 +427,18 @@ both caps 250 and both exits off. The panels show the third lens bin.
 For each cutoff, the native code splits the signal into low- and
 high-wavenumber terms, IR and UV. The plotted fraction is
 $`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$. Near
-$k_{\rm cut}=0.20\,h\,\mathrm{Mpc}^{-1}$, both engines give about
-24% for the shortest angular separation shown and 4.0% for the longest.
-These curves describe the signal at the fiducial and leave the survey
-mask unchanged. [Arrays for all five lens bins](figures/nonlimber_bias250/clustering_windows.npz)
+$k_{\rm cut}=0.199\,h\,\mathrm{Mpc}^{-1}$, both engines give about
+24% at 5.6 arcmin and 4.5% at 106 arcmin. The curves use 513 logarithmically
+spaced cutoffs. At 5.6 arcmin and $k_{\rm cut}=3.59\,h\,\mathrm{Mpc}^{-1}$,
+the FKEM UV fraction is 0.20%. Interpolation on the earlier 129-node grid
+gave 5.2%. The denser grid resolves this minimum. Other extrema may fall
+between its nodes. The survey mask stays fixed. [Arrays for all five lens bins](figures/nonlimber_bias250/clustering_windows.npz)
 
 **Step :one:** Recompute the window curves and figure in a fresh directory.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_nonlimber.py \
-  --bias-study windows --output /tmp/lsst_bias250
+  --bias-study windows --samples 513 --output /tmp/lsst_bias250
 ```
 
 **Step :two:** Redraw from the saved arrays without evaluating a model.

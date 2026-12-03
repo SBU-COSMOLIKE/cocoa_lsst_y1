@@ -1171,8 +1171,8 @@ def main(
     parser.add_argument(
         "--samples",
         type=int,
-        default=129,
-        help="Logarithmic cutoff nodes for the windows stage (129 or more).",
+        default=513,
+        help="Logarithmic cutoff nodes for windows (default 513, minimum 129).",
     )
     parser.add_argument("--mpi", action="store_true")
     args = parser.parse_args(argv)
