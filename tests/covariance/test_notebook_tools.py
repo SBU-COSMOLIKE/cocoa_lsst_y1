@@ -455,9 +455,7 @@ class NotebookCovariance(unittest.TestCase):
         np.testing.assert_allclose(actual=converted[:, 1, 1], desired=spin_squared)
         np.testing.assert_allclose(
             actual=converted[:, 0, 1],
-            desired=np.sqrt(
-                spin_squared,
-            ),
+            desired=np.sqrt(spin_squared),
         )
         np.testing.assert_array_equal(x=spectra, y=1.0)
         # white noise N_g = 1/n_g and N_s = sigma_e^2/n_s, with the
