@@ -31,7 +31,7 @@ checks print measurements without a pass limit: the accuracy scans (with
 and without feedback), Halofit versus EuclidEmulator2, and the hybrid
 emulators.
 
-The setting-sequence tests (`data_vector/test_setting_sequences.py`)
+The setting-sequence tests (`data_vector/test_cache_consistency.py::TestSettingSequences`)
 change cosmolike settings in one process, as a notebook does between
 evaluations, and compare every result bit for bit with a separate
 process that saw only the final settings. A change the loaded data

@@ -109,19 +109,18 @@ The TATT variants set
     LSST_BTA_1: 0.05
     LSST_A2_2: -1.51541
 
-The tests follow the shared
-[test-file naming convention](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_naming): a file name
-means the same thing in every project. This project's
-configurations and test numbers:
+The files group related calculations. The class and method names select
+individual checks within each group. The case numbers identify the frozen
+configurations in the shared test reports.
 
-| file | configuration | tests |
+| File | Configuration | Tests |
 |---|---|---|
-| `test_example1.py` | cosmic shear | 1-4 |
-| `test_example2.py` | 3x2pt | 5-8 |
-| `test_fastpt.py` | frozen FAST-PT references: shear, 3x2pt | 9, 10 |
-| `test_example2_2x2pt.py` | 2x2pt (`lsst_y1.combo_2x2pt`) | 11-14 |
-| `test_fastpt.py` | the sweep: shear; 3x2pt (`lsst_y1.combo_3x2pt`); 2x2pt (`lsst_y1.combo_2x2pt`) | 15, 16, 17 |
-| `test_ee2.py` | modification pin; race | 18; 19 |
+| `test_examples.py` | cosmic shear | 1-4 |
+| `test_examples.py` | 3x2pt | 5-8 |
+| `test_matter_power.py` | frozen FAST-PT references: shear, 3x2pt | 9, 10 |
+| `test_examples.py` | 2x2pt (`lsst_y1.combo_2x2pt`) | 11-14 |
+| `test_matter_power.py` | the sweep: shear; 3x2pt (`lsst_y1.combo_3x2pt`); 2x2pt (`lsst_y1.combo_2x2pt`) | 15, 16, 17 |
+| `test_matter_power.py` | modification pin; race | 18; 19 |
 
 ### Unnumbered checks <a name="unnumbered_checks"></a>
 
@@ -135,7 +134,7 @@ the prediction exactly or stop with a message that names the fix.
 
 Further unnumbered checks run with the same command:
 
-- `test_setting_sequences.py`
+- `test_cache_consistency.py::TestSettingSequences`
   ([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences))
   changes one kind of setting at a time in one process, as a notebook
   does between evaluations, and compares each result bit for bit with a
@@ -150,7 +149,7 @@ Further unnumbered checks run with the same command:
   the mean redshifts of the bins together, and restoring the original
   choice must restore every value bit for bit. These checks are shared
   core code, identical in every project.
-- `test_nz_histogram_reader.py` builds synthetic uniform and irregular
+- `test_nz_cache_roundtrip.py::test_histogram_reader_refinement` builds synthetic uniform and irregular
   histograms and checks that raising only the lookup accuracy, or
   changing the thread count, leaves the Akima-reconstructed n(z)
   unchanged.
@@ -161,13 +160,13 @@ Further unnumbered checks run with the same command:
   that preset, resets and the refusals, and moves the endpoint from 4 to
   5, 4.5 and back to 4 in one process, comparing each vector bit for bit
   with a fresh process.
-- `test_nonlimber_lowrank_gg.py` evaluates the frozen 3x2pt fiducial
+- `test_nonlimber.py::TestNonLimberLowrankGG` evaluates the frozen 3x2pt fiducial
   (NLA) with the FKEM non-Limber clustering engine
   (`nonlimber_lowrank_gg: 0`), the low-rank SVD engine (`1`) and FKEM
   again. Only the clustering entries may change, the return to FKEM must
   reproduce the first vector bit for bit, and the Δχ² between the
   engines must match the value measured for this project to 10%.
-- `test_w_gg_scale_cuts.py` checks the UV-fraction scale cut of w(θ)
+- `test_nonlimber.py::TestWggScaleCut` checks the UV-fraction scale cut of w(θ)
   (arXiv:2603.13031). The cut splits each clustering spectrum into the
   part sourced by modes below $k_{\rm max}/D(z)$ and the rest, and keeps
   an angular bin while the second part stays below 5% of the total. On
@@ -202,7 +201,7 @@ checks raises them to `AccuracyBoost` 2, `k_per_logint` 50 and `kmax`
 | `k_per_logint` | 10 | 15 |
 | `kmax` (Mpc⁻¹) | 5.0 | 7.5 |
 
-### The CFASTPT vs FASTPT comparison (`test_fastpt.py`, tests 15-17) <a name="cfastpt_fastpt"></a>
+### The CFASTPT vs FASTPT comparison <a name="cfastpt_fastpt"></a>
 
 The sweep mechanism, the zero-baseline construction and the
 `--high`/`--mask` options are in
@@ -286,13 +285,21 @@ Measured values:
 > boosts is a convergence test, not a need. cfastpt (`IA_code: 0`)
 > remains the reference implementation.
 
-Run the comparison at the default and at the pushed camb/cosmolike
-settings (the full comparison is both invocations):
+**Step :one:** Compare the two implementations at the default CAMB and CosmoLike settings.
 
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_fastpt.py
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_fastpt.py --high=1
+```bash
+python -m pytest projects/lsst_y1/tests/data_vector/test_matter_power.py \
+  -k "TestCfastptVsFastptSweep or TestFastptTatt"
+```
 
-### The Halofit vs EE2 checks (`test_nonlinear.py`, NL1-NL2) <a name="halofit_ee2"></a>
+**Step :two:** Repeat the comparison with the higher accuracy settings.
+
+```bash
+python -m pytest projects/lsst_y1/tests/data_vector/test_matter_power.py \
+  -k "TestCfastptVsFastptSweep or TestFastptTatt" --high=1
+```
+
+### The Halofit vs EE2 checks <a name="halofit_ee2"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_halofit_ee2):
 NL1 evaluates the cosmic-shear data vector and NL2 the 3x2pt one, each
@@ -311,7 +318,7 @@ Measured with the frozen M1 mask (the figure below):
 
 ![The ten cosmologies, colored by the Halofit-vs-EE2 difference](halofit_vs_ee2_points.png)
 
-### The EE2 modification tests (`test_ee2.py`, tests 18-19) <a name="ee2_tests"></a>
+### The EE2 modification tests <a name="ee2_tests"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2):
 test 18 pins the physics of Cocoa's EuclidEmulator2 modifications
@@ -515,15 +522,26 @@ base 137):
   there, almost all of it in cosmic shear, which is why the examples
   cap $\Omega_m$ at 0.5.
 
-### Baryonic feedback checks (`test_accuracy_baryons.py` BF0-BF7, `test_baryons.py` BD1-BD7) <a name="baryon_checks"></a>
+### Baryonic feedback checks <a name="baryon_checks"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_baryons):
 the accuracy checks (BF) report the default-versus-pushed
 $\Delta\chi^2$ with each feedback method on; the drift tests (BD) pin
-each method's frozen prediction. Run them with
+each method's frozen prediction.
 
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_accuracy_baryons.py
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_baryons.py
+**Step :one:** Compare the accuracy settings for each feedback model.
+
+```bash
+python -m pytest projects/lsst_y1/tests/data_vector/test_matter_power.py \
+  -k TestBaryonAccuracyAdvisory
+```
+
+**Step :two:** Check the frozen feedback predictions and the external suppression table.
+
+```bash
+python -m pytest projects/lsst_y1/tests/data_vector/test_matter_power.py \
+  -k "TestBaryonDrift or test_emul2_applies_external_baryon_suppression"
+```
 
 ### The photo-z convention checks (`test_photoz_conventions.py`) <a name="photoz_conventions"></a>
 
@@ -545,7 +563,7 @@ The figures below are regenerated by
 
 ![Linear and Steffen n(z) interpolation vs cubic spline](photoz_interp_dxi.png)
 
-### The non-Limber checks (`test_nonlimber_ggl.py`, `test_nonlimber_gg.py`) <a name="nonlimber_checks"></a>
+### The non-Limber checks <a name="nonlimber_checks"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber):
 `adopt_limber_gs` and `adopt_limber_gg` are both `0` (non-Limber
@@ -570,7 +588,7 @@ Galaxy clustering (the test pins $\Delta\chi^2 = 148.97$ to 5%):
   $\Delta\chi^2 =$ 57.9, 50.1, 27.7, 16.6, 4.1 (each bin's
   block alone).
 
-### The sector-ladder cache check (`test_cache_consistency.py`) <a name="cache_ladder"></a>
+### The sector-ladder cache check <a name="cache_ladder"></a>
 
 The deterministic mixed-update ladder and its bitwise assertions are
 described in
@@ -578,7 +596,7 @@ described in
 this project runs it on its cosmic-shear configurations in both
 intrinsic-alignment models.
 
-### The non-Limber early-exit tolerance checks (`test_nonlimber_tolerance.py`) <a name="nonlimber_tolerance"></a>
+### The non-Limber early-exit tolerance checks <a name="nonlimber_tolerance"></a>
 
 The non-Limber $C_\ell$ of $w(\theta)$ (and of $\gamma_t$ where
 `adopt_limber_gs: 0`) are computed in blocks of 16 multipoles, and a
@@ -614,7 +632,7 @@ with the amplitudes while the covariance stays fiducial. The higher
 cap costs 9% of cosmolike's time per evaluation (188 to 205 ms at 4
 OpenMP threads).
 
-`test_nonlimber_tolerance.py` builds the `example2` (3x2pt, NLA) model
+`test_nonlimber.py::TestNonLimberTolerance` builds the `example2` (3x2pt, NLA) model
 once and runs the shared checks of `nonlimber_tolerance_suite`
 (`cosmolike_core/cocoa_testing_suites.py`): the frozen $\chi^2$, the
 documented defaults and a bit-for-bit tolerance round trip (tests 1-2);
@@ -654,7 +672,10 @@ times cap 200; test 6 allows the SVD noise at most 1.15 times FKEM
 
 Run it alone with
 
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_nonlimber_tolerance.py -s
+```bash
+python -m pytest -s projects/lsst_y1/tests/data_vector/test_nonlimber.py \
+  -k TestNonLimberTolerance
+```
 
 ## Hybrid-emulator accuracy test
 
@@ -1128,7 +1149,7 @@ the script `start_cocoa.sh`
 It deletes and rebuilds `frozen/` from the current project, prints one
 reference $\chi^2$ per configuration and variant (ten values), and
 rewrites the manifest. This step does not write the baryonic-feedback
-vectors of `test_baryons.py`, and it keeps the stored vectors of the
+vectors of `test_matter_power.py`, and it keeps the stored vectors of the
 [N-random-models check](#nmodels_check) (`frozen/nmodels_example2.npz`);
 regenerate those with `--nmodels` when that check asks for it. No step
 writes `frozen/emulator_precision/`, so `--overwrite` removes it.

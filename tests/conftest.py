@@ -65,7 +65,7 @@ def pytest_configure(config):
 
     Returns:
       nothing; the environment of this process gains the variables
-      COCOA_FASTPT_HIGH and COCOA_FASTPT_MASK, which test_fastpt.py and
-      test_nonlinear.py read.
+      COCOA_FASTPT_HIGH and COCOA_FASTPT_MASK, which the FAST-PT and
+      nonlinear checks in test_matter_power.py read.
     """
     _cct.conftest_configure(config)
