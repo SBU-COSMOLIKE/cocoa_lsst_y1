@@ -29,10 +29,10 @@ likelihood:
     # 2 = hybrid (emulated background and P(k), CosmoLike projections)
     use_emulator: 1
   # top hat on the derived Omega_m (sampled here through omegach2,
-  # omegabh2 and theta): log-likelihood 0 at 0.2 < omegam < 0.5 and
+  # omegabh2 and theta): log-likelihood 0 at 0.2 < omegam < 0.475 and
   # -inf outside, the box the omegam prior sets in the other examples
   omegam_cap:
-    external: "lambda _self: 0.0 if 0.2 < _self.provider.get_param('omegam') < 0.5 else -np.inf"
+    external: "lambda _self: 0.0 if 0.2 < _self.provider.get_param('omegam') < 0.475 else -np.inf"
     requires: {omegam: null}
 
 params:
@@ -49,7 +49,7 @@ params:
   ns:
     prior:
       min: 0.92
-      max: 1.05
+      max: 1.04
     ref:
       dist: norm
       loc: 0.96605

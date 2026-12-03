@@ -152,7 +152,7 @@ NMODELS_EXAMPLES = (("example2", "example2 (3x2pt, NLA)"),)
 # None keeps the check advisory: it reports every delta and draws the
 # figure, and fails only on a non-finite delta
 NMODELS_LIMIT = None
-# The examples keep Omega_m in [0.2, 0.5]: above 0.5 the pushed
+# The live examples impose Omega_m < 0.475. Above 0.5 the pushed
 # settings move the 3x2pt chi2 by up to 10^3 against the fiducial
 # covariance (tests/data_vector/README.md, the N-random-models check).
 # They also keep w0 + wa >= -3, below which the early phantom regime

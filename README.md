@@ -1542,7 +1542,7 @@ error sits in cosmic shear $`\xi_\pm`$.
 The example yamls also carry prior cuts that keep the sampler out of
 corners where no data set would place the posterior:
 
-- $`\Omega_m`$ in $`[0.2, 0.5]`$;
+- $`\Omega_m < 0.475`$ and $`0.89 \le n_s \le 1.04`$, within each example’s sampled ranges;
 - $`w_0 + w_a`$ in $`[-3, -0.4)`$ in the examples that sample dark energy
   (`EXAMPLE_EVALUATE3-5.yaml` and the EMUL2 configuration 3);
 - the amplitude cut $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \leq 8`$

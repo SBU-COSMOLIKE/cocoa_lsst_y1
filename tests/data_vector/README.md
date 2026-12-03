@@ -43,7 +43,7 @@ measured.
     13. [The sector-ladder cache check](#cache_ladder)
     14. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-    1. [Emulator training range](#emulator_training_range)
+    1. [Analysis and emulator bounds](#emulator_training_range)
     2. [Saved comparison figures](#emulator_figures)
     3. [Benchmarks and the physics guard](#emulator_benchmarks)
     4. [Running the comparison](#emulator_running)
@@ -451,7 +451,7 @@ file).
 
 The check is advisory: each $\Delta\chi^2$ only has to be finite. The
 points are drawn from the priors of the frozen 3x2pt configuration,
-which match the examples: $\Omega_m$ in $[0.2, 0.5]$, and $\Lambda$CDM
+used for this saved comparison: $\Omega_m$ in $[0.2, 0.5]$, and $\Lambda$CDM
 with $w_0 = -1$ and $w_a = 0$ fixed. Three settings in
 `tests/cocoa_test_utils.py` shape the draw:
 
@@ -519,8 +519,8 @@ base 137):
   not reach it.
 - Above $\Omega_m = 0.5$ the error grows steeply: a 50-point study of
   the earlier $[0.1, 0.9]$ box found $\Delta\chi^2$ up to $1.9\times10^3$
-  there, almost all of it in cosmic shear, which is why the examples
-  cap $\Omega_m$ at 0.5.
+  there, almost all of it in cosmic shear. The examples now impose
+  $\Omega_m < 0.475$.
 
 ### Baryonic feedback checks <a name="baryon_checks"></a>
 
@@ -695,11 +695,16 @@ alignments, so the observables use total matter. Both routes use plain
 power, as well as differences in wavenumber coverage and extrapolation.
 
 <!-- hybrid-emulator figure -->
-### Emulator training range <a name="emulator_training_range"></a>
+### Analysis and emulator bounds <a name="emulator_training_range"></a>
+
+Each comparison intersects the sampled priors with the analysis limits
+below and the emulator support cuts. Archived points and plots retain the
+ranges recorded when they were generated.
 
 | Parameter | Range |
 | --- | --- |
-| Total matter density | 0.2 < Ωm < 0.5 |
+| Total matter density | 0.2 < Ωm < 0.475 |
+| Scalar spectral index | 0.89 ≤ nₛ ≤ 1.04, within the example prior |
 | Primordial amplitude | 1 < 10⁹ Aₛ ≤ 3.5 |
 | Hubble constant | H₀ < 85 km/s/Mpc |
 | Present dark-energy equation of state in CPL | w₀ > −2 |
