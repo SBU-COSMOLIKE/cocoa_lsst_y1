@@ -3,7 +3,7 @@
 pytest requires a conftest.py inside each project's tests folder (it
 discovers the file by walking up from the collected tests), so this
 file cannot move; its content is the shared implementation in
-cosmolike_core/cocoa_testing/, bound here. This project's --mask
+cosmolike_core/shared_test_units/, bound here. This project's --mask
 choices come from its FASTPT_MASK_DATASETS table: the frozen M1
 mask, the M2-M6 variants, and the all-ones mask.
 """
@@ -12,10 +12,10 @@ import os
 import sys
 
 # The tests folder first (cocoa_test_utils), then cosmolike_core
-# (cocoa_testing), both computed from this file's location so the
+# (shared_test_units), both computed from this file's location so the
 # imports work no matter where pytest was launched from.
 # cocoa_test_utils.py is the project's short binding to the shared
-# harness cosmolike_core/cocoa_testing/ (it adds the core path
+# harness cosmolike_core/shared_test_units/ (it adds the core path
 # itself); the explicit core path below only keeps this file
 # independent of that import order.
 _TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -35,14 +35,14 @@ sys.path.insert(
     ),
 )
 import cocoa_test_utils as u
-import cocoa_testing as _cct
+import shared_test_units as _cct
 
 
 def pytest_addoption(parser):
     """Register --high and --mask on pytest's parser.
 
     The shared implementation and its documentation live in
-    cocoa_testing.conftest_addoption. tuple(...) of the mask table
+    shared_test_units.conftest_addoption. tuple(...) of the mask table
     hands over its keys in insertion order, "frozen" first.
 
     Arguments:
@@ -58,7 +58,7 @@ def pytest_configure(config):
     """Copy the option values where the test classes read them.
 
     The shared implementation and its documentation live in
-    cocoa_testing.conftest_configure.
+    shared_test_units.conftest_configure.
 
     Arguments:
       config = pytest's configuration object (supplied by pytest).

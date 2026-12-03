@@ -25,7 +25,7 @@ import lsst_y1_covariance as survey
 from cosmolike_notebook_utils.covariance.command_line import load_run_configuration
 
 import cosmolike_lsst_y1_interface as ci
-from cocoa_covariance_testing import check_project_forecast
+from shared_test_units.covariance import check_project_forecast
 
 
 def input_info():
@@ -149,7 +149,7 @@ def test_gaussian_choices_and_environment_threads(tmp_path):
 # execution. The project catalogs and all internal field pairs remain
 # present; these checks establish API equivalence, not survey numerical
 # convergence. check_project_forecast lives in
-# cosmolike_core/cocoa_covariance_testing.py, shared by the projects.
+# cosmolike_core/shared_test_units/covariance.py, shared by the projects.
 
 def test_production_matches_notebook(tmp_path):
     """Both entry points retain the same components, axes and saved settings."""

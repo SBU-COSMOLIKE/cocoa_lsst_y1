@@ -39,7 +39,7 @@ The last five tests cover two helpers of the FoM convergence check
     the exact derivative of cosmic shear with respect to the shear
     calibration m_i, checked against a five-point stencil on a toy
     vector and for its refusal of vectors that contain other probes;
-  - sample_matter_emulator_fisher (cosmolike_core, cocoa_testing/),
+  - sample_matter_emulator_fisher (cosmolike_core, shared_test_units/),
     the sampler of the bounded Fisher contours, checked against the
     variance of a truncated Gaussian, a flat prior direction and a
     coupled amplitude-bias cut.
@@ -959,7 +959,7 @@ def test_bounded_fisher_gaussian_proposal_matches_truncated_normal(tmp_path):
     scramble. Every accepted sample must lie inside the bounds.
     """
     from scipy.stats import norm
-    from cocoa_testing import sample_matter_emulator_fisher
+    from shared_test_units import sample_matter_emulator_fisher
 
     np.savez(
         tmp_path / "fisher.npz",
@@ -995,7 +995,7 @@ def test_bounded_fisher_keeps_uniform_null_direction(tmp_path):
     and the sampler must integrate it uniformly: the variance of a
     uniform distribution of width 4 is 4^2/12 = 4/3.
     """
-    from cocoa_testing import sample_matter_emulator_fisher
+    from shared_test_units import sample_matter_emulator_fisher
 
     np.savez(
         tmp_path / "fisher.npz",
@@ -1024,7 +1024,7 @@ def test_bounded_fisher_gaussian_keeps_coupled_amplitude_cut(tmp_path):
     accepted sample may cross it, and more than 1000 samples must
     survive, so the cut trims the Gaussian instead of emptying it.
     """
-    from cocoa_testing import sample_matter_emulator_fisher
+    from shared_test_units import sample_matter_emulator_fisher
 
     np.savez(
         tmp_path / "fisher.npz",

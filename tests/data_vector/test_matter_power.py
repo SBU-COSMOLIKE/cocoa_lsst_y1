@@ -19,7 +19,7 @@ import cocoa_test_utils as u
 # Baryonic feedback accuracy checks BF0-BF7: default vs high accuracy.
 #
 # The class these checks live in is built by the shared factory
-# baryon_accuracy_suite (cosmolike_core/cocoa_testing_suites.py), and
+# baryon_accuracy_suite (cosmolike_core/shared_test_units/suites.py), and
 # what each check means physically is documented in the cosmolike_core
 # README's shared data-vector checks, baryonic-feedback section. In
 # short: each check evaluates this project's example1 configuration
@@ -49,7 +49,7 @@ TestBaryonAccuracyAdvisory = u.baryon_accuracy_suite(u)
 # Baryonic feedback drift tests and the EMUL2 provider check.
 #
 # The class these tests live in is built by the shared factory
-# baryon_drift_suite (cosmolike_core/cocoa_testing_suites.py), and what
+# baryon_drift_suite (cosmolike_core/shared_test_units/suites.py), and what
 # each test means physically is documented in the cosmolike_core
 # README's shared data-vector checks, baryonic-feedback section. In
 # short: each test evaluates this project's example1 configuration
@@ -207,7 +207,7 @@ def test_emul2_applies_external_baryon_suppression():
 # minute); it skips, rather than fails, when the local euclidemu2
 # clone does not carry the original commit.
 
-# The shared factories (cosmolike_core/cocoa_testing_suites.py) build
+# The shared factories (cosmolike_core/shared_test_units/suites.py) build
 # the classes; assigning each return value to the usual module-level
 # name is what makes pytest collect it here, under the original test class names.
 TestEE2Modifications = u.ee2_suite(
@@ -303,7 +303,7 @@ TestEE2Modifications = u.ee2_suite(
 #
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_matter_power.py -k "TestCfastptVsFastptSweep or TestFastptTatt" --mask=ones
 
-# The shared factories (cosmolike_core/cocoa_testing_suites.py) build
+# The shared factories (cosmolike_core/shared_test_units/suites.py) build
 # the classes; assigning each return value to the usual module-level
 # name is what makes pytest collect it here, under the original test class names.
 TestFastptTatt = u.fastpt_reference_suite(
@@ -379,7 +379,7 @@ TestCfastptVsFastptSweep = u.fastpt_sweep_suite(
 #
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_matter_power.py::TestHalofitVsEE2 --mask=ones
 
-# The shared factories (cosmolike_core/cocoa_testing_suites.py) build
+# The shared factories (cosmolike_core/shared_test_units/suites.py) build
 # the classes; assigning each return value to the usual module-level
 # name is what makes pytest collect it here, under the original test class names.
 TestHalofitVsEE2 = u.nonlinear_suite(

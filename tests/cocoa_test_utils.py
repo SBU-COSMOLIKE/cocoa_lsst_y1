@@ -5,13 +5,13 @@ The machinery itself (frozen-state verification, the chi2 pipeline,
 worker-subprocess isolation, the race and baryon checks, the
 CFASTPT-vs-FASTPT comparison, the N-random-models check, the EE2
 modification comparison, and the terminal reports) lives in
-external_modules/code/cosmolike_core/cocoa_testing/. This file
+external_modules/code/cosmolike_core/shared_test_units/. This file
 carries what is lsst_y1's alone: the examples table (cosmic shear,
 the 3x2pt/2x2pt combinations, and the two EMUL2 emulator
 configurations), the TATT point, the accuracy knobs, the dataset
 names, the scale-cut mask variants, and the CFASTPT-vs-FASTPT
 comparison contract (tolerance and pinned FAST-PT settings). It binds
-them to a single cocoa_testing.CocoaTestHarness instance and
+them to a single shared_test_units.CocoaTestHarness instance and
 re-exports the instance's methods, and the core's functions, as
 module-level names, so the test modules and generate_frozen_reference.py
 import everything from this module.
@@ -53,14 +53,14 @@ _CORE_DIR = os.path.abspath(
 )
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
-import cocoa_testing as _cct
-# cocoa_testing.suites holds the factories that build whole shared
+import shared_test_units as _cct
+# shared_test_units.suites holds the factories that build whole shared
 # test classes bound to this module; the project's test files assign
 # their return values to the module-level names pytest collects
-from cocoa_testing import suites as _cct_suites
-# cocoa_testing.freeze is the shared machinery behind the
+from shared_test_units import suites as _cct_suites
+# shared_test_units.freeze is the shared machinery behind the
 # maintainer tool generate_frozen_reference.py
-from cocoa_testing import freeze as _cct_freeze
+from shared_test_units import freeze as _cct_freeze
 
 # ---- the project data ------------------------------------------------------
 
