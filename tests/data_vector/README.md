@@ -748,12 +748,13 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
 Time ten different cosmology and nuisance points after one warm-up to
 avoid reusing an identical prediction. **CAMB + CosmoLike** covers the
 whole evaluation; **CosmoLike** covers its part after CAMB supplies the
-theory inputs. Each series shows the percentage change of its mean time
-relative to that same part of the fully refined calculation. The reference
+theory inputs. The two timing panels show percentage changes against different reference
+times: the full evaluation and the CosmoLike component, respectively.
+Compare settings within each panel; these percentages are not durations. The reference
 is 0%; negative values are faster. The accuracy check remains at the
 fixed target point. [Focused checks for MCMC](#native_integration_points)
 
-**Step :three:** Redraw the two panels from the saved result without evaluating any models:
+**Step :three:** Redraw the three panels from the saved result without evaluating any models:
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
