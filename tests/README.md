@@ -16,20 +16,21 @@ flowchart TB
   A --> C["covariance/README.md"]
   B --> D["frozen/ + manifest_sha256.json: pinned inputs"]
   D --> E["Asserted checks: Δχ² drift, race conditions, caches"]
-  D --> F["Advisory reports: accuracy, Halofit vs EE2, emulators"]
+  D --> F["Advisory reports: accuracy, HMCode2020 vs EE2, emulators"]
   C --> G["Covariance build enabled"]
   G --> H["Covariance checks: algebra, quadrature, production"]
 ```
 
-Every data-vector test reads only the pinned snapshot in `frozen/`.
-Asserted checks fail the run when a number moves: the $\Delta\chi^2$
-checks against `frozen/reference_chi2.json`, the race conditions (OpenMP
-threading), the cache ladder, the setting sequences, the FAST-PT and
-EuclidEmulator2 comparisons, the baryonic-feedback drift tests, the
-photo-z and non-Limber switches, and the scale-cut diagnostics. Advisory
-checks print measurements without a pass limit: the accuracy scans (with
-and without feedback), Halofit versus EuclidEmulator2, and the hybrid
-emulators.
+The regression checks compare predictions with the saved inputs and
+results in `frozen/`. Accuracy scans also read explicitly saved parameter
+tables; the hybrid-example checks read the production YAMLs. The
+data-vector guide identifies the inputs and pass condition of each check.
+
+Regression failures identify changed predictions, thread-dependent
+results or stale cached calculations. Numerical-accuracy checks measure
+the prediction distance $\Delta\chi^2$ against a more precise calculation.
+The HMCode2020 versus EuclidEmulator2 and hybrid-emulator comparisons
+report model differences as advisory measurements.
 
 The setting-sequence tests (`data_vector/test_cache_consistency.py::TestSettingSequences`)
 change cosmolike settings in one process, as a notebook does between
@@ -124,14 +125,11 @@ python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
 Two slower numerical checks have their own sections in the data-vector guide:
 
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
-  compares the emulated predictions with CAMB at 50 broad and 25 focused
-  saved cosmologies, with its plots. It refuses the saved references
-  until they are
-  [regenerated](data_vector/README.md#fisher_reference_regeneration)
-  at the examples' physics.
+  compares EMUL2 and CAMB at 50 broad and 25 focused cosmologies per
+  probe. The guide gives the measurements, figures and procedure for
+  [regenerating the Fisher references](data_vector/README.md#fisher_reference_regeneration).
 - [FoM convergence](data_vector/README.md#fom-convergence)
-  gives the numerical setting every Fisher forecast uses, measured with
-  `--ladder` runs, and a quick screen: the example settings as an MCMC
-  runs them, then four settings, passing when each of the three
-  estimated Fisher figures of merit changes by less than 1% between the
-  last two.
+  explains how the quick screen and radial ladder test finite differences
+  with both early exits disabled. The standard forecast varies CPL at
+  $w_0=-1,w_a=0$. Its full baseline supports three targets, including
+  the amplitude–matter constraint with dark energy fixed.

@@ -1,0 +1,13 @@
+# Same selected stencil columns and full ordinary Fisher at every setting.
+# Unmeasured higher-accuracy contributions are unknown.
+# One block per FoM target; the verdict compares the last two settings (relative tolerance 0.01).
+# No As_Om_lcdm target: the fiducial {'w': -0.9, 'w0pwa': -0.9} is not w0 = -1, wa = 0; run the LCDM configuration separately.
+target	pair	setting	stage	likelihood_accuracyboost	integration_accuracy	nonlimber_accuracyboost	CAMB_AccuracyBoost	k_per_logint	estimated_FoM_over_ordinary	estimated_fractional_change_from_previous	verdict	numerical_settings_file
+w0_wa	w,w0pwa	Default	default_accuracy	1.0	3	1.0	1.05	10	1	0	-	numerical_settings.txt
+w0_wa	w,w0pwa	Higher	refined_accuracy	2.0	4	1.0	2.0	50	0.99980088096617548	-0.00019911903382452412	-	refined_accuracy_numerical_settings.txt
+w0_wa	w,w0pwa	Highest	confirmation_accuracy	3.0	5	1.0	3.0	75	0.99983557320216254	3.4699145247341079e-05	-	confirmation_accuracy_numerical_settings.txt
+w0_wa	w,w0pwa	Highest+1	top_accuracy	4.0	6	1.0	4.0	100	0.99983209990049204	-3.4738728682537356e-06	passed	top_accuracy_numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Default	default_accuracy	1.0	3	1.0	1.05	10	1	0	-	numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Higher	refined_accuracy	2.0	4	1.0	2.0	50	0.99955130319535634	-0.00044869680464365569	-	refined_accuracy_numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Highest	confirmation_accuracy	3.0	5	1.0	3.0	75	0.9996049536389251	5.3674527157543395e-05	-	confirmation_accuracy_numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Highest+1	top_accuracy	4.0	6	1.0	4.0	100	0.99959633561371108	-8.6214310789367588e-06	passed	top_accuracy_numerical_settings.txt

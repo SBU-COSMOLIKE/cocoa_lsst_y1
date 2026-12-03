@@ -1,47 +1,46 @@
-"""Accuracy advisory checks A1-A6: default vs high-accuracy settings.
+"""Fiducial numerical-accuracy checks A0–A6 and 50-point check AX99.
 
-Every reference in this suite is computed with the examples' default
-numerical settings. These checks answer: how much numerical error do
-those defaults carry? Each one re-evaluates a frozen configuration at
-its frozen point with the numerical knobs pushed far beyond the
-defaults (cosmolike: accuracyboost 3, internal_accuracyboost 2,
-integration_accuracy 10, lmax 200000, kmax_boltzmann 40; CAMB:
-AccuracyBoost 2.0, k_per_logint 50, kmax 50; the exact values live in
-cocoa_test_utils.HIGH_ACCURACY_*) and reports
+For a frozen cosmology, nuisance point and survey precision P, compare
+two predictions using delta chi2 = (v_pushed - v_ordinary).T @ P @
+(v_pushed - v_ordinary). Each worker runs the same physical model in a
+separate process. It captures the theory vector at full precision, including
+the NLA or TATT prescription used by that check. The frozen observed-data
+score is used only to verify that the captured vector reproduces the worker's
+likelihood. It does not enter the prediction distance.
 
-    delta chi2 = chi2(high accuracy) - chi2(default, frozen)
+A0 changes one entry of ACCURACY_KNOBS at a time for the 3x2pt NLA
+configuration. A1/A2 evaluate cosmic shear, A3/A4 evaluate 2x2pt and A5/A6
+evaluate 3x2pt. In each pair the first uses NLA and the second uses TATT.
+These checks report their fiducial prediction distances. The numerical
+settings are defined by HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_ARGS.
 
-There is no pass/fail: how much numerical error an analysis tolerates
-is a judgment call. The six checks cover the three probes with both
-IA models:
+AX99 uses the same quadratic distance at the 50 named input points in
+tests/nmodels_points_example2.npz. It compares ordinary 3x2pt NLA predictions
+with the stored pushed vectors and precision in tests/frozen/nmodels_example2.npz.
+Its limit applies at every point.
 
-  A1. cosmic shear (example1), NLA      A2. cosmic shear, TATT
-  A3. 2x2pt (example2_2x2pt), NLA       A4. 2x2pt, TATT
-  A5. 3x2pt (example2), NLA             A6. 3x2pt, TATT
+The native integration check (TestNativeIntegrationAccuracy) is not
+advisory. It keeps CAMB fixed and compares candidate settings of the
+line-of-sight quadrature with a reference calculation:
+  - integration_accuracy = the global level, which picks the number of
+    Gauss-Legendre nodes of every radial integral;
+  - integration_accuracy_ss, _gs and _gg = multipliers of the node
+    count of the cosmic-shear, galaxy-galaxy lensing and galaxy
+    clustering integrals alone.
+The reference is level 7 with every multiplier at 1. The check
+evaluates six likelihoods (cosmic shear, 2x2pt and 3x2pt, each with
+NLA and TATT) at ten N-random-models points away from the fiducial,
+picks the cheapest candidate with delta chi2 < 0.2 at every point,
+and fails when the class yamls (likelihood/*.yaml) ship another
+setting. It runs with eight OpenMP threads (the timing is part of the
+selection) and is skipped at any other thread count:
 
-The TATT checks evaluate against the TATT-generated data vector
-(frozen/data/tatt_lsst_y1.dataset, written at freeze time), so the
-chi2 sits at a minimum and the delta is a stable, quadratic response
-instead of a linear one.
+    COCOA_TEST_OMP_THREADS=8 python -m pytest -s \\
+        ./projects/lsst_y1/tests/data_vector/test_accuracy.py \\
+        -k native_integration
 
-Before the all-knobs checks, one scan (K) evaluates each accuracy
-knob alone on the example2 NLA configuration, so a large all-knobs
-delta can be attributed to the knob causing it. The scan includes
-accuracyboost 5 as a stress knob: in desy1xplanck that boost breaks
-the interface instead of refining it (a suspected fixed-size table),
-and the one-at-a-time delta is what tells such cases apart.
-
-One check extends the scan beyond the fiducial: the N-random-models
-check evaluates the same kind of delta at 50 fixed points across the
-prior (seed 137 + m for model m; the draw settings are NMODELS_BOX,
-NMODELS_HOLD and NMODELS_AMPLITUDE_CUT in cocoa_test_utils.py). The
-pushed-settings vectors of those points are stored in
-frozen/nmodels_example2.npz, so the check builds one model at the
-default settings and compares its 50 vectors with them (see
-test_ax99_nmodels). Another cosmology or prior means regenerating
-the stored vectors:
-
-    python ./projects/lsst_y1/tests/generate_frozen_reference.py --nmodels
+Its tables and figure go to chains/native_integration;
+generate_native_integration_figure.py redraws the figure.
 
 A high-accuracy evaluation takes minutes, not seconds: the whole file
 is far slower than the rest of the suite. To run only this file (from
@@ -69,6 +68,12 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+# cocoa_test_utils put the core folder on the import path, so the
+# shared package (largest_amplitude_ratio) resolves here
+from shared_test_units.suites import nmodels_draw
+from shared_test_units import projection_suites
+import shared_test_units as cct
+import numpy as np
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the advisory class; assigning its return value to the usual
@@ -199,6 +204,103 @@ class TestAccuracyBoundaries(unittest.TestCase):
                         "must be in [-126, 126]",
                         result.stdout + result.stderr,
                     )
+
+
+# The six likelihoods, in the order of the A-checks. Each entry names its
+# frozen configuration (a key of u.EXAMPLES, which holds the MCMC example
+# settings), the intrinsic-alignment model (tatt False = NLA, True = TATT)
+# and the label of the figure.
+NATIVE_FAMILIES = {
+    "shear_nla": {
+        "example": "example1",
+        "tatt": False,
+        "label": "cosmic shear, NLA",
+    },
+    "shear_tatt": {
+        "example": "example1",
+        "tatt": True,
+        "label": "cosmic shear, TATT",
+    },
+    "2x2pt_nla": {
+        "example": "example2_2x2pt",
+        "tatt": False,
+        "label": "2x2pt, NLA",
+    },
+    "2x2pt_tatt": {
+        "example": "example2_2x2pt",
+        "tatt": True,
+        "label": "2x2pt, TATT",
+    },
+    "3x2pt_nla": {
+        "example": "example2",
+        "tatt": False,
+        "label": "3x2pt, NLA",
+    },
+    "3x2pt_tatt": {
+        "example": "example2",
+        "tatt": True,
+        "label": "3x2pt, TATT",
+    },
+}
+
+
+def _native_points():
+    """Return the ten N-random-models points of the native check.
+
+    The named AX99 input fixes the 50 cosmologies and their actual seeds.
+    Rank each group by its physical stress variable. Equal scores retain
+    the order of the named input table.
+
+    Returns:
+      Ten (seed, point) pairs, drawn first and held second.
+    """
+    points, held = nmodels_draw(u=u, example="example2")
+    table, _ = u.NMODELS_POINT_TABLES["example2"]
+    with np.load(os.path.join(u.TESTS_DIR, table), allow_pickle=False) as data:
+        seeds = data["seeds"].copy()
+    fiducial = u.load_frozen_point("example2")
+    selected = []
+    print("\n  Native integration points from the AX99 input table:", flush=True)
+    for group in (False, True):
+        scores = []
+        for index, point in enumerate(points):
+            if held[index] == group:
+                if group:
+                    score = point["LSST_A1_2"]
+                else:
+                    score = cct.largest_amplitude_ratio(point=point, fiducial=fiducial)
+                scores.append((score, index))
+        assert len(scores) == 25
+        for score, index in sorted(scores, key=lambda row: -row[0])[:5]:
+            seed = int(seeds[index])
+            point = points[index]
+            print(
+                f"    seed {seed}: held {group}, Omega_m {point['omegam']:.4f}, "
+                f"n_s {point['ns']:.4f}, stress score {score:.3f}",
+                flush=True,
+            )
+            selected.append((seed, point))
+    return selected
+
+
+def plot_native_integration(directory):
+    """Redraw the native quadrature figure from saved survey results."""
+    from shared_test_units.figures import plot_native_integration as draw
+
+    draw(
+        directory=directory,
+        families=NATIVE_FAMILIES,
+        n_candidates=len(projection_suites.NATIVE_CANDIDATES),
+        tolerance=u.CHI2_TOLERANCE,
+    )
+
+
+TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
+    u=u,
+    survey="LSST Y1",
+    families=NATIVE_FAMILIES,
+    select_points=_native_points,
+)
 
 
 # __name__ is "__main__" only when this file runs directly as a

@@ -1,26 +1,11 @@
-"""Advisory checks E1-E4 and hybrid-emulator study E5: the EMUL2 emulated pipelines.
+"""EMUL2 frozen-regression, repeatability and prediction-accuracy checks.
 
-The EXAMPLE_EMUL2 examples replace the Boltzmann code with trained
-machine-learning emulators (the emulrdrag, emulbaosn, and emulmps
-theory blocks) while the cosmolike likelihood is not emulated. An
-emulator approximates the full Boltzmann calculation, so these
-accuracy comparisons report their differences without an accuracy cut.
-Repeatability still fails on changed numerical results. The report includes:
-
-  - the emulator chi2 against the frozen emulator reference (did the
-    installed emulator stack change since the freeze);
-  - the emulator chi2 against the non-emulated reference at the same
-    cosmology (how closely the emulated pipeline tracks the frozen
-    pipeline without the emulator), followed by the printed verdict:
-    "agrees at this configuration" when |emulator - non-emulated|
-    chi2 < 0.2, "does not agree at this configuration" otherwise;
-  - a race check identical in structure to tests 2/4/6/8, required
-    to pass the ordinary repeatability tolerance.
-
-  E1. emul2 example1 (cosmic shear): accuracy and agreement verdict.
-  E2. emul2 example1: race check, required repeatability.
-  E3. emul2 example2 (3x2pt): accuracy and agreement verdict.
-  E4. emul2 example2: race check, required repeatability.
+EMUL2 supplies the theory spectra and background using trained emulators.
+CosmoLike computes the survey prediction and log likelihood. At the frozen
+cosmic-shear (E1) and 3x2pt (E3) fiducials, a change in observed-data chi2
+from the same EMUL2 configuration's stored score must remain below the
+project's regression tolerance. E2 and E4 return to each original point
+after nine intervening cosmologies and check repeatability.
 
 E5 runs tests/compare_emulator_camb.py once per probe (cosmic shear
 and full 3×2pt). At 50 saved broad points of the prior and 25 saved
@@ -31,21 +16,42 @@ the masked data vector and C the benchmark covariance. The saved
 Fisher contours of each probe only draw the figure. Outputs go under
 chains/hybrid_emulator_tests/.
 
-Two caveats a reader should know before trusting the deltas. First,
-the emulated configurations sample fewer parameters than the
-non-emulated ones (mnu is fixed inside the emulator training), so
-part of the difference is a modeling choice, not emulator error. Second, the
-trained-network files are read from external_modules/data/emultrf
-(pinned by the EMULTRF keys in set_installation_options.sh), not from
-the frozen state: retraining or updating the emulators changes these
-numbers, and detecting that is part of this file's job. The network
-device is frozen to "cpu" so the numbers do not depend on GPU
-availability.
+Two cheap checks need no emulator and build no model.
+TestEmul2YamlsUseOnlyEmulators parses every EXAMPLE_EMUL2_*.yaml of
+the project and requires that none can call CAMB: no camb block, the
+distances from emulbaosn, the linear power, the boost and sigma8 from
+emulmps. TestBenchmarkTables requires that the saved
+point tables of both probes hold exactly 50 broad and 25 focused
+rows, and that every row lies inside the emulator-test box that E5
+itself builds from the probe's benchmark.yaml (support caps included),
+with omegab h^2 < 0.035. A row outside that box makes E5 stop before
+any comparison, and a table with another row count silently changes
+the benchmark.
+
+The seven runtime-provider checks also build and evaluate the published
+Evaluate and MCMC inputs. They verify that the actual theory objects supply
+the requested quantities, including H0 and CMB spectra when derived from the
+acoustic scale. An additional sigma8_z(0) request exercises the normalization
+of the matter emulator after each original graph has been evaluated.
+
+The emulator fixes neutrino mass internally. E5 matches the physical
+assumptions of the two predictions before measuring their distance. The
+weights in external_modules/data/emultrf are pinned by the installation
+options. A change to those weights can change a frozen EMUL2 score even
+when the YAML and data files agree. The frozen configurations use the CPU.
 
 To run (from the Cocoa/ folder, cocoa environment active,
 start_cocoa.sh sourced):
 
     python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py
+
+and, for the yaml check or the point-table check alone:
+
+    python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py \
+      -k only_emulators
+
+    python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py \
+      -k TestBenchmarkTables
 """
 
 import os
@@ -58,6 +64,9 @@ os.environ.setdefault(
 
 import sys
 import unittest
+from pathlib import Path
+
+import pytest
 
 # The tests folder is not a package; put it on the import path so the
 # shared harness resolves no matter where pytest was launched from.
@@ -67,23 +76,287 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
 
-# The verdict threshold on |emulator - non-emulated| chi2. It equals
-# CHI2_TOLERANCE on purpose: the reference tests allow the
-# non-emulated pipeline a 0.2 chi2 band, and an emulator whose own
-# difference already rivals that band would eat the whole error
-# margin of a real analysis.
-RECOMMENDATION_LIMIT = u.CHI2_TOLERANCE
+# The E5 benchmark folders: (probe name of compare_emulator_camb.py
+# --probe, folder below tests/ holding benchmark.yaml and the two point
+# tables). Cosmic shear sits at the top of fisher_reference/, 3x2pt in
+# its own subfolder.
+E5_BENCHMARKS = (
+    ("shear", "fisher_reference"),
+    ("3x2pt", "fisher_reference/3x2pt"),
+)
+
+# The saved point tables of every benchmark and the number of rows each
+# must hold: 50 broad points drawn from the prior and 25 focused points
+# drawn near the fiducial. E5 scores exactly these points, so a changed
+# count changes the benchmark itself.
+E5_TABLES = (
+    ("prior_50.txt", 50),
+    ("focused_25.txt", 25),
+)
+
+
+# The folders, relative to the project folder, that may hold EMUL2
+# yamls: the EXAMPLE_EMUL2_EVALUATE files at the root (which the min/
+# and prof/ drivers also read) and the sampler folders.
+EMUL2_YAML_FOLDERS = (
+    ".",
+    "mcmc",
+    "min",
+    "prof",
+    "poly",
+)
+
+
+class TestEmul2YamlsUseOnlyEmulators(unittest.TestCase):
+    """Check statically that no EMUL2 yaml of the project can call CAMB.
+
+    EMUL2 (use_emulator: 2) means CAMB is out of the run: the emulators
+    give the matter power, the distances and sigma8. This check parses
+    every EXAMPLE_EMUL2_*.yaml of the project (no model is built, no
+    library is loaded) and requires, for each file:
+
+      - no camb theory block;
+      - emulbaosn provides comoving_radial_distance, so the distances
+        come from the emulator;
+      - emulmps takes both the linear power and its nonlinear boost from
+        the emulator (lin_source and boost_source "emul"; a missing key
+        means the default, "emul");
+      - emulmps provides sigma8, so no derived sigma8 can request CAMB
+        transfer functions.
+
+    A failure names the file and the condition it breaks.
+    """
+
+    def test_numbered_emul2_theory_uses_only_emulators(self):
+        """Every EXAMPLE_EMUL2_*.yaml: emulator theory blocks only."""
+        from pathlib import Path
+
+        from cobaya.yaml import yaml_load_file
+
+        project = Path(__file__).resolve().parents[2]
+        inputs = []
+        for folder in EMUL2_YAML_FOLDERS:
+            # sorted(...) gives a fixed order, so a failure report is
+            # reproducible
+            for filename in sorted((project / folder).glob("EXAMPLE_EMUL2_*.yaml")):
+                inputs.append(filename)
+        self.assertTrue(
+            len(inputs) > 0,
+            msg=f"no EXAMPLE_EMUL2_*.yaml found under {project}",
+        )
+        for filename in inputs:
+            label = str(filename.relative_to(project))
+            with self.subTest(yaml=label):
+                # cobaya's loader, because the yamls may use its !defaults tag
+                theory = yaml_load_file(str(filename))["theory"]
+                self.assertNotIn(
+                    "camb",
+                    theory,
+                    msg=f"{label} has a camb theory block",
+                )
+                # .get(key, []) returns an empty list when the block
+                # declares no provides, so the assertion names the file
+                distances = theory["emulbaosn"].get("provides", [])
+                self.assertIn(
+                    "comoving_radial_distance",
+                    distances,
+                    msg=f"{label}: emulbaosn must provide the distances",
+                )
+                matter = theory["emulmps"].get("extra_args", {})
+                # get(key, "emul"): a missing key means the default,
+                # the emulator
+                lin_source = matter.get("lin_source", "emul")
+                boost_source = matter.get("boost_source", "emul")
+                self.assertEqual(
+                    "emul",
+                    lin_source,
+                    msg=f"{label}: emulmps lin_source is {lin_source}; "
+                        "EMUL2 needs emul",
+                )
+                self.assertEqual(
+                    "emul",
+                    boost_source,
+                    msg=f"{label}: emulmps boost_source is {boost_source}; "
+                        "EMUL2 needs emul",
+                )
+                self.assertIn(
+                    "sigma8",
+                    theory["emulmps"].get("provides", []),
+                    msg=f"{label}: emulmps must provide sigma8",
+                )
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [f"EXAMPLE_EMUL2_EVALUATE{i}.yaml" for i in range(1, 4)]
+    + [f"mcmc/EXAMPLE_EMUL2_MCMC{i}.yaml" for i in range(1, 5)],
+)
+def test_emul2_runtime_providers(filename):
+    """Evaluate the published graph, then request sigma8 at z=0 on the same model.
+
+    The Evaluate files give the point explicitly. For MCMC, use Cobaya's
+    finite reference draw with the hybrid launcher's seed. The original
+    likelihood, numerical precision and all sampled priors are retained.
+    Both checks inspect the actual supplier of each required quantity and
+    whether a nested CAMB backend was constructed during evaluation.
+    """
+    from ctypes import CDLL
+
+    import cosmolike_lsst_y1_interface as ci
+    import numpy as np
+    from cobaya.yaml import yaml_load_file
+    from shared_test_units.emulator import check_emul2_providers
+
+    u.require_cocoa_environment()
+    project = Path(__file__).resolve().parents[2]
+    info = yaml_load_file(str(project / filename))
+    sampler = info.pop("sampler")
+    info.pop("output", None)
+    expected_threads = int(os.environ["OMP_NUM_THREADS"])
+    get_threads = CDLL(ci.__file__).omp_get_max_threads
+    with u.make_model(info) as model:
+        thread_counts = [get_threads()]
+        original = check_emul2_providers(model)
+        # emulbaosn itself requests rdrag. The joint CMB/BAO/SN
+        # example also samples the acoustic scale and requests CMB spectra.
+        assert "emulrdrag" == original["rdrag"]
+        if "mcmc/EXAMPLE_EMUL2_MCMC2.yaml" == filename:
+            assert "emultheta" == original["H0"]
+            assert "emulcmb" == original["Cl"]
+            assert "emulbaosn" == original["angular_diameter_distance"]
+            assert "emulbaosn" == original["Hubble"]
+        else:
+            assert "input" == original["H0"]
+        if "evaluate" in sampler:
+            point = sampler["evaluate"]["override"]
+            posterior = model.logposterior(point, cached=False)
+        else:
+            point, posterior = model.get_valid_point(
+                max_tries=50 * model.prior.d(),
+                random_state=np.random.default_rng(42),
+            )
+        assert np.isfinite(posterior.logpost), f"{filename}: nonfinite posterior"
+        thread_counts.append(get_threads())
+        assert original == check_emul2_providers(model)
+
+        # The published configurations advertise sigma8. Request its z=0 value
+        # explicitly after the unmodified graph has completed a finite evaluation.
+        model.add_requirements({"sigma8_z": {"z": [0.0]}})
+        assert "emulmps" == check_emul2_providers(model)["sigma8_z"]
+        posterior = model.logposterior(point, cached=False)
+        assert np.isfinite(posterior.logpost), f"{filename}: nonfinite sigma8 check"
+        thread_counts.append(get_threads())
+        assert "emulmps" == check_emul2_providers(model)["sigma8_z"]
+        sigma8 = np.asarray(model.provider.get_sigma8_z([0.0]))
+        assert (1,) == sigma8.shape and np.isfinite(sigma8[0]) and 0 < sigma8[0]
+        print(f"{filename}: {original}; sigma8_z(0) = {sigma8[0]:.4f}; "
+              f"native OpenMP after build and both evaluations = {thread_counts}")
+        # The likelihood restores its OpenMP setting immediately before each
+        # native evaluation. A cold model build may finish at one thread.
+        assert thread_counts[1:] == [expected_threads] * 2
+
+
+class TestBenchmarkTables(unittest.TestCase):
+    """Check the saved E5 point tables: row counts and the emulator box.
+
+    E5 compares the emulated and the CAMB predictions on fixed tables of
+    cosmologies, so every candidate emulator is tested on the same
+    points. Before any model is built, the comparison
+    (shared_test_units.run_matter_emulator_prior_check) refuses a supplied
+    row that leaves the emulator-test box. This check applies the same
+    two conditions without CAMB or emulators, in about a second:
+
+      - every parameter of the row lies inside the bounds that
+        shared_test_units._matter_emulator_configuration builds from the
+        probe's benchmark.yaml: the sampled priors, the w0 + wa < -0.4
+        cut, and the emulator support caps written in that yaml's prior
+        block (n_s <= 1.0625, w0 >= -1.35, w0 + wa <= -0.7);
+      - omegab h^2 < 0.035, with h = H0/100, the baryon-density cap of
+        the emulators.
+
+    A failure names the table, the row and the parameter outside its
+    bound. The fix is a regenerated benchmark (README section
+    "Regenerating the saved reference"), never an edited table.
+    """
+
+    def test_tables_hold_50_and_25_points_inside_the_box(self):
+        """Both probes: 50 and 25 rows, each inside the emulator-test box."""
+        from pathlib import Path
+
+        import numpy as np
+        # cocoa_test_utils (imported above) put cosmolike_core on the
+        # import path; these two functions are the ones E5 itself uses
+        from shared_test_units import (
+            _emulator_baryon_density_allowed,
+            _matter_emulator_configuration,
+        )
+
+        tests_dir = Path(__file__).resolve().parents[1]
+        for probe, folder in E5_BENCHMARKS:
+            benchmark = tests_dir / folder
+            # The function returns five values; this check needs the
+            # fiducial point (the yaml's evaluate override), the box
+            # {parameter: (lower, upper)} and the fixed omegab and H0
+            # of a benchmark that does not sample them.
+            (
+                _,
+                base_point,
+                test_bounds,
+                fixed_baryon_coordinates,
+                _,
+            ) = _matter_emulator_configuration(benchmark / "benchmark.yaml")
+            for name, count in E5_TABLES:
+                path = benchmark / name
+                with self.subTest(probe=probe, table=name):
+                    # keep the non-empty lines that are not "#" comments:
+                    # one line per saved cosmology
+                    rows = []
+                    for line in path.read_text().splitlines():
+                        if line.strip() and not line.startswith("#"):
+                            rows.append(line)
+                    self.assertEqual(
+                        len(rows),
+                        count,
+                        msg=f"{path} holds {len(rows)} points; the saved "
+                            f"benchmark table must hold {count}",
+                    )
+
+                    # Read the table as the comparison does: names=True
+                    # takes the column names from the "# name ..." header,
+                    # and each row overrides the yaml fiducial point.
+                    # atleast_1d keeps a one-row table iterable.
+                    table = np.atleast_1d(np.genfromtxt(path, names=True))
+                    for index, row in enumerate(table):
+                        point = dict(base_point)
+                        for column in table.dtype.names:
+                            point[column] = float(row[column])
+                        for parameter, (lower, upper) in test_bounds.items():
+                            if parameter not in point:
+                                continue
+                            value = point[parameter]
+                            self.assertTrue(
+                                lower <= value <= upper,
+                                msg=f"{path} row {index}: {parameter} = "
+                                    f"{value} is outside the emulator-test "
+                                    f"bounds [{lower}, {upper}]",
+                            )
+                        # a | b is a new dictionary in which b's entries
+                        # win: the row's omegab and H0 when it has them,
+                        # else the benchmark's fixed values
+                        trial = fixed_baryon_coordinates | point
+                        omegabh2 = trial["omegab"]*(trial["H0"]/100.0)**2
+                        self.assertTrue(
+                            _emulator_baryon_density_allowed(
+                                trial["omegab"],
+                                trial["H0"],
+                            ),
+                            msg=f"{path} row {index}: omegab h^2 = "
+                                f"{omegabh2} is not below 0.035",
+                        )
 
 
 class TestEmul2Advisory(unittest.TestCase):
-    """Advisory checks E1-E4, sharing one frozen-state verification.
-
-    setUpClass runs once: it moves to ROOTDIR, verifies every frozen
-    file against the SHA-256 manifest, and loads the frozen reference
-    chi2 values. The manifest check still applies here: the frozen
-    emulator configurations are pinned even though the trained-network
-    files are not.
-    """
+    """Compare each frozen EMUL2 score with its reference and test repeatability."""
 
     # the classmethod decorator hands the method the class itself
     # (cls), not an instance; unittest calls setUpClass once before
@@ -101,27 +374,17 @@ class TestEmul2Advisory(unittest.TestCase):
         example,  # emulator configuration key in EXAMPLES
         label,  # description of the emulated configuration
     ):
-        """Evaluate one emulated configuration and print the verdict.
-
-        Arguments:
-          name    = the advisory label (E1 or E3) for the report.
-          example = a key of cocoa_test_utils.EXAMPLES with the
-                    "emulator" flag.
-          label   = one line naming the emulated configuration.
-
-        Returns:
-          nothing; the report is printed and nothing is asserted.
-        """
+        """Compare an EMUL2 fiducial score with its own frozen regression value."""
         chi2 = u.single_model_chi2(example, tatt=False)
         frozen_ref = self.reference[f"{example}_nla"]
-        exact_ref = self.reference[u.EXAMPLES[example]["exact_reference"]]
-        u.report_emul2_advisory(
-            f"{name}: {label}",
-            chi2,
-            frozen_ref,
-            exact_ref,
-            RECOMMENDATION_LIMIT,
+        drift = u.report_chi2_test(
+            number=name,
+            label=label,
+            chi2=chi2,
+            ref=frozen_ref,
+            tol=u.CHI2_TOLERANCE,
         )
+        self.assertLess(drift, u.CHI2_TOLERANCE, msg=f"{example}: frozen EMUL2 drift")
 
     def _race_check(
         self,
@@ -159,7 +422,7 @@ class TestEmul2Advisory(unittest.TestCase):
         )
 
     def test_e1_emul2_example1_accuracy(self):
-        """emul2 example1: agreement with the non-emulated chi2, advisory."""
+        """emul2 example1: recover its frozen EMUL2 likelihood score."""
         self._accuracy_check(
             "E1",
             "emul2_example1",
@@ -175,7 +438,7 @@ class TestEmul2Advisory(unittest.TestCase):
         )
 
     def test_e3_emul2_example2_accuracy(self):
-        """emul2 example2: agreement with the non-emulated chi2, advisory."""
+        """emul2 example2: recover its frozen EMUL2 likelihood score."""
         self._accuracy_check(
             "E3",
             "emul2_example2",

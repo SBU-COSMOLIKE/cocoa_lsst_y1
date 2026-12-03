@@ -25,7 +25,7 @@ likelihood:
     # shear: 0 -> 96, 1 -> 128, 2 -> 256, 3 -> 512, ...; galaxy-galaxy lensing: 0 -> 64,
     # then the same). More nodes = more accurate, slower. accuracyboost, the global
     # knob for CosmoLike's tables, does not change these node counts
-    integration_accuracy: 0
+    integration_accuracy: 3
 
     # table limits
     # the options below are used only when use_emulator: 0 or 2
@@ -98,7 +98,7 @@ params:
   omegam:
     prior:
       min: 0.20000000000000004
-      max: 0.475
+      max: 0.47499999999999987
     ref:
       dist: norm
       loc: 0.316
@@ -392,9 +392,9 @@ theory:
       lens_potential_accuracy: 1.0
       # kmax: floor of the transfer-function k range [1/Mpc]; the likelihood raises the
       # effective value to kmax_boltzmann x accuracyboost when that is larger
-      kmax: 7.5
+      kmax: 10
       # k_per_logint: transfer-function k samples per log interval (0 = CAMB's optimized spacing)
-      k_per_logint: 15
+      k_per_logint: 10
       # nnu: N_eff, the effective number of neutrino species
       nnu: 3.046
       # standard_neutrino_neff: the N_eff assumed in the mnu -> omeganuh2 conversion

@@ -4,13 +4,11 @@ The frozen snapshot `frozen/` and its manifest `manifest_sha256.json`
 live in the parent `tests/` directory; the paths below are relative to
 it.
 
-These tests catch two kinds of silent breakage: a $\chi^2$ that drifted
-because code or data changed by accident, and a race condition (a bug
-where evaluating several points in a row corrupts a later result
-through leftover internal state or colliding OpenMP threads). These
-tests also measure the accuracy of the hybrid emulated pipelines and
-report whether they are accurate enough for data analysis (advisory:
-no pass/fail).
+The reference checks detect changes in predictions and $\chi^2$.
+Evaluating several points in one process tests whether an earlier
+cosmology leaves stale state. Repeated and multi-threaded evaluations
+also test for results that depend on OpenMP thread scheduling.
+Separate advisory comparisons measure hybrid-emulator accuracy against CAMB.
 
 The mechanism of every shared check family - the frozen-reference and
 race contract, the zero-baseline construction, the sweeps and their
@@ -27,21 +25,26 @@ measured.
     1. [Unnumbered checks](#unnumbered_checks)
     2. [CAMB settings of the checks](#camb_baseline)
     3. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-    4. [The Halofit vs EE2 checks](#halofit_ee2)
+    4. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
     5. [The EE2 modification tests](#ee2_tests)
     6. [Advisory checks](#advisory_checks)
     7. [Scale-cut diagnostics](#scale_cut_diagnostics)
-    8. [Accuracy checks](#accuracy_checks)
-    9. [The N-random-models check](#nmodels_check)
+    8. [Native integration accuracy](#native_integration_accuracy)
+        1. [Cosmologies and nuisance parameters](#native_integration_points)
+        2. [Candidates and selection](#native_integration_selection)
+        3. [Measured native integration results](#native_integration_results)
+        4. [Running the native integration check](#native_integration_running)
+    9. [Accuracy checks](#accuracy_checks)
+    10. [The N-random-models check](#nmodels_check)
         1. [Running the N-random-models check](#nmodels_running)
         2. [How the points are drawn](#nmodels_draw)
         3. [The N-random-models figure](#nmodels_figure)
         4. [Measured N-random-models results](#nmodels_results)
-    10. [Baryonic feedback checks](#baryon_checks)
-    11. [The photo-z convention checks](#photoz_conventions)
-    12. [The non-Limber checks](#nonlimber_checks)
-    13. [The sector-ladder cache check](#cache_ladder)
-    14. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+    11. [Baryonic feedback checks](#baryon_checks)
+    12. [The photo-z convention checks](#photoz_conventions)
+    13. [The non-Limber checks](#nonlimber_checks)
+    14. [The sector-ladder cache check](#cache_ladder)
+    15. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
     1. [Analysis and emulator bounds](#emulator_training_range)
     2. [Saved comparison figures](#emulator_figures)
@@ -167,6 +170,10 @@ Further unnumbered checks run with the same command:
   again. Only the clustering entries may change, the return to FKEM must
   reproduce the first vector bit for bit, and the Δχ² between the
   engines must match the value measured for this project to 10%.
+  With SVD rank 5, SVD cap 200 and the ordinary FKEM cap of 225,
+  the two predictions differ by $\Delta\chi^2=1.9\times10^{-3}$.
+  [Settings and scores](figures/nonlimber_engine_fiducial.json) ·
+  [Eight masked predictions and their precision](figures/nonlimber_engine_fiducial.npz)
 - `test_nonlimber.py::TestWggScaleCut` checks the UV-fraction scale cut of w(θ)
   (arXiv:2603.13031). The cut splits each clustering spectrum into the
   part sourced by modes below $k_{\rm max}/D(z)$ and the rest, and keeps
@@ -194,13 +201,15 @@ convergence check all use the CAMB settings of the examples
 (`EXAMPLE_EVALUATE1.yaml` for cosmic shear, `EXAMPLE_EVALUATE2.yaml`
 for 3x2pt). The high-accuracy side of the accuracy and N-random-models
 checks raises them to `AccuracyBoost` 2, `k_per_logint` 50 and `kmax`
-50 Mpc⁻¹.
+50 Mpc⁻¹. The pushed likelihood requests power to
+`accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹, which sets the
+effective CAMB transfer cutoff.
 
-| Setting | Cosmic shear | 3x2pt and 2x2pt |
-| --- | ---: | ---: |
-| `AccuracyBoost` | 1.05 | 1.05 |
-| `k_per_logint` | 10 | 15 |
-| `kmax` (Mpc⁻¹) | 5.0 | 7.5 |
+| Setting | Ordinary value |
+| --- | ---: |
+| `AccuracyBoost` | 1.05 |
+| `k_per_logint` | 10 |
+| `kmax` (Mpc⁻¹) | 10 |
 
 ### The CFASTPT vs FASTPT comparison <a name="cfastpt_fastpt"></a>
 
@@ -219,72 +228,18 @@ keeps the M1 mask of the frozen contract (959 of the 1,560 data
 points); `M2` to `M5` cut progressively more points (854, 749, 659,
 569) and `M6` fewer (1,378); `ones` keeps every point.
 
-#### Why the defaults are the converged configuration <a name="fastpt_minimum"></a>
+#### Accuracy of the FAST-PT grids <a name="fastpt_minimum"></a>
 
-This is a decision record, built from this check's own sweeps.
+At the ordinary CAMB and CosmoLike settings, the sweep varies the TATT
+parameters at 30 common points. Each entry is the largest prediction
+distance from CFASTPT over those points, with the frozen mask. The refined
+calculation doubles both FAST-PT grid boosts.
 
-- Without upsampling (one shared 1,100-point grid playing both
-  roles), the difference against cfastpt reaches
-  $\Delta\chi^2 = 21$ across the intrinsic-alignment prior (first
-  row of the table below).
-- Separating the two grids located the entire divergence in the
-  density of the interpolated table and none of it in the
-  convolutions.
-- Raising the internal grid alone moves nothing (max
-  $\Delta\chi^2 = 0.00830$ at 1,100 points, 0.00827 at 4,900, output
-  fixed at the default): the convolutions were already accurate on
-  their default grid, and the dense splined table removes the
-  interpolation error at almost no cost.
-
-Measured on cosmic shear (test 15):
-
-| output table (points) | internal grid (points) | max Δχ² | Runtime / first row |
-|---|---|---|---|
-| 1,100 | 1,100 (shared) | 21.40 | 1.00 |
-| 16,900 | 1,100 | 0.125 | 1.00 |
-| 128,900 | 1,100 | 0.0118 | 1.04 |
-| 1,024,900 (`accuracyboost: 1`, the default) | 1,100 (the default) | 0.0082 | 1.33 |
-| 2,048,900 (`accuracyboost: 2`) | 1,300 (`internal_accuracyboost: 2`) | 0.0080 | 1.62 |
-
-Runtime ratios use the first row of this table as the baseline, with the
-same timed scope and machine. They compare sampling costs within this
-project; absolute runtimes depend on the machine.
-
-![Convergence of the FAST-PT vs cfastpt difference with the table density](cfastpt_vs_fastpt_convergence.png)
-
-![The 30 comparison points, colored by the per-point difference](cfastpt_vs_fastpt_points.png)
-
-Measured values:
-
-- Test 16 (3x2pt): max $\Delta\chi^2 = 0.00018$ at the defaults,
-  $0.00008$ at the pushed camb/cosmolike settings - smaller than
-  cosmic shear's 0.0082 at the same points under the 3x2pt masked
-  covariance.
-- Test 17 (2x2pt): max $\Delta\chi^2 = 0.00004$ at the defaults and
-  $0.00001$ pushed, the mildest of the three, with the TATT tables
-  entering through galaxy-galaxy lensing alone.
-- b2-activated variant (exploratory, not a shipped test:
-  `LSST_B2_* = 1.0` fixed in BOTH implementations, every other
-  setting the frozen 3x2pt contract): the one-loop galaxy-bias
-  tables the frozen configuration turns off measure max
-  $\Delta\chi^2 = 0.044$, with a floor of 0.013 at the IA-off null
-  where only the bias tables differ. Doubling the FAST-PT boosts
-  moves nothing (0.044408 to 0.044394): a density-independent
-  numerics difference between the two bias implementations, well
-  inside the 0.2 limit.
-- `--mask=ones` (no scale cuts, all 1,560 points weighted): every
-  sweep still passes. Cosmic shear measures max
-  $\Delta\chi^2 = 0.097$ at the default
-  camb/cosmolike settings - twelve times its M1 value, insensitive
-  to the FAST-PT boosts - and 0.00012 at the pushed settings: the
-  unmasked small scales amplify cosmolike's default integration
-  error, not a FAST-PT grid deficiency. 3x2pt and 2x2pt measure
-  0.0029 and 0.0027 at the defaults, 0.0015 and 0.0014 pushed.
-
-> [!NOTE]
-> The fastpt defaults hold this accuracy on their own; raising the
-> boosts is a convergence test, not a need. cfastpt (`IA_code: 0`)
-> remains the reference implementation.
+| Probe | Default FAST-PT grids, max Δχ² | Refined FAST-PT grids, max Δχ² |
+| --- | ---: | ---: |
+| Cosmic shear | 1.9×10⁻⁴ | 1.5×10⁻⁴ |
+| 3×2pt | 2.0×10⁻⁴ | 1.8×10⁻⁴ |
+| 2×2pt | 4.0×10⁻⁵ | 4.0×10⁻⁵ |
 
 **Step :one:** Compare the two implementations at the default CAMB and CosmoLike settings.
 
@@ -300,24 +255,58 @@ python -m pytest projects/lsst_y1/tests/data_vector/test_matter_power.py \
   -k "TestCfastptVsFastptSweep or TestFastptTatt" --high=1
 ```
 
-### The Halofit vs EE2 checks <a name="halofit_ee2"></a>
+### HMCode2020 and EuclidEmulator2 <a name="halofit_ee2"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_halofit_ee2):
-NL1 evaluates the cosmic-shear data vector and NL2 the 3x2pt one, each
-with both nonlinear-power sources at the ten shared cosmologies.
-Measured with the frozen M1 mask (the figure below):
+**Mechanism.** NL1 predicts cosmic shear and NL2 predicts the full 3×2pt
+data vector at ten common cosmologies. At each point, the same linear
+CAMB power, intrinsic alignments, redshift distributions and scale cuts
+enter three calculations of the nonlinear matter power.
 
-- NL1 (cosmic shear): median $\Delta\chi^2$ 23.2, maximum 189.1;
-  33.0 and 329.0 under `--mask=ones`.
-- NL2 (3x2pt): median 25.4, maximum 204.0, largest at the
-  high-omegam draws; median 4,292 and maximum 12,991 under
-  `--mask=ones`.
-- At the frozen cuts the shear block alone carries nearly the whole
-  3x2pt disagreement, and the two nonlinear-P(k) sources are not
-  interchangeable at this project's precision; without cuts the
-  disagreement is dominated by the small scales the masks remove.
+| Nonlinear prescription | Matter power used in the prediction |
+| --- | --- |
+| EuclidEmulator2 (EE2) | Linear CAMB power times EE2's gravity-only boost at $`z<10`$. At $`z\geq10`$ the reference uses gravity-only HMCode2020. |
+| HMCode2020 | CAMB with `halofit_version: mead2020` at every redshift. |
+| HMCode2020 with feedback | CAMB with `halofit_version: mead2020_feedback` and $`\log_{10}(T_{\rm AGN}/{\rm K})=7.7`$. |
 
-![The ten cosmologies, colored by the Halofit-vs-EE2 difference](halofit_vs_ee2_points.png)
+For either HMCode prediction, define $`\delta m=m_{\rm HMCode}-m_{\rm EE2}`$.
+The squared distance $`\Delta\chi^2=\delta m^T C^{-1}\delta m`$ uses the
+survey precision for the selected mask. The feedback comparison includes
+both the change of gravity-only prescription and the response to feedback.
+These are physical model differences. The checks require finite,
+nonnegative distances and verify that activating feedback changes the
+predicted data vector. The median and range below cover the ten
+cosmologies with the frozen survey mask.
+
+| Probe | Gravity-only HMCode2020, median (range) | HMCode2020 with feedback, median (range) |
+| --- | ---: | ---: |
+| Cosmic shear | 44 (1.0–76) | 1.6×10² (28–2.3×10²) |
+| 3×2pt | 46 (1.5–83) | 1.7×10² (29–2.4×10²) |
+
+![Distances from the EuclidEmulator2 prediction across ten cosmologies](figures/hmcode2020_vs_ee2.png)
+
+[Cosmic shear values](figures/nonlinear_example1.txt) ·
+[3×2pt values](figures/nonlinear_example2.txt) ·
+[PDF figure](figures/hmcode2020_vs_ee2.pdf)
+
+**Step :one:** From the activated `Cocoa/` directory, run both probes with
+the frozen survey mask.
+
+```bash
+python -m pytest -s projects/lsst_y1/tests/data_vector/test_matter_power.py \
+  -k TestHalofitVsEE2
+```
+
+The two files in `projects/lsst_y1/chains/nonlinear_comparison/frozen/`
+retain $`\Omega_m`$, $`n_s`$, $`10^9 A_s`$ and both distances for each
+cosmology. The `--mask=ones` option repeats the check with every
+data-vector element and writes a separate pair of tables under `ones/`.
+
+**Step :two:** Redraw the prediction distances from the two saved tables.
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_matter_power.py \
+  --redraw projects/lsst_y1/chains/nonlinear_comparison/frozen
+```
 
 ### The EE2 modification tests <a name="ee2_tests"></a>
 
@@ -326,36 +315,33 @@ test 18 pins the physics of Cocoa's EuclidEmulator2 modifications
 against the pre-modification build (commit `ff59f66`); test 19 is the
 race check with EE2 on. Measured values:
 
-- Test 18: max $\Delta\chi^2 = 8.6\times10^{-6}$ over the ten
-  cosmologies (the modifications change no emulated physics).
+- Test 18: the largest prediction distance was
+  $\Delta\chi^2=1.1\times10^{-5}$ over the ten cosmologies.
 - Test 19: the fresh and 10th-in-a-row fiducial agree to all eight
   printed decimals.
 
-### Advisory checks (`test_emul2.py`, E1-E4) <a name="advisory_checks"></a>
+### Frozen emulator checks (`test_emul2.py`, E1–E4) <a name="advisory_checks"></a>
 
-These checks test the hybrid emulators: trained machine-learning
-networks replace the Boltzmann code. There is no pass/fail; each
-check prints four quantities:
+E1 and E3 compute the observed-data χ² at the frozen cosmic-shear and
+3×2pt EMUL2 fiducials. Each score must remain within 0.2 of the stored
+score for the same emulator configuration. A change in emulator weights,
+likelihood, or numerical implementation can move that score. The inputs
+use CPU inference and the installed `external_modules/data/emultrf` weights.
 
-| printed quantity | meaning |
-|---|---|
-| emulator χ² | the emulated pipeline evaluated at the fiducial point |
-| drift | change against the stored emulator reference; nonzero means the installed emulator no longer reproduces its stored χ² |
-| Absolute χ² score difference | the difference against the non-emulated χ² at the same cosmology |
-| verdict | agrees at this configuration when the absolute χ² score difference is below 0.2, does not agree otherwise |
+E2 and E4 test repeatability by evaluating nine intervening cosmologies
+before returning to the same fiducial. E5 measures emulator **prediction
+accuracy** against CAMB using two model vectors at matched physical
+inputs. [Emulator comparison and its settings](#emulator_benchmarks)
 
-A race-condition check (OpenMP threading) runs as well, warning
-instead of failing.
+**Step :one:** Use the activated environment and thread settings in
+[Running the tests](#run_tests).
 
-> [!NOTE]
-> The trained-network files are read from
-> `external_modules/data/emultrf`, not from the `frozen/` snapshot; the
-> network device is pinned to `cpu` so the numbers do not depend on
-> GPU availability.
+**Step :two:** Run the four frozen checks.
 
-Run them on their own:
-
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py
+```bash
+python -m pytest -s projects/lsst_y1/tests/data_vector/test_emul2.py \
+    -k TestEmul2Advisory
+```
 
 ### Scale-cut diagnostics (`test_scale_cut_diagnostics.py`) <a name="scale_cut_diagnostics"></a>
 
@@ -375,13 +361,180 @@ there, a guard would stop the process with `exit(1)`, which also kills
 a Jupyter kernel running the notebook derivative cells; the test
 evaluates $\ell = 3$ and 10 to keep that branch under check.
 
+### Native integration accuracy (`test_accuracy.py`) <a name="native_integration_accuracy"></a>
+
+[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy):
+at each cosmology, evaluate the prediction with a candidate CosmoLike
+integration setting and again with a higher-order reference
+calculation, and score the difference with $`\Delta\chi^2`$ against the
+masked covariance of the likelihood. Both calculations share the mask,
+covariance, physical model and CAMB power spectra, so the distance
+measures the integration error alone.
+
+The check runs on six likelihoods: cosmic shear ($`\xi_\pm`$), 2x2pt
+($`\gamma_t`$ and $`w(\theta)`$) and 3x2pt, each with NLA and with TATT
+intrinsic alignments. The configurations retain the stored survey and IA
+inputs, use ordinary CAMB settings (1.05/10/10, HMCode2020 and
+$N_{\rm eff}=3.046$), and read the current FKEM cap and exits from each class.
+
+`integration_accuracy` is the global integration-accuracy level. Each
+$`C_\ell`$ is a weighted sum of its integrand at fixed Gauss–Legendre
+nodes in comoving distance; raising the level increases the number of
+nodes of every radial integral. Level 0 still uses a nonzero number of
+nodes:
+
+    cosmic shear: 96 nodes
+    galaxy-galaxy lensing: 64 nodes
+    galaxy clustering: 128 nodes
+
+On top of the global level, three keys multiply the node count of one
+observable only:
+
+| Observable | Key | Shipped | Reference |
+| --- | --- | ---: | ---: |
+| **All integrations** | `integration_accuracy` | **3** | **7** |
+| Cosmic shear $`\xi_\pm`$ | `integration_accuracy_ss` | 1 | 1 |
+| Galaxy–galaxy lensing $`\gamma_t`$ | `integration_accuracy_gs` | 1 | 1 |
+| Galaxy clustering $`w(\theta)`$ | `integration_accuracy_gg` | 1 | 1 |
+
+The reference uses level 7, where each of the three rules reaches its
+cap of 8192 nodes, so its multipliers of 1 do not mean fewer nodes.
+
+#### Cosmologies and nuisance parameters <a name="native_integration_points"></a>
+
+The test ranks the 50 saved AX99 states by two physical quantities and keeps
+ten. The table preserves the actual seeds, including the fresh seeds of
+replacement draws. [Input coordinates and provenance](../nmodels_points_example2.npz)
+
+- five drawn models with the largest clustering-amplitude ratio
+  $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2`$;
+- five held models ($`\Omega_m`$, $`A_s`$ and the lens biases at the
+  fiducial) with the largest NLA redshift power $`\eta`$
+  (`LSST_A1_2`).
+
+The first group tests the galaxy-clustering and galaxy–galaxy lensing
+integrals, whose error grows with the amplitude ratio. The second
+group tests the alignment terms of cosmic shear, where the factor
+$`((1+z)/1.62)^{\eta}`$ weights the high-redshift end of the source
+n(z); the project README explains this aliasing in
+[Which accuracy settings should I choose?](../../README.md#accuracy_choice).
+
+| Seed | Group | $`\Omega_m`$ | $`10^9 A_s`$ | Amplitude ratio | $`\eta`$ |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 159 | drawn | 0.226 | 3.02 | 4.97 | −2.10 |
+| 192 | drawn | 0.263 | 2.65 | 3.60 | −4.05 |
+| 169 | drawn | 0.445 | 2.30 | 3.49 | 2.64 |
+| 191 | drawn | 0.416 | 3.43 | 3.20 | −1.01 |
+| 201 | drawn | 0.354 | 3.48 | 2.95 | 0.92 |
+| 142 | held | 0.300 | 2.10 | 1 | 4.61 |
+| 138 | held | 0.300 | 2.10 | 1 | 4.38 |
+| 176 | held | 0.300 | 2.10 | 1 | 3.69 |
+| 194 | held | 0.300 | 2.10 | 1 | 3.57 |
+| 150 | held | 0.300 | 2.10 | 1 | 3.24 |
+
+The test prints these values for every point. Cosmic shear uses the
+same points restricted to its own parameters (it has no lens
+parameters). TATT adds the fixed values
+
+    LSST_A2_1: 0.05
+    LSST_BTA_1: 0.05
+    LSST_A2_2: -1.51541
+
+One warm-up evaluation at the stored fiducial fills the caches before
+the ten scored points.
+
+#### Candidates and selection <a name="native_integration_selection"></a>
+
+The check measures nine candidate settings, listed in the order that
+breaks ties:
+
+| Candidate | `integration_accuracy` | `_ss` | `_gs` | `_gg` |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 1 | 1 | 1 |
+| 2 | 0 | 1 | 4 | 2 |
+| 3 | 0 | 1 | 2 | 2 |
+| 4 | 0 | 1 | 4 | 4 |
+| 5 | 0 | 2 | 4 | 2 |
+| 6 | 1 | 1 | 1 | 1 |
+| 7 | 1 | 1 | 2 | 2 |
+| 8 | 2 | 1 | 1 | 1 |
+| 9 (shipped) | 3 | 1 | 1 | 1 |
+
+A candidate passes when $`\Delta\chi^2 < 0.2`$ at all 60 points (ten per
+likelihood). Its cost is the CosmoLike time per evaluation (Cobaya's
+likelihood timer, without CAMB, after the warm-up), summed over the six
+likelihoods. The check selects the cheapest passing candidate; a
+candidate whose cost is within 5% of the cheapest counts as equally
+cheap, and the one listed first wins.
+
+The check fails when no candidate passes, or when
+`likelihood/cosmic_shear.yaml`, `likelihood/combo_2x2pt.yaml` or
+`likelihood/combo_3x2pt.yaml` ships values other than the selected
+ones. The failure message names the values to ship.
+
+#### Measured native integration results <a name="native_integration_results"></a>
+
+Level 3 with unit local factors was the only tested choice below
+$\Delta\chi^2=0.2$ at all 60 family–cosmology combinations. Its largest
+distance from level 7 was $2.5\times10^{-5}$ in 3x2pt with TATT at
+seed 191. With unit local factors the largest distances at levels 0, 1
+and 2 were 4.5, 2.5 and 0.86. Raising the lensing and clustering factors
+alone did little for cosmic shear. [All nine candidates](figures/native_integration_selection.txt)
+
+![Maximum covariance-weighted distance per probe and measured native cost for nine quadrature settings](figures/native_integration_candidates.png)
+
+#### Running the native integration check <a name="native_integration_running"></a>
+
+Use Bash in the main `cocoa/Cocoa/` directory with Cocoa loaded
+(`source start_cocoa.sh`). The check times the candidates with eight
+OpenMP threads and one BLAS thread; at any other thread count it is
+skipped.
+
+**Step :one:** Set eight OpenMP threads and one BLAS thread.
+
+- Linux
+
+      export OMP_NUM_THREADS=8 COCOA_TEST_OMP_THREADS=8 OMP_DYNAMIC=FALSE \
+        OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
+        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+
+- macOS (arm)
+
+      export OMP_NUM_THREADS=8 COCOA_TEST_OMP_THREADS=8 OMP_DYNAMIC=FALSE \
+        OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
+        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+
+**Step :two:** Run the native integration check.
+
+```bash
+python -m pytest -s projects/lsst_y1/tests/data_vector/test_accuracy.py -k native_integration
+```
+
+The check writes one table per likelihood (`native_integration_<likelihood>.txt`),
+the selection table `native_integration_selection.txt` and the figure
+`native_integration_candidates.png` in `projects/lsst_y1/chains/native_integration`.
+
+**Step :three:** Redraw the figure from a saved selection table.
+
+```bash
+python projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py \
+  projects/lsst_y1/chains/native_integration
+```
+
+Without an argument the script redraws the published figure from
+`tests/data_vector/figures`.
+
 ### Accuracy checks (`test_accuracy.py`, A1-A6) <a name="accuracy_checks"></a>
 
-[Mechanism, setting meanings and cost order](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy):
-check A0 scans one setting at a time on the 3x2pt NLA configuration
-(including `accuracyboost: 5` as a stress test); A1-A6 re-evaluate
-cosmic shear, 3x2pt and 2x2pt, in NLA and TATT, with every setting
-pushed at once. This project's pushed values:
+At the frozen fiducial, let $`m_0`$ be the ordinary theory vector and
+$`m_1`$ the prediction after changing numerical settings. A0 changes
+one setting at a time for the 3×2pt NLA likelihood. A1–A6 change all
+settings together for cosmic shear, 2×2pt and 3×2pt, each with NLA and
+TATT. Each check reports the dimensionless prediction distance
+$`(m_1-m_0)^T C^{-1}(m_1-m_0)`$ using the same masked survey precision
+and the same nuisance parameters in both evaluations. A0 reuses its
+ordinary vector across the scan. The all-settings comparison uses the
+following values. [Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
 
 | setting | raised to |
 |---------|-----------|
@@ -394,6 +547,19 @@ pushed at once. This project's pushed values:
 | `k_per_logint` (CAMB) | 50 |
 | `kmax` (CAMB) | 50 |
 
+At the frozen fiducial the prediction distances are:
+
+| Probe | NLA Δχ² | TATT Δχ² |
+| --- | ---: | ---: |
+| Cosmic shear | 7.3×10⁻³ | 7.3×10⁻³ |
+| 2×2pt | 3.6×10⁻³ | 3.6×10⁻³ |
+| 3×2pt | 6.0×10⁻³ | 6.0×10⁻³ |
+
+For 3×2pt NLA, raising only `accuracyboost` from 1 to 3 gave $\Delta\chi^2=5.1\times10^{-3}$.
+Raising only `integration_accuracy` from 3 to 10 gave
+$1.1\times10^{-7}$. The all-settings distance includes cross terms
+between changes in the predicted vector.
+
 Every likelihood yaml of this project and the notebook wrappers set
 `internal_accuracyboost: 1.0`, the exact single-grid path; the C
 library's own default, 0.5 (`structs.c`), applies only where no
@@ -403,22 +569,24 @@ caller sets it.
   $\Delta^T C^{-1} \Delta \le 10^{-9}$ against the single-grid path
   down to 0.27.
 
-Run them on their own, or skip them (high-accuracy evaluations take
-minutes):
+**Step :one:** Use the activated environment and OpenMP settings from
+[Running the tests](#run_tests).
 
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_accuracy.py
-    python -m pytest ./projects/lsst_y1/tests/data_vector --ignore ./projects/lsst_y1/tests/data_vector/test_accuracy.py
+**Step :two:** Run the seven fiducial checks.
+
+```bash
+python -m pytest -s projects/lsst_y1/tests/data_vector/test_accuracy.py \
+    -k 'TestAccuracyAdvisory and not nmodels'
+```
 
 ### The N-random-models check <a name="nmodels_check"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels):
-50 seeded random points across the 3x2pt NLA prior, each scored with
-every setting of the A-checks pushed at once against its own
-default-settings vector. Model $m$ draws its point with the seed
-$137 + m$, so every run repeats the same points and the same figure.
-The pushed-settings vectors are stored in
-`tests/frozen/nmodels_example2.npz`, so a run builds one model at the
-default settings and evaluates the 50 points.
+The check uses 50 fixed 3×2pt NLA parameter points. It compares each
+ordinary vector with a pushed prediction at the same coordinates using
+the masked survey precision. The 50 pushed vectors, precision and resolved
+model settings are stored in `tests/frozen/nmodels_example2.npz`.
+Both routes read the coordinates from a separate [input table](../nmodels_points_example2.npz).
 
 #### Running the N-random-models check <a name="nmodels_running"></a>
 
@@ -450,22 +618,21 @@ file).
 
 #### How the points are drawn <a name="nmodels_draw"></a>
 
-The check is advisory: each $\Delta\chi^2$ only has to be finite. The
-points are drawn from the priors of the frozen 3x2pt configuration,
-used for this saved comparison: $\Omega_m$ in $[0.2, 0.5]$, and $\Lambda$CDM
-with $w_0 = -1$ and $w_a = 0$ fixed. Three settings in
-`tests/cocoa_test_utils.py` shape the draw:
+The original 50 points used seeds 137–186. The current table retains
+32 eligible rows in their original slots and replaces the other 18
+with independent seeds 187–204. It records both seeds, the original
+row index and the original archive's Git revision and SHA-256. The
+loader checks the table checksum and all current scalar and joint priors,
+including $0.89\le n_s\le1.04$ and $\Omega_m<0.475$.
 
-- `NMODELS_BOX`: an optional override of the drawn boxes without a
-  refreeze. It is `None` here: the frozen priors are the boxes.
-- `NMODELS_HOLD`: every second model (seed 138, 140, ...) resets
-  $\Omega_m$, $A_s$ and the lens biases to the fiducial after its draw,
-  so only the other parameters vary ($H_0$, $n_s$, $\Omega_b$, the
-  photo-z shifts, the shear calibrations and the IA amplitudes). Those
-  models measure what the other parameters do to the accuracy.
-- `NMODELS_AMPLITUDE_CUT`: every drawn lens bin keeps the amplitude
-  ratio $(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \le 8$, the cut of
-  the examples' prior.
+The 25 broad draws vary the cosmological parameters, NLA amplitude and
+redshift slope, and five lens biases. Each lens bin satisfies
+$(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2\le8$. The 25 held draws fix
+$\Omega_m$, $A_s$ and all five biases at the evaluation point and vary
+$H_0$, $\Omega_b$, $n_s$ and both NLA parameters. Shear calibration and
+photo-z shifts have their fiducial values in all 50 rows. Both groups use
+$w_0=-1$ and $w_a=0$. The three additional non-Limber boundary probes
+belong to the [cap study](#nonlimber_tolerance).
 
 #### The N-random-models figure <a name="nmodels_figure"></a>
 
@@ -489,39 +656,23 @@ The plot uses the recorded distances from a replay of the saved points.
 
 #### Measured N-random-models results <a name="nmodels_results"></a>
 
-The check, like every test in this folder, runs `integration_accuracy:
-3`: the frozen references pin it through
-`FROZEN_LIKELIHOOD_OVERRIDES = {"integration_accuracy": 3}` in
-`tests/cocoa_test_utils.py`, while the examples ship level 0. **For
-MCMC with real data, `integration_accuracy: 3` is the more cautious
-option**; the FAQ
-[Which accuracy settings should I choose?](../../README.md#accuracy_choice)
-of the project README explains the choice.
+All 50 ordinary predictions were within $\Delta\chi^2=0.2$ of their
+pushed predictions. The ordinary model used global integration level 3,
+unit local factors, cap 225 and both early exits at 0.0001. CAMB ran with
+`AccuracyBoost=1.05`, `k_per_logint=10` and `kmax=10` Mpc⁻¹.
+The pushed route used the [combined refinements](#accuracy_checks) at
+the same cap. Its accuracy boost of 3 reduced both effective early-exit
+tolerances to 0.00002.
 
-Measured at the production non-Limber settings (no
-early exit, cap `lmax_nonlimber: 200`), on the 50 stored models (seed
-base 137):
-
-| models | median Δχ² | maximum | at or above 0.2 |
+| Points | Median Δχ² | Maximum Δχ² | At or above 0.2 |
 |---|---:|---:|---:|
-| drawn across the prior | 0.0126 | 0.365 | 1 of 25 |
-| Ωm, Aₛ, b at the fiducial | 0.00342 | 0.0203 | 0 of 25 |
+| All 50 | 0.0096 | 0.11 | 0 |
+| 25 broad draws | 0.019 | 0.11 | 0 |
+| 25 with Ωm, Aₛ and lens biases fixed | 0.0073 | 0.021 | 0 |
 
-- With $\Omega_m$ and the clustering amplitude at the fiducial, the
-  other parameters keep every model inside the 0.2 band, with the IA
-  amplitudes drawn across their full boxes; the README FAQ
-  [Which accuracy settings should I choose?](../../README.md#accuracy_choice)
-  works through the quadrature aliasing behind the worst held points
-  and the node counts per level.
-- The one drawn model at or above 0.2 ($\Delta\chi^2 = 0.365$) sits at
-  the edge of the matter-density box, $\Omega_m = 0.4997$; every other
-  drawn model stays below $\Delta\chi^2 = 0.16$. The project accepts
-  this corner as a documented judgment: the 3x2pt Fisher contours do
-  not reach it.
-- Above $\Omega_m = 0.5$ the error grows steeply: a 50-point study of
-  the earlier $[0.1, 0.9]$ box found $\Delta\chi^2$ up to $1.9\times10^3$
-  there, almost all of it in cosmic shear. The examples now impose
-  $\Omega_m < 0.475$.
+The largest broad-draw distance was at seed 191, $\Omega_m=0.416$ and
+$10^9 A_s=3.43$. The largest held-draw distance was at seed 142,
+with NLA redshift slope 4.61. [Full-precision distances](accuracy_nmodels_example2_seed137.txt)
 
 ### Baryonic feedback checks <a name="baryon_checks"></a>
 
@@ -548,14 +699,13 @@ python -m pytest projects/lsst_y1/tests/data_vector/test_matter_power.py \
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz):
 the frozen cosmic-shear fiducial under the default, each alternative
-convention, and the default again. Measured values:
+convention, and the default again.
 
-- default: $\chi^2 = 0.267263$ (the frozen reference exactly).
-- linear: $\Delta\chi^2 = 6.3\times10^{-4}$; Steffen:
-  $\Delta\chi^2 = 4.1\times10^{-5}$. Either interpolant change is far below
-  the survey's statistical precision.
-- Z_MID: $\Delta\chi^2 = 1.63$ - the half-bin z-column reading
-  is the one photo-z convention that matters at this precision.
+- The default reproduces the frozen likelihood score $\chi^2=5.6\times10^{-3}$.
+- Changing the interpolation to linear or Steffen gives prediction
+  distances of $5.5\times10^{-4}$ and $7.6\times10^{-7}$, respectively.
+- Reading the redshift column as the bin midpoint instead of the lower
+  edge moves each bin by half its width and gives $\Delta\chi^2=2.6$.
 
 The figures below are regenerated by
 `generate_photoz_convention_figure.py`:
@@ -567,27 +717,20 @@ The figures below are regenerated by
 ### The non-Limber checks <a name="nonlimber_checks"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber):
-`adopt_limber_gs` and `adopt_limber_gg` are both `0` (non-Limber
-below the cap `lmax_nonlimber: 200`) in this project, because the
-measured differences below are too large to absorb.
+`adopt_limber_gs` and `adopt_limber_gg` are both `0`. The ordinary model
+starts with FKEM below its cap of 225. At the frozen 3×2pt fiducial,
+replacing FKEM with Limber at every multipole gives the following
+prediction distances, with one probe changed at a time.
 
-Galaxy-galaxy lensing (the test pins $\Delta\chi^2 = 1.888$ to 5%):
+- Galaxy-galaxy lensing gives $\Delta\chi^2=1.9$. The largest individual
+  lens-source blocks are (0,0), (1,1), (3,3), (3,2) and (2,2), with
+  distances 0.67, 0.66, 0.43, 0.39 and 0.38. For overlapping bins,
+  intrinsic alignments couple the source shapes to the lens density.
+- Galaxy clustering gives $\Delta\chi^2=1.4\times10^2$. Lens bins 0 through 4
+  give distances of 4.1, 16, 27, 47 and 54 when varied separately.
 
-- $\Delta\chi^2 = 1.89$ for the 3x2pt data vector.
-- The largest contributions come from the pairs
-  with lens bin = source bin, (1,1), (0,0), (3,3), (2,2) with 0.66,
-  0.65, 0.43, 0.38, and from pairs with the source bin in front of the
-  lens bin, (3,2) and (4,3) with 0.39 and 0.21 (their signal is the
-  intrinsic alignment of the sources times the lens density, two
-  narrow kernels).
-
-Galaxy clustering (the test pins $\Delta\chi^2 = 148.97$ to 5%):
-
-- $\Delta\chi^2 = 149$ for the 3x2pt data vector, against 1.89 for
-  the same comparison in galaxy-galaxy lensing.
-- It grows with lens redshift: lens bins 4, 3, 2, 1, 0 contribute
-  $\Delta\chi^2 =$ 57.9, 50.1, 27.7, 16.6, 4.1 (each bin's
-  block alone).
+Each individual distance uses only that bin or pair's vector difference.
+The full-probe distances include the inverse-covariance cross terms.
 
 ### The sector-ladder cache check <a name="cache_ladder"></a>
 
@@ -613,72 +756,106 @@ divides a nonzero tolerance in use by $1 + 2\,(\mathrm{boost} - 1)$.
 The Fourier data vectors (`C_gg_tomo_ells`, `C_gs_tomo_ells`) never
 take the exit.
 
-This project ships both keys at `0.0`: production and Fisher
-derivatives run without the early exit. At the core default tolerances
-(0.002 for clustering, 0.01 for lensing) the exit moves the data
-vector, relative to tolerance 0 at the same accuracy, by $\Delta\chi^2$
-up to 20.0 over the 25 drawn N-random-models points and up to 0.839
-over the 25 held ones, almost all in $\gamma_t$; removing it costs
-4-6% of cosmolike's time per evaluation.
+The tolerance regression uses the [3×2pt CPL benchmark](../fisher_reference/3x2pt/benchmark.yaml)
+at ordinary numerical precision. It varies physical $`w_0`$, $`w_a`$ and
+the highest lens-bin bias about $`w_0=-0.9`$, $`w_a=0`$. The five-point
+fourth difference responds to a switch within the stencil and to smooth
+fourth-order curvature. At cap 225 with exits disabled, its whitened
+norm divided by $`\sqrt{70}`$ is 0.00038 for $`w_0`$ and 0.0014 for $`w_a`$,
+both below the 0.002 regression bound for these coordinates. The separate
+rank-five SVD diagnostic exceeds its relative bound for $`w_0`$ at cap 200.
+Its fourth-difference norm is 0.00049, compared with 0.00039 for FKEM at the
+same cap; the allowed value is 0.00045. Ordinary predictions use FKEM.
+The forecast has a [separate derivative-convergence check](#fom_noise_model).
 
-The production cap is `lmax_nonlimber: 200`. Across the examples'
-prior box with the amplitude cut (the N-random-models points), cap 150
-differs from cap 200 by $\Delta\chi^2$ up to 2.43 over the 25 drawn
-models (7 of 25 at or above 0.2; the largest blocks are $\gamma_t$ at
-2.56 and $w(\theta)$ at 1.23) and up to 0.292 over the 25 held models
-(1 of 25). The worst drawn models combine $A_s$ above
-$4.6\times10^{-9}$ with NLA amplitudes or redshift powers of magnitude
-up to 4.6: the non-Limber correction left above $\ell = 150$ grows
-with the amplitudes while the covariance stays fiducial. The higher
-cap costs 9% of cosmolike's time per evaluation (188 to 205 ms at 4
-OpenMP threads).
+Ordinary predictions use **cap 225 and tolerances 0.0001 for both probes**.
+Fisher derivatives use the same cap with both exits disabled. The 50-point
+comparison evaluated the two exits separately and together. With level 3
+quadrature held fixed, the adopted pair had maximum $\Delta\chi^2=0.097$
+against cap 400 with exits off. Keeping both exits off at cap 225 gave
+a maximum $\Delta\chi^2=0.053$. With both tolerances at 0.0005, the
+maximum $\Delta\chi^2=0.24$ exceeded the 0.2 criterion.
+[All measured settings and timings](nonlimber_settings_scan.txt)
 
-`test_nonlimber.py::TestNonLimberTolerance` builds the `example2` (3x2pt, NLA) model
-once and runs the shared checks of `nonlimber_tolerance_suite`
-(`cosmolike_core/shared_test_units/suites.py`): the frozen $\chi^2$, the
-documented defaults and a bit-for-bit tolerance round trip (tests 1-2);
-the early exit at the core defaults moves only $\gamma_t$ and
-$w(\theta)$, and by a bounded $\delta^T C^{-1} \delta$ (test 3); the
-stencil noise of the $w_0$, $w_a$ and `LSST_B1_5` derivative columns
-with and without the early exit (test 4); the FKEM hand-off at the caps
-`lmax_nonlimber` = 150 and 200 (test 5: a step at the hand-off would
-raise the noise at the lower cap, where the FKEM-Limber difference is
-largest); the low-rank (SVD) engine next to FKEM at caps 150 and 200,
-with the galaxy-shear cap matched between the engines in each pair
-(test 6); that a negative or nonfinite tolerance is refused (test 7);
-the accuracy-boost scaling of the tolerances in use (test 8); and that
-the production state returns bit for bit (test 9). The noise is
-$\sigma$ of `get_stencil_noise`
-(`cosmolike_notebook_utils/fisher.py`): the whitened fourth difference
-of five evaluations spaced $h = 0.025$ apart, in $\sqrt{\chi^2}$ units,
-the jitter one evaluation adds to a derivative column.
+An independent calculation then refined the quadrature and cap together.
+The shipped level 3, cap 225 and both exits at 0.0001 gave a maximum of
+0.097 over the same 50 states and 0.17 over the three boundary probes
+against level 7, cap 400 and both exits off. Raising only the quadrature
+at the shipped cap and exits gave maxima of $5.4\times10^{-4}$ and
+0.0032, respectively. [Per-point joint and separate differences](nonlimber_cap_reference.json)
 
-Measured with 4 OpenMP threads, $\sigma$ in $\sqrt{\chi^2}$ units:
+Three supplementary states near the $\Omega_m=0.475$ boundary test
+whether the finite reference changes the conclusion. At the most
+sensitive state ($n_s=1.0399$), the adopted prediction gave 0.17
+against cap 400, 0.16 against cap 500 and 0.17 against cap 600 with
+ordinary radial sampling. Doubling the radial sampling at cap 600
+raised the distance to **0.19**. Galaxy–galaxy lensing contributed
+0.18, clustering 0.030 and their signed cross term −0.018. The
+higher-cap references move nonmonotonically, and this state lies close
+to the 0.2 criterion. The two most sensitive sampled states and all
+three supplementary states are saved with their exact settings.
+[Higher-cap checks](nonlimber_cap_reference.json) · [Scored vectors and precision](nonlimber_cap_reference.npz)
 
-| stencil noise σ | w₀ | wₐ | `LSST_B1_5` |
-|---|---|---|---|
-| core default tolerances, cap 150 | 7.26e-3 | 6.54e-3 | 6.47e-3 |
-| tolerance 0, cap 150 | 9.51e-4 | 3.76e-4 | 6e-13 |
-| tolerance 0, cap 200 (production) | 9.51e-4 | 3.77e-4 | - |
+In Bash, start in the main `Cocoa/` directory with Cocoa activated.
 
-Both tolerances act here (`adopt_limber_gs: 0`). The early exit at the
-core defaults moves the fiducial vector by $\delta^T C^{-1} \delta$ =
-4.10e-2 ($\gamma_t$ 3.41e-2, $w(\theta)$ 5.4e-3; test 3 bound 0.1),
-and the largest $|C_\ell^{\rm FKEM}/C_\ell^{\rm Limber} - 1|$ over
-the lens bins is 1.7e-3 / 6.5e-4 at $\ell$ = 149 / 199. Test 4 bounds
-every tolerance-0 column by 2e-3; test 5 allows cap 150 at most 1.1
-times cap 200; test 6 allows the SVD noise at most 1.15 times FKEM
-(the matched-cap run is recorded in
-`tests/nonlimber_matched_caps_20261119.json`).
+**Step :one:** Set five OpenMP threads per MPI process and one BLAS thread.
 
-Run it alone with
+<details><summary>Linux</summary>
+
+```bash
+export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+  OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
+  OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+```
+
+</details>
+
+<details><summary>macOS (arm)</summary>
+
+```bash
+export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+  OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
+  OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+```
+
+</details>
+
+**Step :two:** Reproduce the 50-state cap and tolerance comparison. Its
+pass condition uses the shipped setting's $\Delta\chi^2$ against cap 400.
+The output also includes timings for all measured settings.
+
+<details><summary>Linux</summary>
+
+```bash
+"${CONDA_PREFIX}"/bin/mpirun -n 2 --oversubscribe \
+  --mca pml ob1 --mca btl vader,tcp,self \
+  --bind-to core:overload-allowed --map-by numa:pe="${OMP_NUM_THREADS}" \
+  python -m mpi4py projects/lsst_y1/tests/data_vector/nonlimber_settings_scan.py --mpi
+```
+
+</details>
+
+<details><summary>macOS (arm)</summary>
+
+```bash
+mpirun -n 2 --bind-to none python -m mpi4py \
+  projects/lsst_y1/tests/data_vector/nonlimber_settings_scan.py --mpi
+```
+
+</details>
+
+**Step :three:** Run the separate setter and derivative checks. The test
+compares the native masked quadratic with the live Evaluate likelihood,
+changes and restores the tolerances, and varies the physical $`w_0`$, $`w_a`$
+and `LSST_B1_5` across five-point stencils. It tests the FKEM hand-off
+and the low-rank clustering engine at matched caps.
 
 ```bash
 python -m pytest -s projects/lsst_y1/tests/data_vector/test_nonlimber.py \
   -k TestNonLimberTolerance
 ```
 
-## Hybrid-emulator accuracy test
+## Hybrid-emulator accuracy test <a name="hybrid-emulator-accuracy-test"></a>
 
 **Mechanism.** Compare the candidate emulator's predictions with CAMB at
 the same saved cosmologies and nuisance values. Score the prediction
@@ -734,18 +911,35 @@ the same 50 broad points (open symbols) and 25 focused points (filled symbols).
 The solid and dashed curves show the saved 68% and 95%
 nuisance-marginalized Fisher regions.
 
-CAMB uses `AccuracyBoost: 1.05` for both probes. Cosmic shear uses
-`k_per_logint: 10` and `kmax: 5.0`. Full 3×2pt uses `k_per_logint: 15`
-and `kmax: 7.5` from its evaluation configuration.
+Both current benchmark YAMLs set CAMB `AccuracyBoost: 1.05`,
+`k_per_logint: 10` and `kmax: 10`. Their ordinary predictions use
+native integration level 3, a non-Limber cap of 225 and early-exit
+tolerances of 0.0001.
 
-Both probes gave finite comparisons at every saved point. That result
-and the figures below come from the saved tables, which E5 refuses until
-they are regenerated (see the NOTE below); their rerun is pending
-(regeneration).
+All 150 CAMB–EMUL2 prediction pairs were finite. Every focused point
+satisfied the emulator support and the CAMB $\sigma_8$ window, so all 25
+were retained for each probe. The table reports the distance in the full
+survey precision matrix. E5 treats the thresholds as diagnostics.
 
-![LSST Y1 - Cosmic Shear](figures/emulator_precision.png)
+| Probe | Points | Median Δχ² | Maximum Δχ² | Δχ² < 0.2 | Δχ² < 1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Shear, broad | 50 | 0.074 | 1.4 | 39 | 49 |
+| Shear, focused | 25 | 0.020 | 0.33 | 24 | 25 |
+| 3×2pt, broad | 50 | 0.20 | 2.6 | 25 | 46 |
+| 3×2pt, focused | 25 | 0.065 | 0.26 | 23 | 25 |
 
-![LSST Y1 - 3×2pt](figures/emulator_precision_3x2pt.png)
+The broad sample exercises regions far from the fixed nuisance point's
+best fit. The focused sample draws the cosmology from the marginalized
+bounded Fisher region and keeps the nuisance parameters at the same
+values. [All prediction distances, coordinates and source hashes](figures/emulator_precision.json)
+
+**Cosmic shear**
+
+![LSST Y1 cosmic-shear EMUL2 prediction distances](figures/emulator_precision.png)
+
+**Full 3×2pt**
+
+![LSST Y1 3×2pt EMUL2 prediction distances](figures/emulator_precision_3x2pt.png)
 
 <!-- end hybrid-emulator figure -->
 
@@ -765,20 +959,17 @@ CAMB block differs. E5 also refuses a saved reference, or a focused
 table taken from one, whose recorded physics differs or is missing. The
 error names the file, each difference and the regeneration command.
 
-> [!NOTE]
-> The saved references in `tests/fisher_reference/` record Halofit
-> `takahashi` (cosmic shear) or no physics (3×2pt), and their broad
-> tables hold points with $`n_s > 1.0625`$. E5 refuses them, with or
-> without `--no-fisher`, until they are regenerated; see
-> [Regenerating the saved reference](#fisher_reference_regeneration).
+Both saved calibrations use HMCode2020 and the same effective
+cosmological bounds as the installed YAMLs. Each calibration records
+the hash of the original source YAML. The installed files state those
+bounds explicitly. [Shear provenance](../fisher_reference/calibration_provenance.json)
+and [3×2pt provenance](../fisher_reference/3x2pt/calibration_provenance.json).
 
-The full 3×2pt benchmark uses `EXAMPLE_EVALUATE2.yaml` and its own
-959-row mask, covariance and fixed nuisance point. Its saved Fisher uses
-the matching 29-coordinate notebook derivative archive. The likelihood
-Fisher term agrees when rebuilt using the shipped masked covariance. The
-frozen reference transforms the archive's `(w0, wa)` derivatives to
-`(w, w0pwa)`, applies the benchmark priors and retains the galaxy-bias,
-photo-redshift, intrinsic-alignment and shear-calibration nuisance columns.
+The shear calibration uses 705 unmasked data rows and 19 differentiated
+parameters. The full 3×2pt calibration uses 959 rows and 29 parameters.
+Each uses its own precision matrix and nuisance priors. For clustering,
+the bounded Fisher samples also enforce the five joint amplitude–bias
+cuts of the 3×2pt example. The NLA model has no TATT-only response.
 
 The accuracy test evaluates CAMB and the candidate at the saved
 [50 broad and 25 focused points](../fisher_reference/) and stores both
@@ -972,66 +1163,74 @@ python projects/lsst_y1/tests/compare_cmb_emulators_camb.py \
 
 ## FoM convergence <a name="fom-convergence"></a>
 
-**Result: which setting Fisher forecasts use.** Fisher matrices of this
-project (figures of merit, MCMC proposal covariances) use the first
-joint rung of the `--ladder` runs:
+Default uses the ordinary native and CAMB integration settings. Every
+Fisher stencil uses a non-Limber cap of 225 and disables both galaxy
+early exits. Ordinary sampling and E5 use both tolerances at 0.0001.
 
-| Control | Examples (MCMC) | Fisher |
-| --- | ---: | ---: |
-| CosmoLike `accuracyboost` | 1 | 2 |
-| CosmoLike `integration_accuracy` | 0 | 1 |
-| CosmoLike `nonlimber_accuracyboost` (galaxy clustering) | 1 | 16 |
-| CAMB `AccuracyBoost` | 1.05 | 2 |
-| CAMB `k_per_logint` (cosmic shear) | 10 | 50 |
-| CAMB `k_per_logint` (3×2pt) | 15 | 50 |
-| Non-Limber early exit (`nonlimber_tolerance_gg`, `_gs`) | 0, 0 (already off) | off (0, 0) |
+| Derivative setting | Native boost / level | CAMB boost / k-per-log interval | 3×2pt radial boost |
+| --- | ---: | ---: | ---: |
+| Default | 1 / 3 | 1.05 / 10 | 1 |
+| Radial only | 1 / 3 | 1.05 / 10 | 16, then 32 |
+| Higher | 2 / 4 | 2 / 50 | 16 |
+| Highest | 3 / 5 | 3 / 75 | 32 |
+| Highest+1 | 4 / 6 | 4 / 100 | 64 |
 
-**How it differs from the examples.** The Fisher setting raises the
-CosmoLike controls and CAMB together (CAMB `AccuracyBoost` 1.05 → 2 and
-`k_per_logint` 10 or 15 → 50), and it keeps the non-Limber early exit
-off for every derivative (the examples already set it off), because a
-switch multipole that moves with the parameters puts steps into the
-finite-difference derivatives ([non-Limber early-exit
-checks](#nonlimber_tolerance)).
+All rows keep the native multipole-table limit fixed at 50,000 for
+cosmic shear and 65,000 for 3×2pt. CAMB's effective transfer limit is
+10, 10, 15 and 20 in inverse Mpc at Default, Higher, Highest and
+Highest+1, respectively.
+
+Cosmic shear uses the same joint settings and keeps its radial boost at
+1 because it has no galaxy non-Limber projection. The radial-only rows
+in the 3×2pt run isolate that projection at fixed native and CAMB
+integration settings. [Non-Limber early-exit checks](#nonlimber_tolerance)
 
 ### Measured FoM changes along the ladder <a name="fom_ladder_results"></a>
 
-The `--ladder` runs fill the table below. Each run gives three FoM
-targets from one Fisher matrix: $`(w_0,w_a)`$; $`(10^9 A_s,\Omega_m)`$
-with $`w_0,w_a`$ marginalized; and $`(10^9 A_s,\Omega_m)`$ in ΛCDM, with
-$`w_0=-1`$, $`w_a=0`$ fixed. The column "MCMC settings as run (early
-exit on) → Fisher setting" compares the full Fisher matrix at the MCMC
-settings exactly as an MCMC uses them, early exit included, with the
-Fisher setting: it is the test of whether the MCMC settings are enough
-for Fisher. Every ladder rung, Default included, runs with the early
-exit off, so the column "Examples (early exit off) → Fisher setting"
-measures only the accuracy controls. The ladder raises CAMB and
-CosmoLike together, so the table does not separate CAMB's own share. A
-negative entry means the coarser setting overestimates the FoM. The last
-step, between the two highest rungs, decides the pass (below 1%).
+The entries are estimated percentage changes from Default at the Evaluate
+fiducial, $`(w_0,w_a)=(-1,0)`$. Each forecast builds the full Fisher
+matrix once. It then recomputes selected five-point stencils at higher
+accuracy and estimates how their numerical noise changes the FoM. The two
+amplitude–matter columns allow dark energy to vary or fix it to ΛCDM.
+Fixing dark energy removes its rows and columns from the Fisher matrix
+before inversion.
 
-| Probe | FoM pair | MCMC settings as run (early exit on) → Fisher setting | Examples (early exit off) → Fisher setting | Fisher setting → next rung | Last step |
-| --- | --- | ---: | ---: | ---: | ---: |
-| shear | $`(w_0,w_a)`$ | | | | |
-| shear | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | | | | |
-| shear | $`(10^9 A_s,\Omega_m)`$, ΛCDM | | | | |
-| 3×2pt | $`(w_0,w_a)`$ | | | | |
-| 3×2pt | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | | | | |
-| 3×2pt | $`(10^9 A_s,\Omega_m)`$, ΛCDM | | | | |
+| Probe and setting | DE pair | Amplitude–matter, DE free | Amplitude–matter, ΛCDM |
+| --- | ---: | ---: | ---: |
+| Shear Higher | +0.0032% | +0.0088% | +0.0081% |
+| Shear Highest | +0.0036% | +0.012% | +0.011% |
+| Shear Highest+1 | +0.0034% | +0.011% | +0.011% |
+| 3×2pt Radial 16 | −0.02% | −0.021% | −0.0011% |
+| 3×2pt Radial 32 | −0.02% | −0.021% | −0.0011% |
+| 3×2pt Higher | −0.029% | −0.044% | −0.016% |
+| 3×2pt Highest | −0.031% | −0.046% | −0.016% |
+| 3×2pt Highest+1 | −0.031% | −0.046% | −0.016% |
 
-> [!NOTE]
-> Every value cell of this table awaits the rerun of the ladders on the
-> HMCode2020 benchmark.
+The largest final-step change across the three targets was 0.00045%
+for shear and 0.00021% for 3×2pt. The criterion compares each change in
+magnitude with 1%. The estimate leaves smooth derivative shifts and
+unmeasured columns unconstrained. The saved record gives the selected
+columns, all intermediate changes and the native tolerance checks on each
+MPI rank. [Forecast accuracy record](../fisher_reference/forecast_accuracy.json)
 
-Fisher matrices never use the MCMC example settings as they are: the
-early exit is off for every derivative and the accuracy controls, CAMB
-included, are raised to the Fisher setting. How much the raised controls
-change the FoM of this project, and how much it moves above the Fisher
-setting, are pending: the ladders ran on a benchmark with Halofit
-(`takahashi`) and are rerun on the HMCode2020 benchmark.
+At fixed CAMB settings and native level 3, increasing the radial boost
+from 1 to 16 lowers the 3×2pt $`\Omega_m`$ fourth-difference amplitude
+from 0.0052 to 0.0019. It remains 0.0019 at radial boost 32. The implied
+first-order contribution of that column to the dark-energy FoM drops
+from 0.018% to 0.0023%. Smooth fourth-order curvature also contributes
+to this diagnostic.
 
-The ΛCDM rows need a separate `--lcdm` run, because the CPL fiducial of
-these examples is $`w_0=-0.9`$; they are pending.
+The two primary notebook forecasts use **Higher**. Their CAMB boost is 2
+with 50 transfer samples per log interval. Both use native integration
+level 4. On the five Ωm stencil points, the largest prediction distance
+between the notebook and likelihood displacements from their respective
+fiducials was below $`2.5\times10^{-7}`$ for either probe.
+[Notebook checks in the forecast record](../fisher_reference/forecast_accuracy.json)
+
+The standard forecast opens CPL at the Evaluate fiducial. It uses
+$`(w,w_0+w_a)`$ coordinates; the notebooks use $`(w_0,w_a)`$. Their linear
+transformation preserves the area of a dark-energy ellipse. A five-point
+stencil follows different parameter directions in the two bases.
 
 ### What the FoM measures <a name="fom_definition"></a>
 
@@ -1097,30 +1296,12 @@ derivatives and smooth shifts of any derivative remain unmeasured.
 
 ### Quick screen <a name="fom_quick_screen"></a>
 
-Without `--ladder`, the check runs the four settings below and passes
-when the estimated FoM change between the last two
-(Highest → Highest+1) is below 1%. It keeps the non-Limber radial boost
-at its example value, so it cannot find the Fisher setting for probes
-with galaxy clustering; it is a quick check only. The Fisher setting
-comes from the `--ladder` runs above.
-
-Right after Default, the screen (and every `--ladder` run) computes
-"MCMC (as run)": the full Fisher matrix at the example settings with the
-yaml's non-Limber early exit, as an MCMC runs them. Its row in
-`fom_accuracy.tsv` gives the exact FoM ratio to Default for each target
-and has no verdict. The row is the Default calculation, not recomputed,
-where the early exit cannot act: cosmic shear alone, Fourier-space
-spectra, or a benchmark with both tolerances at 0 (both benchmarks here);
-the row says which. The screen reports the three targets of the Result
-block and passes only when every target passes.
-
-| Control | Default | Higher | Highest | Highest+1 |
-| --- | ---: | ---: | ---: | ---: |
-| CosmoLike `accuracyboost` | 1 | 2 | 3 | 4 |
-| CosmoLike `integration_accuracy` | 0 | 1 | 2 | 3 |
-| CAMB `AccuracyBoost` | 1.05 | 2 | 3 | 4 |
-| CAMB `k_per_logint` (Cosmic shear) | 10 | 50 | 75 | 100 |
-| CAMB `k_per_logint` (3×2pt) | 15 | 50 | 75 | 100 |
+Without `--ladder`, the check runs Default, Higher, Highest and Highest+1
+from the settings table with the radial boost fixed at 1. This supplies the
+cosmic-shear result. For 3×2pt, use `--ladder radial_then_joint` to test
+radial convergence as well. Standard forecasts vary dark energy at the
+Evaluate fiducial. E5 contour calibration uses its own fiducial
+$`(w_0,w_a)=(-0.9,0)`$ and reports the two targets with dark energy varied.
 
 The default is cosmic shear. Use `--probe 3x2pt` for 3×2pt.
 
@@ -1170,7 +1351,7 @@ Linux, use the `mpirun` options of Step :two:.
 
       mpirun -n 2 --bind-to none python -m mpi4py \
         projects/lsst_y1/tests/check_fom_convergence.py --mpi \
-        --probe shear --ladder joint \
+        --probe shear \
         --output projects/lsst_y1/chains/fom_ladder/shear
 
 - 3×2pt
@@ -1180,7 +1361,8 @@ Linux, use the `mpirun` options of Step :two:.
         --probe 3x2pt --ladder radial_then_joint \
         --output projects/lsst_y1/chains/fom_ladder/3x2pt
 
-Add `--lcdm` and a new `--output` folder for the ΛCDM rows.
+The standard forecast also reports the conditional ΛCDM target.
+`--lcdm` explicitly builds a dark-energy-fixed model when requested.
 
 ## Appendix <a name="appendix"></a>
 

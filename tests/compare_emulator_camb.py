@@ -290,16 +290,53 @@ def main(
     if 1 > args.models or 0 >= args.limit:
         parser.error("models and limit must be positive")
     points_file = args.points.resolve() if args.points is not None else None
+    title = "LSST Y1 - Cosmic shear" if "shear" == args.probe else "LSST Y1 - 3x2pt"
+    if not fisher and (mpi_comm is None or 0 == mpi_comm.Get_rank()):
+        import matplotlib
+
+        matplotlib.rcParams['mathtext.fontset'] = 'stix'
+        matplotlib.rcParams['font.family'] = 'STIXGeneral'
+        matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
+        matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
+        matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
+        matplotlib.rcParams['xtick.bottom'] = True
+        matplotlib.rcParams['xtick.top'] = False
+        matplotlib.rcParams['ytick.right'] = False
+        matplotlib.rcParams['axes.edgecolor'] = 'black'
+        matplotlib.rcParams['axes.linewidth'] = '1.0'
+        matplotlib.rcParams['axes.labelsize'] = 'medium'
+        matplotlib.rcParams['axes.grid'] = True
+        matplotlib.rcParams['grid.linewidth'] = '0.0'
+        matplotlib.rcParams['grid.alpha'] = '0.18'
+        matplotlib.rcParams['grid.color'] = 'lightgray'
+        matplotlib.rcParams['legend.labelspacing'] = 0.77
+        matplotlib.rcParams['savefig.bbox'] = 'tight'
+        matplotlib.rcParams['savefig.format'] = 'pdf'
+        matplotlib.rcParams['axes.labelsize'] = 24
+        matplotlib.rcParams['xtick.labelsize'] = 22
+        matplotlib.rcParams['ytick.labelsize'] = 19
+        matplotlib.rcParams['legend.fontsize'] = 22
+        matplotlib.rcParams['figure.titlesize'] = 26
     if args.plot_only is not None:
         if mpi_comm is not None and 0 != mpi_comm.Get_rank():
             sys.exit(0)
         output = args.plot_only.resolve()
+        saved = output / "source.yaml"
+        if saved.is_file():
+            from cobaya.yaml import yaml_load_file
+
+            survey = next(iter(yaml_load_file(str(saved))["likelihood"]))
+            titles = {
+                "lsst_y1.cosmic_shear": "LSST Y1 - Cosmic shear",
+                "lsst_y1.combo_3x2pt": "LSST Y1 - 3x2pt",
+            }
+            title = titles.get(survey, "LSST Y1")
         local = output / "local"
         plot_matter_emulator_fisher(
             output=output / "fisher",
             points_file=output / "points.txt",
             distances_file=output / "distances.txt",
-            project_name=project.name,
+            project_name=title,
             local_points_file=local / "points.txt" if local.is_dir() else None,
             local_distances_file=local / "distances.txt" if local.is_dir() else None,
         )
@@ -313,7 +350,8 @@ def main(
     fisher_reference = args.fisher_reference
     if fisher_reference is not None:
         fisher_reference = fisher_reference.resolve()
-    if official and (not fisher or args.save_fisher_contours):
+    # A fresh Fisher calibration generates its own broad and focused points.
+    if official and not fisher:
         points_file = benchmark / "prior_50.txt"
         if local_points is None:
             local_points = benchmark / "focused_25.txt"
@@ -348,6 +386,22 @@ def main(
                 bias0,
                 8.0,
             )
+    fisher_center = None
+    if (fisher and standard_configuration
+            and not args.save_fisher_contours and not args.lcdm):
+        # The notebooks open the dark-energy coordinates at the Evaluate
+        # fiducial. Its full CPL matrix also gives the conditional ΛCDM
+        # amplitude–matter target when w0 = -1 and wa = 0.
+        from cobaya.yaml import yaml_load_file
+
+        number = 1 if "shear" == args.probe else 2
+        example = f"EXAMPLE_EVALUATE{number}.yaml"
+        evaluate = yaml_load_file(str(project / example))
+        settings = yaml_load_file(str(benchmark_yaml))
+        fisher_center = dict(settings["sampler"]["evaluate"]["override"])
+        fisher_center.update(evaluate["sampler"]["evaluate"]["override"])
+        for name in ("w", "w0pwa"):
+            fisher_center[name] = float(evaluate["params"][name]["value"])
     if args.lcdm:
         # The CPL benchmark's fiducial is w0 = -0.9, wa = 0, so its Fisher
         # matrix cannot give the LCDM FoM target (w0 = -1 and wa = 0
@@ -374,6 +428,7 @@ def main(
     failed = run_matter_emulator_prior_check(
         sigma8_window=SIGMA8_WINDOW,
         project=project,
+        project_name=title,
         mpi_comm=mpi_comm,
         configuration=args.configuration,
         get_precision=ci.get_inv_cov_masked,
@@ -381,6 +436,7 @@ def main(
         seed=args.seed,
         limit=args.limit,
         fisher=fisher,
+        fisher_center=fisher_center,
         fisher_accuracy_ladder=ladders[args.ladder] if args.ladder else None,
         # Both saved benchmarks use a source-bin 5 shift close to zero.
         # Use 10% of the benchmark proposal width (0.002 in redshift).

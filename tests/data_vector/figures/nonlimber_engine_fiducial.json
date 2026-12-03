@@ -1,0 +1,123 @@
+{
+  "scope": "Frozen LSST Y1 3x2pt NLA, M1 mask; all models use the same point, covariance, intrinsic alignments and native integration level 3.",
+  "distance": "d.T @ precision @ d, with d=FKEM-SVD. The NPZ stores separate complete masked vectors; the _0 suffix denotes FKEM, _1 denotes SVD.",
+  "openmp_threads": 8,
+  "blas_threads": 1,
+  "point": {
+    "As_1e9": 2.1,
+    "H0": 67.32,
+    "LSST_A1_1": 0.606102,
+    "LSST_A1_2": -1.51541,
+    "LSST_B1_1": 1.72716,
+    "LSST_B1_2": 1.65168,
+    "LSST_B1_3": 1.61423,
+    "LSST_B1_4": 1.92886,
+    "LSST_B1_5": 2.11633,
+    "LSST_DZ_L1": 0.00457604,
+    "LSST_DZ_L2": 0.000309875,
+    "LSST_DZ_L3": 0.00855907,
+    "LSST_DZ_L4": -0.00316269,
+    "LSST_DZ_L5": -0.0146753,
+    "LSST_DZ_S1": 0.0414632,
+    "LSST_DZ_S2": 0.00147332,
+    "LSST_DZ_S3": 0.0237035,
+    "LSST_DZ_S4": -0.0773436,
+    "LSST_DZ_S5": -8.67127e-05,
+    "LSST_M1": 0.0191832,
+    "LSST_M2": -0.0431752,
+    "LSST_M3": -0.034961,
+    "LSST_M4": -0.0158096,
+    "LSST_M5": -0.0158096,
+    "ns": 0.96605,
+    "omegab": 0.04,
+    "omegam": 0.3
+  },
+  "configurations": {
+    "previous": {
+      "frozen_config_example2_sha256": "7364a486128134a69e8630a6eff4efa4fadbdbd948aa3c27def8ec9304fb20f7",
+      "camb_extra_args": {
+        "halofit_version": "mead2020",
+        "AccuracyBoost": 1.05,
+        "num_massive_neutrinos": 1,
+        "nnu": 3.046,
+        "standard_neutrino_neff": 3.046,
+        "lens_potential_accuracy": 1.0,
+        "dark_energy_model": "ppf",
+        "accurate_massive_neutrino_transfers": false,
+        "k_per_logint": 15,
+        "kmax": 7.5
+      }
+    },
+    "ordinary": {
+      "frozen_config_example2_sha256": "89e5796aca5ffbef23f4a64cd7a5b9e934ee33add17064371f8b18fd8d70b864",
+      "camb_extra_args": {
+        "halofit_version": "mead2020",
+        "AccuracyBoost": 1.05,
+        "lens_potential_accuracy": 1.0,
+        "kmax": 10,
+        "k_per_logint": 10,
+        "nnu": 3.046,
+        "standard_neutrino_neff": 3.046,
+        "num_massive_neutrinos": 1,
+        "dark_energy_model": "ppf",
+        "accurate_massive_neutrino_transfers": false,
+        "neutrino_hierarchy": "degenerate",
+        "MassiveNuMethod": "Nu_best",
+        "meffsterile": 0.0,
+        "TCMB": 2.7255,
+        "bbn_predictor": "PRIMAT_Yp_DH_ErrorMC_2021.dat",
+        "Alens": 1.0,
+        "omk": 0.0,
+        "recombination_model": "Recfast",
+        "reionization_model": "TanhReionization",
+        "non_linear_model": "Halofit",
+        "initial_power_model": "InitialPowerLaw",
+        "lSampleBoost": 1.0,
+        "lAccuracyBoost": 1.0,
+        "DoLateRadTruncation": true,
+        "lens_margin": 150,
+        "k_eta_fac": 2.5,
+        "lens_k_eta_reference": 18000.0
+      }
+    }
+  },
+  "cases": {
+    "old_numerics": {
+      "distance": 0.001045086035485152,
+      "cap": 200,
+      "svd_cap": 200,
+      "rank": 5,
+      "gg": 0.0,
+      "gs": 0.0,
+      "camb_settings": "previous"
+    },
+    "new_camb_old_fkem": {
+      "distance": 0.0010450280357647479,
+      "cap": 200,
+      "svd_cap": 200,
+      "rank": 5,
+      "gg": 0.0,
+      "gs": 0.0,
+      "camb_settings": "ordinary"
+    },
+    "new_camb_old_cap": {
+      "distance": 0.0012461315660450979,
+      "cap": 200,
+      "svd_cap": 200,
+      "rank": 5,
+      "gg": 0.0001,
+      "gs": 0.0001,
+      "camb_settings": "ordinary"
+    },
+    "new_ordinary": {
+      "distance": 0.0018812008479880582,
+      "cap": 225,
+      "svd_cap": 200,
+      "rank": 5,
+      "gg": 0.0001,
+      "gs": 0.0001,
+      "camb_settings": "ordinary"
+    }
+  },
+  "npz_sha256": "f4761606246a14ea17765accfd625af3780422901ae038ca207f195c22aaaf3c"
+}

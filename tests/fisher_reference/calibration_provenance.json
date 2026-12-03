@@ -1,0 +1,14 @@
+{
+  "source_sha256": "b9cc1c69ff2f1b1c07a1334499922f61001ba52d373a5f5ce9d3d64e4368476e",
+  "installed_yaml_sha256": "48b1395d28e2b8cb3eaca3647fde17ddad94279cbd8fab2e09c0bcee0a335bc2",
+  "source_relative_to_project": "chains/fisher_reference_cap225_L3_20261203/shear/source.yaml",
+  "effective_configuration_identical": true,
+  "prior_text_in_calibration_source": {
+    "ns": [
+      0.87,
+      1.07
+    ],
+    "omegam_max": 0.4999999999999999
+  },
+  "source_yaml_changes": "Visible ns and omegam prior limits aligned to the analysis cuts that the calibration already applied."
+}

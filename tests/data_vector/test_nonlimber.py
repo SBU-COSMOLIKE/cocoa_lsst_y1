@@ -14,6 +14,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+import cosmolike_lsst_y1_interface as ci
+from pathlib import Path
 
 # Unit test: non-Limber galaxy clustering (adopt_limber_gg).
 #
@@ -21,7 +23,7 @@ import cocoa_test_utils as u
 # through w(theta) in real space and directly in Fourier space. The
 # likelihood yaml key adopt_limber_gg chooses how it is computed:
 #
-#   adopt_limber_gg: 0 - below l = 200 the exact projection, computed by
+#   adopt_limber_gg: 0 - below l = 225 the exact projection, computed by
 #       cosmolike's C_cl_tomo with the split of Fang, Krause, Eifler &
 #       MacCrann (arXiv:1911.11947): an FFTLog integral of the linear
 #       power spectrum plus, in Limber, what linear theory misses. In
@@ -84,7 +86,7 @@ TestNonLimberGG = u.nonlimber_suite(
 # through gamma_t(theta) in real space and directly in Fourier space. The
 # likelihood yaml key adopt_limber_gs chooses how it is computed:
 #
-#   adopt_limber_gs: 0 (the default) - below l = 200 the exact
+#   adopt_limber_gs: 0 (the default) - below l = 225 the exact
 #       projection, computed by cosmolike's C_gs_tomo with the split of
 #       Fang, Krause, Eifler & MacCrann (arXiv:1911.11947): an FFTLog
 #       integral of the linear power spectrum plus, in Limber, what
@@ -192,10 +194,10 @@ TestNonLimberGGL = u.nonlimber_suite(
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG
 
 # The engine delta chi2 of this project's frozen fiducial, measured
-# with rank 5 and the SVD cap of 200; FKEM uses its separate cap
-# of 200. The reference metadata records the validation thread count.
-# See assertion 4 of the module docstring.
-DCHI2_MEASURED = 0.001045086
+# with SVD rank 5 and cap 200, FKEM cap 225 and early-exit tolerances
+# of 0.0001 for both probes. The saved comparisons separate the CAMB,
+# early-exit and FKEM cap changes from the former cap-200 settings.
+DCHI2_MEASURED = 0.001881201
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
@@ -216,10 +218,10 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # finite-difference derivatives. init_nonlimber_tolerance sets the
 # tolerances (core defaults 0.002 for gg and 0.01 for gs; 0 = no early
 # exit). This project's likelihood keys nonlimber_tolerance_gg and
-# nonlimber_tolerance_gs are 0: production runs without the early
-# exit, and tests 2-4 and 8 switch it on with the core defaults. The
-# shared factory (cosmolike_core/shared_test_units/suites.py,
-# nonlimber_tolerance_suite) documents the checks. On example2:
+# nonlimber_tolerance_gs are 0.0001 for MCMC. The suite also compares
+# the exits-off and core-default settings. The
+# shared factory (shared_test_units/projection_suites.py) documents these
+# checks. They run at the CPL benchmark fiducial:
 #
 #     This project's 3x2pt data vector is in real space: w(theta)
 #     (and gamma_t where adopt_limber_gs = 0) runs the non-Limber
@@ -228,7 +230,7 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 #
 # The stencil noise is the whitened fourth difference of five evaluations
 # (cosmolike_notebook_utils.fisher.get_stencil_noise, step h = 0.025) of
-# the w0, wa and LSST_B1_5 columns.
+# the physical w0, wa and LSST_B1_5 columns of the CPL 3x2pt benchmark.
 #
 # At the stored fiducial, the hand-off check compares FKEM caps 150 and
 # 200 with the numerical bounds supplied below. Its one-sided fourth-
@@ -246,14 +248,29 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 #
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -s
 
-# The bounds below come from this project's measurement (the values
-# are in the comment of the module docstring above).
+def _ordinary_nonlimber_inputs(
+    example,  # path of the CPL benchmark relative to the project's tests folder
+    tatt,  # this comparison uses nonlinear alignment
+):
+    """Read the CPL 3x2pt fiducial at ordinary likelihood and CAMB settings."""
+    from cobaya.yaml import yaml_load_file
+
+    assert not tatt
+    path = Path(__file__).resolve().parents[1] / example
+    info = yaml_load_file(str(path))
+    point = info.pop("sampler")["evaluate"]["override"]
+    return info, point
+
+
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",
-    example="example2",
+    example="fisher_reference/3x2pt/benchmark.yaml",
     bias_parameter="LSST_B1_5",
-    expected_defaults=(0.0, 0.0),
+    expected_defaults=(0.0001, 0.0001),
+    expected_lmax_nonlimber=225,
+    evaluate_inputs=_ordinary_nonlimber_inputs,
+    interface=ci,
     change_bound=0.1,
     noise_bound=0.002,
     handoff_margin=0.1,

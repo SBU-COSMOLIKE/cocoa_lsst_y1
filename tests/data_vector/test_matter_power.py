@@ -351,37 +351,16 @@ TestCfastptVsFastptSweep = u.fastpt_sweep_suite(
 )
 
 
-# Advisory checks NL1-NL2: Halofit vs EuclidEmulator2.
+# NL1 compares cosmic shear and NL2 full 3×2pt for ten shared cosmologies.
+# Each probe uses the same masked inverse covariance to score two nonlinear
+# matter-power prescriptions against the EE2 gravity-only reference:
+# CAMB's mead2020, and mead2020_feedback at log10(T_AGN/K) = 7.7.
+# EE2 supplies its boost below z=10; higher redshifts use mead2020.
+# The feedback distance therefore includes the physical suppression itself.
 #
-# The likelihood can source the nonlinear matter power from CAMB's
-# Halofit class, here HMCode2020 (halofit_version: mead2020;
-# non_linear_emul: 2, the frozen contract's setting) or from
-# EuclidEmulator2 (non_linear_emul: 1). NL1 evaluates the cosmic-shear
-# data vector and NL2 the 3x2pt one, each with both sources at ten fixed
-# cosmologies across the omegam/ns/As space
-# (NONLINEAR_COMPARISON_POINTS; every other parameter stays at the
-# frozen fiducial), reporting at each cosmology the chi2 of the Halofit
-# vector against the EE2 vector (delta^T C^-1 delta; the EE2 vector is
-# that cosmology's fiducial, so the baseline is zero by construction).
-#
-# There is no pass/fail: the numbers say how much of the statistical
-# error budget the Halofit-vs-emulator difference consumes under the
-# chosen scale cuts, which answers the question "can Halofit be used in
-# a real data analysis with this mask". The check reads the --mask option of the
-# comparison sweeps (conftest.py): --mask=frozen (the M1 contract
-# mask, the default), --mask=M2 .. --mask=M6, or --mask=ones (every
-# data point kept).
-#
-# To run (from the Cocoa/ folder, cocoa environment active,
-# start_cocoa.sh sourced):
-#
-#     python -m pytest ./projects/lsst_y1/tests/data_vector/test_matter_power.py::TestHalofitVsEE2
-#
-#     python -m pytest ./projects/lsst_y1/tests/data_vector/test_matter_power.py::TestHalofitVsEE2 --mask=ones
-
-# The shared factories (cosmolike_core/shared_test_units/suites.py) build
-# the classes; assigning each return value to the usual module-level
-# name is what makes pytest collect it here, under the original test class names.
+# Paired tables from each mask are saved under chains/nonlinear_comparison/.
+# The module's --redraw option reads one pair without evaluating a model.
+# The class and method names preserve the existing pytest selectors.
 TestHalofitVsEE2 = u.nonlinear_suite(
     u,
     name="TestHalofitVsEE2",
@@ -402,5 +381,115 @@ TestHalofitVsEE2 = u.nonlinear_suite(
 )
 
 
+def redraw_nonlinear_comparison(directory):
+    """Draw both HMCode2020 distances from paired LSST shear and 3x2pt tables.
+
+    Each row of panels shows one probe. Each column places the same ten
+    distances against one of the three varied cosmological coordinates.
+    Returns the output PNG path and also writes a PDF beside the tables.
+    """
+    import matplotlib
+    import numpy as np
+
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+    from matplotlib.ticker import MaxNLocator
+
+    parameters = ("omegam", "ns", "As_1e9")
+    header = (*parameters, "delta_chi2_hmcode2020", "delta_chi2_hmcode2020_feedback")
+    points = u.NONLINEAR_COMPARISON_POINTS
+    expected = np.array([[point[k] for k in parameters] for point in points])
+    tables = []
+    for example in ("example1", "example2"):
+        path = directory / f"nonlinear_{example}.txt"
+        with path.open() as stream:
+            names = stream.readline().removeprefix("#").split()
+        if tuple(names) != header:
+            raise ValueError(f"{path}: expected the coordinates and both distance columns.")
+        table = np.loadtxt(path, ndmin=2)
+        if table.shape != (len(expected), len(header)) or not np.all(np.isfinite(table)):
+            raise ValueError(f"{path}: expected ten finite rows and five columns.")
+        if not np.array_equal(table[:, :3], expected) or np.any(table[:, 3:] < 0):
+            raise ValueError(f"{path}: check the fixed coordinates and nonnegative scores.")
+        tables.append(table)
+
+    with matplotlib.rc_context():
+        matplotlib.rcParams['mathtext.fontset'] = 'stix'
+        matplotlib.rcParams['font.family'] = 'STIXGeneral'
+        matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
+        matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
+        matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
+        matplotlib.rcParams['xtick.bottom'] = True
+        matplotlib.rcParams['xtick.top'] = False
+        matplotlib.rcParams['ytick.right'] = False
+        matplotlib.rcParams['axes.edgecolor'] = 'black'
+        matplotlib.rcParams['axes.linewidth'] = '1.0'
+        matplotlib.rcParams['axes.labelsize'] = 'medium'
+        matplotlib.rcParams['axes.grid'] = True
+        matplotlib.rcParams['grid.linewidth'] = '0.0'
+        matplotlib.rcParams['grid.alpha'] = '0.18'
+        matplotlib.rcParams['grid.color'] = 'lightgray'
+        matplotlib.rcParams['legend.labelspacing'] = 0.77
+        matplotlib.rcParams['savefig.bbox'] = 'tight'
+        matplotlib.rcParams['savefig.format'] = 'pdf'
+        figure, axes = plt.subplots(
+            2, 3, figsize=(13, 7), sharex="col", sharey=True,
+        )
+        figure.subplots_adjust(left=.105, right=.91, bottom=.14, top=.85,
+                               hspace=.12, wspace=.06)
+        variants = (
+            ("Gravity-only HMCode2020", "#0072B2", "o", 90, "#0072B2", 1.4),
+            ("HMCode2020 with feedback", "#E69F00", "s", 120, "none", 2.4),
+        )
+        labels = (r"$\Omega_m$", r"$n_s$", r"$10^9 A_s$")
+        for row, (probe, table) in enumerate(zip(("Cosmic shear", "3×2pt"), tables)):
+            axes[row, -1].set_ylabel(probe, fontsize=22, rotation=270, labelpad=28)
+            axes[row, -1].yaxis.set_label_position("right")
+            for col, coordinate in enumerate(labels):
+                axis = axes[row, col]
+                for offset, variant in enumerate(variants):
+                    label, color, marker, size, face, edge = variant
+                    axis.scatter(
+                        table[:, col], table[:, 3 + offset], marker=marker, s=size,
+                        facecolors=face, edgecolors=color, linewidths=edge, label=label,
+                    )
+                axis.xaxis.set_major_locator(MaxNLocator(nbins=4))
+                axis.tick_params(axis="both", labelsize=19)
+                axis.margins(x=.10, y=.10)
+                if row == 1:
+                    axis.set_xlabel(coordinate, fontsize=24)
+        # A shared logarithmic axis makes several decades readable when both
+        # prescriptions give strictly positive distances. Zero remains visible
+        # on the linear scale used otherwise.
+        distances = np.concatenate([table[:, 3:] for table in tables])
+        if 0 < distances.min() and 100 <= distances.max() / distances.min():
+            axes[0, 0].set_yscale("log")
+        else:
+            axes[0, 0].set_ylim(bottom=0)
+        figure.supylabel(r"$\Delta\chi^2$ relative to EE2", x=.015, fontsize=24)
+        handles, names = axes[0, 0].get_legend_handles_labels()
+        legend = figure.legend(
+            handles, names, loc="upper center", frameon=False, ncol=2, fontsize=20,
+        )
+        figure.canvas.draw()
+        renderer = figure.canvas.get_renderer()
+        if any(legend.get_window_extent(renderer).overlaps(ax.bbox) for ax in axes.flat):
+            raise RuntimeError("The legend overlaps a panel in the nonlinear comparison.")
+        prefix = directory / "hmcode2020_vs_ee2"
+        figure.savefig(prefix.with_suffix(".pdf"))
+        figure.savefig(prefix.with_suffix(".png"), dpi=180)
+        plt.close(figure)
+    return prefix.with_suffix(".png")
+
+
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if "--redraw" in sys.argv[1:]:
+        import argparse
+
+        parser = argparse.ArgumentParser(description="Redraw the nonlinear comparison.")
+        parser.add_argument(
+            "--redraw", type=Path, required=True, metavar="TABLE_DIRECTORY",
+        )
+        print(redraw_nonlinear_comparison(directory=parser.parse_args().redraw))
+    else:
+        unittest.main(verbosity=2)

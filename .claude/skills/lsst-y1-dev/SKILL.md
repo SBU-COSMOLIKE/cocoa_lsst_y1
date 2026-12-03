@@ -55,8 +55,9 @@ it. The reference physics choices:
   `cosmolike_lsst_y1_interface.py` and one wrappers module
   `cosmolike_lsst_y1_notebook_wrappers.py` — never a third wrapper file.
 - [tests/README.md](../../../tests/README.md) routes the sectors: data_vector/
-  (reads only the pinned `frozen/` snapshot plus `manifest_sha256.json`, and
-  includes the setting-sequence tests), covariance/ (needs the covariance
+  (regressions read `frozen/` plus `manifest_sha256.json`; accuracy scans
+  use named parameter tables and hybrid checks read production YAMLs),
+  covariance/ (needs the covariance
   build) and the optional studies/. Run sectors in separate Python
   invocations, one project at a time.
 - [covariance/README.md](../../../covariance/README.md) and

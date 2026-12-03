@@ -32,16 +32,19 @@ Without --ladder the settings are Default, Higher, Highest and
 Highest+1, and the check compares Highest with Highest+1. --ladder
 joint (cosmic shear) or radial_then_joint (probes with galaxy
 clustering) runs a joint accuracy ladder instead (LADDERS below).
-Every run reports three FoM targets from the same Fisher matrix: (w0,
+The standard forecast keeps w and w0pwa free at the Evaluate fiducial
+(w0 = -1, wa = 0). It reports three targets from the same Fisher matrix: (w0,
 wa); (10^9 A_s, Omega_m) with w0 and wa marginalized; and (10^9 A_s,
 Omega_m) with w0 = -1 and wa = 0 fixed, which needs a fiducial at
-w0 = -1, wa = 0. The run passes only when every target passes.
+w0 = -1, wa = 0. The contour calibration uses the E5 fiducial
+w0 = -0.9, wa = 0 and reports only the first two targets. Each run
+checks every eligible target.
 """
 
 from compare_emulator_camb import main
 
-# Joint accuracy ladders for --ladder, the same as those of DES Y6
-# (projects/des_y6/tests/check_fom_convergence.py). Each rung is a pair
+# Joint accuracy ladders for --ladder, above the ordinary global level 3.
+# Each rung is a pair
 # of control dictionaries, CosmoLike then CAMB, applied to the ordinary
 # settings of the YAML; the last two rungs decide the pass. "joint"
 # raises every control together (cosmic shear); "radial_then_joint"
@@ -51,7 +54,7 @@ JOINT_LADDER = [
     (
         {
             "accuracyboost": 2.0,
-            "integration_accuracy": 1,
+            "integration_accuracy": 4,
             "nonlimber_accuracyboost": 16,
         },
         {"AccuracyBoost": 2.0, "k_per_logint": 50},
@@ -59,7 +62,7 @@ JOINT_LADDER = [
     (
         {
             "accuracyboost": 3.0,
-            "integration_accuracy": 2,
+            "integration_accuracy": 5,
             "nonlimber_accuracyboost": 32,
         },
         {"AccuracyBoost": 3.0, "k_per_logint": 75},
@@ -67,7 +70,7 @@ JOINT_LADDER = [
     (
         {
             "accuracyboost": 4.0,
-            "integration_accuracy": 3,
+            "integration_accuracy": 6,
             "nonlimber_accuracyboost": 64,
         },
         {"AccuracyBoost": 4.0, "k_per_logint": 100},

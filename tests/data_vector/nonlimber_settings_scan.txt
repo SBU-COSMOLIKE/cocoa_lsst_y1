@@ -1,0 +1,32 @@
+# Non-Limber settings scan: lsst_y1 example2 (real space)
+# script: tests/data_vector/nonlimber_settings_scan.py
+# configuration: tests/frozen/frozen_config_example2.py, the N-random-models example as that check evaluates it
+# points: tests/nmodels_points_example2.npz (sha256 71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c), 50 points: 25 drawn, 25 held
+# CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0, N_eff applied 3.046
+# likelihood before the trial setters: accuracyboost 1, integration_accuracy 3, nonlimber_accuracyboost 1.0, adopt_limber_gg 0, adopt_limber_gs 0, nonlimber_lowrank_gg 0, lmax_nonlimber 200, nonlimber_tolerance_gs 0.0, nonlimber_tolerance_gg 0.0
+# threads: 5 OpenMP per process, 2 process(es)
+# reference: lmax_nonlimber 400, tolerances (gs, gg) = (0, 0), the exit off
+# delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '> 0.2' counts the points above 0.2
+# time: one cosmolike data-vector computation after a table refresh, mean +- standard error over the 50 points
+
+| cap | tol gs | tol gg | tol in use gg/gs | held: max / median / > 0.2 | drawn: max / median / > 0.2 | all: max | time [ms] | passes | note |
+|---|---|---|---|---|---|---|---|---|---|
+| 225 | 0 | 0 | 0/0 | 0.0133 / 0.00416 / 0 of 25 | 0.0527 / 0.00929 / 0 of 25 | 0.0527 | 223.3 +- 2.0 | yes |  |
+| 300 | 0 | 0 | 0/0 | 0.00436 / 0.00136 / 0 of 25 | 0.0502 / 0.00635 / 0 of 25 | 0.0502 | 252.6 +- 2.5 | yes |  |
+| 400 | 0 | 0 | 0/0 | 0 / 0 / 0 of 25 | 0 / 0 / 0 of 25 | 0 | 293.2 +- 2.3 | yes | reference |
+| 225 | 0 | 0.001 | 0.001/0 | 0.0284 / 0.012 / 0 of 25 | 0.313 / 0.0299 / 1 of 25 | 0.313 | 213.2 +- 3.0 | no |  |
+| 225 | 0 | 0.0005 | 0.0005/0 | 0.0184 / 0.00967 / 0 of 25 | 0.23 / 0.0241 / 1 of 25 | 0.23 | 212.0 +- 2.1 | no |  |
+| 225 | 0 | 0.0001 | 0.0001/0 | 0.0137 / 0.00724 / 0 of 25 | 0.102 / 0.0174 / 0 of 25 | 0.102 | 217.4 +- 2.3 | yes | ties in time, timing choice |
+| 225 | 0.001 | 0 | 0/0.001 | 0.0572 / 0.0239 / 0 of 25 | 0.192 / 0.0365 / 0 of 25 | 0.192 | 219.2 +- 3.2 | yes | ties in time |
+| 225 | 0.0005 | 0 | 0/0.0005 | 0.0542 / 0.0174 / 0 of 25 | 0.0948 / 0.025 / 0 of 25 | 0.0948 | 221.9 +- 3.9 | yes | ties in time |
+| 225 | 0.0001 | 0 | 0/0.0001 | 0.0333 / 0.00963 / 0 of 25 | 0.0662 / 0.016 / 0 of 25 | 0.0662 | 223.7 +- 2.9 | yes |  |
+| 225 | 0.0005 | 0.0005 | 0.0005/0.0005 | 0.059 / 0.0207 / 0 of 25 | 0.238 / 0.0361 / 1 of 25 | 0.238 | 212.8 +- 2.2 | no |  |
+| 225 | 0.0002 | 0.0002 | 0.0002/0.0002 | 0.0378 / 0.0139 / 0 of 25 | 0.11 / 0.0246 / 0 of 25 | 0.11 | 220.5 +- 4.3 | yes | ties in time |
+| 225 | 0.0001 | 0.0001 | 0.0001/0.0001 | 0.0336 / 0.0118 / 0 of 25 | 0.097 / 0.0215 / 0 of 25 | 0.097 | 216.3 +- 2.3 | yes | fastest passing |
+| 225 | 0.0002 | 0.001 | 0.001/0.0002 | 0.049 / 0.017 / 0 of 25 | 0.29 / 0.0351 / 1 of 25 | 0.29 | 212.8 +- 1.8 | no |  |
+| 225 | 0.0001 | 0.0005 | 0.0005/0.0001 | 0.0375 / 0.0128 / 0 of 25 | 0.212 / 0.0316 / 1 of 25 | 0.212 | 211.9 +- 2.2 | no |  |
+
+# rule: the fastest setting whose largest delta chi2 over all 50 points is < 0.2; settings within 2 standard errors of its time (paired over the points) tie, and the first listed setting wins the tie
+# timing tie-break only: lmax_nonlimber 225, nonlimber_tolerance_gs 0, nonlimber_tolerance_gg 0.0001
+# shipped (likelihood/combo_3x2pt.yaml): lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001, nonlimber_tolerance_gg 0.0001
+# verdict: PASS, shipped maximum delta chi2 0.09697 against cap 400 with both exits off (required < 0.2)

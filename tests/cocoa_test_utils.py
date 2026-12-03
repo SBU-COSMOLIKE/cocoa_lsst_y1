@@ -137,18 +137,12 @@ FASTPT_MASK_DATASETS = {
 #                         copies, and "exact_reference" the non-emulated
 #                         reference chi2 their agreement is judged
 #                         against.
-# The frozen references run integration_accuracy 3, the cautious level the
-# likelihood yamls recommend for chains on real data; the examples ship 0.
-# At level 3 the N-random-models check keeps delta chi2 below 0.2 over a
-# larger fraction of the prior (tests/data_vector/README.md).
-FROZEN_LIKELIHOOD_OVERRIDES = {"integration_accuracy": 3}
-
 # The N-random-models check (test_accuracy.py, test_ax99_nmodels): the
 # default settings against the pushed accuracy settings at 50 fixed
 # points of the prior (seed 137 + m for model m).
 # generate_frozen_reference.py --nmodels stores the pushed vectors in
 # frozen/nmodels_<example>.npz and reads these same draw settings.
-NMODELS_EXAMPLES = (("example2", "example2 (3x2pt, NLA)"),)
+NMODELS_EXAMPLES = (("example2", "LSST Y1 - 3x2pt"),)
 # None keeps the check advisory: it reports every delta and draws the
 # figure, and fails only on a non-finite delta
 NMODELS_LIMIT = None
@@ -171,6 +165,18 @@ NMODELS_HOLD = (
 # every drawn lens bin keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8, the
 # amplitude cut of the examples' prior and of every project
 NMODELS_AMPLITUDE_CUT = 8.0
+
+# AX99 and its reference generator read the same 50 cosmologies. The input
+# table records which prior-compatible rows were retained and both seeds
+# for each replacement. The three separate boundary probes are excluded.
+# Resolve ordinary and pushed physics from the active Evaluate configuration.
+NMODELS_CURRENT_PRIOR = True
+NMODELS_POINT_TABLES = {
+    "example2": (
+        "nmodels_points_example2.npz",
+        "71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c",
+    ),
+}
 
 EXAMPLES = {
     "example1": {
@@ -215,6 +221,9 @@ EXAMPLES = {
 
 # ---- accuracy knobs ---------------------------------------------------------
 
+# CAMB accuracy held fixed in the two scans of native integration settings.
+NATIVE_SCAN_CAMB = {"AccuracyBoost": 1.05, "k_per_logint": 10, "kmax": 10.0}
+
 # High-accuracy settings for the accuracy advisory checks
 # (test_accuracy.py): the same physics evaluated with the numerical
 # knobs pushed far beyond the defaults.
@@ -225,7 +234,7 @@ HIGH_ACCURACY_LIKELIHOOD = {
     # keeps 5 as a deliberate stress knob
     "accuracyboost": 3.0,       # default 1.0
     "internal_accuracyboost": 2.0, # default 1.0 (denser convolution grid)
-    "integration_accuracy": 10,  # default 0
+    "integration_accuracy": 10,  # ordinary level 3
     "lmax": 200000,             # default 50000-65000
     "kmax_boltzmann": 40.0,     # default 5.0
 }
@@ -261,7 +270,7 @@ ACCURACY_KNOBS = [
         {},
     ),
     (
-        "integration_accuracy 0->10",
+        "integration_accuracy 3->10",
         {"integration_accuracy": 10},
         {},
     ),
