@@ -14,10 +14,6 @@ likelihood:
     # functions are Legendre sums of the C_l up to this multipole; the smallest angles
     # need the largest lmax
     lmax: 65000
-    # kmax_boltzmann: largest wavenumber [1/Mpc] of the P(k, z) asked of CAMB (or the
-    # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
-    # the camb block's kmax when larger
-    kmax_boltzmann: 7.5
 
 # The amplitude cut: every lens bin i keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8,
 # with A_s the primordial amplitude (sampled as As_1e9 = 10^9 A_s) and b_i the
