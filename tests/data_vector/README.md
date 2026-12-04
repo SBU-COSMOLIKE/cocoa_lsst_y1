@@ -587,6 +587,10 @@ postprocessing. [Nine-setting scan](figures/native_integration_selection.txt)
 
 ![Maximum broad-prior prediction distance and native cost for nine quadrature settings](figures/native_integration_candidates.png)
 
+The lower panel shows the percentage change in mean CosmoLike evaluation time from
+each probe and alignment model’s level-7 reference. Zero means equal time and
+negative values are faster.
+
 #### Running the native integration check <a name="native_integration_running"></a>
 
 Use Bash in the main `cocoa/Cocoa/` directory with Cocoa loaded
