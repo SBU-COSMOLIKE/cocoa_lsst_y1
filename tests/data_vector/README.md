@@ -1302,17 +1302,20 @@ exceed the $`\Delta\chi^2 < 0.2`$ target by far. At the frozen 3×2pt
 fiducial, replacing FKEM with Limber at every multipole gives the
 following prediction distances, with one probe changed at a time.
 
-- Galaxy–galaxy lensing gives $`\Delta\chi^2=1.888`$; the test requires
-  this value within 5%. The largest individual lens-source blocks are
+- Galaxy–galaxy lensing gives $`\Delta\chi^2=1.886`$; the test compares
+  this with its stored target of 1.888 within 5%. The largest individual
+  lens-source blocks are
   (0,0), (1,1), (3,3), (3,2) and (2,2), with distances 0.67, 0.66, 0.43,
   0.39 and 0.38. For overlapping bins, intrinsic alignments couple the
   source shapes to the lens density.
-- Galaxy clustering gives $`\Delta\chi^2=148.97`$; the test requires
-  this value within 5%. Lens bins 0 through 4 give distances of 4.1, 16,
+- Galaxy clustering gives $`\Delta\chi^2=144.12`$; the test compares
+  this with its stored target of 148.97 within 5%. Lens bins 0 through 4
+  give distances of 4.1, 16,
   27, 47 and 54 when varied separately.
 
 Read the total before inspecting the bin contributions, which omit the
 cross terms between bins.
+[Saved per-block measurements](figures/nonlimber_projection_contributions_example2.json)
 
 
 Use the activated Cocoa directory and the thread settings in
