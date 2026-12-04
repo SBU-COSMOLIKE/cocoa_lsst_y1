@@ -1201,10 +1201,12 @@ each alternative and the default again.
 
 | Convention | Result |
 | --- | --- |
-| default | $`\chi^2 = 5.6\times10^{-3}`$, the frozen likelihood score |
-| linear | $`\Delta\chi^2 = 5.5\times10^{-4}`$ |
-| Steffen | $`\Delta\chi^2 = 7.6\times10^{-7}`$ |
+| default | $`\chi^2 = 6.8\times10^{-3}`$, the [frozen reference](../frozen/reference_chi2.json) |
+| linear | $`\Delta\chi^2 = 6.57\times10^{-4}`$ |
+| Steffen | $`\Delta\chi^2 = 1.66\times10^{-5}`$ |
 | Z_MID | $`\Delta\chi^2 = 2.6`$ |
+
+[Saved measured values](figures/photoz_conventions_example1.json)
 
 Either interpolant change is far below the survey's statistical
 precision; the half-bin z-column reading is the one convention that
