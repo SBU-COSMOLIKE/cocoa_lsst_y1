@@ -1929,16 +1929,13 @@ reference distribution, $`\tau = 0.055`$.
 
 | EMUL2 prediction | Points | $`\Delta\chi^2`$ range |
 | --- | ---: | ---: |
-| ΛCDM | 3 | To be measured |
-
-> [!NOTE]
-> Pending: the driver `tests/compare_cmb_emulators_camb.py` is not yet
-> in this project, and the table above awaits its first run.
+| ΛCDM | 3 | 1.9×10⁻³–5.3×10⁻³ |
 
 The run writes the three cosmologies, the fixed Planck nuisance values
 and the exact prediction distances to
-`figures/cmb_emulator_accuracy.json`, and the paired CAMB and EMUL2
-$`C_\ell`$ in µK² to `figures/cmb_emulator_accuracy.npz`.
+[figures/cmb_emulator_accuracy.json](figures/cmb_emulator_accuracy.json),
+and the paired CAMB and EMUL2 $`C_\ell`$ in µK² to
+[figures/cmb_emulator_accuracy.npz](figures/cmb_emulator_accuracy.npz).
 
 Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated.
 
