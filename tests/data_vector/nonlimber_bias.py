@@ -13,6 +13,7 @@ from shared_test_units.nonlimber_bias import (
 
 study = BiasStudy(
     likelihood="lsst_y1.combo_3x2pt",
+    survey_name="LSST Y1",
     linear_names=tuple(f"LSST_B1_{i}" for i in range(1, 6)),
     bias_names=tuple(f"LSST_B2_{i}" for i in range(1, 6)),
     dimension=32,
