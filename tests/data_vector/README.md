@@ -585,7 +585,18 @@ sample by summed native cost across the six likelihoods, treating timings
 within 5% of the minimum as tied. These are advisory measurements for
 postprocessing. [Nine-setting scan](figures/native_integration_selection.txt)
 
-![Maximum broad-prior prediction distance and native cost for nine quadrature settings](figures/native_integration_candidates.png)
+Each upper-panel marker is the **largest error among ten selected broad-prior
+stress points**, relative to integration level 7. A marker above the dashed
+$`\Delta\chi^2=0.2`$ line means at least one point fails, not that every point
+fails. These are separate from the Fisher-focused MCMC checks.
+
+**Conclusion.** Level 3 with unit local multipliers passes all six probe/alignment
+combinations at all ten stress points; the largest distance is
+$`2.5\times10^{-5}`$. The gray band marks this passing postprocessing candidate.
+The separate focused tests support the cheaper MCMC baseline; this tail result
+does not require raising it.
+
+<img src="figures/native_integration_candidates.png" width="900" alt="LSST Y1: worst broad-prior integration errors and runtime relative to level 7">
 
 The lower panel shows the percentage change in mean CosmoLike evaluation time from
 each probe and alignment model’s level-7 reference. Zero means equal time and
