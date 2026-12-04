@@ -6,8 +6,7 @@ live in the parent `tests/` directory.
 These tests check that the LSST Y1 likelihood reads its inputs
 correctly, that parameter and setting changes update the predictions,
 and that the numerical settings are accurate enough for the data
-vector. Separate comparisons test the hybrid emulated pipelines (EMUL2)
-and the emulated CMB spectra against CAMB.
+vector. Separate comparisons test the hybrid emulated pipelines (EMUL2).
 
 Numerical accuracy is measured by the prediction difference:
 
@@ -70,14 +69,13 @@ measured.
     4. [Running the comparison](#emulator_running)
     5. [Plot a saved comparison](#emulator_plot)
     6. [Regenerating the saved reference](#fisher_reference_regeneration)
-4. [CMB emulator accuracy in Plik](#cmb_spectrum_accuracy)
-5. [FoM convergence](#fom-convergence)
+4. [FoM convergence](#fom-convergence)
     1. [Reading the FoM changes along the ladder](#fom_ladder_results)
     2. [What the FoM measures](#fom_definition)
     3. [Why one full Fisher calculation is enough for this estimate](#fom_noise_model)
     4. [Quick screen](#fom_quick_screen)
     5. [Running the FoM checks](#fom_running)
-6. [Appendix](#appendix)
+5. [Appendix](#appendix)
     1. [FAQ: What does this project's snapshot hold?](#frozen_copy)
     2. [FAQ: How can maintainers refresh the snapshot?](#refreeze)
 
@@ -1887,76 +1885,6 @@ The run writes the candidate to `reference/` inside the output folder;
 **Step 2:** Review the candidate calibration against the probe's physics,
 selection and priors before installing its contour files. Preserve the saved
 joint comparison points and their provenance separately.
-
-## CMB emulator accuracy in Plik <a name="cmb_spectrum_accuracy"></a>
-
-**Mechanism.** CAMB computes the lensed reference spectra and their
-acoustic scale $`100\,\theta_*`$. The sampler's acoustic-scale emulator
-(`emultheta`) receives that scale and returns $`H_0`$, which the
-spectrum emulator (`emulcmb`) uses to predict TT, TE and EE. Plik is the
-Planck high-$`\ell`$ likelihood; with its foreground and calibration
-parameters fixed, its $`\chi^2`$ is quadratic in the input spectra.
-
-The prediction distance is isolated by evaluating Plik at CAMB plus the
-emulator difference and at CAMB minus it, averaging the two
-$`\chi^2`$ values, and subtracting the $`\chi^2`$ at CAMB itself: the
-terms linear in the difference cancel, and the remainder is the
-covariance-weighted distance $`\Delta\chi^2`$ between the two
-predictions. The comparison repeats the average at half the difference
-and checks that the distance falls by a factor of four, confirming the
-quadratic form.
-
-`compare_cmb_emulators_camb.py` compares TT, TE and EE over the Plik
-multipole range $`35\leq\ell\leq396`$. It loads `emultheta`,
-`emulcmb`, the Plik configuration and the cosmology cuts from the ΛCDM
-sampler [EXAMPLE_EMUL2_MCMC2.yaml](../../mcmc/EXAMPLE_EMUL2_MCMC2.yaml),
-the one LSST Y1 sampler that combines EMUL2 with Planck. CAMB runs at
-the MCMC settings of [EXAMPLE_MCMC1.yaml](../../mcmc/EXAMPLE_MCMC1.yaml):
-
-    AccuracyBoost: 1.05
-    lSampleBoost: 1.0
-    lAccuracyBoost: 1.0
-    k_per_logint: 10
-    kmax: 10
-    lens_potential_accuracy: 1
-    nnu: 3.046
-    standard_neutrino_neff: 3.046
-    num_massive_neutrinos: 1
-    mnu: 0.06
-
-The three test points use the center of the sampler's $`\tau`$
-reference distribution, $`\tau = 0.055`$.
-
-| EMUL2 prediction | Points | $`\Delta\chi^2`$ range |
-| --- | ---: | ---: |
-| ΛCDM | 3 | 1.9×10⁻³–5.3×10⁻³ |
-
-The run writes the three cosmologies, the fixed Planck nuisance values
-and the exact prediction distances to
-[figures/cmb_emulator_accuracy.json](figures/cmb_emulator_accuracy.json),
-and the paired CAMB and EMUL2 $`C_\ell`$ in µK² to
-[figures/cmb_emulator_accuracy.npz](figures/cmb_emulator_accuracy.npz).
-
-Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated.
-
-**Step 1:** Set one OpenMP thread and one BLAS thread.
-
-- Linux
-
-      export OMP_NUM_THREADS=1 OMP_DYNAMIC=FALSE OMP_PROC_BIND=close \
-        OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-
-- macOS (arm)
-
-      export OMP_NUM_THREADS=1 OMP_DYNAMIC=FALSE OMP_PROC_BIND=disabled \
-        OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-
-**Step 2:** Run the comparison and save its record.
-
-```bash
-python projects/lsst_y1/tests/compare_cmb_emulators_camb.py \
-  --output projects/lsst_y1/tests/data_vector/figures/cmb_emulator_accuracy.json
-```
 
 ## FoM convergence <a name="fom-convergence"></a>
 
