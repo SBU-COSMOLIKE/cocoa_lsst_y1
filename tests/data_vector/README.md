@@ -399,7 +399,7 @@ FFT grids.
 At both CAMB and CosmoLike settings, every recorded distance is below
 the 0.2 accuracy threshold. Raising those settings and refining the
 FAST-PT grid both reduce the largest cosmic-shear and 3×2pt distances.
-The figure shows values printed as zero at $`5\times10^{-7}`$.
+Values printed as zero are shown at $`5\times10^{-7}`$ in the figure.
 
 **Step 1:** Compare the two implementations at the default CAMB and CosmoLike settings.
 
@@ -641,8 +641,8 @@ The default grid has 497 logarithmically spaced wavenumbers plus the
 three test nodes. Refining the grid from 252 to 500 samples in total
 changed the interpolated signed curves by at most 0.4% of each peak.
 
-The top panels show where each signed response peaks. The plot divides
-each curve by its largest absolute value over the plotted range. The lower
+The top panels show where each signed response peaks. Each curve is
+divided by its largest absolute value over the plotted range. The lower
 panels show the cumulative fraction of the absolute response, from low
 to high wavenumber. For source bins 1 and 2 at 54 arcmin, modes up to
 $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give 77% of the absolute $`\xi_+`$
@@ -1269,7 +1269,7 @@ temporary folder. The run then changes no project file.
 
 #### How the points are drawn <a name="nmodels_draw"></a>
 
-The first draw of the 50 points used seeds 137–186. The table keeps the 32
+The 50 points were first drawn with seeds 137–186. The table keeps the 32
 rows that satisfy the priors in their positions and redraws the other
 18 with independent seeds 187–204. For each row, it records both
 seeds, the row index in the first draw, and the Git revision and
@@ -1770,7 +1770,7 @@ python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_cache_transitions.py::test_native_cache_transition
 ```
 
-The output prints each case name in brackets. Valid round trips must exit
+Each case name is printed in brackets. Valid round trips must exit
 with status zero. Wrong bin edges, missing baryon components and
 out-of-date FAST-PT tables must exit with status 1 and print the
 message for that case. The pass line says which outcome the test checked.
