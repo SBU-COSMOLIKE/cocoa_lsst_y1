@@ -450,8 +450,8 @@ run over the ten cosmologies, with the frozen survey mask.
 
 | Probe | Gravity-only HMCode2020 Δχ², median (range) | HMCode2020 with feedback Δχ², median (range) |
 | --- | ---: | ---: |
-| Cosmic shear | 44 (1.0–76) | 1.6×10² (28–2.3×10²) |
-| 3×2pt | 46 (1.5–83) | 1.7×10² (29–2.4×10²) |
+| Cosmic shear | 44 (1.0–76) | 1.6×10² (28–230) |
+| 3×2pt | 46 (1.5–83) | 1.7×10² (29–240) |
 
 ![Distances from the EuclidEmulator2 prediction across ten cosmologies](figures/hmcode2020_vs_ee2.png)
 
