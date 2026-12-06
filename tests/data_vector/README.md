@@ -841,8 +841,8 @@ At level 0 with unit multipliers, seed 191 gives 3×2pt distances
 
 #### Shear refinement for postprocessing <a name="native_integration_results"></a>
 
-To evaluate a point in the alignment tails again, keep the global
-level 0 and set `integration_accuracy_ss: 4`,
+For a minimal shear-only refinement of an alignment-tail point, keep the
+global level 0 and set `integration_accuracy_ss: 4`,
 `integration_accuracy_gs: 1` and `integration_accuracy_gg: 1`. This
 raises the shear integral from 96 to 384 nodes and keeps the two galaxy
 integrals as they are.
@@ -887,7 +887,9 @@ says that it must be finite and positive.
 The 17-setting scan measures the native cost with CAMB fixed. It ranks
 the settings that pass at every stress point by their native cost,
 summed over the six likelihoods. Timings within 5% of the minimum count
-as a tie. These measurements are advisory and apply to postprocessing.
+as a tie; a componentwise stricter setting wins such a tie when its
+largest measured error does not increase. These measurements are
+advisory and apply to postprocessing.
 [17-setting scan](figures/native_integration_selection.txt)
 
 In the upper panel, each marker is the **largest error among the ten
@@ -897,15 +899,20 @@ means that at least one point fails, not that every point fails. These
 stress points are separate from the focused MCMC checks.
 
 **Conclusion.** Nine of the 17 candidates pass all six likelihoods at
-all ten stress points. With the 5% timing tie rule, the cheapest passing
-setting is level 0 with local multipliers (4, 2, 2). Its largest
-distance is Δχ² = 0.0112, and its summed native time is 94.1% below
-that of the level-7 (2, 2, 2) reference.
+all ten stress points. The gray-band postprocessing choice is level 0
+with local multipliers (8, 2, 2). Its largest distance is
+Δχ² = 0.01115, and the sum of its six mean native times is 94.0% below
+that of the level-7 (2, 2, 2) reference. The shear multiplier 8 costs
+0.68% more than multiplier 4 on this paired workload; it lowers the
+largest shear distance from 0.000405 to 0.00000919. Both settings pass,
+but the measured cost difference is negligible and the stricter one
+improves robustness.
 
 The gray band marks the **native integration settings selected for
 postprocessing**. These settings pass the ten tested points in all six
 likelihoods, with CAMB and the other likelihood settings fixed. They
 pass against both the level-7 (2, 2, 2) and the finer (4, 4, 4) references.
+[Both-reference distances](figures/native_reference_stability.tsv).
 
 The tested points do not cover the full prior. The
 [complete-model cost check](#accuracy_checks) tests these settings
@@ -1123,14 +1130,16 @@ is separate from the [75-point accuracy baseline](#nmodels_check).
 
 At this point, the **MCMC baseline** gives $`\Delta\chi^2=3.501`$. The
 setting chosen by the native scan, level 0 with local multipliers
-(4, 2, 2), passes both references with Δχ² = 0.108583. Its measured
-full and CosmoLike times are 94.7% and 99.2% lower than those of the
-local ×4 reference. At this **single** point, raising only the local
-shear multiplier to 4 is the fastest passing choice (Δχ² = 0.108006
-against either reference). The native recommendation above covers six
-likelihoods at ten points. The selected native setting with the other
-controls raised reaches $`\Delta\chi^2=4.79\times10^{-5}`$ against
-both references.
+(8, 2, 2), passes both references with $`\Delta\chi^2=0.108094`$
+against the local ×4 reference and 0.108095 against local ×8. Its
+measured full and CosmoLike times are 94.7% and 99.1% lower than those
+of the local ×4 reference. At this **single** point, raising only the
+shear multiplier to 4 is the fastest passing choice
+($`\Delta\chi^2=0.108006`$ against local ×4). The native recommendation
+above instead covers six likelihoods at ten points and chooses ×8
+within the 5% native timing tie because it lowers the largest measured
+error. The selected native setting with the other controls raised
+reaches $`\Delta\chi^2=7.51\times10^{-6}`$ against both references.
 
 In the figure, red crosses fail the 0.2 limit against at least one of
 the two references, and blue circles pass. The gray reference has zero
