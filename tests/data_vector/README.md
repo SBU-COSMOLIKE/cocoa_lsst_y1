@@ -1506,7 +1506,17 @@ holding the other coordinates fixed.
 | Likelihood | Selected w0wa MCMC change from ΛCDM | Maximum focused selected → finer $`\Delta\chi^2`$ | Maximum focused reference → finer $`\Delta\chi^2`$ | Added ΛCDM CosmoLike / CAMB time |
 | --- | --- | ---: | ---: | ---: |
 | Cosmic shear | `kmax_boltzmann: 10` | 0.00910 | 3.26×10⁻⁶ | 5.95% / 0.35% |
-| 3×2pt | Both non-Limber early-exit tolerances: `0` | 0.00719 | 2.71×10⁻⁵ | 8.08% / 0.25% |
+| 3×2pt | Turn off the non-Limber early exit for galaxy clustering and galaxy–shear: set `nonlimber_tolerance_gg=0` and `nonlimber_tolerance_gs=0` | 0.00719 | 2.71×10⁻⁵ | 8.08% / 0.25% |
+
+`kmax_boltzmann` is a likelihood option that asks CAMB for a wider
+$`P(k)`$ range. The CosmoLike timing column measures the whole likelihood
+call after CAMB, including receiving and interpolating $`P(k)`$; it does
+not isolate the projection kernels. On the ten paired ΛCDM shear rows,
+the likelihood mean changes from 0.02365 to 0.02505 s, while CAMB
+changes from 1.381 to 1.386 s. The 5.95% change is about 0.00141 s
+per likelihood call and about 0.45% of the two measured components
+together. The timing record does not isolate the operation responsible
+for the likelihood change.
 
 The same w0wa banks include 50 broad-prior draws per likelihood. The
 selected MCMC controls fail the 0.2 limit on 19 draws in each bank. The
@@ -2032,9 +2042,11 @@ or bin pair agrees within its tolerance, the remaining blocks use
 Limber. This is the early exit. A parameter change can move this switch
 by one block and put a step into a Fisher derivative.
 
-MCMC predictions use cap 225 with `nonlimber_tolerance_gg` and
-`nonlimber_tolerance_gs` both at 0.0001. Fisher derivatives keep cap
-225 and set both tolerances to zero. At native boosts above one, the
+The ΛCDM 3×2pt example pins cap 225 and both early-exit tolerances
+at 0.0001. The w0wa 3×2pt example inherits cap 225 and both
+tolerances at zero from the likelihood class, as selected by the
+[focused w0wa check](#lcdm_w0wa_accuracy). Fisher derivatives also
+use cap 225 with both exits off. At native boosts above one, the
 code divides each nonzero tolerance by $`1+2(\mathrm{boost}-1)`$.
 Compare tolerances across configurations with this factor in mind.
 Fourier data vectors always compute their full multipole range.
@@ -2065,7 +2077,7 @@ The forecast has its own [derivative-convergence check](#fom_noise_model).
 At fixed integration level 3, the comparison at the 50 points against
 cap 400 with both exits off gave these maximum distances:
 
-- MCMC cap and tolerances: Δχ² = 0.097;
+- ΛCDM example cap and tolerances: Δχ² = 0.097;
 - cap 225 with both exits off: Δχ² = 0.053;
 - both tolerances loosened to 0.0005: Δχ² = 0.24, above the 0.2 target.
 [Per-setting comparison](nonlimber_settings_scan.txt)
@@ -2202,7 +2214,7 @@ focused draws. Solid and dashed curves show the 68% and 95% Fisher
 regions, with the nuisance parameters marginalized.
 
 Both benchmarks use one massive neutrino with total mass 0.06 eV and the
-MCMC CAMB settings (1.05/10/10). The native settings are level 0, unit
+ΛCDM example CAMB settings (1.05/10/10). The native settings are level 0, unit
 local multipliers, cap 225 and early-exit tolerances 0.0001. All 100 pairs of predictions
 at matched coordinates were finite and inside the support cuts. Each
 table row contains 25 draws.
@@ -2389,9 +2401,9 @@ records as they are.
 of this project uses the row in bold of the
 [ladder below](#fom_ladder_results). The ladder is a sequence of
 increasingly accurate settings, one per table row, starting from the
-MCMC settings. The bold row gives:
+ΛCDM example settings. The bold row gives:
 
-| Control | Examples (MCMC) | Fisher |
+| Control | ΛCDM examples (MCMC) | Fisher |
 | --- | ---: | ---: |
 | CosmoLike `accuracyboost` | 1 | 2 |
 | CosmoLike `integration_accuracy` | 0 | 4 |

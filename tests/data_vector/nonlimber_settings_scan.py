@@ -61,7 +61,7 @@ not enter the timings. The time leaves out the part of an evaluation that
 does not depend on these settings (CAMB and the transfer of the cosmology
 into cosmolike).
 
-The selection rule (the scan decides the shipped values):
+The selection rule (the scan compares the listed settings):
   1. a setting passes when its largest delta chi2 over all 50 points is at
      most DELTA_CHI2_LIMIT;
   2. the fastest passing setting (lowest mean time) is found;
@@ -72,7 +72,7 @@ The selection rule (the scan decides the shipped values):
 The reference passes with delta chi2 = 0, so the rule always chooses a
 setting; when no nonzero tolerance passes it chooses the exit off.
 
-The regression requires the shipped setting to occur in the scan and
+The regression requires the Lambda-CDM example setting to occur in the scan and
 its maximum delta chi2 to remain below 0.2 against the independent
 higher-cap reference. Timing ranks are descriptive: small changes in
 machine load can change which passing setting is fastest.
@@ -426,7 +426,7 @@ def check_camb_physics(
 
 
 def read_shipped_values(likelihood_name):
-    """Read the cap and the tolerances the likelihood class yaml ships.
+    """Read the cap and tolerances of the Lambda-CDM example under test.
 
     Arguments:
       likelihood_name = the Cobaya likelihood name, e.g.
@@ -434,8 +434,8 @@ def read_shipped_values(likelihood_name):
                         likelihood/combo_3x2pt.yaml.
 
     Returns:
-      (values, path): {key: value} for SHIPPED_KEYS, and the yaml path
-      relative to the project.
+      (values, paths): {key: value} for SHIPPED_KEYS, and the class and
+      example yaml paths relative to the project.
 
     Raises:
       KeyError naming a key the class yaml does not declare.
@@ -458,7 +458,14 @@ def read_shipped_values(likelihood_name):
                 "every CosmoLike option its likelihood reads",
             )
         values[key] = declared[key]
-    return values, project_relative(path)
+    example = u.NMODELS_EXAMPLES[0][0]
+    source_path = os.path.join(os.path.dirname(TESTS_DIR),
+                               u.EXAMPLES[example]["provenance"])
+    source = yaml_load_file(source_path)["likelihood"][likelihood_name]
+    for key in SHIPPED_KEYS:
+        if key in source:
+            values[key] = source[key]
+    return values, project_relative(path) + " + " + project_relative(source_path)
 
 
 def build_settings(space):
@@ -1007,17 +1014,17 @@ def summarize_scan(
         "setting wins the tie",
         f"timing tie-break only: lmax_nonlimber {chosen['cap']}, nonlimber_tolerance_gs "
         f"{chosen['gs_tol']:g}, nonlimber_tolerance_gg {chosen['gg_tol']:g}",
-        f"shipped ({class_yaml}): " + ", ".join(shipped_text),
+        f"Lambda-CDM example ({class_yaml}): " + ", ".join(shipped_text),
     ]
     if shipped_setting not in settings:
-        footer.append("verdict: FAIL, the shipped setting was not measured")
+        footer.append("verdict: FAIL, the Lambda-CDM example setting was not measured")
         status = 1
     else:
         shipped_index = settings.index(shipped_setting)
         largest = float(deltas[:, shipped_index].max())
         status = int(largest >= DELTA_CHI2_LIMIT)
         verdict = "FAIL" if status else "PASS"
-        footer.append(f"verdict: {verdict}, shipped maximum delta chi2 {largest:.4g} "
+        footer.append(f"verdict: {verdict}, Lambda-CDM example maximum delta chi2 {largest:.4g} "
                       f"against cap {REFERENCE_CAP} with both exits off "
                       f"(required < {DELTA_CHI2_LIMIT})")
     write_record(

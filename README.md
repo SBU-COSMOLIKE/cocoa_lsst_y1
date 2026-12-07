@@ -1363,8 +1363,12 @@ claim of survey or Fisher convergence.
 
 For sampling, evaluate, minimization, Nautilus and profiles, use native
 `integration_accuracy: 0` and unit shear, galaxy–galaxy lensing and
-clustering multipliers. The galaxy projections use `lmax_nonlimber: 225`
-and both early-exit tolerances at `0.0001`.
+clustering multipliers. The 3×2pt galaxy projections use
+`lmax_nonlimber: 225`. The ΛCDM examples pin both early-exit tolerances
+at `0.0001`; the w0wa 3×2pt example uses zero for both. The w0wa
+cosmic-shear example raises `kmax_boltzmann` from 5 to 10. The
+[focused w0wa comparison](tests/data_vector/README.md#lcdm_w0wa_accuracy)
+gives the scores and paired costs behind those settings.
 
 Level 0 met the prediction-distance criterion at all 25 focused cosmology and nuisance
 draws for shear and all 25 for 3×2pt, with both NLA and TATT. The two

@@ -217,8 +217,8 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # switch multipole moves with the parameters and puts steps into
 # finite-difference derivatives. init_nonlimber_tolerance sets the
 # tolerances (core defaults 0.002 for gg and 0.01 for gs; 0 = no early
-# exit). This project's likelihood keys nonlimber_tolerance_gg and
-# nonlimber_tolerance_gs are 0.0001 for MCMC. The suite also compares
+# exit). The Lambda-CDM CPL benchmark pins both likelihood tolerances
+# at 0.0001; the w0wa 3x2pt class default sets both to zero. The suite compares
 # the exits-off and core-default settings. The
 # shared factory (shared_test_units/projection_suites.py) documents these
 # checks. They run at the CPL benchmark fiducial:
