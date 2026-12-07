@@ -32,11 +32,13 @@ import sys
 # process it starts must not initialize MPI again; the workers inherit this.
 os.environ['COBAYA_NOMPI'] = '1'
 
-PROJECT = Path(__file__).resolve().parents[2]
+# Under `python -m mpi4py` __file__ is the path as typed; resolve it once.
+SCRIPT = Path(__file__).resolve()
+PROJECT = SCRIPT.parents[2]
 TESTS = PROJECT / 'tests'
 COCOA = PROJECT.parents[1]
 REFERENCE = TESTS / 'fisher_reference' / 'mcmc_w0wa'
-OUTPUT = Path(__file__).with_name('w0wa_accuracy')
+OUTPUT = SCRIPT.with_name('w0wa_accuracy')
 PROBES = {'shear': 3, '3x2pt': 4}
 LIMIT = 0.2
 STABILITY_LIMIT = 0.02
@@ -279,7 +281,7 @@ def bank(probe, info):
 
 def provenance(probe, info, ladder, finer):
     from mcmc_w0wa_fisher import mcmc_support_hash
-    paths = [Path(__file__), TESTS / 'cocoa_test_utils.py',
+    paths = [SCRIPT, TESTS / 'cocoa_test_utils.py',
              TESTS / 'mcmc_w0wa_fisher.py']
     for root in [PROJECT / 'likelihood', PROJECT / 'interface', PROJECT / 'mcmc',
                  REFERENCE / probe,
@@ -417,7 +419,7 @@ def evaluate(probe, setting, rows, target, warmup=None, threads=None):
     environment = os.environ.copy()
     if threads is not None:
         environment['OMP_NUM_THREADS'] = str(threads)
-    subprocess.run([sys.executable, str(Path(__file__).resolve()), '--worker', str(request),
+    subprocess.run([sys.executable, str(SCRIPT), '--worker', str(request),
                     '--output', str(target)], cwd=COCOA, check=True, env=environment)
     import numpy as np
     with np.load(target, allow_pickle=False) as saved:
