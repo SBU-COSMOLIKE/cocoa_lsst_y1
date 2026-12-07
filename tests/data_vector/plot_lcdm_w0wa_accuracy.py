@@ -107,7 +107,9 @@ def draw(w0wa_path, output):
         axes[row, 0].set_yscale('log')
         axes[row, 0].set_ylim(floor, ceiling)
         axes[row, 0].set_ylabel(r'$\Delta\chi^2$', fontsize=24)
-        axes[row, 0].set_title(record['model_label'], fontsize=19)
+        axes[row, 0].set_title(
+            r'$\Lambda$CDM 3×2pt' if row == 0 else r'$w_0w_a$CDM 3×2pt',
+            fontsize=19)
         axes[row, 1].set_ylabel(r'$10^9 A_s$', fontsize=24)
         for axis in axes[row]:
             axis.set_xlabel(r'$\Omega_m$', fontsize=24)

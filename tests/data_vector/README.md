@@ -1508,6 +1508,18 @@ holding the other coordinates fixed.
 | Cosmic shear | `kmax_boltzmann: 10` | 0.00910 | 3.26×10⁻⁶ | 5.95% / 0.35% |
 | 3×2pt | Both non-Limber early-exit tolerances: `0` | 0.00719 | 2.71×10⁻⁵ | 8.08% / 0.25% |
 
+The same w0wa banks include 50 broad-prior draws per likelihood. The
+selected MCMC controls fail the 0.2 limit on 19 draws in each bank. The
+higher postprocessing controls pass all 50 draws in each bank:
+
+| Likelihood | Broad MCMC failures / 50 | Maximum broad MCMC $`\Delta\chi^2`$ | Broad postprocessing failures / 50 | Maximum broad postprocessing $`\Delta\chi^2`$ |
+| --- | ---: | ---: | ---: | ---: |
+| Cosmic shear | 19 | 28.83 | 0 | 0.00238 |
+| 3×2pt | 19 | 11.63 | 0 | 0.00160 |
+
+The broad failures do not change the focused-point MCMC selection.
+Postprocessing uses the higher setting to reweight a finished chain.
+
 On the w0wa timing rows, the selected change adds 5.91% CosmoLike
 time for shear and 9.76% for 3×2pt. Its CAMB-time change is below 1%
 in both cases. Raising the 3×2pt non-Limber cap to 400 adds 45.7%
