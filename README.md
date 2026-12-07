@@ -35,6 +35,7 @@
 11. [Appendix: Which accuracy settings should I choose?](#accuracy_choice)
     1. [Why the error grows away from the fiducial](#accuracy_error_growth)
     2. [Prior cuts in the examples](#accuracy_prior_cuts)
+12. [Appendix: Which priors does EuclidEmulator2 need?](#ee2_priors)
 
 # Reading path through the examples <a name="reading_path"></a>
 
@@ -1422,16 +1423,72 @@ their figures show a saved Fisher contour for context.
 
 ### Prior cuts in the examples <a name="accuracy_prior_cuts"></a>
 
-Each example intersects its own priors with these analysis bounds:
+Every example keeps its priors inside the box below, which the unit tests
+also use for their parameter points. The EMUL2 examples (the hybrid
+emulator) add tighter limits on $`w_0`$ and $`w_0+w_a`$. The neutrino mass
+is fixed at $`\Sigma m_\nu = 0.06`$ eV.
 
-- $`\Omega_m < 0.475`$ and $`0.89 \le n_s \le 1.04`$;
-- $`-3 \le w_0+w_a < -0.4`$ when dark energy is sampled;
-- $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \le 8`$ in every sampled lens bin.
+| Parameter | CAMB examples | EMUL2 examples |
+| --- | --- | --- |
+| $`\Omega_m`$ | $`0.2 < \Omega_m < 0.475`$ | same |
+| $`A_s`$ | $`1 < 10^9 A_s \le 3.5`$ | same |
+| $`H_0`$ | $`H_0 < 85`$ km/s/Mpc | same |
+| $`n_s`$ | $`0.89 \le n_s \le 1.04`$ | same |
+| $`\Omega_b h^2`$ | $`\Omega_b h^2 < 0.035`$ | same |
+| $`w_0`$ | $`-2 < w_0 \le -0.01`$ | $`-1.35 \le w_0 \le -0.01`$ |
+| $`w_0+w_a`$ | $`-3 \le w_0+w_a < -0.4`$ | $`-3 \le w_0+w_a \le -0.7`$ |
 
-Here $`A_s^{\rm fid}`$ and $`b_i^{\rm fid}`$ are the fiducial values used
-by the amplitude prior in the YAML. A case with a narrower prior keeps
-that restriction. The analysis cuts and the trained emulator's support
-are listed separately in the
+The YAML `prior` block holds the cuts that a single parameter range cannot
+express:
+
+- `emulator_omegabh2_cap`: $`\Omega_b h^2 < 0.035`$;
+- `emulator_w_cap` and `emulator_w0pwa_cap`, in the EMUL2 examples: the
+  $`w_0`$ and $`w_0+w_a`$ limits;
+- `amplitude_cut`: $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \le 8`$ in
+  every sampled lens bin, where $`A_s^{\rm fid}`$ and $`b_i^{\rm fid}`$ are
+  the fiducial values written in the cut.
+
+A case with a narrower prior keeps that restriction. The analysis cuts and
+the trained emulator's support are listed separately in the
 [emulator comparison guide](tests/data_vector/README.md#emulator_training_range).
-The notebook's Fisher contours illustrate the position of these cuts;
-they are an approximate forecast, not sampled posterior contours.
+
+The examples that sample the CMB parameters (`logA`, `thetastar`,
+`omegabh2`, `omegach2`) apply the $`H_0`$ and $`\Omega_m`$ limits to the
+derived values, through the `background_caps` and `omegam_cap`
+likelihoods. The notebook's Fisher contours illustrate the position of
+these cuts; they are an approximate forecast, not sampled posterior
+contours.
+
+## FAQ: Which priors does EuclidEmulator2 need? <a name="ee2_priors"></a>
+
+The likelihood option `non_linear_emul` selects the nonlinear matter power
+spectrum. The examples use `non_linear_emul: 2`, CAMB's HMCode2020. Option 1
+multiplies the linear spectrum by the EuclidEmulator2 boost
+([Euclid Collaboration: Knabenhans et al. 2021](https://arxiv.org/abs/2010.11288)).
+
+EuclidEmulator2 accepts only the parameter box of its training simulations,
+which is much narrower than the
+[example priors](#accuracy_prior_cuts). Before you set
+`non_linear_emul: 1`, put every sampled prior inside this box:
+
+| Parameter | EuclidEmulator2 range |
+| --- | --- |
+| $`\Omega_m`$ | $`0.24 \le \Omega_m \le 0.40`$ |
+| $`\Omega_b`$ | $`0.04 \le \Omega_b \le 0.06`$ |
+| $`A_s`$ | $`1.7 \le 10^9 A_s \le 2.5`$ |
+| $`n_s`$ | $`0.92 \le n_s \le 1.00`$ |
+| $`h = H_0/100`$ | $`0.61 \le h \le 0.73`$ |
+| $`w_0`$ | $`-1.3 \le w_0 \le -0.7`$ |
+| $`w_a`$ | $`-0.7 \le w_a \le 0.5`$ |
+| $`\Sigma m_\nu`$ | $`0 \le \Sigma m_\nu \le 0.15`$ eV |
+
+> [!Warning]
+> Outside this box, EuclidEmulator2 raises an error. With Cobaya's default
+> `stop_at_error: False`, the point gets zero likelihood and no message
+> appears at the default log level. The box then acts as a hidden prior that
+> cuts the posterior at its edges. Keep the fiducial model well inside the
+> box, so that Fisher derivatives and test draws around it stay inside too.
+
+The paper validates percent-level accuracy for $`z \le 3`$ and
+$`0.01 \le k \le 10\,h/{\rm Mpc}`$. The likelihood asks EuclidEmulator2 only
+for $`z < 10`$ and $`8.73\times10^{-3} \le k \le 9.41\,h/{\rm Mpc}`$.
