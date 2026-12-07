@@ -1,3 +1,24 @@
+"""Select the numerical settings of the lsst_y1 w0wa MCMC examples by golden rule 1.
+
+Stages, each from Cocoa/ after `source start_cocoa.sh`, with the same
+OMP_NUM_THREADS=T in every stage (T enters the timing provenance):
+
+  1. --preflight: determinism checks of every candidate (MPI allowed).
+  2. --retime: committed CosmoLike and CAMB times, in one process.
+     Commit timing.json and preflight/runtime_preflight.json.
+  3. --run: focused and broad prediction distances and the selection
+     (MPI allowed). Commit results.json and reference_stability.txt.
+
+MPI launch (N ranks with T threads each; mpi4py aborts every rank when one
+fails). macOS:
+  OMP_NUM_THREADS=T mpirun -n N --bind-to none python -m mpi4py \
+      projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe P --run --mpi
+Linux (each rank and its worker processes keep their own T cores):
+  OMP_NUM_THREADS=T "${CONDA_PREFIX}"/bin/mpirun -n N --oversubscribe \
+      --mca pml ob1 --mca btl vader,tcp,self \
+      --bind-to core:overload-allowed --map-by numa:pe=T python -m mpi4py \
+      projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe P --run --mpi
+"""
 import argparse
 from copy import deepcopy
 from hashlib import sha256
@@ -7,6 +28,10 @@ from pathlib import Path
 import subprocess
 import sys
 
+# Only this driver uses MPI (--mpi). Cobaya in the driver and in every worker
+# process it starts must not initialize MPI again; the workers inherit this.
+os.environ['COBAYA_NOMPI'] = '1'
+
 PROJECT = Path(__file__).resolve().parents[2]
 TESTS = PROJECT / 'tests'
 COCOA = PROJECT.parents[1]
@@ -15,6 +40,13 @@ OUTPUT = Path(__file__).with_name('w0wa_accuracy')
 PROBES = {'shear': 3, '3x2pt': 4}
 LIMIT = 0.2
 STABILITY_LIMIT = 0.02
+# Golden rule 1: a stricter candidate must lower the median prediction
+# distance (base median minus candidate median) by at least this much,
+# over the focused or over the broad rows.
+GAIN_LIMIT = 0.1
+# Build products and caches change with every compile; the timing record
+# hashes only the sources that set the numbers.
+BUILD_SUFFIXES = ('.so', '.o', '.a', '.dylib', '.pyc', '.mod')
 
 NATIVE_NUMERICAL = (
     'accuracyboost', 'internal_accuracyboost', 'integration_accuracy',
@@ -261,10 +293,21 @@ def provenance(probe, info, ladder, finer):
                  COCOA / 'external_modules/data/lsst_y1']:
         if not root.exists():
             raise ValueError(f'Required provenance source missing: {root}')
+        count = 0
         for path in sorted(root.rglob('*')):
-            if (path.is_file() and '.git' not in path.parts
-                    and '__pycache__' not in path.parts):
+            # Test the parts below the root, so the checkout's own folder
+            # names (for example /scratch/build/cocoa) never matter.
+            parts = path.relative_to(root).parts
+            skip = ('.git' in parts or '__pycache__' in parts or 'build' in parts
+                    or 'Releaselib' in parts or path.suffix in BUILD_SUFFIXES)
+            for part in parts:
+                if part.endswith('.egg-info'):
+                    skip = True
+            if path.is_file() and not skip:
                 paths.append(path)
+                count += 1
+        if 0 == count:
+            raise ValueError(f'Provenance source has no files: {root}')
     files = {}
     raw_sources = {}
     for path in paths:
@@ -374,11 +417,48 @@ def evaluate(probe, setting, rows, target, warmup=None, threads=None):
     environment = os.environ.copy()
     if threads is not None:
         environment['OMP_NUM_THREADS'] = str(threads)
-    subprocess.run([sys.executable, str(Path(__file__)), '--worker', str(request),
+    subprocess.run([sys.executable, str(Path(__file__).resolve()), '--worker', str(request),
                     '--output', str(target)], cwd=COCOA, check=True, env=environment)
     import numpy as np
     with np.load(target, allow_pickle=False) as saved:
         return {key: saved[key].copy() for key in saved.files}
+
+
+def evaluate_all(jobs, mpi_comm=None):
+    """Run evaluate() for every job, split over MPI ranks, and read all results.
+
+    Arguments:
+      jobs = keyword arguments of evaluate(), one dict per evaluation; each
+             names its own output file.
+      mpi_comm = MPI communicator, or None for serial execution.
+
+    Rank r runs jobs r, r + size, r + 2 size, ... in order. After every rank
+    finishes, each rank reads every output file, so all ranks continue with
+    the same results. A failure on any rank stops every rank.
+    """
+    import numpy as np
+    rank = 0 if mpi_comm is None else mpi_comm.Get_rank()
+    size = 1 if mpi_comm is None else mpi_comm.Get_size()
+    error = None
+    for index, job in enumerate(jobs):
+        if rank != index % size:
+            continue
+        try:
+            evaluate(**job)
+        except Exception as failure:
+            error = f'{job["target"].name}: {failure}'
+            break
+    errors = [error]
+    if mpi_comm is not None:
+        errors = mpi_comm.allgather(error)
+    errors = [message for message in errors if message is not None]
+    if errors:
+        raise RuntimeError('; '.join(errors))
+    results = []
+    for job in jobs:
+        with np.load(job['target'], allow_pickle=False) as saved:
+            results.append({key: saved[key].copy() for key in saved.files})
+    return results
 
 
 def distances(candidate, reference):
@@ -399,22 +479,30 @@ def distances(candidate, reference):
     return scores
 
 
-def runtime_preflight(probe, ladder, finer, points, output):
+def runtime_preflight(probe, ladder, finer, points, output, mpi_comm=None):
     import numpy as np
     output.mkdir(parents=True, exist_ok=True)
     sequence = [points['focused'][0], points['focused'][0],
                 points['focused'][1], points['focused'][0]]
+    alternate_threads = 1
+    if 1 == int(os.environ['OMP_NUM_THREADS']):
+        alternate_threads = 2
+    # Two evaluations per setting: the run's thread count and another one.
+    jobs = []
+    for name, setting in ladder + [('finer', finer)]:
+        jobs.append({'probe': probe, 'setting': setting, 'rows': sequence,
+                     'target': output / (name + '.npz')})
+        jobs.append({'probe': probe, 'setting': setting, 'rows': sequence,
+                     'target': output / (name + '_other_threads.npz'),
+                     'threads': alternate_threads})
+    measured = evaluate_all(jobs, mpi_comm)
     baseline = None
     records = {}
-    for name, setting in ladder + [('finer', finer)]:
-        result = evaluate(probe, setting, sequence, output / (name + '.npz'))
-        for index in (1, 3):
-            np.testing.assert_array_equal(result['vectors'][0], result['vectors'][index])
-        alternate_threads = 1
-        if 1 == int(os.environ['OMP_NUM_THREADS']):
-            alternate_threads = 2
-        serial = evaluate(probe, setting, sequence, output / (name + '_other_threads.npz'),
-                          threads=alternate_threads)
+    for index, (name, setting) in enumerate(ladder + [('finer', finer)]):
+        result = measured[2 * index]
+        serial = measured[2 * index + 1]
+        for row in (1, 3):
+            np.testing.assert_array_equal(result['vectors'][0], result['vectors'][row])
         np.testing.assert_array_equal(result['vectors'], serial['vectors'])
         np.testing.assert_array_equal(result['precision'], serial['precision'])
         np.testing.assert_array_equal(result['mask'], serial['mask'])
@@ -428,7 +516,8 @@ def runtime_preflight(probe, ladder, finer, points, output):
                          'vector_shape': list(result['vectors'].shape),
                          'repeat_change_revisit_bitwise': True,
                          'cross_thread_bitwise': True}
-    (output / 'runtime_preflight.json').write_text(json.dumps(records, indent=2) + '\n')
+    if mpi_comm is None or 0 == mpi_comm.Get_rank():
+        (output / 'runtime_preflight.json').write_text(json.dumps(records, indent=2) + '\n')
     return records
 
 
@@ -459,22 +548,88 @@ def committed(path):
         raise ValueError('Timing bytes must equal the committed HEAD record')
 
 
-def select(scores, timing, ladder):
+def affordable(scores, timing, ladder):
+    """Return the base and the later candidates that pass and cost little.
+
+    Arguments:
+      scores = focused prediction distances of every candidate.
+      timing = committed paired CosmoLike and CAMB seconds of every candidate.
+      ladder = (name, setting) pairs in the fixed order of the script.
+
+    The base is the first candidate that passes at every focused row. A later
+    candidate qualifies when it also passes and adds, in CosmoLike time and in
+    CAMB time each, under 10% of the base or under 0.01 s per evaluation. The
+    ladder raises controls cumulatively, so each candidate is stricter than
+    the base.
+
+    Returns:
+      (base, cheap): the base name and the qualifying later names, in ladder
+      order.
+    """
     import numpy as np
     passing = []
     for name, setting in ladder:
         if np.all(np.asarray(scores[name]) < LIMIT):
             passing.append(name)
     if not passing:
-        raise ValueError('No candidate passes every focused row')
+        failing = {}
+        for name, setting in ladder:
+            failing[name] = np.flatnonzero(np.asarray(scores[name]) >= LIMIT).tolist()
+        raise ValueError(
+            'No candidate passes every focused row (rows of focused_25_joint.txt); '
+            f'failing rows per candidate: {failing}. Add a stricter candidate to '
+            'candidates() or check the reference stability.')
     base = passing[0]
-    selected = base
     baseline = np.mean(timing[base]['paired_seconds'], axis=0)
+    cheap = []
     for name in passing[1:]:
         incremental = np.mean(timing[name]['paired_seconds'], axis=0) - baseline
         if np.all((incremental < .1 * baseline) | (incremental < .01)):
+            cheap.append(name)
+    return base, cheap
+
+
+def median_gain(scores, broad_scores, base, name):
+    """Larger of the focused and broad median gains of one candidate.
+
+    Arguments:
+      scores = focused prediction distances of every candidate.
+      broad_scores = broad prediction distances of the base and the candidate.
+      base = name of the base candidate.
+      name = name of the candidate.
+
+    Returns:
+      The base's median prediction distance minus the candidate's, over the
+      same rows, taking the larger of the focused and the broad value.
+    """
+    import numpy as np
+    focused = np.median(scores[base]) - np.median(scores[name])
+    broad = np.median(broad_scores[base]) - np.median(broad_scores[name])
+    return float(max(focused, broad))
+
+
+def select(scores, broad_scores, base, cheap):
+    """Return the selected candidate by golden rule 1.
+
+    Arguments:
+      scores = focused prediction distances of every candidate.
+      broad_scores = broad prediction distances of the base and of every
+                     candidate in cheap.
+      base = name of the base candidate (see affordable).
+      cheap = affordable candidates, in ladder order (see affordable).
+
+    Returns:
+      The last candidate in cheap whose median gain reaches GAIN_LIMIT, or
+      the base when none does. This script holds the example's only
+      selection and its base is the LCDM start, so rule 1's shared budget
+      equals the per-candidate cost test, and the selected setting already
+      passed at every focused row.
+    """
+    selected = base
+    for name in cheap:
+        if GAIN_LIMIT <= median_gain(scores, broad_scores, base, name):
             selected = name
-    return base, selected
+    return selected
 
 
 def lcdm_record():
@@ -650,10 +805,28 @@ def main():
     parser.add_argument('--output', type=Path, default=OUTPUT)
     parser.add_argument('--fisher-input', type=Path)
     parser.add_argument('--lcdm-record', type=Path)
+    parser.add_argument('--mpi', action='store_true',
+                        help='Split --preflight and --run evaluations over MPI ranks')
     args = parser.parse_args()
+    # A worker process evaluates one request and never touches MPI; it can
+    # inherit the launcher's variables, so it runs before the MPI checks.
     if args.worker:
         worker(json.loads(args.worker.read_text()), args.output)
         return
+    mpi_comm = None
+    if args.mpi:
+        from mpi4py import MPI
+        mpi_comm = MPI.COMM_WORLD
+    root = mpi_comm is None or 0 == mpi_comm.Get_rank()
+    launched = 1
+    for key in ('OMPI_COMM_WORLD_SIZE', 'PMI_SIZE', 'PMIX_SIZE', 'MV2_COMM_WORLD_SIZE'):
+        launched = max(launched, int(os.environ.get(key, '1')))
+    if mpi_comm is None and 1 < launched:
+        parser.error('Use --mpi when the script runs under mpirun')
+    if args.mpi and not (args.preflight or args.run):
+        parser.error('--mpi splits only --preflight and --run; --retime runs in one '
+                     'process so no other rank shares the machine while committed '
+                     'times are measured')
     if args.plot:
         if '3x2pt' != args.probe:
             parser.error('--plot currently compares tracked 3x2pt LCDM and w0wa records')
@@ -692,11 +865,12 @@ def main():
     source = provenance(args.probe, info, ladder, finer)
     if args.preflight:
         runtime = runtime_preflight(args.probe, ladder, finer, points,
-                                    args.output / args.probe / 'preflight')
+                                    args.output / args.probe / 'preflight', mpi_comm)
         receipt = {'provenance': source, 'runtime': runtime}
-        path = args.output / args.probe / 'preflight' / 'runtime_preflight.json'
-        path.write_text(json.dumps(receipt, indent=2) + '\n')
-        print(json.dumps(receipt, indent=2))
+        if root:
+            path = args.output / args.probe / 'preflight' / 'runtime_preflight.json'
+            path.write_text(json.dumps(receipt, indent=2) + '\n')
+            print(json.dumps(receipt, indent=2))
         return
     out = args.output.resolve() / args.probe
     timing_path = OUTPUT / args.probe / 'timing.json'
@@ -734,24 +908,31 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if args.retime:
         timing = {'provenance': source, 'candidates': {}}
+        # The same ten rows at w0wa and at w0 = -1, wa = 0 (LCDM), each after
+        # one warm-up; every setting gives two timing jobs.
+        lcdm = deepcopy(points['focused'][1:11])
+        for point in lcdm:
+            point['w'] = -1.0
+            point['w0pwa'] = -1.0
+        lcdm_warmup = deepcopy(points['focused'][0])
+        lcdm_warmup.update(w=-1.0, w0pwa=-1.0)
+        jobs = []
         for name, setting in ladder:
-            measured = evaluate(args.probe, setting, points['focused'][1:11],
-                                out / ('timing_' + name + '.npz'),
-                                warmup=points['focused'][0])
-            costs = measured['costs']
-            import numpy as np
+            jobs.append({'probe': args.probe, 'setting': setting,
+                         'rows': points['focused'][1:11],
+                         'target': out / ('timing_' + name + '.npz'),
+                         'warmup': points['focused'][0]})
+            jobs.append({'probe': args.probe, 'setting': setting, 'rows': lcdm,
+                         'target': out / ('timing_lcdm_' + name + '.npz'),
+                         'warmup': lcdm_warmup})
+        measured = evaluate_all(jobs, mpi_comm)
+        import numpy as np
+        for index, (name, setting) in enumerate(ladder):
+            costs = measured[2 * index]['costs']
+            lcdm_result = measured[2 * index + 1]
             if ((10, 2) != costs.shape or not np.isfinite(costs).all()
                     or (costs <= 0).any()):
                 raise ValueError(f'{name}: require ten positive component pairs')
-            lcdm = deepcopy(points['focused'][1:11])
-            for point in lcdm:
-                point['w'] = -1.0
-                point['w0pwa'] = -1.0
-            warmup = deepcopy(points['focused'][0])
-            warmup.update(w=-1.0, w0pwa=-1.0)
-            lcdm_result = evaluate(args.probe, setting, lcdm,
-                                   out / ('timing_lcdm_' + name + '.npz'),
-                                   warmup=warmup)
             timing['candidates'][name] = {
                 'settings_sha256': canonical(setting),
                 'timing_rows_sha256': canonical(points['focused'][1:11]),
@@ -760,32 +941,60 @@ def main():
                 'paired_seconds': costs.tolist(),
                 'lcdm_paired_seconds': lcdm_result['costs'].tolist(),
             }
-        (out / 'timing.json').write_text(json.dumps(timing, indent=2) + '\n')
+        if root:
+            (out / 'timing.json').write_text(json.dumps(timing, indent=2) + '\n')
         return
-    reference = evaluate(args.probe, ladder[-1][1], points['focused'], out / 'high.npz')
-    refined = evaluate(args.probe, finer, points['focused'], out / 'finer.npz')
+    # Focused rows: the high and finer references and every ladder candidate.
+    jobs = [{'probe': args.probe, 'setting': ladder[-1][1], 'rows': points['focused'],
+             'target': out / 'high.npz'},
+            {'probe': args.probe, 'setting': finer, 'rows': points['focused'],
+             'target': out / 'finer.npz'}]
+    # The last ladder entry is the high reference itself, evaluated above.
+    for name, setting in ladder[:-1]:
+        jobs.append({'probe': args.probe, 'setting': setting, 'rows': points['focused'],
+                     'target': out / (name + '.npz')})
+    measured = evaluate_all(jobs, mpi_comm)
+    reference, refined = measured[0], measured[1]
     stability = distances(reference, refined)
     import numpy as np
-    np.savetxt(out / 'reference_stability.txt', stability, fmt='%.17g')
+    if root:
+        np.savetxt(out / 'reference_stability.txt', stability, fmt='%.17g')
     failures = np.flatnonzero(stability >= STABILITY_LIMIT).tolist()
     if failures:
         raise ValueError(f'Reference stability failed at exact focused rows {failures}')
     scores = {}
-    for name, setting in ladder:
-        result = evaluate(args.probe, setting, points['focused'], out / (name + '.npz'))
-        scores[name] = distances(result, refined).tolist()
-    base, selected = select(scores, timing['candidates'], ladder)
-    broad_reference = evaluate(
-        args.probe, finer, points['broad'], out / 'broad_finer.npz')
-    broad = {}
+    for index, (name, setting) in enumerate(ladder[:-1]):
+        scores[name] = distances(measured[2 + index], refined).tolist()
+    scores[ladder[-1][0]] = stability.tolist()
+    # Broad rows for the base and every affordable candidate decide the
+    # median gain; the high setting gives the postprocessing record.
+    base, cheap = affordable(scores, timing['candidates'], ladder)
     settings = dict(ladder)
-    for label, setting in [('selected', settings[selected]), ('post', settings['high'])]:
-        result = evaluate(
-            args.probe, setting, points['broad'], out / (label + '_broad.npz'))
-        distance = distances(result, broad_reference)
+    broad_names = [base] + cheap
+    if 'high' not in broad_names:
+        broad_names.append('high')
+    jobs = [{'probe': args.probe, 'setting': finer, 'rows': points['broad'],
+             'target': out / 'broad_finer.npz'}]
+    for name in broad_names:
+        jobs.append({'probe': args.probe, 'setting': settings[name],
+                     'rows': points['broad'], 'target': out / (name + '_broad.npz')})
+    measured = evaluate_all(jobs, mpi_comm)
+    broad_reference = measured[0]
+    broad_scores = {}
+    broad_costs = {}
+    for index, name in enumerate(broad_names):
+        broad_scores[name] = distances(measured[1 + index], broad_reference)
+        broad_costs[name] = measured[1 + index]['costs']
+    selected = select(scores, broad_scores, base, cheap)
+    gains = {}
+    for name in cheap:
+        gains[name] = median_gain(scores, broad_scores, base, name)
+    broad = {}
+    for label, name in [('base', base), ('selected', selected), ('post', 'high')]:
+        distance = broad_scores[name]
         broad[label] = {'delta_chi2': distance.tolist(),
                         'failures': int(np.count_nonzero(distance >= LIMIT)),
-                        'paired_seconds': result['costs'].tolist()}
+                        'paired_seconds': broad_costs[name].tolist()}
     lcdm_base = np.mean(timing['candidates']['base']['lcdm_paired_seconds'], axis=0)
     lcdm_selected = np.mean(
         timing['candidates'][selected]['lcdm_paired_seconds'], axis=0)
@@ -797,8 +1006,10 @@ def main():
               'provenance': source, 'base': base, 'selected': selected,
               'selected_controls': settings[selected], 'post_controls': settings['high'],
               'focused_delta_chi2': scores, 'broad': broad,
+              'affordable': cheap, 'median_gain': gains, 'gain_limit': GAIN_LIMIT,
               'reference_stability': stability.tolist(), 'threshold': LIMIT}
-    (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
+    if root:
+        (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
 
 
 if '__main__' == __name__:
