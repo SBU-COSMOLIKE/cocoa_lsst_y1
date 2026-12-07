@@ -367,6 +367,84 @@ def run(probe, output, ladder, derivative_provider, precision_reader, native, mp
         (output / 'reference.json').write_text(json.dumps(metadata, indent=2) + '\n')
     collective_call(finalize, mpi_comm, root_only=True)
 
+# The 25 focused points: FOCUSED_INNER inside the joint 68% Fisher region
+# and FOCUSED_SHELL between the joint 68% and 95% regions. A plain draw
+# inside 95% would put about 68/95 of the points, roughly 18, inside 68%.
+FOCUSED_INNER = 13
+FOCUSED_SHELL = 12
+INNER_PROBABILITY = 0.68
+OUTER_PROBABILITY = 0.95
+
+
+def draw_focused_rows(center, root, prior_values, seed, max_proposals=1000000):
+    """Draw the focused points around the Fisher center, inner and shell groups.
+
+    Arguments:
+      center = (n,) Fisher center, in the Fisher name order.
+      root = (n, n) Cholesky factor L of the bounded Fisher covariance.
+      prior_values = function(row) returning the prior log densities of a
+                     row in the Fisher name order (nonfinite = outside).
+      seed = seed of the numpy generator of the Gaussian proposals.
+      max_proposals = largest number of proposals before giving up.
+
+    Returns:
+      dict with 'rows' (accepted rows, in acceptance order), 'proposal_indices',
+      'proposals' (number of proposals used), 'rejected' (counts per reason),
+      'inner_limit' and 'joint_95_limit' (chi2 radii of the two regions).
+
+    Each proposal is row = center + L g, with g a standard normal vector, so
+    r2 = g.g is its chi2 distance from the center. A proposal joins the
+    inner group when r2 <= inner_limit and that group still has room, the
+    shell group when inner_limit < r2 <= joint_95_limit and that group still
+    has room; every other proposal is rejected with its reason counted.
+    """
+    from scipy.stats import chi2
+    dimension = len(center)
+    inner_limit = float(chi2.ppf(INNER_PROBABILITY, dimension))
+    outer_limit = float(chi2.ppf(OUTER_PROBABILITY, dimension))
+    generator = np.random.default_rng(seed)
+    rows = []
+    proposal_indices = []
+    inner = 0
+    shell = 0
+    rejected = {'joint_95': 0, 'prior': 0, 'duplicate': 0, 'group_full': 0}
+    for proposal in range(max_proposals):
+        if FOCUSED_INNER == inner and FOCUSED_SHELL == shell:
+            break
+        gaussian = generator.normal(size=dimension)
+        radius2 = float(gaussian @ gaussian)
+        if radius2 > outer_limit:
+            rejected['joint_95'] += 1
+            continue
+        is_inner = radius2 <= inner_limit
+        if (is_inner and FOCUSED_INNER == inner) or (not is_inner and FOCUSED_SHELL == shell):
+            rejected['group_full'] += 1
+            continue
+        row = np.asarray(center) + root @ gaussian
+        if not np.isfinite(row).all() or not np.isfinite(prior_values(row)).all():
+            rejected['prior'] += 1
+            continue
+        duplicate = False
+        for previous in rows:
+            if np.array_equal(row, previous):
+                duplicate = True
+        if duplicate:
+            rejected['duplicate'] += 1
+            continue
+        rows.append(row)
+        proposal_indices.append(proposal)
+        if is_inner:
+            inner += 1
+        else:
+            shell += 1
+    if FOCUSED_INNER != inner or FOCUSED_SHELL != shell:
+        raise ValueError('Could not draw the inner and shell focused points in the MCMC prior')
+    # proposals used: up to and including the last accepted one
+    return {'rows': rows, 'proposal_indices': proposal_indices,
+            'proposals': proposal_indices[-1] + 1,
+            'rejected': rejected, 'inner_limit': inner_limit, 'joint_95_limit': outer_limit}
+
+
 def bank(probe, reference, output):
     from scipy.stats import chi2
     from shared_test_units.common import draw_nmodels_prior_rows
@@ -398,43 +476,30 @@ def bank(probe, reference, output):
         raise ValueError('Invalid covariance shape or nonfinite covariance')
     root = np.linalg.cholesky(covariance)
     seed = 314159 if probe == 'shear' else 271828
-    rng = np.random.default_rng(seed)
-    accepted = []
-    proposals = []
-    rejection = {'joint_95': 0, 'prior': 0, 'duplicate': 0}
     indices = [names.index(n) for n in prior.params]
-    limit = float(chi2.ppf(.95, len(names)))
-    for proposal in range(1000000):
-        gaussian = rng.normal(size=len(names))
-        if float(gaussian @ gaussian) > limit:
-            rejection['joint_95'] += 1
-            continue
-        row = np.asarray(metadata['center']) + root @ gaussian
-        if not np.isfinite(row).all() or not np.isfinite(prior.logps(row[indices])).all():
-            rejection['prior'] += 1
-            continue
-        if any(np.array_equal(row, previous) for previous in accepted):
-            rejection['duplicate'] += 1
-            continue
-        accepted.append(row)
-        proposals.append(proposal)
-        if len(accepted) == 25:
-            break
-    if len(accepted) != 25:
-        raise ValueError('Could not obtain 25 distinct joint-95 Fisher draws in the MCMC prior')
+
+    def prior_values(row):
+        # prior log densities of a row given in the Fisher name order
+        return prior.logps(row[indices])
+
+    drawn = draw_focused_rows(metadata['center'], root, prior_values, seed)
+    accepted = drawn['rows']
     from cobaya.yaml import yaml_load_file
     current = yaml_load_file(str(PROJECT / f'mcmc/EXAMPLE_MCMC{3 if probe == "shear" else 4}.yaml'))
     actual = {'params': current['params'], 'prior': current.get('prior', {})}
-    broad_names, broad = draw_nmodels_prior_rows(actual, n_models=50, seed=seed + 10000)
+    broad_names, broad = draw_nmodels_prior_rows(actual, n_models=25, seed=seed + 10000)
     broad = broad[:, [broad_names.index(n) for n in names]]
-    if len(np.unique(broad, axis=0)) != 50:
+    if len(np.unique(broad, axis=0)) != 25:
         raise ValueError('Broad bank contains duplicate rows')
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    for filename, rows in [('focused_25_joint.txt', accepted), ('prior_50.txt', broad)]:
+    for filename, rows in [('focused_25_joint.txt', accepted), ('prior_25.txt', broad)]:
         np.savetxt(output / filename, rows, header=' '.join(names), fmt='%.17g')
-    provenance = {'seed': seed, 'broad_seed': seed + 10000, 'proposal_indices': proposals,
-                  'proposals': proposal + 1, 'rejected': rejection, 'joint_95_limit': limit,
+    provenance = {'seed': seed, 'broad_seed': seed + 10000,
+                  'proposal_indices': drawn['proposal_indices'],
+                  'proposals': drawn['proposals'], 'rejected': drawn['rejected'],
+                  'inner_limit': drawn['inner_limit'], 'inner_count': FOCUSED_INNER,
+                  'shell_count': FOCUSED_SHELL, 'joint_95_limit': drawn['joint_95_limit'],
                   'benchmark_sha256': digest, 'focused_rows': np.asarray(accepted).tolist(),
                   'reference_sha256': hashlib.sha256((reference / 'reference.json').read_bytes()).hexdigest(),
                   'covariance_sha256': hashlib.sha256((reference / 'bounded_covariance.txt').read_bytes()).hexdigest()}

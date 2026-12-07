@@ -654,7 +654,7 @@ def group_statistics(
     deltas,  # (n_points,) delta chi2 of one setting
     selected,  # (n_points,) boolean, the points of the group
 ):
-    """Return the largest, the median and the count above the limit.
+    """Return the largest, the median and the count at or above the limit.
 
     Arguments:
       deltas   = (n_points,) delta chi2 of one setting.
@@ -668,7 +668,8 @@ def group_statistics(
     count = len(values)
     if 0 == count:
         return None, None, 0, 0
-    above = int(np.sum(values > DELTA_CHI2_LIMIT))
+    # a point fails at delta chi2 >= limit, the same test as choose_setting
+    above = int(np.sum(values >= DELTA_CHI2_LIMIT))
     return float(np.max(values)), float(np.median(values)), above, count
 
 
@@ -965,8 +966,8 @@ def write_record(
     lines.append("")
     lines.append(
         "| cap | tol gs | tol gg | tol in use gg/gs "
-        "| held: max / median / > 0.2 "
-        "| drawn: max / median / > 0.2 "
+        "| held: max / median / >= 0.2 "
+        "| drawn: max / median / >= 0.2 "
         "| all: max | time [ms] | passes | note |",
     )
     lines.append("|---|---|---|---|---|---|---|---|---|---|")
@@ -1227,7 +1228,7 @@ def summarize_scan(
         f"reference: lmax_nonlimber {REFERENCE_CAP}, tolerances (gs, gg) = "
         f"({REFERENCE_PAIR[0]:g}, {REFERENCE_PAIR[1]:g}), the exit off",
         "delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked "
-        f"inverse covariance; '> 0.2' counts the points above {DELTA_CHI2_LIMIT}",
+        f"inverse covariance; '>= 0.2' counts the points at or above {DELTA_CHI2_LIMIT}",
         "time: one cosmolike data-vector computation after a table "
         f"refresh, mean +- standard error over the {n_points} points; "
         "reported only, the selection does not read it",
@@ -1306,8 +1307,15 @@ def main():
         communicator = MPI.COMM_WORLD
         rank = communicator.Get_rank()
         size = communicator.Get_size()
-    elif 1 < int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")):
-        parser.error("use --mpi under mpirun, or every process repeats the scan")
+    else:
+        # the launchers of Open MPI, MPICH, PMIx and MVAPICH set one of
+        # these variables; without --mpi every process would repeat the scan
+        launched = 1
+        for key in ("OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "PMIX_SIZE",
+                    "MV2_COMM_WORLD_SIZE"):
+            launched = max(launched, int(os.environ.get(key, "1")))
+        if 1 < launched:
+            parser.error("use --mpi under mpirun, or every process repeats the scan")
     threads = int(os.environ["OMP_NUM_THREADS"])
 
     # every check below runs before the model is built; it also moves the

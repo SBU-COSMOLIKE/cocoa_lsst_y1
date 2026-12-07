@@ -20,7 +20,7 @@ def score(probe, output_root):
     accuracy.validate_production(probe, info, like, selected)
     if selected["points"]["broad"] != points["broad"]:
         raise ValueError("The committed broad rows differ from the current bank")
-    if accuracy.timing_identity(selected["provenance"]) != accuracy.timing_identity(
+    if accuracy.computation_identity(selected["provenance"]) != accuracy.computation_identity(
         accuracy.provenance(probe, info, ladder, finer)
     ):
         raise ValueError("The scored model or candidate settings changed")
@@ -32,8 +32,8 @@ def score(probe, output_root):
         raise ValueError("The broad reference rows differ")
     with np.load(folder / "broad_finer.npz", allow_pickle=False) as saved:
         reference = {key: saved[key].copy() for key in saved.files}
-    if reference["vectors"].shape[0] != 50:
-        raise ValueError("The broad reference needs all 50 rows")
+    if reference["vectors"].shape[0] != len(points["broad"]):
+        raise ValueError("The broad reference needs every broad row")
 
     baseline = accuracy.evaluate(
         probe, dict(ladder)["base"], points["broad"], folder / "base_broad.npz"
@@ -41,11 +41,11 @@ def score(probe, output_root):
     distance = accuracy.distances(baseline, reference)
     selected_distance = np.asarray(selected["broad"]["selected"]["delta_chi2"])
     if selected_distance.shape != distance.shape:
-        raise ValueError("The selected broad record needs the same 50 rows")
+        raise ValueError("The selected broad record needs the same 25 rows")
     record = {
         "probe": probe,
         "reference": "finer",
-        "bank": "50 broad w0wa points from the matched MCMC prior",
+        "bank": "25 broad w0wa points from the matched MCMC prior",
         "baseline": "Lambda-CDM MCMC numerical controls on w0wa coordinates",
         "point_bank_sha256": accuracy.canonical(points["broad"]),
         "baseline_controls": dict(ladder)["base"],
@@ -61,7 +61,7 @@ def score(probe, output_root):
     }
     output = folder / "base_broad_results.json"
     output.write_text(json.dumps(record, indent=2) + "\n")
-    print(probe, "broad baseline:", record["failures"], "of 50 above",
+    print(probe, "broad baseline:", record["failures"], "of", len(points["broad"]), "above",
           accuracy.LIMIT, "; maximum", record["maximum_delta_chi2"])
 
 

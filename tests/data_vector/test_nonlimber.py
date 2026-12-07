@@ -218,7 +218,7 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # finite-difference derivatives. init_nonlimber_tolerance sets the
 # tolerances (core defaults 0.002 for gg and 0.01 for gs; 0 = no early
 # exit). The Lambda-CDM CPL benchmark pins both likelihood tolerances
-# at 0.0001; the w0wa 3x2pt class default sets both to zero. The suite compares
+# at 0.0001, as do the class defaults. The suite compares
 # the exits-off and core-default settings. The
 # shared factory (shared_test_units/projection_suites.py) documents these
 # checks. They run at the CPL benchmark fiducial:

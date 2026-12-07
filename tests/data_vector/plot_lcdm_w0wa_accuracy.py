@@ -49,10 +49,11 @@ def draw(w0wa_path, output):
         selected = record['selected']
         focused_scores = np.asarray(record['focused_delta_chi2'][selected])
         broad_scores = np.asarray(record['broad']['selected']['delta_chi2'])
-        if (25,) != focused_scores.shape or (50,) != broad_scores.shape:
-            raise ValueError('Each model needs 25 focused and 50 broad scores')
-        if len(focused) != 25 or len(broad) != 50:
-            raise ValueError('Each model needs 25 focused and 50 broad points')
+        # the LCDM record has 50 broad and held points, the w0wa record 25
+        if len(focused) != 25 or len(broad) not in (25, 50):
+            raise ValueError('Each model needs 25 focused and 25 or 50 broad points')
+        if (25,) != focused_scores.shape or (len(broad),) != broad_scores.shape:
+            raise ValueError('Each model needs one score per plotted point')
         for group in (focused, broad):
             if any(not np.isfinite(point['omegam']) or
                    not np.isfinite(point['As_1e9']) for point in group):
@@ -80,9 +81,9 @@ def draw(w0wa_path, output):
             label=broad_label + ' (MCMC)')
         if 'post' in record['broad']:
             post_scores = np.asarray(record['broad']['post']['delta_chi2'])
-            if (post_scores.shape != (50,) or not np.isfinite(post_scores).all()
+            if (post_scores.shape != (len(broad),) or not np.isfinite(post_scores).all()
                     or (post_scores < 0).any()):
-                raise ValueError('Postprocessing scores need 50 finite nonnegative values')
+                raise ValueError('Postprocessing scores need one finite nonnegative value per broad point')
             axes[row, 0].scatter(
                 [point['omegam'] for point in broad], np.maximum(post_scores, floor),
                 c=post_scores, norm=norm, cmap='viridis', marker='s',
