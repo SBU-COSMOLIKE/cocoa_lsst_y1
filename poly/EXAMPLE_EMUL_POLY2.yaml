@@ -29,6 +29,9 @@ likelihood:
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/lsst_y1
 
+    # The Lambda-CDM focused accuracy test selects these lower-cost controls.
+    kmax_boltzmann: 5.0
+
     # theory route and run options
     # use_emulator: theory route: 0 = Boltzmann code, 1 = data-vector emulators,
     # 2 = hybrid (emulated background and P(k), CosmoLike projections)

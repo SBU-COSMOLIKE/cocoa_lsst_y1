@@ -8,6 +8,10 @@ likelihood:
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/lsst_y1
 
+    # The Lambda-CDM focused accuracy test selects these lower-cost controls.
+    nonlimber_tolerance_gg: 0.0001
+    nonlimber_tolerance_gs: 0.0001
+
     # table limits
     # the options below are used only when use_emulator: 0 or 2
     # lmax: highest multipole of CosmoLike's C_l tables. The real-space correlation

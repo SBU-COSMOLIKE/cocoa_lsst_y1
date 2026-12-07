@@ -117,7 +117,9 @@ nonlimber_lowrank_lmax: 150
 lmax: 50000
 # kmax_boltzmann: largest wavenumber [1/Mpc] of the CAMB (or emulator) P(k, z), times
 # accuracyboost; CosmoLike extrapolates above it. It raises a smaller camb-block kmax
-kmax_boltzmann: 5.0
+# The w0wa focused accuracy selection raises the native CAMB k limit.
+# Lambda-CDM examples pin 5.0 as their lower-cost setting.
+kmax_boltzmann: 10.0
 # growth_k: wavenumber [1/Mpc] where the growth factor
 # D(z)/D(0) = sqrt(P_lin(z, k)/P_lin(0, k)) is read (massive neutrinos and dark-energy
 # perturbations make it slightly k dependent); 0.05/Mpc is the sub-horizon scale of IA

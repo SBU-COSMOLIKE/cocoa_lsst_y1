@@ -14,11 +14,6 @@ likelihood:
     # functions are Legendre sums of the C_l up to this multipole; the smallest angles
     # need the largest lmax
     lmax: 65000
-    # kmax_boltzmann: largest wavenumber [1/Mpc] of the P(k, z) asked of CAMB (or the
-    # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
-    # the camb block's kmax when larger
-    # The focused MCMC accuracy check uses 5.0 Mpc^-1.
-    kmax_boltzmann: 5.0
 
     # theory route and run options
     # the options below are used only when use_emulator: 0 or 2

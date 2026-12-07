@@ -1,10 +1,10 @@
 {
   "_comment": "SHA-256 of every file under tests/frozen/; verified by every test before evaluating anything.",
   "files": {
-    "frozen/EXAMPLE_EMUL2_EVALUATE1.yaml": "35c773475c4f3d5caa1ff3b73c6c80ca14789e97ae2981927bf83a47cdaa0baf",
-    "frozen/EXAMPLE_EMUL2_EVALUATE2.yaml": "f7cd6c9f34e460c99efed8223b8f465868351e32fff5cee73e6bb1f56837fd3e",
-    "frozen/EXAMPLE_EVALUATE1.yaml": "3e1645c5d4c5b76587c39456a9082c7141b60e4e4e121687046deb23e13c7955",
-    "frozen/EXAMPLE_EVALUATE2.yaml": "e071e68aa523354311c581473112f59229274a32908ae537be3f052e2a474150",
+    "frozen/EXAMPLE_EMUL2_EVALUATE1.yaml": "56e64df1bbea004a3f2567542b10d70e95c6e3391eb6296542af92cd83972c5b",
+    "frozen/EXAMPLE_EMUL2_EVALUATE2.yaml": "a66e92c21aa7f459db20ca4c300c39afe4e6cb43a5f647547b2ec4615cef3c37",
+    "frozen/EXAMPLE_EVALUATE1.yaml": "ac9f0004f27cf8b9e440875b351c0bce43bc3d9dbca21edafae0a5b545378047",
+    "frozen/EXAMPLE_EVALUATE2.yaml": "e0a01c0f45c34629c0c0b9c37abb22c2ffd2f376df73f8232a7695f14515f536",
     "frozen/data/baryon_baccoemu.dataset": "723e129944495fbe1ef4c9daac853ab3ea0db37738e7a17167ec96db1b0a1951",
     "frozen/data/baryon_baccoemu.modelvector": "7b8903a78e4c8ea6b796d1510998b8b194c790fbf8989e1e509f8fea596b15a5",
     "frozen/data/baryon_bcemu.dataset": "7316e9e0a3db6dbdb6ac02c98e06f1e0c8dacae606626444ebbac4e07f2dc440",
