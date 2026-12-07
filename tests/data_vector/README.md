@@ -1402,8 +1402,9 @@ The figure places the saved 25 ΛCDM focused points beside 25 reproducible
 w0wa Fisher proposals. Every red diamond satisfies the proposed example 4
 parameter ranges and its baryon-density and alignment-amplitude prior cuts;
 the gray region shows its independent $`w_0`$ and $`w_0+w_a`$ ranges of
-$`[-1.3,-0.7]`$. Solid and dashed curves show 68% and 95% two-dimensional
-Fisher covariance ellipses. The ΛCDM region is a point at
+$`[-1.3,-0.7]`$. The points also obey the example's
+$`0.24\leq\Omega_m\leq0.40`$ prior. Solid and dashed curves show 68%
+and 95% two-dimensional Fisher covariance ellipses. The ΛCDM region is a point at
 $`(w_0,w_a)=(-1,0)`$ in the right panel.
 
 The saved **HMCode2020** w0wa Fisher covariance was computed at
