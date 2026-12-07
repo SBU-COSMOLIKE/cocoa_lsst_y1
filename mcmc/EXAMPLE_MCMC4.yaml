@@ -24,9 +24,8 @@ likelihood:
     # the options below are used only when use_emulator: 0 or 2
     # non_linear_emul: nonlinear P(k) on the Boltzmann route: 1 = EuclidEmulator2,
     # 2 = halofit (the camb block's halofit_version)
-    # With 1, mind EuclidEmulator2's strict parameter boundaries and check the
-    # sampler blocking below (slow/fast decomposition)
-    non_linear_emul: 1
+    # The standard CAMB route uses HMCode2020 nonlinear power.
+    non_linear_emul: 2
 
 # The amplitude cut: every lens bin i keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8,
 # with A_s the primordial amplitude (sampled as As_1e9 = 10^9 A_s) and b_i the
@@ -42,8 +41,8 @@ prior:
 params:
   As_1e9:
     prior:
-      min: 1.7
-      max: 2.5
+      min: 1.0000000000000002
+      max: 3.5
     ref:
       dist: norm
       loc: 2.1
@@ -54,8 +53,8 @@ params:
     renames: A
   ns:
     prior:
-      min: 0.92
-      max: 1.00
+      min: 0.89
+      max: 1.04
     ref:
       dist: norm
       loc: 0.96605
@@ -64,8 +63,8 @@ params:
     latex: n_\mathrm{s}
   H0:
     prior:
-      min: 61
-      max: 73
+      min: 55
+      max: 84.99999999999999
     ref:
       dist: norm
       loc: 67.32
@@ -74,8 +73,8 @@ params:
     latex: H_0
   omegab:
     prior:
-      min: 0.04
-      max: 0.06
+      min: 0.03
+      max: 0.07
     ref:
       dist: norm
       loc: 0.0495
@@ -85,8 +84,8 @@ params:
     drop: true
   omegam:
     prior:
-      min: 0.24
-      max: 0.40
+      min: 0.20000000000000004
+      max: 0.47499999999999987
     ref:
       dist: norm
       loc: 0.316
@@ -96,8 +95,8 @@ params:
     drop: true
   w:
     prior:
-      min: -1.3
-      max: -0.7
+      min: -1.9999999999999998
+      max: -0.01
     ref:
       dist: norm
       loc: -0.99
@@ -105,7 +104,14 @@ params:
     proposal: 0.05
     latex: w_{0,\mathrm{DE}}
   w0pwa:
-    value: 'lambda w: w'
+    prior:
+      min: -3
+      max: -0.40000000000000013
+    ref:
+      dist: norm
+      loc: -0.99
+      scale: 0.05
+    proposal: 0.05
     latex: w_{0,\mathrm{DE}}+w_{a,\mathrm{DE}}
     drop: true
   wa:
@@ -592,11 +598,10 @@ sampler:
     drag: False
     oversample_power: 0.2
     oversample_thin: True
-    # Euclid Emulator destroys the speed-up (~0.02s) when only varying LSST_MX
     blocking:
       - [1,
           [
-            As_1e9, ns, H0, omegab, omegam, w
+            As_1e9, ns, H0, omegab, omegam, w, w0pwa
           ]
         ]
       - [4,

@@ -1,0 +1,29 @@
+{
+  "benchmark_boundary_correction": [
+    {
+      "path": "tests/fisher_reference/benchmark.yaml",
+      "old_sha256": "8590fa16fae2c5fbf679138dc190bcb44ea1658277e4c35b5d05382a2b2f9230",
+      "corrected_sha256": "09e90caef03098d70e98edb1081b833601a55e59c5cab696d278844d57fdf73e",
+      "old_omegam_max": 0.475,
+      "corrected_omegam_max": 0.47499999999999987,
+      "stored_fisher_regeneration_required": true
+    },
+    {
+      "path": "tests/fisher_reference/3x2pt/benchmark.yaml",
+      "old_sha256": "78533778cee0e1c7c3ed4b167222547e1c7153bee6d3aa8172d20aedcb6850bf",
+      "corrected_sha256": "0feacd8ab502a604161746ec27a425eaf00e99baf2ff150913f5a0a8f5d895f8",
+      "old_omegam_max": 0.475,
+      "corrected_omegam_max": 0.47499999999999987,
+      "stored_fisher_regeneration_required": true
+    },
+    {
+      "path": "emulators/training_scripts/w0wa_didactics_from_hybrid_cs_cnn.yaml",
+      "old_sha256": "ef9d33d030473d0fdce35378b5bd07f4360c7049a25420981e2c25431ef33890",
+      "corrected_sha256": "3c793bfe5fe9bfadcf5e2e5b88543b4b9aef3a771057ac93555774440adf0931",
+      "old_omegam_max": 0.475,
+      "corrected_omegam_max": 0.47499999999999987,
+      "stored_fisher_regeneration_required": true
+    }
+  ],
+  "stored_artifacts_replaced": false
+}

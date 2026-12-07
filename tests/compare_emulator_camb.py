@@ -71,7 +71,6 @@ sys.path.insert(0, str(core))
 sys.path.insert(0, str(interface))
 sys.path.insert(0, str(root / "cobaya"))
 
-import cosmolike_lsst_y1_interface as ci
 from shared_test_units import (
     run_matter_emulator_prior_check,
     plot_matter_emulator_fisher,
@@ -113,6 +112,7 @@ def fisher_calibration_columns(
     if ("xi" != likelihood.probe or likelihood.use_baryon_pca
             or likelihood.create_baryon_pca):
         return {}
+    import cosmolike_lsst_y1_interface as ci
     from cosmolike_notebook_utils.fisher import shear_calibration_derivatives
 
     # Canonical ordering matters: to_input(dict) changes Cobaya's ordering.
@@ -167,6 +167,9 @@ def main(
     )
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--configuration", default=None)
+    parser.add_argument("--mcmc-w0wa", action="store_true")
+    parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--bank-reference", type=Path)
     parser.add_argument(
         "--probe",
         choices=BENCHMARK_PROBES,
@@ -271,6 +274,39 @@ def main(
     args = parser.parse_args()
     if args.ladder and args.validate_fisher_steps:
         parser.error("--ladder belongs to the cheap screen, not --validate-fisher-steps.")
+    if args.mcmc_w0wa:
+        if not fisher or args.lcdm or args.configuration or args.ladder or args.validate_fisher_steps:
+            parser.error("--mcmc-w0wa requires the matched w0wa Fisher screen")
+        from mcmc_w0wa_fisher import configuration, bank, run, preflight
+        if args.bank_reference:
+            if args.mpi or int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
+                parser.error("Bank generation requires one process without --mpi")
+            if args.output is None:
+                parser.error("Bank generation requires --output")
+            bank(args.probe, args.bank_reference, args.output)
+            return
+        if args.output is None and not args.preflight:
+            parser.error("--mcmc-w0wa requires --output")
+        import cosmolike_lsst_y1_interface as ci
+        mpi_comm = None
+        if args.mpi:
+            from mpi4py import MPI
+            mpi_comm = MPI.COMM_WORLD
+        elif int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
+            parser.error("Use --mpi with mpirun")
+        os.chdir(root)
+        if args.preflight:
+            import json
+            records = preflight(args.probe, ladders["joint"], ci.get_inv_cov_masked, ci, mpi_comm)
+            if mpi_comm is None or mpi_comm.Get_rank() == 0:
+                print(json.dumps(records, indent=2))
+            return
+        run(args.probe, args.output, ladders["joint"], fisher_calibration_columns,
+            ci.get_inv_cov_masked, ci, mpi_comm)
+        return
+    if args.preflight or args.bank_reference:
+        parser.error("--preflight/--bank-reference require --mcmc-w0wa")
+    import cosmolike_lsst_y1_interface as ci
     benchmark = project / "tests/fisher_reference"
     if "shear" != args.probe:
         benchmark /= args.probe
