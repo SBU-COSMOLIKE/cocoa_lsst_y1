@@ -7,9 +7,6 @@ likelihood:
     # every option not listed here takes the value of likelihood/combo_3x2pt.yaml (see its comments)
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/lsst_y1
-    # Frozen Lambda CDM 3x2pt setting measured with both tolerances 0.0001.
-    nonlimber_tolerance_gg: 0.0001
-    nonlimber_tolerance_gs: 0.0001
 
     # table limits
     # the options below are used only when use_emulator: 0 or 2

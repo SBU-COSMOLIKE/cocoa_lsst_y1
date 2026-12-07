@@ -634,6 +634,74 @@ def select(scores, broad_scores, base, cheap):
     return selected
 
 
+def postprocessing(probe, ladder, selected, points, broad_reference, broad_scores,
+                   broad_costs, out, mpi_comm=None):
+    """Choose the postprocessing setting: the first in ladder order below LIMIT.
+
+    Arguments:
+      probe = 'shear' or '3x2pt'.
+      ladder = (name, setting) pairs, cheapest first (candidates()).
+      selected = the MCMC setting chosen by select(); the walk starts there,
+                 so the postprocessing setting is never looser than it.
+      points = the focused and broad rows (bank()).
+      broad_reference = the finer setting evaluated on the broad rows.
+      broad_scores = broad prediction distances already measured, by name;
+                     filled in place for every candidate this walk evaluates.
+      broad_costs = the matching measured seconds, filled in place.
+      out = folder of the evaluation files.
+      mpi_comm = MPI communicator, or None for serial execution.
+
+    Returns:
+      (name, warning). name is the first ladder candidate whose broad
+      distance is below LIMIT at every broad row. When none is, name is the
+      candidate with the smallest median broad distance (ties to the earlier
+      candidate) and warning lists the rows still at or above LIMIT;
+      otherwise warning is empty.
+
+    The walk evaluates missing candidates in ladder order, as many at once
+    as there are MPI ranks, and stops at the first that passes. The choice
+    depends only on the distances, never on run times.
+    """
+    import numpy as np
+    size = 1 if mpi_comm is None else mpi_comm.Get_size()
+    settings = dict(ladder)
+    # Only the selected setting and the stricter rungs after it are candidates;
+    # the ladder raises controls cumulatively.
+    order = []
+    for pair in ladder:
+        order.append(pair[0])
+    order = order[order.index(selected):]
+    for position in range(len(order)):
+        name = order[position]
+        if name not in broad_scores:
+            # Evaluate the next missing candidates, one per rank.
+            batch = []
+            for later in order[position:]:
+                if later not in broad_scores and len(batch) < size:
+                    batch.append(later)
+            jobs = []
+            for later in batch:
+                jobs.append({'probe': probe, 'setting': settings[later],
+                             'rows': points['broad'],
+                             'target': out / (later + '_broad.npz')})
+            measured = evaluate_all(jobs, mpi_comm)
+            for index in range(len(batch)):
+                broad_scores[batch[index]] = distances(measured[index], broad_reference)
+                broad_costs[batch[index]] = measured[index]['costs']
+        if np.all(broad_scores[name] < LIMIT):
+            return name, ''
+    # No candidate passes: the smallest median broad distance does the best job.
+    best = order[0]
+    for name in order[1:]:
+        if np.median(broad_scores[name]) < np.median(broad_scores[best]):
+            best = name
+    failing = np.flatnonzero(broad_scores[best] >= LIMIT).tolist()
+    warning = (f'WARNING: no candidate brings every broad row below {LIMIT:g}; '
+               f'postprocessing uses {best} (smallest median), which still fails at '
+               f'broad rows (counted from 0) {failing}')
+    return best, warning
+
+
 def lcdm_record():
     import numpy as np
     source = TESTS / 'data_vector/accuracy_nmodels75_example2_seed137.txt'
@@ -969,12 +1037,10 @@ def main():
         scores[name] = distances(measured[2 + index], refined).tolist()
     scores[ladder[-1][0]] = stability.tolist()
     # Broad rows for the base and every affordable candidate decide the
-    # median gain; the high setting gives the postprocessing record.
+    # median gain; postprocessing() then walks the ladder for the post setting.
     base, cheap = affordable(scores, timing['candidates'], ladder)
     settings = dict(ladder)
     broad_names = [base] + cheap
-    if 'high' not in broad_names:
-        broad_names.append('high')
     jobs = [{'probe': args.probe, 'setting': finer, 'rows': points['broad'],
              'target': out / 'broad_finer.npz'}]
     for name in broad_names:
@@ -988,11 +1054,16 @@ def main():
         broad_scores[name] = distances(measured[1 + index], broad_reference)
         broad_costs[name] = measured[1 + index]['costs']
     selected = select(scores, broad_scores, base, cheap)
+    post, post_warning = postprocessing(
+        args.probe, ladder, selected, points, broad_reference, broad_scores,
+        broad_costs, out, mpi_comm)
+    if root and post_warning:
+        print(post_warning)
     gains = {}
     for name in cheap:
         gains[name] = median_gain(scores, broad_scores, base, name)
     broad = {}
-    for label, name in [('base', base), ('selected', selected), ('post', 'high')]:
+    for label, name in [('base', base), ('selected', selected), ('post', post)]:
         distance = broad_scores[name]
         broad[label] = {'delta_chi2': distance.tolist(),
                         'failures': int(np.count_nonzero(distance >= LIMIT)),
@@ -1006,7 +1077,8 @@ def main():
               'lcdm_selected_over_base_component_cost':
               (lcdm_selected / lcdm_base).tolist(),
               'provenance': source, 'base': base, 'selected': selected,
-              'selected_controls': settings[selected], 'post_controls': settings['high'],
+              'selected_controls': settings[selected], 'post': post,
+              'post_controls': settings[post], 'post_warning': post_warning,
               'focused_delta_chi2': scores, 'broad': broad,
               'affordable': cheap, 'median_gain': gains, 'gain_limit': GAIN_LIMIT,
               'reference_stability': stability.tolist(), 'threshold': LIMIT}

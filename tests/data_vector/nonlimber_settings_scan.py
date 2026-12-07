@@ -12,6 +12,17 @@ nonlimber_tolerance_gg and nonlimber_tolerance_gs set the two tolerances,
 and 0 removes the exit. The Fourier-space data vectors never take the exit,
 so in Fourier space only the cap is scanned.
 
+What the scan decides. The scan reports the error of every setting at the
+broad points (points drawn over the whole prior, far from the fiducial
+cosmology included) and chooses the postprocessing non-Limber setting: the
+setting used to evaluate chain samples again after an MCMC (for example
+with Cobaya's post), when only the accuracy changes. It does not choose
+the value the examples ship. The shipped MCMC setting comes from the
+focused points (points near the fiducial cosmology, where the chains
+spend their time); the broad points never set it. A postprocessing
+setting must be at least as strict as the MCMC setting it follows, so
+only those rows can be chosen (selection rule, step 1).
+
 The grid. At cap 225 the two exits are tested independently and together.
 Caps 300 and 400 are evaluated with both exits disabled. The reference is the exit
 off, tolerances (0, 0), at the cap REFERENCE_CAP; it is itself one of the
@@ -59,27 +70,45 @@ point to point, and the first point of each process runs one untimed pass
 over all settings first (the warm-up), so first-time memory allocations do
 not enter the timings. The time leaves out the part of an evaluation that
 does not depend on these settings (CAMB and the transfer of the cosmology
-into cosmolike).
+into cosmolike). The times are reported in the record for information
+only: the selection rule below never reads them, because a timing changes
+with the load of the machine and a rerun must select the same setting.
 
-The selection rule (the scan compares the listed settings):
-  1. a setting passes when its largest delta chi2 over all 50 points is at
-     most DELTA_CHI2_LIMIT;
-  2. the fastest passing setting (lowest mean time) is found;
-  3. a passing setting ties with it when their mean time difference over
-     the same points is within TIE_STANDARD_ERRORS standard errors of that
-     paired difference (measurement noise);
-  4. the declared study order breaks timing ties.
-The reference passes with delta chi2 = 0, so the rule always chooses a
-setting; when no nonzero tolerance passes it chooses the exit off.
+The selection rule for the postprocessing setting:
+  1. a setting is eligible when it is at least as strict as the setting
+     the Lambda-CDM example ships: cap >= the example's cap, gg tolerance
+     <= the example's, gs tolerance <= the example's (0, the exit off, is
+     the strictest tolerance). Looser settings stay in the table with their
+     errors but are never chosen;
+  2. the selection order lists the eligible settings cheapest first,
+     sorted by the key (number of zero tolerances, cap, -tol_gg, -tol_gs).
+     A zero tolerance never takes the early exit, so fewer zeros is
+     cheaper; a lower cap projects fewer multipoles with the non-Limber
+     projection; a larger tolerance exits earlier. The gg tolerance is
+     compared before the gs tolerance because the clustering non-Limber
+     block costs most;
+  3. a setting passes when its delta chi2 is below DELTA_CHI2_LIMIT at
+     every one of the 50 points;
+  4. the selected setting is the first passing setting of the selection
+     order;
+  5. when no eligible setting passes, the selected setting is the eligible
+     one with the smallest median delta chi2 over the 50 points (a tie goes
+     to the earlier setting of the order), and a warning that lists every
+     point at or above DELTA_CHI2_LIMIT for that setting is printed and
+     written to the record. The script still selects; it does not fail.
+The reference (cap REFERENCE_CAP, both exits off) is eligible whenever the
+example's cap is at most REFERENCE_CAP, and it has delta chi2 = 0 at every
+point, so step 4 then always finds a setting (at worst the reference);
+step 5 keeps the rule the same as in the other accuracy scans of the
+project. The script stops before the scan when no row is eligible.
 
-The regression requires the Lambda-CDM example setting to occur in the scan and
-its maximum delta chi2 to remain below 0.2 against the independent
-higher-cap reference. Timing ranks are descriptive: small changes in
-machine load can change which passing setting is fastest.
+The verdict (the exit status) is separate from the selection: it requires
+the Lambda-CDM example setting to occur in the scan and its maximum delta
+chi2 to remain below 0.2 against the higher-cap reference.
 
 Output: a text record, tests/data_vector/nonlimber_settings_scan.txt, with
-the settings of the run, the table and the choice; the same text is
-printed.
+the settings of the run, the table and the postprocessing choice; the same
+text is printed.
 
 Run from the Cocoa/ folder, with the cocoa environment active and
 start_cocoa.sh sourced, either in one process or with the points split over
@@ -143,6 +172,8 @@ DELTA_CHI2_LIMIT = 0.2
 # Each row lists (cap, gg tolerance, gs tolerance). The three exact-cap
 # rows separate an early exit from a change in the FKEM–Limber hand-off.
 # Independent gg and gs exits isolate clustering and galaxy–galaxy lensing.
+# The record's table keeps this order; the selection walks the rows in the
+# cheapest-first order of selection_order instead.
 SCAN_SETTINGS = (
     (225, 0.0, 0.0),
     (300, 0.0, 0.0),
@@ -161,11 +192,6 @@ SCAN_SETTINGS = (
 )
 REFERENCE_CAP = 400
 REFERENCE_PAIR = (0.0, 0.0)
-
-# Two settings tie in time when the mean of their per-point time difference
-# is within two standard errors of that mean: a difference the 50 paired
-# measurements cannot tell from zero at about 95% confidence.
-TIE_STANDARD_ERRORS = 2.0
 
 # The physics every configuration this run reads must have (golden rule 13
 # of the Cocoa maintenance rules): HMCode2020 nonlinear power and N_eff =
@@ -646,49 +672,242 @@ def group_statistics(
     return float(np.max(values)), float(np.median(values)), above, count
 
 
+def example_setting(shipped):
+    """Return the Lambda-CDM example's setting in the form of a scan row.
+
+    Arguments:
+      shipped = {key: value} for SHIPPED_KEYS, from read_shipped_values.
+
+    Returns:
+      dict {"cap", "gg_tol", "gs_tol"}, the form of build_settings.
+    """
+    return {
+        "cap": shipped["lmax_nonlimber"],
+        "gg_tol": shipped["nonlimber_tolerance_gg"],
+        "gs_tol": shipped["nonlimber_tolerance_gs"],
+    }
+
+
+def eligible_positions(
+    settings,  # the list of build_settings
+    example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
+):
+    """Return the positions of the settings at least as strict as the example.
+
+    The scan chooses the postprocessing setting, which evaluates chain
+    samples again after an MCMC run with the example's setting; a looser
+    postprocessing setting would be less accurate than the run it checks.
+    A setting is at least as strict when its cap is not lower and neither
+    tolerance is larger. A tolerance of 0 disables the early exit and is
+    the strictest value, so the plain numerical comparison is right for it
+    too.
+
+    Arguments:
+      settings = the list of build_settings.
+      example  = the example's setting, from example_setting.
+
+    Returns:
+      list of positions in settings, in scan order.
+
+    Raises:
+      ValueError when no setting is at least as strict as the example.
+    """
+    eligible = []
+    for index in range(len(settings)):
+        setting = settings[index]
+        if (setting["cap"] >= example["cap"]
+                and setting["gg_tol"] <= example["gg_tol"]
+                and setting["gs_tol"] <= example["gs_tol"]):
+            eligible.append(index)
+    if 0 == len(eligible):
+        raise ValueError(
+            f"no scanned setting is at least as strict as the Lambda-CDM "
+            f"example's (cap {example['cap']}, tolerances gg "
+            f"{example['gg_tol']:g}, gs {example['gs_tol']:g}): add such a "
+            "row to SCAN_SETTINGS, or raise REFERENCE_CAP to at least the "
+            "example's cap",
+        )
+    return eligible
+
+
+def selection_order(settings):
+    """Return the positions of the settings, cheapest setting first.
+
+    The selection walks the settings in this order and stops at the first
+    one that passes, so the order states which setting costs least. The
+    key of a setting is
+
+        (number of zero tolerances, cap, -gg tolerance, -gs tolerance)
+
+    and Python compares two keys entry by entry, like words in a
+    dictionary: a later entry matters only when all earlier entries are
+    equal. The entries, in that order:
+      - a zero tolerance never takes the early exit, so it computes every
+        block of 16 multipoles up to the cap; fewer zeros is cheaper;
+      - a lower cap computes fewer multipoles with the non-Limber
+        projection;
+      - a larger tolerance exits earlier, so the tolerances enter with a
+        minus sign (the larger tolerance sorts first);
+      - the gg tolerance comes before the gs tolerance because the
+        clustering non-Limber block costs most.
+    The key uses only the settings, never a measured time, so every run
+    walks the same order. The record's table keeps the SCAN_SETTINGS
+    order; only the selection walks this one.
+
+    Arguments:
+      settings = the list of build_settings, dictionaries {"cap",
+                 "gg_tol", "gs_tol"}.
+
+    Returns:
+      list of positions in settings, cheapest setting first.
+
+    Raises:
+      AssertionError when the sorted positions are not every position of
+      settings exactly once.
+    """
+    keys = []
+    for index in range(len(settings)):
+        setting = settings[index]
+        # count the tolerances that disable the early exit (value 0)
+        zeros = 0
+        if 0.0 == setting["gg_tol"]:
+            zeros += 1
+        if 0.0 == setting["gs_tol"]:
+            zeros += 1
+        # the position goes last: it only separates two identical rows, so
+        # it never changes the order the four cost entries give
+        key = (
+            zeros,
+            setting["cap"],
+            -setting["gg_tol"],
+            -setting["gs_tol"],
+            index,
+        )
+        keys.append(key)
+    # sorted returns a new list with the keys in ascending order, compared
+    # entry by entry as described above
+    keys = sorted(keys)
+    order = []
+    for key in keys:
+        # the last entry of each key is the position of its setting
+        order.append(key[-1])
+    # every setting must appear exactly once, or a setting could be skipped
+    # or tried twice by the selection
+    if sorted(order) != list(range(len(settings))):
+        raise AssertionError(
+            f"the selection order {order} is not a permutation of the "
+            f"{len(settings)} settings; check selection_order",
+        )
+    return order
+
+
 def choose_setting(
     settings,  # the list of build_settings
     deltas,  # (n_points, n_settings) delta chi2
-    seconds,  # (n_points, n_settings) time per evaluation [s]
+    held,  # (n_points,) boolean held flags
+    example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
 ):
-    """Apply the selection rule of the module docstring.
+    """Choose the postprocessing setting by the rule of the module docstring.
+
+    Keeps the settings at least as strict as the example's
+    (eligible_positions), walks them in the cheapest-first order of
+    selection_order and selects the first whose delta chi2 is below
+    DELTA_CHI2_LIMIT at every point. When none passes, it still selects:
+    the eligible setting with the smallest median delta chi2 over the
+    points, a tie going to the earlier setting of the order, together with
+    a warning that lists every point at or above the limit for the
+    selected setting. The times are not an argument: the selection must
+    not depend on the load of the machine.
 
     Arguments:
       settings = the settings in the declared scan order.
       deltas   = (n_points, n_settings) delta chi2 against the reference.
-      seconds  = (n_points, n_settings) time per evaluation [s].
+      held     = (n_points,) boolean, True for a point drawn with Omega_m,
+                 A_s and the lens biases held at the fiducial; it only
+                 labels the points of the warning.
+      example  = the Lambda-CDM example's setting, from example_setting.
 
     Returns:
-      (chosen, passing, tied, fastest): the chosen index, the list of
-      passing indices, the list of indices tied with the fastest, and the
-      index of the fastest passing setting.
+      dict with
+        "eligible" = list of the positions at least as strict as the
+                     example, in scan order;
+        "order"    = the eligible positions, cheapest first;
+        "passing"  = list of the positions that pass, in scan order (looser
+                     settings included, for the table);
+        "chosen"   = the position of the selected setting;
+        "warning"  = list of warning lines, empty when a setting passes.
+
+    Raises:
+      ValueError when no setting is at least as strict as the example.
     """
     n_points = deltas.shape[0]
+    eligible = eligible_positions(
+        settings=settings,
+        example=example,
+    )
+    # the cheapest-first order of all settings, then only the eligible ones
+    # in that order; looser settings are never walked
+    full_order = selection_order(settings=settings)
+    order = []
+    for index in full_order:
+        if index in eligible:
+            order.append(index)
+
+    # a setting passes when its largest delta chi2 over the points is below
+    # the limit, i.e. every point is below it
     passing = []
     for index in range(len(settings)):
-        if DELTA_CHI2_LIMIT > float(np.max(deltas[:, index])):
+        largest = float(np.max(deltas[:, index]))
+        if DELTA_CHI2_LIMIT > largest:
             passing.append(index)
-    # the reference has delta chi2 = 0 at every point, so passing is never
-    # empty
-    fastest = passing[0]
-    for index in passing:
-        if np.mean(seconds[:, index]) < np.mean(seconds[:, fastest]):
-            fastest = index
-    tied = []
-    for index in passing:
-        # paired difference: the same points in the same process, so the
-        # point-to-point spread of the evaluation time cancels
-        difference = seconds[:, index] - seconds[:, fastest]
-        mean_difference = float(np.mean(difference))
-        standard_error = float(np.std(difference, ddof=1)) / np.sqrt(n_points)
-        if mean_difference <= TIE_STANDARD_ERRORS * standard_error:
-            tied.append(index)
-    # Use the declared study order to break timing ties.
-    chosen = tied[0]
-    for index in tied:
-        if index < chosen:
+
+    # the first passing setting of the cheapest-first order
+    chosen = None
+    for index in order:
+        if index in passing:
             chosen = index
-    return chosen, passing, tied, fastest
+            break
+
+    warning = []
+    if chosen is None:
+        # no setting passes: the smallest median delta chi2 over the points;
+        # the strict < keeps the earlier setting of the order on a tie
+        best_median = None
+        for index in order:
+            median = float(np.median(deltas[:, index]))
+            if best_median is None or median < best_median:
+                chosen = index
+                best_median = median
+        setting = settings[chosen]
+        warning.append(
+            f"WARNING: no eligible setting has delta chi2 < {DELTA_CHI2_LIMIT} "
+            f"at every one of the {n_points} points; selected the smallest median "
+            f"delta chi2 over the points, {best_median:.4g}, at "
+            f"lmax_nonlimber {setting['cap']}, nonlimber_tolerance_gs "
+            f"{setting['gs_tol']:g}, nonlimber_tolerance_gg "
+            f"{setting['gg_tol']:g}",
+        )
+        warning.append(
+            f"WARNING: points with delta chi2 >= {DELTA_CHI2_LIMIT} at the "
+            "selected setting (point number in the archive, from 1):",
+        )
+        for point in range(n_points):
+            value = float(deltas[point, chosen])
+            if DELTA_CHI2_LIMIT <= value:
+                group = "drawn"
+                if held[point]:
+                    group = "held"
+                warning.append(
+                    f"WARNING:   point {point + 1} of {n_points} ({group}): "
+                    f"delta chi2 {value:.4g}",
+                )
+    return {
+        "eligible": eligible,
+        "order": order,
+        "passing": passing,
+        "chosen": chosen,
+        "warning": warning,
+    }
 
 
 def format_number(value):
@@ -727,19 +946,16 @@ def write_record(
       deltas          = (n_points, n_settings) delta chi2.
       seconds         = (n_points, n_settings) time per evaluation [s].
       held            = (n_points,) boolean held flags.
-      selection       = the return value of choose_setting.
+      selection       = the dictionary choose_setting returns; its
+                        "chosen" and "passing" fill the last two columns.
       reference_index = position of the reference in settings.
       footer          = list of lines after the table.
 
     Returns:
       nothing. Side effect: RECORD_FILE is rewritten.
     """
-    (
-        chosen,
-        passing,
-        tied,
-        fastest,
-    ) = selection
+    chosen = selection["chosen"]
+    passing = selection["passing"]
     n_points = deltas.shape[0]
     drawn = np.logical_not(held)
     everything = np.ones(n_points, dtype=bool)
@@ -788,12 +1004,10 @@ def write_record(
         notes = []
         if index == reference_index:
             notes.append("reference")
-        if index == fastest:
-            notes.append("fastest passing")
-        if index in tied and index != fastest:
-            notes.append("ties in time")
+        if index not in selection["eligible"]:
+            notes.append("looser than the example, not eligible")
         if index == chosen:
-            notes.append("timing choice")
+            notes.append("selected for postprocessing")
         passes = "no"
         if index in passing:
             passes = "yes"
@@ -966,17 +1180,16 @@ def summarize_scan(
         raise RuntimeError(
             f"{int(np.sum(~filled))} of {n_points} points have no result",
         )
+    # the selection reads only the delta chi2 values; the times go to the
+    # table for information
+    shipped_setting = example_setting(shipped=shipped)
     selection = choose_setting(
         settings=settings,
         deltas=deltas,
-        seconds=seconds,
+        held=held,
+        example=shipped_setting,
     )
-    chosen = settings[selection[0]]
-    shipped_setting = {
-        "cap": shipped["lmax_nonlimber"],
-        "gg_tol": shipped["nonlimber_tolerance_gg"],
-        "gs_tol": shipped["nonlimber_tolerance_gs"],
-    }
+    chosen = settings[selection["chosen"]]
     n_held = int(np.sum(held))
     project = os.path.basename(os.path.dirname(TESTS_DIR))
     camb_text = []
@@ -988,9 +1201,21 @@ def summarize_scan(
     shipped_text = []
     for key in SHIPPED_KEYS:
         shipped_text.append(f"{key} {shipped[key]}")
+    # the eligible settings in the order the selection walks them, written
+    # in the order of a SCAN_SETTINGS row: (cap, gg tolerance, gs tolerance)
+    order_text = []
+    for index in selection["order"]:
+        setting = settings[index]
+        order_text.append(
+            f"({setting['cap']}, {setting['gg_tol']:g}, {setting['gs_tol']:g})",
+        )
     header = [
         f"Non-Limber settings scan: {project} {inputs['example']} "
-        f"({space} space)",
+        f"({space} space): errors at the broad points and the "
+        "postprocessing setting",
+        "the shipped MCMC setting is chosen on the focused points, not here; "
+        "this scan reports broad-point errors and chooses the postprocessing "
+        "setting among the rows at least as strict as the example's",
         "script: tests/data_vector/nonlimber_settings_scan.py",
         f"configuration: {inputs['configuration']}, the N-random-models "
         "example as that check evaluates it",
@@ -1004,18 +1229,32 @@ def summarize_scan(
         "delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked "
         f"inverse covariance; '> 0.2' counts the points above {DELTA_CHI2_LIMIT}",
         "time: one cosmolike data-vector computation after a table "
-        f"refresh, mean +- standard error over the {n_points} points",
+        f"refresh, mean +- standard error over the {n_points} points; "
+        "reported only, the selection does not read it",
+        f"eligible: cap >= {shipped_setting['cap']}, tol gg <= "
+        f"{shipped_setting['gg_tol']:g}, tol gs <= {shipped_setting['gs_tol']:g} "
+        "(at least as strict as the Lambda-CDM example)",
+        "selection order of the eligible rows, cheapest first, as "
+        "(cap, tol gg, tol gs): " + ", ".join(order_text),
     ]
     footer = [
-        "rule: the fastest setting whose largest delta chi2 over all "
-        f"{n_points} points is < {DELTA_CHI2_LIMIT}; settings within "
-        f"{TIE_STANDARD_ERRORS:g} standard errors of its time (paired "
-        "over the points) tie, and the first listed "
-        "setting wins the tie",
-        f"timing tie-break only: lmax_nonlimber {chosen['cap']}, nonlimber_tolerance_gs "
-        f"{chosen['gs_tol']:g}, nonlimber_tolerance_gg {chosen['gg_tol']:g}",
-        f"Lambda-CDM example ({class_yaml}): " + ", ".join(shipped_text),
+        "rule: walk the selection order of the eligible rows and select the "
+        f"first with delta chi2 < {DELTA_CHI2_LIMIT} at every one of the "
+        f"{n_points} points; when none passes, select the eligible row with "
+        "the smallest median delta chi2 over the points (a tie goes to the "
+        "earlier row of the order) and warn",
+        "selected postprocessing setting: lmax_nonlimber "
+        f"{chosen['cap']}, nonlimber_tolerance_gs {chosen['gs_tol']:g}, "
+        f"nonlimber_tolerance_gg {chosen['gg_tol']:g}",
     ]
+    # the warning of choose_setting (empty when a setting passes) goes into
+    # the record right after the selected setting it explains
+    for line in selection["warning"]:
+        footer.append(line)
+    footer.append(
+        f"Lambda-CDM example, the shipped MCMC setting ({class_yaml}): "
+        + ", ".join(shipped_text),
+    )
     if shipped_setting not in settings:
         footer.append("verdict: FAIL, the Lambda-CDM example setting was not measured")
         status = 1
@@ -1127,6 +1366,12 @@ def main():
             settings,
             reference_index,
         ) = build_settings(space=space)
+        # stop before the hours of scanning when no row could be chosen;
+        # every MPI process raises here alike, so none waits in the gather
+        eligible_positions(
+            settings=settings,
+            example=example_setting(shipped=shipped),
+        )
 
         # the tolerances in use (divided by 1 + 2 (accuracyboost - 1) above
         # accuracyboost 1), read back from cosmolike for every real-space

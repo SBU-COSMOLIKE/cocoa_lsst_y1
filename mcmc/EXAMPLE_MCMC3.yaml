@@ -8,6 +8,14 @@ likelihood:
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/lsst_y1
 
+    # table limits
+    # the options below are used only when use_emulator: 0 or 2
+    # kmax_boltzmann: largest wavenumber [1/Mpc] of the P(k, z) asked of CAMB (or the
+    # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
+    # the camb block's kmax when larger
+    # The focused MCMC accuracy check uses 5.0 Mpc^-1.
+    kmax_boltzmann: 5.0
+
 prior:
   emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
 

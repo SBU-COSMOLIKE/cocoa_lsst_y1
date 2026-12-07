@@ -7,8 +7,6 @@ likelihood:
     # every option not listed here takes the value of likelihood/cosmic_shear.yaml (see its comments)
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/lsst_y1
-    # Frozen Lambda CDM shear setting measured with kmax_boltzmann 5.
-    kmax_boltzmann: 5.0
 
     # theory route and run options
     # use_emulator: theory route: 0 = Boltzmann code, 1 = data-vector emulators,

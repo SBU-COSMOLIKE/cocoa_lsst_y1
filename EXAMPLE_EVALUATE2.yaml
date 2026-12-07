@@ -9,10 +9,6 @@ likelihood:
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/lsst_y1
 
-    # The Lambda-CDM focused accuracy test selects these lower-cost controls.
-    nonlimber_tolerance_gg: 0.0001
-    nonlimber_tolerance_gs: 0.0001
-
     # numerical accuracy
     # accuracyboost: the global CosmoLike accuracy knob. It multiplies the density of
     # CosmoLike's internal tables (redshift, wavenumber and multipole grids, and the
