@@ -110,13 +110,15 @@ source start_cocoa.sh
 
       export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
-        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+        NUMEXPR_NUM_THREADS=1
 
 - macOS (arm)
 
       export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
-        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+        NUMEXPR_NUM_THREADS=1
 
 **Step 3:** Run the data-vector tests.
 
@@ -258,7 +260,7 @@ The table below says what each file does.
 | [test_examples.py](test_examples.py) | Evaluate the frozen cosmic-shear, 3×2pt and 2×2pt configurations and compare $`\chi^2`$ with the frozen references; repeat the fiducial after other points (race check). |
 | [test_native_likelihood.py](test_native_likelihood.py) | Rebuild the masked data and covariance from the data files with numpy and compare the $`\chi^2`$ of a known residual with the compiled likelihood; score the returned data vector again and compare with the Cobaya log-likelihood. |
 | [test_projection_quadrature.py](test_projection_quadrature.py) | Raise one probe's radial integration multiplier at a time; check that only that probe's prediction changes and that resetting the multiplier restores the vector. |
-| [test_accuracy.py](test_accuracy.py) | Compare the default numerical settings with refined settings and score each difference with $`\Delta\chi^2`$; check the accepted range of `integration_accuracy`. |
+| [test_accuracy.py](test_accuracy.py) | Compare the default numerical settings with refined settings at focused and broad points, including the borrowed 2×2pt ΛCDM bank; score each difference with $`\Delta\chi^2`$ and check the accepted range of `integration_accuracy`. |
 | [test_matter_power.py](test_matter_power.py) | Compare the C and Python perturbation (FAST-PT) calculations. |
 | [test_matter_power.py](test_matter_power.py) | Compare HMCode2020 with EuclidEmulator2 and the Cocoa EE2 build with the original. |
 | [test_matter_power.py](test_matter_power.py) | Compare the baryonic-feedback routes with refined settings and with their frozen predictions. |
@@ -785,22 +787,29 @@ candidate setting uses the same rows. A separate comparison covers the
 known failure points. The MCMC settings must give $`\Delta\chi^2<0.2`$ at every
 focused point.
 
-For each probe, the focused points are the 25 focused cosmologies of its
-E5 table. The points also keep the complete rows of the bounded NLA
-Fisher draws that produced them. The complete rows keep the correlations with
+For cosmic shear and 3×2pt, the focused points are the 25 focused
+cosmologies of each probe's E5 table. The points also keep the complete
+rows of the bounded NLA Fisher draws that produced them. The complete rows keep the correlations with
 the alignment amplitudes, photo-z shifts, shear calibration and, for
 3×2pt, lens biases. These draws approximate the forecast region.
 Samples from a posterior can also supply points for this comparison.
 [Shear inputs](../fisher_reference/focused_nuisance_25.npz) ·
 [3×2pt inputs](../fisher_reference/3x2pt/focused_nuisance_25.npz)
 
+The 2×2pt diagnostic uses the existing 25-point **3×2pt ΛCDM** focused
+bank and 25 new full-prior draws with all 27 sampled coordinates varied.
+There is no separate live 2×2pt MCMC example or 2×2pt Fisher forecast;
+the contours in its figures are labeled as borrowed 3×2pt contours.
+[2×2pt broad coordinates and proposal history](borrowed_2x2_broad_seed5137.npz)
+
 The largest level-0 distances over the 25 points were:
 
 - cosmic shear: Δχ² = 1.2×10⁻³ (NLA) and 1.3×10⁻³ (TATT);
+- 2×2pt: Δχ² = 2.66×10⁻³ with both alignment models;
 - 3×2pt: Δχ² = 2.0×10⁻³ (NLA) and 2.2×10⁻³ (TATT).
 
-The four combinations of probe and alignment model give 100 passing
-evaluations from 50 distinct draws. TATT reuses the NLA draws of each
+The six combinations of probe and alignment model give 150 passing
+evaluations from 75 distinct draws. TATT reuses the NLA draws of each
 probe and fixes its three extra coefficients at `LSST_A2_1=0.05`,
 `LSST_BTA_1=0.05` and `LSST_A2_2=-1.51541`. This tests the TATT
 response on those draws. A separately sampled TATT posterior would also
@@ -915,8 +924,8 @@ must not be compared row by row.
 | --- | ---: | ---: | ---: |
 | Cosmic shear, NLA | 0.001183 | 0.001183 | 1.13×10⁻¹¹ |
 | Cosmic shear, TATT | 0.001343 | 0.001343 | 1.29×10⁻¹¹ |
-| 2×2pt, NLA | — | — | — |
-| 2×2pt, TATT | — | — | — |
+| 2×2pt, NLA (borrowed ΛCDM bank) | 0.002662 | 0.002662 | 2.45×10⁻¹⁵ |
+| 2×2pt, TATT (borrowed ΛCDM bank) | 0.002662 | 0.002662 | 2.45×10⁻¹⁵ |
 | 3×2pt, NLA | 0.002035 | 0.002035 | 1.21×10⁻¹¹ |
 | 3×2pt, TATT | 0.002185 | 0.002185 | 1.41×10⁻¹¹ |
 
@@ -931,9 +940,51 @@ must not be compared row by row.
 | 3×2pt, NLA | 3.438 | 3.438 | 8.51×10⁻⁹ |
 | 3×2pt, TATT | 4.462 | 4.463 | 8.54×10⁻⁹ |
 
-The dash identifies the missing 2×2pt focused measurement; the
-2×2pt entries in the prior-tail table are measured stress results, not substitutes
-for a focused MCMC check.
+The borrowed 2×2pt rows test the same numerical controls as 3×2pt on
+ΛCDM focused points; they do not select settings for a separate 2×2pt
+MCMC example. In the new 25-point 2×2pt broad banks, the largest
+MCMC → finer distance is 0.0167144 for both NLA and TATT, with 0/25
+failures. At the selected postprocessing native setting (level 0,
+local 8, 2, 2), the largest postprocessing → finer distance is
+0.001367. The ten-point prior-tail table above is a separate stress
+selection. These values read from the saved [NLA](figures/borrowed_2x2pt_nla.txt)
+and [TATT](figures/borrowed_2x2pt_tatt.txt) scores.
+
+![LSST Y1 2×2pt NLA borrowed-bank accuracy](figures/borrowed_2x2pt_nla.png)
+
+![LSST Y1 2×2pt TATT borrowed-bank accuracy](figures/borrowed_2x2pt_tatt.png)
+
+The 2×2pt plots reuse the N-random-models layout. Circles show broad
+draws, triangles show the borrowed ΛCDM focused draws, and the
+solid/dashed contours are the 68%/95% **3×2pt ΛCDM** Fisher projections.
+Colors encode MCMC → reference Δχ²; the dashed line marks 0.2.
+The color scale saturates at 1, as in the 3×2pt N-random-models figure.
+
+**Step 1: verify the 2×2pt configurations and precision.** From the
+activated `Cocoa/` directory, run:
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_accuracy.py --borrowed-2x2-preflight
+```
+
+**Step 2: score the 25 focused and 25 broad points for both alignment models.**
+
+```bash
+python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py -k borrowed_2x2_accuracy
+```
+
+**Step 3: redraw the NLA figure from its saved scores.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_accuracy.py --plot-borrowed-2x2 2x2pt_nla
+```
+
+**Step 4: redraw the TATT figure from its saved scores.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_accuracy.py --plot-borrowed-2x2 2x2pt_tatt
+```
+
 [Focused scores](figures/focused_3x2pt_nla.txt) ·
 [Both-reference prior-tail scores](figures/native_reference_stability.tsv)
 
@@ -1167,13 +1218,16 @@ It differs from the local ×8 result by only
 $`\Delta\chi^2=5.09\times10^{-11}`$. This reference for the broad tail
 is separate from the [75-point accuracy baseline](#nmodels_check).
 
-At this point, the **MCMC baseline** gives $`\Delta\chi^2=3.501`$. The
-setting chosen by the native scan, level 0 with local multipliers
-(8, 2, 2), passes both references with $`\Delta\chi^2=0.108094`$
-against the local ×4 reference and 0.108095 against local ×8. Its
-measured full and CosmoLike times are 94.7% and 99.1% lower than those
-of the local ×4 reference. At this **single** point, raising only the
-shear multiplier to 4 is the fastest passing choice
+For the saved **3×2pt NLA prior-tail draw at seed 191**, the ordinary
+MCMC setting (global integration level 0; local shear, galaxy–shear and
+clustering multipliers 1, 1, 1) gives $`\Delta\chi^2=3.501`$ against
+the high-controls level-10 local ×4 reference. The native-scan setting,
+global level 0 with local multipliers (8, 2, 2), gives
+$`\Delta\chi^2=0.108094`$ against that reference and 0.108095 against
+the independent high-controls local ×8 reference. The level-0 (8, 2, 2)
+setting's measured full and CosmoLike times are 94.7% and 99.1% lower
+than those of the local ×4 reference. For seed 191 alone, raising only
+the shear multiplier to 4 is the fastest passing choice
 ($`\Delta\chi^2=0.108006`$ against local ×4). The native recommendation
 above instead covers six likelihoods at ten points and chooses ×8
 within the 5% native timing tie because it lowers the largest measured
@@ -1396,44 +1450,132 @@ $`w_0=-1`$ and $`w_a=0`$. The [native integration check](#native_integration_acc
 uses w0wa points but holds CAMB fixed, so it does not measure the full
 MCMC setting there. Examples 3 and 4 must be tested with both dark-energy
 coordinates varying before their numerical settings can be judged over
-their w0wa parameter space.
+their w0wa parameter space. The w0wa Fisher region extends farther in
+$`\Omega_m`$ than the ΛCDM region, so an accurate ΛCDM setting alone
+does not establish accuracy throughout the w0wa focus.
 
-The figure places the saved 25 ΛCDM focused points beside 25 reproducible
-w0wa Fisher proposals. Every red diamond satisfies the proposed example 4
-parameter ranges and its baryon-density and alignment-amplitude prior cuts;
-the gray region shows its independent $`w_0`$ and $`w_0+w_a`$ ranges of
-$`[-1.3,-0.7]`$, clipped to EE2's $`w_a\leq0.5`$ support. These
-$`w_0`$ bounds match EE2's published range; they are narrower than the
-existing CAMB and hybrid-emulator Fisher benchmarks. The points also obey the example's
-$`0.24\leq\Omega_m\leq0.40`$ prior. Solid and dashed curves show 68%
+The figure places the saved 25 ΛCDM focused points beside the 25 joint
+w0wa Fisher-focused points used by the accuracy check. Every orange diamond
+satisfies example 4's CAMB + HMCode2020 parameter ranges and its
+baryon-density and alignment-amplitude prior cuts. The gray region shows the visible part of
+its independent $`-2<w_0\leq-0.01`$ and $`-3\leq w_0+w_a<-0.4`$ ranges.
+The points also obey the example's $`0.2<\Omega_m<0.475`$ prior.
+Solid and dashed curves show 68%
 and 95% two-dimensional Fisher covariance ellipses. The ΛCDM region is a point at
 $`(w_0,w_a)=(-1,0)`$ in the right panel.
 
-The saved **HMCode2020** w0wa Fisher covariance was computed at
-$`(w_0,w_a)=(-0.9,0)`$. For this width comparison, its Gaussian ellipse and
-the proposal center are translated to the common ΛCDM fiducial
-$`(\Omega_m,10^9A_s,w_0,w_a)=(0.3,2.1,-1,0)`$. This translation does not
-recompute the Fisher matrix or truncate the ellipse at the prior boundary.
-The [25 proposal coordinates](figures/lcdm_w0wa_space_prior_points.npz)
-illustrate the prior-compatible region; they are not yet scored MCMC focused
-points or an EE2 forecast for example 4.
+The [certified w0wa Fisher reference](../fisher_reference/mcmc_w0wa/3x2pt/reference.json)
+was computed with CAMB + HMCode2020 at the common ΛCDM fiducial
+$`(\Omega_m,10^9A_s,w_0,w_a)=(0.3,2.1,-1,0)`$. No contour has been
+translated. The Gaussian contours extend beyond the analysis prior; the
+[25 saved focused coordinates](../fisher_reference/mcmc_w0wa/3x2pt/focused_25_joint.txt)
+are drawn from the joint 95% Fisher region subject to the exact example 4
+prior. The [plotted coordinates](figures/lcdm_w0wa_space_focused_points.npz)
+are the same rows.
 
 ![LSST Y1 ΛCDM and w0wa Fisher regions](figures/lcdm_w0wa_space.png)
 
-**Redraw the figure and proposal coordinates from saved inputs.** From the activated `Cocoa/`
+**Redraw the figure and focused coordinates from saved inputs.** From the activated `Cocoa/`
 directory, run:
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py
 ```
 
-The full-setting comparison will use separate, reproducible 25-point
-banks inside the actual priors of examples 3 and 4, with their CAMB and
-nonlinear models held fixed across each numerical candidate and its
-refined reference. All candidate distances and paired CosmoLike/CAMB
-times must be saved before an example setting or likelihood-class
-default changes. The accuracy requirement is $`\Delta\chi^2<0.2`$ at
-each focused point; broad-prior failures guide postprocessing.
+The [full-setting comparison](test_w0wa_accuracy.py) uses separate
+25-point focused banks inside the priors of examples 3 and 4. Each
+candidate and its refined reference have the same parameters, covariance,
+CAMB route and HMCode2020 nonlinear model. The candidate list starts at
+the ΛCDM MCMC setting and raises one numerical control at a time. The
+refined reference raises the native and CAMB controls together; a finer
+calculation checks that reference. The focused requirement is
+$`\Delta\chi^2<0.2`$ at every point. The 50 broad draws report errors
+for both the selected MCMC setting and the higher postprocessing setting.
+
+The selected controls follow the fixed candidate order and the committed
+paired timings for [shear](w0wa_accuracy/shear/timing.json) and
+[3×2pt](w0wa_accuracy/3x2pt/timing.json): a stricter
+passing candidate wins when it adds less than 10% or less than 0.01 s
+per evaluation in **each** of CosmoLike and CAMB time, measured against
+the first passing candidate. Scores and timings taken during the scoring
+run do not choose the setting. The last column times the same ten
+w0wa-bank rows with $`w_0=-1`$ and $`w_a=0`$ for both settings. It
+estimates the cost of using the w0wa setting in a ΛCDM calculation while
+holding the other coordinates fixed.
+
+| Likelihood | Selected w0wa MCMC change from ΛCDM | Maximum focused selected → finer $`\Delta\chi^2`$ | Maximum focused reference → finer $`\Delta\chi^2`$ | Added ΛCDM CosmoLike / CAMB time |
+| --- | --- | ---: | ---: | ---: |
+| Cosmic shear | `kmax_boltzmann: 10` | 0.00910 | 3.26×10⁻⁶ | 5.95% / 0.35% |
+| 3×2pt | Both non-Limber early-exit tolerances: `0` | 0.00719 | 2.71×10⁻⁵ | 8.08% / 0.25% |
+
+On the w0wa timing rows, the selected change adds 5.91% CosmoLike
+time for shear and 9.76% for 3×2pt. Its CAMB-time change is below 1%
+in both cases. Raising the 3×2pt non-Limber cap to 400 adds 45.7%
+CosmoLike time against its first passing candidate, so the cost rule
+keeps the cap at 225. All 25 focused points pass in each likelihood.
+
+“Selected → finer” measures the combined numerical difference at the
+MCMC setting. “Reference → finer” tests whether the refined prediction
+itself is stable. Both columns are maxima over the 25 focused points,
+with the same full retained-bin covariance in each comparison. The
+[shear scores](w0wa_accuracy/shear/results.json) and
+[3×2pt scores](w0wa_accuracy/3x2pt/results.json) retain every focused
+distance; the paired timing records retain ten changing points for each
+candidate.
+
+![LSST Y1 ΛCDM and w0wa 3×2pt accuracy](w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png)
+
+The upper row uses the ΛCDM example 2 points, including its broad and
+held draws; the lower row uses the w0wa example 4 points. Circles show
+the nonfocused draws at the MCMC setting, and triangles show the focused
+draws. Squares in the lower row show the w0wa broad draws at the
+postprocessing setting. The dashed line marks $`\Delta\chi^2=0.2`$;
+colors saturate at 1. Solid and dashed contours mark the 68% and 95%
+two-dimensional Fisher projections for each row's own model. Broad
+draws are shown to diagnose tails of the prior; the focused draws set
+the MCMC accuracy requirement.
+
+The certified Fisher banks and paired timings are committed inputs. Use
+the environment from [Running the tests](#run_tests), then reproduce the
+numerical comparisons in this order. Each score command checks the
+determinism record for its own probe before evaluating the 25 focused
+and 50 broad points.
+
+**Step 1: check shear settings and deterministic repeated evaluations.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --preflight
+```
+
+**Step 2: score the shear candidate settings and broad prior.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --run
+```
+
+**Step 3: check 3×2pt settings and deterministic repeated evaluations.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --preflight
+```
+
+**Step 4: score the 3×2pt candidate settings and broad prior.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --run
+```
+
+**Step 5: draw the ΛCDM and w0wa scores from the saved records.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py
+```
+
+To plot a run in another output directory, pass its `results.json` to
+`--w0wa-record` and give `--output` for the figure. The separate
+`--retime` mode refreshes the paired costs; it is not part of the
+reproduction order because the scoring run requires the committed
+timing record.
 
 ### Baryonic feedback checks <a name="baryon_checks"></a>
 

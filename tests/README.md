@@ -107,7 +107,7 @@ python ./projects/lsst_y1/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
 
 ## Slower numerical checks <a name="slower_checks"></a>
 
-Two slower numerical checks have their own sections in the data-vector guide:
+Three slower numerical checks have their own sections in the data-vector guide:
 
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
   compares EMUL2 and CAMB at 25 broad and 25 focused joint cosmology–nuisance draws per
@@ -118,3 +118,7 @@ Two slower numerical checks have their own sections in the data-vector guide:
   with both early exits disabled. The standard forecast varies CPL at
   $w_0=-1,w_a=0$. Its full baseline supports three targets, including
   the amplitude–matter constraint with dark energy fixed.
+- [ΛCDM versus w0wa accuracy](data_vector/README.md#lcdm_w0wa_accuracy)
+  tests the complete MCMC numerical setting for cosmic shear and 3×2pt
+  on their matched w0wa Fisher points, and reports broad-prior errors
+  separately for postprocessing.
