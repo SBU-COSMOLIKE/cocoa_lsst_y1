@@ -1398,21 +1398,26 @@ MCMC setting there. Examples 3 and 4 must be tested with both dark-energy
 coordinates varying before their numerical settings can be judged over
 their w0wa parameter space.
 
-The figure places the saved 25 ΛCDM focused points beside the 25 saved
-w0wa Fisher benchmark points. Solid and dashed curves show the 68% and
-95% two-dimensional Fisher projections. The ΛCDM region is a point at
-$`(w_0,w_a)=(-1,0)`$ in the right panel. The shaded region shows the
-dark-energy prior intended for MCMC examples 3 and 4: both $`w_0`$ and
-$`w_0+w_a`$ lie in $`[-1.3,-0.7]`$. The red diamonds and contours use
-the existing **HMCode2020** benchmark with broader priors and center
-$`(\Omega_m,10^9A_s,w_0,w_a)=(0.3,2.1,-0.9,0)`$. They illustrate the
-effect of freeing dark energy in that Fisher approximation; they are
-not an EE2 forecast for example 4 or a replacement for focused draws
-inside the examples' priors.
+The figure places the saved 25 ΛCDM focused points beside 25 reproducible
+w0wa Fisher proposals. Every red diamond satisfies the proposed example 4
+parameter ranges and its baryon-density and alignment-amplitude prior cuts;
+the gray region shows its independent $`w_0`$ and $`w_0+w_a`$ ranges of
+$`[-1.3,-0.7]`$. Solid and dashed curves show 68% and 95% two-dimensional
+Fisher covariance ellipses. The ΛCDM region is a point at
+$`(w_0,w_a)=(-1,0)`$ in the right panel.
+
+The saved **HMCode2020** w0wa Fisher covariance was computed at
+$`(w_0,w_a)=(-0.9,0)`$. For this width comparison, its Gaussian ellipse and
+the proposal center are translated to the common ΛCDM fiducial
+$`(\Omega_m,10^9A_s,w_0,w_a)=(0.3,2.1,-1,0)`$. This translation does not
+recompute the Fisher matrix or truncate the ellipse at the prior boundary.
+The [25 proposal coordinates](figures/lcdm_w0wa_space_prior_points.npz)
+illustrate the prior-compatible region; they are not yet scored MCMC focused
+points or an EE2 forecast for example 4.
 
 ![LSST Y1 ΛCDM and w0wa Fisher regions](figures/lcdm_w0wa_space.png)
 
-**Redraw the figure from saved inputs.** From the activated `Cocoa/`
+**Redraw the figure and proposal coordinates from saved inputs.** From the activated `Cocoa/`
 directory, run:
 
 ```bash
