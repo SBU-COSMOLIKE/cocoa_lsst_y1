@@ -1500,23 +1500,30 @@ per evaluation in **each** of CosmoLike and CAMB time, measured against
 the first passing candidate. Scores and timings taken during the scoring
 run do not choose the setting. The last column times the same ten
 w0wa-bank rows with $`w_0=-1`$ and $`w_a=0`$ for both settings. It
-estimates the cost of using the w0wa setting in a ΛCDM calculation while
-holding the other coordinates fixed.
+adds the measured CosmoLike and CAMB times before comparing the settings;
+the other coordinates stay fixed.
 
-| Likelihood | Selected w0wa MCMC change from ΛCDM | Maximum focused selected → finer $`\Delta\chi^2`$ | Maximum focused reference → finer $`\Delta\chi^2`$ | Added ΛCDM CosmoLike / CAMB time |
-| --- | --- | ---: | ---: | ---: |
-| Cosmic shear | `kmax_boltzmann: 10` | 0.00910 | 3.26×10⁻⁶ | 5.95% / 0.35% |
-| 3×2pt | Turn off the non-Limber early exit for galaxy clustering and galaxy–shear: set `nonlimber_tolerance_gg=0` and `nonlimber_tolerance_gs=0` | 0.00719 | 2.71×10⁻⁵ | 8.08% / 0.25% |
+| Likelihood | Maximum focused $`\Delta\chi^2`$ with ΛCDM setting on w0wa bank | Selected w0wa MCMC change from ΛCDM | Maximum focused selected → finer $`\Delta\chi^2`$ | Maximum focused reference → finer $`\Delta\chi^2`$ | Added ΛCDM CosmoLike + CAMB time |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Cosmic shear | 0.00910 | `kmax_boltzmann: 10` | 0.00910 | 3.26×10⁻⁶ | 0.45% |
+| 3×2pt | 0.01166 | Turn off the non-Limber early exit for galaxy clustering and galaxy–shear: set `nonlimber_tolerance_gg=0` and `nonlimber_tolerance_gs=0` | 0.00719 | 2.71×10⁻⁵ | 0.66% |
+
+The ΛCDM setting passes the 0.2 limit at all 25 w0wa focused points
+for both likelihoods. The stricter w0wa controls are chosen by
+the low added cost rule, rather than changes needed to pass the wider
+w0wa focused region. The saved per-point shear distance arrays are
+identical at `kmax_boltzmann` 5 and 10; this bank shows no measured
+shear accuracy gain from that increase.
 
 `kmax_boltzmann` is a likelihood option that asks CAMB for a wider
-$`P(k)`$ range. The CosmoLike timing column measures the whole likelihood
+$`P(k)`$ range. The CosmoLike timer measures the whole likelihood
 call after CAMB, including receiving and interpolating $`P(k)`$; it does
 not isolate the projection kernels. On the ten paired ΛCDM shear rows,
 the likelihood mean changes from 0.02365 to 0.02505 s, while CAMB
-changes from 1.381 to 1.386 s. The 5.95% change is about 0.00141 s
-per likelihood call and about 0.45% of the two measured components
-together. The timing record does not isolate the operation responsible
-for the likelihood change.
+changes from 1.381 to 1.386 s. The likelihood component rises by 5.95%
+(about 0.00141 s), and CAMB rises by 0.35%. For 3×2pt, the component
+changes are 8.08% and 0.25%. The timing record does not isolate the
+operation responsible for the shear likelihood change.
 
 The same w0wa banks include 50 broad-prior draws per likelihood. The
 selected MCMC controls fail the 0.2 limit on 19 draws in each bank. The
