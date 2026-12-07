@@ -367,6 +367,8 @@ def test_focused_native_accuracy(
         config=NATIVE_FAMILIES[family],
         directory=directory,
         table_hash=table_hash,
+        reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
+        finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
     )
 
 

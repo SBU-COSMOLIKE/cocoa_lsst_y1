@@ -68,13 +68,14 @@ This guide records what LSST Y1 runs and what it measured.
         2. [How the points are drawn](#nmodels_draw)
         3. [The N-random-models figure](#nmodels_figure)
         4. [Measured N-random-models results](#nmodels_results)
-    10. [Baryonic feedback checks](#baryon_checks)
-    11. [The photo-z convention checks](#photoz_conventions)
+    10. [Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)
+    11. [Baryonic feedback checks](#baryon_checks)
+    12. [The photo-z convention checks](#photoz_conventions)
         1. [Redshift-table state](#nz_cache_roundtrip)
-    12. [The non-Limber checks](#nonlimber_checks)
-    13. [The sector-ladder cache check](#cache_ladder)
-    14. [Setting sequences](#setting_sequences)
-    15. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+    13. [The non-Limber checks](#nonlimber_checks)
+    14. [The sector-ladder cache check](#cache_ladder)
+    15. [Setting sequences](#setting_sequences)
+    16. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
     1. [Analysis and emulator bounds](#emulator_training_range)
     2. [Saved comparison figures](#emulator_figures)
@@ -900,6 +901,42 @@ with local multipliers of 2. A marker above the dashed $`\Delta\chi^2=0.2`$ line
 means that at least one point fails, not that every point fails. These
 stress points are separate from the focused MCMC checks.
 
+The table separates the two point sets and the three numerical comparisons.
+For both sets, **MCMC → reference** compares the MCMC
+level 0, local (1, 1, 1) setting with level 7, local (2, 2, 2);
+**MCMC → finer** compares that same MCMC setting with level 7, local
+(4, 4, 4). **Reference → finer** tests convergence of the two refined
+calculations. The focused and prior-tail point sets differ, so their maxima
+must not be compared row by row.
+
+**Maximum Δχ² at 25 focused points**
+
+| Likelihood | MCMC → reference | MCMC → finer | Reference → finer |
+| --- | ---: | ---: | ---: |
+| Cosmic shear, NLA | 0.001183 | 0.001183 | 1.13×10⁻¹¹ |
+| Cosmic shear, TATT | 0.001343 | 0.001343 | 1.29×10⁻¹¹ |
+| 2×2pt, NLA | — | — | — |
+| 2×2pt, TATT | — | — | — |
+| 3×2pt, NLA | 0.002035 | 0.002035 | 1.21×10⁻¹¹ |
+| 3×2pt, TATT | 0.002185 | 0.002185 | 1.41×10⁻¹¹ |
+
+**Maximum Δχ² at ten prior-tail points**
+
+| Likelihood | MCMC → reference | MCMC → finer | Reference → finer |
+| --- | ---: | ---: | ---: |
+| Cosmic shear, NLA | 3.217 | 3.217 | 6.81×10⁻⁹ |
+| Cosmic shear, TATT | 4.227 | 4.227 | 6.84×10⁻⁹ |
+| 2×2pt, NLA | 0.003129 | 0.003129 | 4.07×10⁻¹⁴ |
+| 2×2pt, TATT | 0.003129 | 0.003129 | 4.11×10⁻¹⁴ |
+| 3×2pt, NLA | 3.438 | 3.438 | 8.51×10⁻⁹ |
+| 3×2pt, TATT | 4.462 | 4.463 | 8.54×10⁻⁹ |
+
+The dash identifies the missing 2×2pt focused measurement; the
+2×2pt entries in the prior-tail table are measured stress results, not substitutes
+for a focused MCMC check.
+[Focused scores](figures/focused_3x2pt_nla.txt) ·
+[Both-reference prior-tail scores](figures/native_reference_stability.tsv)
+
 **Conclusion.** Nine of the 17 candidates pass all six likelihoods at
 all ten stress points. The gray-band postprocessing choice is level 0
 with local multipliers (8, 2, 2). Its largest distance is
@@ -1350,6 +1387,45 @@ integration error at fixed CAMB.
 [All 75 distances](accuracy_nmodels75_example2_seed137.txt) ·
 [Focused vectors at MCMC settings](accuracy_nmodels75_example2_seed137_ordinary.npz) ·
 [Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
+
+### Accuracy requirement: ΛCDM vs w0wa <a name="lcdm_w0wa_accuracy"></a>
+
+The [N-random-models check](#nmodels_check) measures the full MCMC
+setting at 50 broad and 25 focused points of ΛCDM: its example 2 fixes
+$`w_0=-1`$ and $`w_a=0`$. The [native integration check](#native_integration_accuracy)
+uses w0wa points but holds CAMB fixed, so it does not measure the full
+MCMC setting there. Examples 3 and 4 must be tested with both dark-energy
+coordinates varying before their numerical settings can be judged over
+their w0wa parameter space.
+
+The figure places the saved 25 ΛCDM focused points beside the 25 saved
+w0wa Fisher benchmark points. Solid and dashed curves show the 68% and
+95% two-dimensional Fisher projections. The ΛCDM region is a point at
+$`(w_0,w_a)=(-1,0)`$ in the right panel. The shaded region shows the
+dark-energy prior intended for MCMC examples 3 and 4: both $`w_0`$ and
+$`w_0+w_a`$ lie in $`[-1.3,-0.7]`$. The red diamonds and contours use
+the existing **HMCode2020** benchmark with broader priors and center
+$`(\Omega_m,10^9A_s,w_0,w_a)=(0.3,2.1,-0.9,0)`$. They illustrate the
+effect of freeing dark energy in that Fisher approximation; they are
+not an EE2 forecast for example 4 or a replacement for focused draws
+inside the examples' priors.
+
+![LSST Y1 ΛCDM and w0wa Fisher regions](figures/lcdm_w0wa_space.png)
+
+**Redraw the figure from saved inputs.** From the activated `Cocoa/`
+directory, run:
+
+```bash
+python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py
+```
+
+The full-setting comparison will use separate, reproducible 25-point
+banks inside the actual priors of examples 3 and 4, with their CAMB and
+nonlinear models held fixed across each numerical candidate and its
+refined reference. All candidate distances and paired CosmoLike/CAMB
+times must be saved before an example setting or likelihood-class
+default changes. The accuracy requirement is $`\Delta\chi^2<0.2`$ at
+each focused point; broad-prior failures guide postprocessing.
 
 ### Baryonic feedback checks <a name="baryon_checks"></a>
 
