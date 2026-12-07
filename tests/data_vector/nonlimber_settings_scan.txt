@@ -28,5 +28,5 @@
 
 # rule: the fastest setting whose largest delta chi2 over all 50 points is < 0.2; settings within 2 standard errors of its time (paired over the points) tie, and the first listed setting wins the tie
 # timing tie-break only: lmax_nonlimber 225, nonlimber_tolerance_gs 0, nonlimber_tolerance_gg 0.0001
-# shipped (likelihood/combo_3x2pt.yaml): lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001, nonlimber_tolerance_gg 0.0001
-# verdict: PASS, shipped maximum delta chi2 0.09697 against cap 400 with both exits off (required < 0.2)
+# Lambda-CDM example (likelihood/combo_3x2pt.yaml + EXAMPLE_EVALUATE2.yaml): lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001, nonlimber_tolerance_gg 0.0001
+# verdict: PASS, Lambda-CDM example maximum delta chi2 0.09697 against cap 400 with both exits off (required < 0.2)

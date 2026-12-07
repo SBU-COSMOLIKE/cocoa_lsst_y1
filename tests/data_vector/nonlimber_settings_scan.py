@@ -907,8 +907,8 @@ def summarize_scan(
     in_use,  # list of (gg, gs) tolerances in use per setting, or None
     recorded,  # the likelihood settings the example runs with
     space,  # "real" or "fourier"
-    shipped,  # {key: value} of the class yaml
-    class_yaml,  # the class yaml path, relative to the project
+    shipped,  # effective Lambda-CDM example controls
+    class_yaml,  # class and example yaml paths, relative to the project
     threads,  # OpenMP threads per process
     size,  # number of processes
     camb_physics,  # dict of checked CAMB settings of this process
@@ -926,14 +926,14 @@ def summarize_scan(
                         None in Fourier space.
       recorded        = the likelihood settings the example runs with.
       space           = "real" or "fourier".
-      shipped         = {key: value} of the class yaml.
-      class_yaml      = the class yaml path, relative to the project.
+      shipped         = effective Lambda-CDM example controls.
+      class_yaml      = class and example yaml paths, relative to the project.
       threads         = OpenMP threads per process.
       size            = number of processes.
       camb_physics    = dict of checked CAMB settings of this process.
 
     Returns:
-      0 when the measured class setting passes the accuracy limit, 1 otherwise.
+      0 when the measured Lambda-CDM example setting passes, 1 otherwise.
 
     Raises:
       RuntimeError when a process failed or a point has no result.
