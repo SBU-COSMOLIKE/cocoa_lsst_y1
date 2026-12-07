@@ -24,7 +24,7 @@
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/source.yaml": "3979630a060e78f4e2c32dbb29285baa54ae247760343922b0ee3f03b6b32d3b"
     },
     "files": {
-      "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py": "d1f296372f9c591b8be91913a4683d65e72e7be1a2a7d6f93402aeac01cdbd49",
+      "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py": "7e10da810998e6eda1fe1ed8242dda1dcb3ffa55b4b22d9c8b2c257e80783a95",
       "projects/lsst_y1/tests/cocoa_test_utils.py": "0b55f5e2e2a9e057f3eb2d2ce713684bab22a059248d11d40b24f0ddbcb139f7",
       "projects/lsst_y1/tests/mcmc_w0wa_fisher.py": "e69271b4d2cb2c21eeefd8b53681b8a16b6d684f8fc8324eba98feeb6b494ca4",
       "projects/lsst_y1/likelihood/.gitignore": "547bcdfbebb3aacfd59a831c1a87f7806e1bc693e9a794b77f03b3980256db5d",
@@ -38,7 +38,6 @@
       "projects/lsst_y1/interface/.gitignore": "ce7820d16715bdc335ead2b331377bc34f6bd58f9ee93dbe93681a545390b6cc",
       "projects/lsst_y1/interface/MakefileCosmolike": "d85d8115ec2a7c106a368e310cbde6c16239090613361bbe7e1bb1afe7b828db",
       "projects/lsst_y1/interface/cosmolike_lsst_y1_interface.py": "cde28bfaee7c36c843e8716fd40167812c3e60ef60db1be9d949dbca08349d87",
-      "projects/lsst_y1/interface/cosmolike_lsst_y1_interface.so": "f829033d693eff152c885308030089f8d9dc0114c8cfd0b10d5bc581752a11c5",
       "projects/lsst_y1/interface/cosmolike_lsst_y1_notebook_wrappers.py": "97381694c52fb6c4c15a13ae8cf5f19f1013d85fc8f4d9e7cf74c496b124c933",
       "projects/lsst_y1/interface/interface.cpp": "23db819138c9dee9a44c11cc700e3d19b57ffaf87046e5f45206d6e4a887995c",
       "projects/lsst_y1/mcmc/EXAMPLE_EMUL2_NAUTILUS1.py": "dccc36362ed0a86fc1dd67d13aeaafb631eb3b009fbaa0921bf3f9828346b5b2",
@@ -117,12 +116,12 @@
       "external_modules/code/cosmolike_core/shared_test_units/harness.py": "eedc8157abe3266446fbd66f3c2b8811ae752cdb40be3577d122d4073b7d7ad3",
       "external_modules/code/cosmolike_core/shared_test_units/nonlimber_bias.py": "8969b7a3ec4a702d8cfeab23eee2ccedd9f3c5c69ad2d582b4c058530c129cc8",
       "external_modules/code/cosmolike_core/shared_test_units/plot_fastpt_sweep.py": "044af1e65bf76097bcd08735efc4577b7e6555585fbf12c9641277a929d7150b",
-      "external_modules/code/cosmolike_core/shared_test_units/projection_suites.py": "f4338b5c699c39f3fb62ecdafe5c0a4ca2d678d489a13a8524827a9e11924bde",
+      "external_modules/code/cosmolike_core/shared_test_units/projection_suites.py": "79a75f675363bb33359fbd27fc6397e21ed67aedc0bd276d4aa8c0a5affdfffa",
       "external_modules/code/cosmolike_core/shared_test_units/redshift.py": "f44ba5781d76f5df346c86c24bee068e8f680fbc7c4cb17303d43017a7572c07",
       "external_modules/code/cosmolike_core/shared_test_units/redshift_cache.py": "6ec4d9bdba8d99d23cfa1a799e5cd02a6357ed3fdc96d736d915aeeeaecbad91",
       "external_modules/code/cosmolike_core/shared_test_units/redshift_figures.py": "d782849a537169f8b0692036a8870d3a98fbcb51d01582c01035754b08b2e28f",
       "external_modules/code/cosmolike_core/shared_test_units/redshift_study.py": "e7e0af5f4bc5e5aea8f98eeffdc8727dee522abadf9362fb430d6196159af081",
-      "external_modules/code/cosmolike_core/shared_test_units/refined_cost.py": "f2af96e8e8da9cf583c364fd17c25736058229b22b0ef0a17f59f5ab804d8d82",
+      "external_modules/code/cosmolike_core/shared_test_units/refined_cost.py": "062b9c730dda81ff371c529f7afd5aad8499ce61f8150f8c5ac16a17f656efdc",
       "external_modules/code/cosmolike_core/shared_test_units/suites.py": "de00ec65f4bddc2fd1f02d22fcb275e17c4f1ee47007483300d1a2db6700aba4",
       "external_modules/code/cosmolike_core/shared_test_units/tests/allocator_zero_check/README.md": "5a7b7ff9dbce819c267d7574f1eb06f2d88ddfbf80db1414a3b371249b0c3c75",
       "external_modules/code/cosmolike_core/shared_test_units/tests/allocator_zero_check/check_allocators.c": "b5a571628e62b36206c169d36bf508e39faf92f715d72ccac7cc05e1941e3f85",
@@ -790,40 +789,6 @@
       "external_modules/code/CAMB/LICENCE.txt": "1d1550a9a86bb8d72ae11bdb2e54644242c51cd16e6015320896e2ecb45a78ed",
       "external_modules/code/CAMB/MANIFEST.in": "993c653b29c767d02b511b81dec018d9346de4b731cb6e068d937db06689c088",
       "external_modules/code/CAMB/README.rst": "e2f6f5f45eef55fd51e3b9a9dec834fde2d3254d248f660729c751d5b094f9a4",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/HighLExtrapTemplate_lenspotentialCls.dat": "506ddef3d81ae0b5e62b675742c87f0de09fa2b39a31fdebf3091d3e0197c44f",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/PArthENoPE_880.2_marcucci.dat": "994c68f11ecbd33ecf6e631a0432ffc4b80068bfe972ab98fd235420aad67d8e",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/PArthENoPE_880.2_standard.dat": "99e82051a70b8a73eed112959a5bf42bc1ea9e0e08860d65ae75fe97ce09b187",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/PRIMAT_Yp_DH_Error.dat": "30dc21b0152b13d9a31f29378b063aa690eca10092963ed5b96d9a322f26b16d",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/PRIMAT_Yp_DH_ErrorMC_2021.dat": "ea5adce061720b937d8abda3a04a384aedaab3168dbf17414ff600cc91a7160c",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/PRIMAT_Yp_DH_ErrorMC_2024.dat": "dd70d7fa970a43277927be277c57f2c20a84818f2283d15d29504a098f44919e",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/__init__.py": "1f659f0faa743498883ca67ef3eed34ab10093757ecd044f791a760d8713c062",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/_command_line.py": "85a509edfc8cc49ac04b13ef5e9e36588e0d30540ef7936ec4e7d060c1beb2db",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/_compilers.py": "512ad25f4ec392ef307f908868be573b41b8f724bd230402b6509c298797c2ec",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/_config.py": "5fa0a36a7364d591628e06876fa4bc153e341e3e33347e6e9309a7fb1da1d52e",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/_ini.py": "4356d25b84fe289fbabaf9c49db866f5c6bb512f252d5dc0b4ad51d7a7983bea",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/baseconfig.py": "6af3e204c323812789ff0ac379668e21817aa8f5758e8a0de5be48cb20705884",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/bbn.py": "879304e01c5df30eb38707e29ffc7cf7c6595f452a36382abcfbfca5189b78ec",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/bispectrum.py": "5f4c8eb80d94fccad9ab56a8ce9f71801256ce2cfac947d6398a65cc4daa0b3d",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/camb.py": "51db464a9d582fc54b5d34c98f4b252b7b949c19408797ea18f94476959d238c",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/camblib.so": "95870be73431b52665681394ca72594df5d812cf5e6f0485bbdfc940f18343ca",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/constants.py": "43e40ba181fc88a033e851f0ee86a345777b9bb2437bb09e84261d8acd28090d",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/correlations.py": "ea4d56f2fa606d7d13ac9e8ce3fe7017547b171b47ba2fc7cb9b1723b0d57d64",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/dark_energy.py": "1eee14318eb9de8f74c3194660dc64b286a9cafafbfbb43ab6c5660c51e686d4",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/emission_angle.py": "0ae34832bbd60e5182b00210b13f6e4aed3f63158e23a4ef77d7fb7a6af90c4d",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/inifile.py": "4b37c093ebadbdfaa174682c7b5bda7b24e03636c0966870b8401bb34cfbfbb2",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/initialpower.py": "8d25211d09075e92ce293b1487e060c04f2ad515c697e3b097d2a3ee8c77b8db",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/mathutils.py": "d2929114f234f3334915955227a84b0574a6c0a21fb922ac7f5d932c5ae70c5d",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/model.py": "dbd9209a61cae6ac62ab02b3fb550ca76db799306345be894fddd4dd08029e56",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/nonlinear.py": "d51556ec87421d0654773133b102a864ccd602b33554da0432f1e0421855212b",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/postborn.py": "a05a5d52fcafb48e7ef1954b162bf964e423e1c2d4f48c4d2ac90301ea61b5ee",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/recombination.py": "f42223b2e416a9a409fc5f0f47e0b18abe763d49c1980a8257b3033919a7544a",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/reionization.py": "dbc12e641b2fea6db9c26277cb96ebefe87a98991594c4849d3e52c3ec678fa7",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/results.py": "8c2a80b8ad28e4230d9480e8bab601aa9880553227408da6cfd70f06cdb4d42f",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/sources.py": "09cf44a5b274fb0d0943039d56ab16f0cef0ce63899c856940f68431ab4b03c6",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/symbolic.py": "c648c3570b830208d8cf6a79a8c83100bdb69677c0725b46d3f91023a73791ab",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/tests/camb_test.py": "c40622a591df883583ddc56987d33eb6ec0644e8ea6e3292534e86e58809d2b8",
-      "external_modules/code/CAMB/build/lib.macosx-11.0-arm64-cpython-311/camb/tests/hmcode_test.py": "9ef8f8665632f4e79a22aee405abd6c731e296fef756411c85cf91db285f0f24",
       "external_modules/code/CAMB/camb/HighLExtrapTemplate_lenspotentialCls.dat": "506ddef3d81ae0b5e62b675742c87f0de09fa2b39a31fdebf3091d3e0197c44f",
       "external_modules/code/CAMB/camb/PArthENoPE_880.2_marcucci.dat": "994c68f11ecbd33ecf6e631a0432ffc4b80068bfe972ab98fd235420aad67d8e",
       "external_modules/code/CAMB/camb/PArthENoPE_880.2_standard.dat": "99e82051a70b8a73eed112959a5bf42bc1ea9e0e08860d65ae75fe97ce09b187",
@@ -840,7 +805,6 @@
       "external_modules/code/CAMB/camb/bbn.py": "879304e01c5df30eb38707e29ffc7cf7c6595f452a36382abcfbfca5189b78ec",
       "external_modules/code/CAMB/camb/bispectrum.py": "5f4c8eb80d94fccad9ab56a8ce9f71801256ce2cfac947d6398a65cc4daa0b3d",
       "external_modules/code/CAMB/camb/camb.py": "51db464a9d582fc54b5d34c98f4b252b7b949c19408797ea18f94476959d238c",
-      "external_modules/code/CAMB/camb/camblib.so": "95870be73431b52665681394ca72594df5d812cf5e6f0485bbdfc940f18343ca",
       "external_modules/code/CAMB/camb/constants.py": "43e40ba181fc88a033e851f0ee86a345777b9bb2437bb09e84261d8acd28090d",
       "external_modules/code/CAMB/camb/correlations.py": "ea4d56f2fa606d7d13ac9e8ce3fe7017547b171b47ba2fc7cb9b1723b0d57d64",
       "external_modules/code/CAMB/camb/dark_energy.py": "1eee14318eb9de8f74c3194660dc64b286a9cafafbfbb43ab6c5660c51e686d4",
@@ -859,13 +823,6 @@
       "external_modules/code/CAMB/camb/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "external_modules/code/CAMB/camb/tests/camb_test.py": "c40622a591df883583ddc56987d33eb6ec0644e8ea6e3292534e86e58809d2b8",
       "external_modules/code/CAMB/camb/tests/hmcode_test.py": "9ef8f8665632f4e79a22aee405abd6c731e296fef756411c85cf91db285f0f24",
-      "external_modules/code/CAMB/camb.egg-info/PKG-INFO": "9f2bfadfd8b2cbac847b9b145d287a8c57f2278022980cb26f5c58662edd2f26",
-      "external_modules/code/CAMB/camb.egg-info/SOURCES.txt": "656c34b66a128105581d3149dc32b044fc1f87e6ba8777927523c58152ca31fa",
-      "external_modules/code/CAMB/camb.egg-info/dependency_links.txt": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-      "external_modules/code/CAMB/camb.egg-info/entry_points.txt": "ee491cc96e0abc04e1b904de58831c31d6fe39f7bbe8193e9ec39c787a3d6ea7",
-      "external_modules/code/CAMB/camb.egg-info/not-zip-safe": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-      "external_modules/code/CAMB/camb.egg-info/requires.txt": "e43794354ed16aad688c6c3dcc6254edf3b522eebfc5eb69a739382e4b0b6e51",
-      "external_modules/code/CAMB/camb.egg-info/top_level.txt": "e6f80c5d28144fefb5185b437719116e7026f6565907291b11e72275498a4468",
       "external_modules/code/CAMB/docs/CAMBdemo.html": "6244f3c448da2e42e9462a103c876b0973fcb43af2eec8036655e36a42065fe7",
       "external_modules/code/CAMB/docs/CAMBdemo.ipynb": "6e42dab33212df9fc65c280b55e89f9447eecc11c197ec52711f0f93106863a1",
       "external_modules/code/CAMB/docs/README_pypi.rst": "49958fb70027327ebceb998fb4184bacfd6a558d061003d31ab39b6054399e45",
@@ -908,97 +865,6 @@
       "external_modules/code/CAMB/fortran/Makefile_main_osx.patch": "8489d8c5eb68139e8e649bc19ed383359675af1399bdb33098130e6777049939",
       "external_modules/code/CAMB/fortran/MathUtils.f90": "9ea00db27cd93dbb1938ee04793202325661021878e414afe6f0ca8c9bd04874",
       "external_modules/code/CAMB/fortran/PowellMinimize.f90": "11c9555bdf7bb2dd92033c4578801e3ae183ef21db032b46a1e280dd4d656ebd",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkAge21cm.d": "a163a421da82e6b7632fd89e1f779949ecd9dbca1664a55007d61362e0906688",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkAge21cm.o": "60aa92de6a21623321e035e15cdbe04515e7d75751b6382b99e668d9d0b94d39",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyFluid.d": "6bf71442ef34e87ae441100b7bf63f58f876361afacb828f9c2f5ce85c2f7023",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyFluid.o": "02272c65c70d0b869bd9ab8bbe34435c04487e8e4545551f8f084150ea55738e",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyInterface.d": "4eda5911a343b8117af5d1d8468eb18d7acbd6839fd8fa0584540bdc73c0a0ca",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyInterface.o": "0405bbe6b6a110d0f2362e45c584fadfcad09d04747d9436cfcd64ad5e8e582f",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyPPF.d": "8c223c0c5d0106445fa09f966830cbeb08570a879e1a2e772e5da4b3097f71d9",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyPPF.o": "d9887a75335851e958293a94f3744bb3f92ddb364b3bf7297ced39a469399565",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyQuintessence.d": "8c176d1c61bfcc40a479b292cb72156c50edc13934a77c51dbf53b82731ce289",
-      "external_modules/code/CAMB/fortran/Releaselib/DarkEnergyQuintessence.o": "9018103f666e58e06ce8ac3a3f365d9c6506343499db155745d8aa3e6f1294f3",
-      "external_modules/code/CAMB/fortran/Releaselib/ExternalNonLinearRatio.d": "84eb756a1d8f271d0cd315b1c02fc9bfe958239e1f0939c68a27c75ca9143078",
-      "external_modules/code/CAMB/fortran/Releaselib/ExternalNonLinearRatio.o": "ec97c341362a496d5edd822102ac8830fcf24519a4f6394b7ff29080e627061e",
-      "external_modules/code/CAMB/fortran/Releaselib/InitialPower.d": "695232934043228c7737635307645a70b1b53294c8120c625f36b6f580b921cb",
-      "external_modules/code/CAMB/fortran/Releaselib/InitialPower.o": "8499bb0b1227cf66c8876e0f9c9210e115895f00afbacd8ca5227777c1ac47b7",
-      "external_modules/code/CAMB/fortran/Releaselib/MathUtils.d": "1bb3d22680fa2fba6969a094eb9732f654f2467fd831ffaa3294f9a22114086d",
-      "external_modules/code/CAMB/fortran/Releaselib/MathUtils.o": "8bb89bdcaf8a08af9c9c7ded2944456fa33abc37f643df3dc4c62c09c67f7e71",
-      "external_modules/code/CAMB/fortran/Releaselib/PowellMinimize.d": "eee4fc74778b19659d9a6ea5f9b83a13325799320dfaa6852c829c13fdc4d31d",
-      "external_modules/code/CAMB/fortran/Releaselib/PowellMinimize.o": "8cc0b2a75b75317667a954eed07d1159494bb25f28f40acd19b9cd355a3ff272",
-      "external_modules/code/CAMB/fortran/Releaselib/SecondOrderPK.d": "c3eafb0be29c155ea55d8295389ee6e11e11d3cfa1512a7320f7d63221aa3b4c",
-      "external_modules/code/CAMB/fortran/Releaselib/SecondOrderPK.o": "e25b1fd69970ab06a8a595b765cd8625b04d1aa9418563e829ed83fdd52ed73a",
-      "external_modules/code/CAMB/fortran/Releaselib/SeparableBispectrum.d": "c4a3913447eec0c224660574fff6ec71a9c3e40cb672694587210455ccf5ab03",
-      "external_modules/code/CAMB/fortran/Releaselib/SeparableBispectrum.o": "320d0c7e98ebcce1b2948f5f6caaddec3f1563d97ded326c7e655ba5fff83c0a",
-      "external_modules/code/CAMB/fortran/Releaselib/SourceWindows.d": "d3ab2c3572141c9a7f9d59cae3a09fc320feb4e252b523b6ca8a54a814a678e6",
-      "external_modules/code/CAMB/fortran/Releaselib/SourceWindows.o": "55be72b9022373d4fb44ed3735a93a7c9c3e406c7aaf5788fe8803cfcfd0d7e4",
-      "external_modules/code/CAMB/fortran/Releaselib/bessels.d": "ebc6eb4c71f3fc75f28dc3d0ef5d7509b5417fa0d50a5974f33f05cd4d99e3e4",
-      "external_modules/code/CAMB/fortran/Releaselib/bessels.o": "c0e4fb1ad239eaba6064707ab91c7bfdbe3a08af3070a16f2188fabf617db1a6",
-      "external_modules/code/CAMB/fortran/Releaselib/bispectrum.mod": "0e9a893b2ac7e3aed25e39a21ed315cdd35aeda176e094ec3f82aeeb65fb9b9d",
-      "external_modules/code/CAMB/fortran/Releaselib/camb.d": "4db176b1511db44c522fd575b7217fc8063dc2f0e36ec5a93404d87670c02c4b",
-      "external_modules/code/CAMB/fortran/Releaselib/camb.mod": "442a85c2d72be56d888131c04f79c24d03cc28c4b8e4eaa67237f6ad23a23006",
-      "external_modules/code/CAMB/fortran/Releaselib/camb.o": "d6fe16a54da77e1d23e9cce6fb985ca4b4c556264c2dd1d67306b2ed67fb8ce5",
-      "external_modules/code/CAMB/fortran/Releaselib/camb_python.d": "33726a97443c440747743f98cd6a01f6981bac020a931939f144fbe8778c759c",
-      "external_modules/code/CAMB/fortran/Releaselib/camb_python.o": "b87d26003793e313abf240da79fef478c2f4482779e198f78b5f0b0eae378eab",
-      "external_modules/code/CAMB/fortran/Releaselib/camblib.so": "95870be73431b52665681394ca72594df5d812cf5e6f0485bbdfc940f18343ca",
-      "external_modules/code/CAMB/fortran/Releaselib/cambmain.mod": "3a4dfec034ae63da1e80c97dcdf64ef9d62e99cfb4c93a772604a5c60136e084",
-      "external_modules/code/CAMB/fortran/Releaselib/classes.d": "37a82149be13a44b48ce886a425b20dec9d409ed8c4b679ebbff9494942ece95",
-      "external_modules/code/CAMB/fortran/Releaselib/classes.mod": "6cc97ac48f522dde5402b0c906aa02004b28a11a38985222f9ded9834cece16f",
-      "external_modules/code/CAMB/fortran/Releaselib/classes.o": "f3655ca376f3d489e4680a6fe8420183cf3b2d0f085006b5936c17f7308189eb",
-      "external_modules/code/CAMB/fortran/Releaselib/cmbmain.d": "9d1f0d0ae0292cadaf90f92292ac599ddf75f6435fd3963f6e4a57efe34da971",
-      "external_modules/code/CAMB/fortran/Releaselib/cmbmain.o": "28ee7eaf7e7510c6f262368fee326b067669351384a82ffcade37ad36f8b494e",
-      "external_modules/code/CAMB/fortran/Releaselib/compiler.ver": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-      "external_modules/code/CAMB/fortran/Releaselib/config.d": "6b71de46b3e41fbf19b091844d3d4d819ba3b8c9328a7bc5646f2e2143f20c17",
-      "external_modules/code/CAMB/fortran/Releaselib/config.mod": "e08ad0c7d77a7e6b904c0236e27480f4ca291a28a479029b1ae8d4222b830f04",
-      "external_modules/code/CAMB/fortran/Releaselib/config.o": "d2ff8e8ee8fbfdfefa50ff451d11b3ca5b42a09295a28f66e773fe066d0e681a",
-      "external_modules/code/CAMB/fortran/Releaselib/constants.d": "1ae2ac7fe1585c5a3a02bbfbe02f67eade993916fb1f0afe40bc56ead06cc2b8",
-      "external_modules/code/CAMB/fortran/Releaselib/constants.mod": "d8aaa791f14c080aa283fd3ec39e177c5a24baef845a38b48c288461e0e95dc4",
-      "external_modules/code/CAMB/fortran/Releaselib/constants.o": "dff97e1460d3cfb9e687f65d520d91ee463ad90366bb2551eb7224f8ba927dcb",
-      "external_modules/code/CAMB/fortran/Releaselib/cosmorec.d": "589b425d59bc17a99206222da69579e8359c8a681954132c57d84122c4ad7f55",
-      "external_modules/code/CAMB/fortran/Releaselib/cosmorec.mod": "4cdd531d4271cbaf973b6021af4613f0e8bd67814c92cb4eb10fe20903fb0a8b",
-      "external_modules/code/CAMB/fortran/Releaselib/cosmorec.o": "d7c7f49202583907000678417b7bc8de8166faeaa9adaaff9f1c718caa4287ff",
-      "external_modules/code/CAMB/fortran/Releaselib/darkage21cm.mod": "b3217513ec3f33e5c62bf185788b2c37b4aa43fe5dca607892ef7d6ace39195f",
-      "external_modules/code/CAMB/fortran/Releaselib/darkenergyfluid.mod": "0d10b4f81dc0e6eaba2580e5b344d46b5b9fccf2a5dad2f7c9dbf4b0f6cf9d9c",
-      "external_modules/code/CAMB/fortran/Releaselib/darkenergyinterface.mod": "e49c91252c16e19d946e370daca73c02153bbae9c12929a47d92d038d92a7f40",
-      "external_modules/code/CAMB/fortran/Releaselib/darkenergyppf.mod": "ee4e0ca7f63b6a870b0379dcf71d6adb5199d3fe417379e067a9a419105ab2cc",
-      "external_modules/code/CAMB/fortran/Releaselib/equations.d": "d709de1ee5078293ed5bd89e66bda60af9377b8323720e200c2b9003bb728eb9",
-      "external_modules/code/CAMB/fortran/Releaselib/equations.o": "d33082a219c595f5a377c7796b718178fad6199dc5fa2f5ab96a1b9b8590ed27",
-      "external_modules/code/CAMB/fortran/Releaselib/externalnonlinearratio.mod": "cd350bf4b562f51908eb0ed64a21b03e8e4f1d9b272ecb1a0fd0c2daafc5efbf",
-      "external_modules/code/CAMB/fortran/Releaselib/gaugeinterface.mod": "b41cdda03a2085436b22c43aaa730abf351bbe87163b9b3b5ea1207297972877",
-      "external_modules/code/CAMB/fortran/Releaselib/halofit.d": "a52fff1bf9d8d82ce170a5a1bbeb0d3a822a6f4b782f1f73aa2d17f00dde4149",
-      "external_modules/code/CAMB/fortran/Releaselib/halofit.o": "4d55cd994e9f50303a1ab937822326989dfc3c7bbcb4fa949ee9f2a50b28e405",
-      "external_modules/code/CAMB/fortran/Releaselib/handles.mod": "fed19de85889ceb79281e71d9a90827d851b6fc655b8b6ac2aebd81642a481a8",
-      "external_modules/code/CAMB/fortran/Releaselib/initialpower.mod": "54acf5536b97a6f8d2e8499987a6898602e13cd46f36531348f184153d885b88",
-      "external_modules/code/CAMB/fortran/Releaselib/lensing.d": "633b23a6a817fb9c5f13edffb3c455b5a94ad011ecb36ca81594de0d3b41ad63",
-      "external_modules/code/CAMB/fortran/Releaselib/lensing.mod": "2b9da989c85641180e47e228bfdc382fe12f08cb26106ad6dce0400a7b127ea3",
-      "external_modules/code/CAMB/fortran/Releaselib/lensing.o": "8c24e58a41c36910a0c02f947bbad79697d4966422c5ce8f01f487570655a968",
-      "external_modules/code/CAMB/fortran/Releaselib/massive_neutrinos.d": "ff52759382ed71c10ac1d77d5c0e8a2df9429b9c7638dc8abad2e4ca8f927a9b",
-      "external_modules/code/CAMB/fortran/Releaselib/massive_neutrinos.o": "a4a5e1d66cb8b0e7966d8a2fbea5adb0f3602dfe7dc7a3928bdaf10b2a2600cb",
-      "external_modules/code/CAMB/fortran/Releaselib/massivenu.mod": "dda6f11ddfed295b56d1c26ab355426a9a924081215495d1398fc12209de0f43",
-      "external_modules/code/CAMB/fortran/Releaselib/mathutils.mod": "b75e19750fce3f5a67246b47f51d22088c7c82e4ca14f92406b283239fea1287",
-      "external_modules/code/CAMB/fortran/Releaselib/model.d": "1305dcaa6b27f72c3f80e914d986e8f16107787d88e07d462a226199bc7f3913",
-      "external_modules/code/CAMB/fortran/Releaselib/model.mod": "2533a3f99c98b6061e4ce933d45da26a52951816d5854f146fc086a11931180d",
-      "external_modules/code/CAMB/fortran/Releaselib/model.o": "39f9e68a1bf3b6dc25f18e17e93533f4ddfdeac7836e454141f56567a80aa58a",
-      "external_modules/code/CAMB/fortran/Releaselib/nonlinear.mod": "bfac609eb124020bbcdfd4071e23eb54fefd93d49f30d5e63c02a44a1e1d126c",
-      "external_modules/code/CAMB/fortran/Releaselib/powell.mod": "9e23f0f3797fcc140dcdd61dfc38b54774b2cc2c10440faa62b70dec35f6ec51",
-      "external_modules/code/CAMB/fortran/Releaselib/precision.mod": "1b4a9cf4a1539817076dcbab39d6a4caf9e96d38f34bf06950c7e407af00c32d",
-      "external_modules/code/CAMB/fortran/Releaselib/quintessence.mod": "dea9f0483a5a284b5083016fb84f7f9257e9b23e448957dbbbc6c1633e392fe3",
-      "external_modules/code/CAMB/fortran/Releaselib/recfast.d": "30165678e1a220f029cd38bab73c93259ce1a9faf335d35d65c2a470f5640df8",
-      "external_modules/code/CAMB/fortran/Releaselib/recfast.o": "6fc58891e6a2363ca2fe90908c4cf0df63d966cf64675013c31bebbb616aee17",
-      "external_modules/code/CAMB/fortran/Releaselib/recombination.mod": "fe54979319d42758a1383defa0351a5e179f39d24c3ffca2f5a831e73a083b05",
-      "external_modules/code/CAMB/fortran/Releaselib/reionization.d": "e62ec7f9481f7f27ea7bab4787d46259ce0b1933ffb0317d1933b7139fa8772c",
-      "external_modules/code/CAMB/fortran/Releaselib/reionization.mod": "bdbf6fffb878080d9b46e6b47d0080b102bbe4a67b196000be797e9cb986d0d3",
-      "external_modules/code/CAMB/fortran/Releaselib/reionization.o": "71c8f5c26fdbcc4250ecc2f7d9ace978483b06b0dfaff6c414717e266ba4a54c",
-      "external_modules/code/CAMB/fortran/Releaselib/results.d": "60f0842fa3b27126d17134877751673521a273d6da077f72289c4d2ac6e19e0a",
-      "external_modules/code/CAMB/fortran/Releaselib/results.mod": "942de700c6f484d7c29867d297d601aa71e2a86e2f67e6a2ccd7f66f4d09862e",
-      "external_modules/code/CAMB/fortran/Releaselib/results.o": "7ef5bc5a1f865d8bd498fb84e1db1db99b416dbc3579b37b89222d47ba540f1c",
-      "external_modules/code/CAMB/fortran/Releaselib/secondorderpk.mod": "d3d4bd30f8c64d0db8bc01b98e2a868643bc68e995645aeb7cbb37bb239db9cc",
-      "external_modules/code/CAMB/fortran/Releaselib/sourcewindows.mod": "4479ca18f0656d4c852a574ef2194362be26ad8cc0fadba6c75909b7cbbcdf95",
-      "external_modules/code/CAMB/fortran/Releaselib/spherbessels.mod": "4b8020760d5328a1f1ef88e9cf4016ca535ccb86635b90cb05367361d48f4459",
-      "external_modules/code/CAMB/fortran/Releaselib/splines.mod": "867ba7b8543bdb11cbba250e4198177b5682440877a1e5e2256fb7af7142b9f3",
-      "external_modules/code/CAMB/fortran/Releaselib/subroutines.d": "4c466aba894a37bc1f30a3c4a052931e8aec87e5742b561189c510a4f4c12cd6",
-      "external_modules/code/CAMB/fortran/Releaselib/subroutines.o": "5d8c7bd1cb37014fce5ed05d2d0d0a95c3700c84a7839c14d8f7c7e63823657b",
-      "external_modules/code/CAMB/fortran/Releaselib/transfer.mod": "de7aab75bdc2bf1eaa5e4a8a80a9f85449f4760204545d6e4f01ef0ef212fe4a",
       "external_modules/code/CAMB/fortran/SecondOrderPK.f90": "a13b6fe3d39c0494c01bfc8005ca2d2882d4093dc9de8e1dc3a0e99a052e8697",
       "external_modules/code/CAMB/fortran/SeparableBispectrum.f90": "a22410267fb8cc12c9c79e875da051eb67a79c908a94b5d547f797b48cc25dc4",
       "external_modules/code/CAMB/fortran/SourceWindows.f90": "2b621992909eaf20e894af0dcb191018df636bdd67677f87f0be34faafb76d0e",
@@ -1052,41 +918,6 @@
       "external_modules/code/CAMB/forutils/RandUtils.f90": "96557032d8e39558c2c023c743221063c864597048a13b34aafb7bfe35f8d70a",
       "external_modules/code/CAMB/forutils/RangeUtils.f90": "abb411711104b17768eda14fb3ec3b4681e4d42e40515e20eef9c5203922f3dc",
       "external_modules/code/CAMB/forutils/Readme.rst": "8f9ba247a9a53462657b108564e72c371fe5163b195171c6d0d0d4722ea330c9",
-      "external_modules/code/CAMB/forutils/Releaselib/ArrayUtils.d": "5d38db3b4e6b2f70b6f20a112ac7ce760cbd917a5cac9738539bc94a4e1a22dc",
-      "external_modules/code/CAMB/forutils/Releaselib/ArrayUtils.o": "6c0fc173224285b60307ee8e5c6fb4d8b79145ed53071bd10c1421c6ec41ad39",
-      "external_modules/code/CAMB/forutils/Releaselib/FileUtils.d": "dc6b6ba1c282e950b01f0d7a1c90a1c7a2c91c9d7ab4278fa9218a76dc4e3e68",
-      "external_modules/code/CAMB/forutils/Releaselib/FileUtils.o": "83f82dfecaac0e05e28ee8f4fff6390729ab262453732397ef5c1e815fff4f7a",
-      "external_modules/code/CAMB/forutils/Releaselib/IniObjects.d": "982fbe765c46f177582166301563ee96350ac42f970ce259610412d9b5892a7c",
-      "external_modules/code/CAMB/forutils/Releaselib/IniObjects.o": "b03671bff323208ceca2e72e0682dfd6f6b39051d0df518359712107f04dd6c4",
-      "external_modules/code/CAMB/forutils/Releaselib/Interpolation.d": "cca2674bf9e3b260ed6addb3763b2f4820bb48a9760be150650c49f95b68a21e",
-      "external_modules/code/CAMB/forutils/Releaselib/Interpolation.o": "89bbaba8e593d092f395b5b15d8f95a8956e1db506c9949f0228eb53a9b28443",
-      "external_modules/code/CAMB/forutils/Releaselib/MatrixUtils.d": "6ae3adbe832c6c724ddfe8f2047cfcfb5170f3af5176d0c7c80e57fdce2e331b",
-      "external_modules/code/CAMB/forutils/Releaselib/MatrixUtils.o": "f32925a162189121083566c12eed4b82def5732f561c969fdae84b2c88e6a94a",
-      "external_modules/code/CAMB/forutils/Releaselib/MiscUtils.d": "c570d4bd26fc8200a6f6f13ed39c08e58a220a260e556bc5e8d1a2125a640715",
-      "external_modules/code/CAMB/forutils/Releaselib/MiscUtils.o": "5e05f096feb1a3b02df4a95f225623ae5087820c777c328757e6f3f80538a611",
-      "external_modules/code/CAMB/forutils/Releaselib/MpiUtils.d": "c5fdde503cad88247831b74a7ba95be3c00a2608393ff2f723ed2ca4eff361a1",
-      "external_modules/code/CAMB/forutils/Releaselib/MpiUtils.o": "8e204c5b2d41d6abb02f869731e2125c0beef4c1424a812dfa1e8175cf7bda2c",
-      "external_modules/code/CAMB/forutils/Releaselib/ObjectLists.d": "bde7a7180cac98c09559ea3950defc282561822abe398cad2034febfa5b7d194",
-      "external_modules/code/CAMB/forutils/Releaselib/ObjectLists.o": "18dfe47a15c682c891e4340138d8c0a7e8072ceeccf298015cbb92780ec22990",
-      "external_modules/code/CAMB/forutils/Releaselib/RandUtils.d": "44b2d14b03fe647db44845563922a14534d5912038a20f1810e1e06d42009488",
-      "external_modules/code/CAMB/forutils/Releaselib/RandUtils.o": "3a219dfd0d0b210040bf0b28567708ff9cf0b5761589e5f2249572ac718704ed",
-      "external_modules/code/CAMB/forutils/Releaselib/RangeUtils.d": "52e54685d345136a650e1428e68fce0683b3bbf46002a7ae78f03eb142b7addb",
-      "external_modules/code/CAMB/forutils/Releaselib/RangeUtils.o": "1af414ef19fe5e514cebc503510f57e82a6a5a6ad78f170e34912ae6a2fc6fcb",
-      "external_modules/code/CAMB/forutils/Releaselib/StringUtils.d": "5f7954f9f481bd9d8de90a84c14a682e0d74bfb27614d27df6f1a9d341e6ec45",
-      "external_modules/code/CAMB/forutils/Releaselib/StringUtils.o": "710cfdcb49f44b9c9f0bb2728716d3d569f9541aa3d0ab8b2bed89d973d04140",
-      "external_modules/code/CAMB/forutils/Releaselib/arrayutils.mod": "cec4e5cf7af748365f71f47e5b0db1b5e0b3c888fc2d8ef2f5ce4e9ad3b7f342",
-      "external_modules/code/CAMB/forutils/Releaselib/compiler.ver": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-      "external_modules/code/CAMB/forutils/Releaselib/fileutils.mod": "0d314221459fb9866694a0d14c1b98d69b6b3fa75cccb8db590c1021a99fab0f",
-      "external_modules/code/CAMB/forutils/Releaselib/iniobjects.mod": "83cc243fc68ef02ef53857bfbd66c7b5704af6de7daa17d214d2d17496c2ff2c",
-      "external_modules/code/CAMB/forutils/Releaselib/interpolation.mod": "68287218e44ada2e1dcdcd7f8a78db89c72a453ce2880bf2aab28f0713e84e79",
-      "external_modules/code/CAMB/forutils/Releaselib/libforutils.a": "a21e116570ab450e441b69c2f97ab3deffcd446bcb1850507ded8199b3bc93b6",
-      "external_modules/code/CAMB/forutils/Releaselib/matrixutils.mod": "32b9ff58b93f32596aefa5cb694551b00d8721058c9d8c2236d1639370b353ef",
-      "external_modules/code/CAMB/forutils/Releaselib/miscutils.mod": "895a22ddef3e9cdd19825635e7d66051ac8b113e81c82732ab33a0c7b4ec800e",
-      "external_modules/code/CAMB/forutils/Releaselib/mpiutils.mod": "df0afd1d84b230f37be2ea7feaa8ad8b2e4dcd938cab03b94ec6ddb5fe9803e6",
-      "external_modules/code/CAMB/forutils/Releaselib/objectlists.mod": "62da12f6094201ff8d5cfa8bfea23cddc154a926eae4cb5562060d3236602a6c",
-      "external_modules/code/CAMB/forutils/Releaselib/randutils.mod": "89bf2ebb8b07a6ae17b4a9fafab8b1cb58a8a4ded87ed25fa0063ae210e2dbf4",
-      "external_modules/code/CAMB/forutils/Releaselib/rangeutils.mod": "3f76e5f0b5c3217229f837ccce9ea985ce6e027487910c9c5b4f7460838e96b2",
-      "external_modules/code/CAMB/forutils/Releaselib/stringutils.mod": "706f14603d7846f6b9a21dd796e3f8933d3e804099b26ba4b7c9186f9f45ecc7",
       "external_modules/code/CAMB/forutils/StringUtils.f90": "f2d82610f58a99d33faf7c32467b49580f2feb369ff437b13653194e22eb955a",
       "external_modules/code/CAMB/forutils/tests/ForUtils.sln": "802f51e2faaa2148935b3b0cccdd601e3c46305d76825aafd6a54c11d44d28f6",
       "external_modules/code/CAMB/forutils/tests/Makefile": "1f43e9dd85a911091e88e573408ed3f532e87e58f8c43346d971e62297020a16",
@@ -1138,7 +969,7 @@
     "prior_physics_sha256": "63b2ce53bca2398ffa872ae38d6252c8e1339c49c3c2aa0d31203627f06cc194",
     "candidates": "776fdd8cacb8ab06fc262c9409e980c55ad633f95a3eb502108a7b434377a2dc",
     "finer": "d8fce7e7fce7a448d8dfa974dc631b001a322428477eaf3d22df7d92fe93790a",
-    "omp_threads": 4,
+    "omp_threads": 5,
     "blas_threads": 1
   },
   "candidates": {
@@ -1152,86 +983,86 @@
       ],
       "paired_seconds": [
         [
-          0.07883683266118169,
-          1.7532772500999272
+          0.0738851660862565,
+          1.4657812910154462
         ],
         [
-          0.07775379158556461,
-          1.702300624921918
+          0.07846295787021518,
+          1.4220147924497724
         ],
         [
-          0.07755995914340019,
-          1.7159984996542335
+          0.07445304188877344,
+          1.4262400404550135
         ],
         [
-          0.07626191666349769,
-          1.713731458876282
+          0.07245633285492659,
+          1.4212923338636756
         ],
         [
-          0.07700854213908315,
-          1.791583249811083
+          0.07221541693434119,
+          1.501786584034562
         ],
         [
-          0.07611620798707008,
-          1.7473637512885034
+          0.07356450008228421,
+          1.461204333230853
         ],
         [
-          0.07525950018316507,
-          1.705751207191497
+          0.0722584999166429,
+          1.42598995892331
         ],
         [
-          0.07805695803835988,
-          1.8298283759504557
+          0.07246583327651024,
+          1.5120420823805034
         ],
         [
-          0.07618712494149804,
-          1.7367988745681942
+          0.07302712509408593,
+          1.4419864160008729
         ],
         [
-          0.08064637472853065,
-          1.6550434581004083
+          0.07245995802804828,
+          1.3685412495397031
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.07785825012251735,
-          1.415092249866575
+          0.07024979218840599,
+          1.178430332802236
         ],
         [
-          0.07644929178059101,
-          1.3614833750762045
+          0.0710553340613842,
+          1.1440891246311367
         ],
         [
-          0.07851970801129937,
-          1.3596521657891572
+          0.07365629216656089,
+          1.1345272092148662
         ],
         [
-          0.07456675032153726,
-          1.3635153328068554
+          0.06932212505489588,
+          1.1247060834430158
         ],
         [
-          0.07697158306837082,
-          1.4200302511453629
+          0.07026737509295344,
+          1.1884255837649107
         ],
         [
-          0.07599116582423449,
-          1.3899384592659771
+          0.07356595760211349,
+          1.1709625418297946
         ],
         [
-          0.07397725014016032,
-          1.3521544164977968
+          0.06960408296436071,
+          1.125324874650687
         ],
         [
-          0.0775261246599257,
-          1.429157415870577
+          0.06870062509551644,
+          1.18568754196167
         ],
         [
-          0.07608995819464326,
-          1.375927709043026
+          0.06860662484541535,
+          1.1411792077124119
         ],
         [
-          0.07594791706651449,
-          1.3117460841313004
+          0.07294566696509719,
+          1.1484651253558695
         ]
       ]
     },
@@ -1245,86 +1076,86 @@
       ],
       "paired_seconds": [
         [
-          0.08107929211109877,
-          1.7714071259833872
+          0.0720342081040144,
+          1.4594219997525215
         ],
         [
-          0.08277179207652807,
-          1.717417583335191
+          0.07270599994808435,
+          1.4143932512961328
         ],
         [
-          0.08293383289128542,
-          1.7273285007104278
+          0.07172075007110834,
+          1.4126435411162674
         ],
         [
-          0.07833379087969661,
-          1.7140305424109101
+          0.07175879087299109,
+          1.4127602921798825
         ],
         [
-          0.08064929209649563,
-          1.8171094171702862
+          0.07270024996250868,
+          1.4861737499013543
         ],
         [
-          0.07904304098337889,
-          1.751351417042315
+          0.07145708287134767,
+          1.4476885409094393
         ],
         [
-          0.08107216702774167,
-          1.7111085411161184
+          0.07369616720825434,
+          1.4084314587526023
         ],
         [
-          0.12095016706734896,
-          1.8661531237885356
+          0.07219999982044101,
+          1.5016783764585853
         ],
         [
-          0.07968191616237164,
-          1.7645200407132506
+          0.07554929191246629,
+          1.4227625005878508
         ],
         [
-          0.08270245790481567,
-          1.659204290714115
+          0.07250554207712412,
+          1.3630864159204066
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.08428424969315529,
-          1.4153494169004261
+          0.07365466607734561,
+          1.1675182501785457
         ],
         [
-          0.08351249992847443,
-          1.36461825016886
+          0.07547183334827423,
+          1.1392527907155454
         ],
         [
-          0.08101479196920991,
-          1.3627568329684436
+          0.07320625009015203,
+          1.13044474972412
         ],
         [
-          0.08393604215234518,
-          1.354774126317352
+          0.07375008286908269,
+          1.1261540008708835
         ],
         [
-          0.08055487461388111,
-          1.4356992081739008
+          0.07295045908540487,
+          1.1860905829817057
         ],
         [
-          0.08080520899966359,
-          1.3958061672747135
+          0.07283008331432939,
+          1.1702913329936564
         ],
         [
-          0.08211254235357046,
-          1.3626595414243639
+          0.07828954188153148,
+          1.1326701249927282
         ],
         [
-          0.08303083293139935,
-          1.4508608332835138
+          0.07451291708275676,
+          1.188787582796067
         ],
         [
-          0.08256325032562017,
-          1.3615214177407324
+          0.0731782503426075,
+          1.138281415682286
         ],
         [
-          0.08384275017306209,
-          1.3090860820375383
+          0.07353470800444484,
+          1.0953795006498694
         ]
       ]
     },
@@ -1338,86 +1169,86 @@
       ],
       "paired_seconds": [
         [
-          0.11437591584399343,
-          1.7588538746349514
+          0.09892933303490281,
+          1.4558269171975553
         ],
         [
-          0.11377154244109988,
-          1.7065482079051435
+          0.10470470879226923,
+          1.4091707081533968
         ],
         [
-          0.1121840002015233,
-          1.7090250006876886
+          0.0973424999974668,
+          1.4121067086234689
         ],
         [
-          0.11114641698077321,
-          1.7013846663758159
+          0.09800233319401741,
+          1.4093074994161725
         ],
         [
-          0.10923766577616334,
-          1.7964300005696714
+          0.09819300007075071,
+          1.4805919998325408
         ],
         [
-          0.11418475024402142,
-          1.7483258335851133
+          0.09735491732135415,
+          1.4513747920282185
         ],
         [
-          0.11358833312988281,
-          1.6995584163814783
+          0.09777016704902053,
+          1.4095444581471384
         ],
         [
-          0.11267683329060674,
-          1.829879250843078
+          0.09835870796814561,
+          1.505199875216931
         ],
         [
-          0.11273279087617993,
-          1.7400035420432687
+          0.09876395808532834,
+          1.4260869156569242
         ],
         [
-          0.11329762497916818,
-          1.6477430840022862
+          0.09801216702908278,
+          1.3635628330521286
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.11111216666176915,
-          1.4053153758868575
+          0.09914920898154378,
+          1.171252999920398
         ],
         [
-          0.11337299970909953,
-          1.3727116659283638
+          0.099052042234689,
+          1.1457234174013138
         ],
         [
-          0.11094162473455071,
-          1.3658952503465116
+          0.10389037523418665,
+          1.137821207754314
         ],
         [
-          0.11300262482836843,
-          1.367237915750593
+          0.09787579206749797,
+          1.129893041215837
         ],
         [
-          0.10818416718393564,
-          1.4333589170128107
+          0.0993179576471448,
+          1.1912964577786624
         ],
         [
-          0.11284795915707946,
-          1.3922780421562493
+          0.0993968746624887,
+          1.1759597486816347
         ],
         [
-          0.11217879084870219,
-          1.3517172085121274
+          0.0972111658193171,
+          1.1281283763237298
         ],
         [
-          0.11161324987187982,
-          1.5354819158092141
+          0.09744254127144814,
+          1.1889761667698622
         ],
         [
-          0.11328600021079183,
-          1.3825218747369945
+          0.09934966592118144,
+          1.1462623751722276
         ],
         [
-          0.10804220894351602,
-          1.329185249749571
+          0.10053145885467529,
+          1.100735167041421
         ]
       ]
     },
@@ -1431,86 +1262,86 @@
       ],
       "paired_seconds": [
         [
-          0.11254350002855062,
-          1.7656205832026899
+          0.10043583391234279,
+          1.4631899581290781
         ],
         [
-          0.109740000218153,
-          1.7145557501353323
+          0.09933116566389799,
+          1.4179518329910934
         ],
         [
-          0.11713816598057747,
-          1.7118366668000817
+          0.09856104105710983,
+          1.4196393326856196
         ],
         [
-          0.11228579236194491,
-          1.7486630422063172
+          0.09927279176190495,
+          1.420613500289619
         ],
         [
-          0.11006954172626138,
-          1.7926142090000212
+          0.09812133386731148,
+          1.487817708402872
         ],
         [
-          0.11130237486213446,
-          1.7585287922993302
+          0.10010137502104044,
+          1.4550701240077615
         ],
         [
-          0.10810862481594086,
-          1.7132591251283884
+          0.09834754187613726,
+          1.41658900026232
         ],
         [
-          0.10952779091894627,
-          1.827401999849826
+          0.11228087544441223,
+          1.5156830823980272
         ],
         [
-          0.11211841693148017,
-          1.7362355832010508
+          0.1049955002963543,
+          1.4283213750459254
         ],
         [
-          0.10767900012433529,
-          1.6551929996348917
+          0.09859475027769804,
+          1.3679415001533926
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.11052066693082452,
-          1.3930039159022272
+          0.10730179073289037,
+          1.1730210408568382
         ],
         [
-          0.10913320910185575,
-          1.3656431259587407
+          0.10121508408337831,
+          1.1455045407637954
         ],
         [
-          0.10720187518745661,
-          1.3679986665956676
+          0.10208520805463195,
+          1.1310370829887688
         ],
         [
-          0.11232749978080392,
-          1.3449179991148412
+          0.10046733310446143,
+          1.1317741237580776
         ],
         [
-          0.11136295879259706,
-          1.4219962912611663
+          0.10342587530612946,
+          1.192318083718419
         ],
         [
-          0.11082779197022319,
-          1.3984021260403097
+          0.09929062472656369,
+          1.1754388324916363
         ],
         [
-          0.11306570889428258,
-          1.3472554595209658
+          0.09982687467709184,
+          1.1293544587679207
         ],
         [
-          0.11045712465420365,
-          1.4313411670736969
+          0.10103733418509364,
+          1.1868173335678875
         ],
         [
-          0.10872141690924764,
-          1.387940667103976
+          0.10056612500920892,
+          1.1451462088152766
         ],
         [
-          0.11332741566002369,
-          1.3244579173624516
+          0.10024312464520335,
+          1.0990957082249224
         ]
       ]
     },
@@ -1524,86 +1355,86 @@
       ],
       "paired_seconds": [
         [
-          0.14761075004935265,
-          13.544946916867048
+          0.11684691719710827,
+          10.715417751576751
         ],
         [
-          0.13561454182490706,
-          12.339053750503808
+          0.11454699980095029,
+          9.833107373677194
         ],
         [
-          0.12417020928114653,
-          13.380535583011806
+          0.11015666695311666,
+          10.652590665966272
         ],
         [
-          0.15307104075327516,
-          12.623249500058591
+          0.11407120805233717,
+          10.05643745791167
         ],
         [
-          0.11922595789656043,
-          14.210341958794743
+          0.11263466672971845,
+          11.148585332557559
         ],
         [
-          0.14062791736796498,
-          13.177729458548129
+          0.11265145940706134,
+          10.311670041177422
         ],
         [
-          0.12994270911440253,
-          12.884523584041744
+          0.11314704176038504,
+          10.276187457609922
         ],
         [
-          0.13306466676294804,
-          15.747524625156075
+          0.1123859160579741,
+          12.525173999834806
         ],
         [
-          0.13121979217976332,
-          13.631105207838118
+          0.10755437519401312,
+          10.801389416214079
         ],
         [
-          0.1313998750410974,
-          11.691049876157194
+          0.11734954081475735,
+          9.284765833057463
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.13215808290988207,
-          9.53151062503457
+          0.10749912494793534,
+          7.630300832912326
         ],
         [
-          0.12265270808711648,
-          8.818106624763459
+          0.11635233322158456,
+          7.056690000463277
         ],
         [
-          0.14564416697248816,
-          9.50012524984777
+          0.11608074977993965,
+          7.533538667019457
         ],
         [
-          0.12353487499058247,
-          9.019424167461693
+          0.1141160000115633,
+          7.236892126034945
         ],
         [
-          0.12637879187241197,
-          9.803965833969414
+          0.11498691700398922,
+          7.826353250537068
         ],
         [
-          0.16412500012665987,
-          9.165452457498759
+          0.11323725013062358,
+          7.3106354577466846
         ],
         [
-          0.12908925022929907,
-          9.40459479065612
+          0.12546083331108093,
+          7.330487416125834
         ],
         [
-          0.1299410411156714,
-          10.936257834080607
+          0.1127694589085877,
+          8.736848959233612
         ],
         [
-          0.1294901673682034,
-          9.591732207685709
+          0.11465516593307257,
+          7.6948232925496995
         ],
         [
-          0.1245348327793181,
-          8.365520333405584
+          0.11797416722401977,
+          6.6934097497724
         ]
       ]
     },
@@ -1617,86 +1448,86 @@
       ],
       "paired_seconds": [
         [
-          3.828103708103299,
-          24.712178667075932
+          2.964347958099097,
+          19.560961000155658
         ],
         [
-          3.7107689161784947,
-          22.358600040897727
+          3.015980083029717,
+          17.728908956982195
         ],
         [
-          3.6658429577946663,
-          24.950427333358675
+          2.9416537089273334,
+          19.53068104200065
         ],
         [
-          3.7171816672198474,
-          22.880534041672945
+          2.9584236671216786,
+          18.13612625002861
         ],
         [
-          3.6854403750039637,
-          25.80125975003466
+          2.973357040900737,
+          20.439270791597664
         ],
         [
-          3.680796082597226,
-          23.268926166929305
+          2.9209189168177545,
+          18.474578791763633
         ],
         [
-          3.78881241613999,
-          23.465580000076443
+          2.949800041038543,
+          18.490352166816592
         ],
         [
-          3.7164642503485084,
-          30.217395749874413
+          2.945336083881557,
+          23.736508874688298
         ],
         [
-          3.6873870003037155,
-          24.748436083085835
+          2.9746687090955675,
+          19.581724249292165
         ],
         [
-          3.7016438748687506,
-          20.556386249605566
+          2.964702000375837,
+          16.269581750035286
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          3.9972939589060843,
-          17.218384958337992
+          2.9489320004358888,
+          13.47808854142204
         ],
         [
-          3.6846037921495736,
-          15.39175537507981
+          2.9704379998147488,
+          12.276012499816716
         ],
         [
-          3.6052130833268166,
-          16.77174162492156
+          2.957466082647443,
+          13.35098033444956
         ],
         [
-          3.7032157089561224,
-          15.76242145895958
+          2.9585611247457564,
+          12.611968459095806
         ],
         [
-          3.6903198333457112,
-          17.559526208322495
+          2.973801125306636,
+          14.003865832462907
         ],
         [
-          3.708697791211307,
-          16.221512041054666
+          2.972561249975115,
+          12.911312291398644
         ],
         [
-          3.6965072909370065,
-          16.285030167084187
+          2.9568152497522533,
+          12.894425834529102
         ],
         [
-          3.6780281672254205,
-          20.640010666567832
+          2.9600234576500952,
+          16.083666125312448
         ],
         [
-          3.660941499751061,
-          16.910436749923974
+          2.951508667320013,
+          13.615042665507644
         ],
         [
-          3.704515124671161,
-          14.247403665911406
+          2.9586979169398546,
+          11.375364957842976
         ]
       ]
     }
