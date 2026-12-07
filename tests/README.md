@@ -120,5 +120,6 @@ Three slower numerical checks have their own sections in the data-vector guide:
   the amplitude–matter constraint with dark energy fixed.
 - [ΛCDM versus w0wa accuracy](data_vector/README.md#lcdm_w0wa_accuracy)
   tests the complete MCMC numerical setting for cosmic shear and 3×2pt
-  on their matched w0wa Fisher points, and reports broad-prior errors
-  separately for postprocessing.
+  on their matched w0wa Fisher points. It compares the ΛCDM and selected
+  w0wa settings on the same 50 wider-prior draws, then reports the
+  postprocessing errors on those draws.

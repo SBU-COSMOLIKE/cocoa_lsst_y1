@@ -261,6 +261,8 @@ The table below says what each file does.
 | [test_native_likelihood.py](test_native_likelihood.py) | Rebuild the masked data and covariance from the data files with numpy and compare the $`\chi^2`$ of a known residual with the compiled likelihood; score the returned data vector again and compare with the Cobaya log-likelihood. |
 | [test_projection_quadrature.py](test_projection_quadrature.py) | Raise one probe's radial integration multiplier at a time; check that only that probe's prediction changes and that resetting the multiplier restores the vector. |
 | [test_accuracy.py](test_accuracy.py) | Compare the default numerical settings with refined settings at focused and broad points, including the borrowed 2×2pt ΛCDM bank; score each difference with $`\Delta\chi^2`$ and check the accepted range of `integration_accuracy`. |
+| [test_w0wa_accuracy.py](test_w0wa_accuracy.py) | Score the full MCMC settings against a stable refined calculation at 25 posterior-region and 50 wider-prior w0wa draws for shear and 3×2pt. |
+| [score_w0wa_broad_baseline.py](score_w0wa_broad_baseline.py) | Score the ΛCDM MCMC settings on the same 50 wider-prior w0wa draws and compare them with the selected w0wa settings. |
 | [test_matter_power.py](test_matter_power.py) | Compare the C and Python perturbation (FAST-PT) calculations. |
 | [test_matter_power.py](test_matter_power.py) | Compare HMCode2020 with EuclidEmulator2 and the Cocoa EE2 build with the original. |
 | [test_matter_power.py](test_matter_power.py) | Compare the baryonic-feedback routes with refined settings and with their frozen predictions. |
@@ -1483,14 +1485,24 @@ python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py
 ```
 
 The [full-setting comparison](test_w0wa_accuracy.py) uses separate
-25-point focused banks inside the priors of examples 3 and 4. Each
-candidate and its refined reference have the same parameters, covariance,
+25-point focused banks inside the priors of examples 3 and 4. A
+**focused point** is a joint cosmology and nuisance draw from the Fisher
+approximation to the MCMC posterior, inside the example's actual priors;
+these 25 points represent the region used to choose MCMC accuracy. A
+**broad point** is a draw from the wider prior, used to check whether
+postprocessing needs more accurate settings. Each candidate and its
+refined reference have the same parameters, covariance,
 CAMB route and HMCode2020 nonlinear model. The candidate list starts at
 the ΛCDM MCMC setting and raises one numerical control at a time. The
-refined reference raises the native and CAMB controls together; a finer
-calculation checks that reference. The focused requirement is
-$`\Delta\chi^2<0.2`$ at every point. The 50 broad draws report errors
-for both the selected MCMC setting and the higher postprocessing setting.
+high-accuracy reference raises the native and CAMB controls together.
+The script calls its still more accurate cross-check `finer`: it doubles
+the reference's local integration multipliers, raises CAMB
+`AccuracyBoost` from 2 to 3, `k_per_logint` from 50 to 70 and `kmax`
+from 50 to 70, and raises `kmax_boltzmann` from 40 to 60. All MCMC
+candidate errors below use this same cross-check target. The accuracy
+requirement is $`\Delta\chi^2<0.2`$ at every posterior-region draw. The
+50 broad draws report errors
+at the ΛCDM, selected w0wa and higher postprocessing settings.
 
 The selected controls follow the fixed candidate order and the committed
 paired timings for [shear](w0wa_accuracy/shear/timing.json) and
@@ -1503,10 +1515,18 @@ w0wa-bank rows with $`w_0=-1`$ and $`w_a=0`$ for both settings. It
 adds the measured CosmoLike and CAMB times before comparing the settings;
 the other coordinates stay fixed.
 
-| Likelihood | Maximum focused $`\Delta\chi^2`$ with ΛCDM setting on w0wa bank | Selected w0wa MCMC change from ΛCDM | Maximum focused selected → finer $`\Delta\chi^2`$ | Maximum focused reference → finer $`\Delta\chi^2`$ | Added ΛCDM CosmoLike + CAMB time |
-| --- | ---: | --- | ---: | ---: | ---: |
-| Cosmic shear | 0.00910 | `kmax_boltzmann: 10` | 0.00910 | 3.26×10⁻⁶ | 0.45% |
-| 3×2pt | 0.01166 | Turn off the non-Limber early exit for galaxy clustering and galaxy–shear: set `nonlimber_tolerance_gg=0` and `nonlimber_tolerance_gs=0` | 0.00719 | 2.71×10⁻⁵ | 0.66% |
+**Accuracy on 25 posterior-region w0wa draws; added time on ten ΛCDM rows**
+
+| Likelihood | Largest $`\Delta\chi^2`$: ΛCDM setting vs cross-check target | Selected w0wa MCMC change from ΛCDM | Largest $`\Delta\chi^2`$: selected setting vs cross-check target | Added CosmoLike time | Added CAMB time | Added CosmoLike + CAMB time |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Cosmic shear | 0.00910 | `kmax_boltzmann: 10` | 0.00910 | 5.95% | 0.35% | 0.45% |
+| 3×2pt | 0.01166 | Turn off the non-Limber early exit for galaxy clustering and galaxy–shear: set `nonlimber_tolerance_gg=0` and `nonlimber_tolerance_gs=0` | 0.00719 | 8.08% | 0.25% | 0.66% |
+
+The high-accuracy reference and its cross-check differ by at most
+$`\Delta\chi^2=3.26\times10^{-6}`$ for shear and
+$`2.71\times10^{-5}`$ for 3×2pt across the same 25 posterior-region
+draws. These small differences check the stability of the target used
+in both accuracy columns.
 
 The ΛCDM setting passes the 0.2 limit at all 25 w0wa focused points
 for both likelihoods. The stricter w0wa controls are chosen by
@@ -1526,13 +1546,27 @@ changes are 8.08% and 0.25%. The timing record does not isolate the
 operation responsible for the shear likelihood change.
 
 The same w0wa banks include 50 broad-prior draws per likelihood. The
-selected MCMC controls fail the 0.2 limit on 19 draws in each bank. The
-higher postprocessing controls pass all 50 draws in each bank:
+table compares the ΛCDM, selected w0wa and postprocessing settings at
+the **same 50 broad points**, each against the cross-check target:
 
-| Likelihood | Broad MCMC failures / 50 | Maximum broad MCMC $`\Delta\chi^2`$ | Broad postprocessing failures / 50 | Maximum broad postprocessing $`\Delta\chi^2`$ |
-| --- | ---: | ---: | ---: | ---: |
-| Cosmic shear | 19 | 28.83 | 0 | 0.00238 |
-| 3×2pt | 19 | 11.63 | 0 | 0.00160 |
+**Accuracy on 50 wider-prior w0wa draws.** The three setting columns
+give the largest $`\Delta\chi^2`$ against the same cross-check target,
+then the number of draws above 0.2 in parentheses. A positive reduction
+means the selected w0wa setting lowers $`\Delta\chi^2`$ at the same draw.
+
+| Likelihood | ΛCDM MCMC setting: maximum (failures/50) | Selected w0wa MCMC setting: maximum (failures/50) | Median per-point reduction | Largest per-point reduction | Higher postprocessing setting: maximum (failures/50) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cosmic shear | 28.83 (19/50) | 28.83 (19/50) | 0 | 0 | 0.00238 (0/50) |
+| 3×2pt | 11.68 (19/50) | 11.63 (19/50) | 0.00417 | 0.169 | 0.00160 (0/50) |
+
+[shear baseline scores](w0wa_accuracy/shear/base_broad_results.json)
+and [3×2pt baseline scores](w0wa_accuracy/3x2pt/base_broad_results.json)
+retain every distance. Raising the shear cutoff changes none of the 50
+saved broad distances. Disabling the 3×2pt early exit lowers 48 of the
+50 broad distances, by at most 0.169, while leaving the number above
+0.2 unchanged. Two distances rise, by at most 0.00278. The
+[selected and postprocessing records](w0wa_accuracy/3x2pt/results.json)
+retain their distances on the same broad points.
 
 The broad failures do not change the focused-point MCMC selection.
 Postprocessing uses the higher setting to reweight a finished chain.
@@ -1543,10 +1577,8 @@ in both cases. Raising the 3×2pt non-Limber cap to 400 adds 45.7%
 CosmoLike time against its first passing candidate, so the cost rule
 keeps the cap at 225. All 25 focused points pass in each likelihood.
 
-“Selected → finer” measures the combined numerical difference at the
-MCMC setting. “Reference → finer” tests whether the refined prediction
-itself is stable. Both columns are maxima over the 25 focused points,
-with the same full retained-bin covariance in each comparison. The
+Both accuracy columns in the first table use the same cross-check
+target and full retained-bin covariance. The
 [shear scores](w0wa_accuracy/shear/results.json) and
 [3×2pt scores](w0wa_accuracy/3x2pt/results.json) retain every focused
 distance; the paired timing records retain ten changing points for each
@@ -1582,27 +1614,40 @@ python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --run
 ```
 
-**Step 3: check 3×2pt settings and deterministic repeated evaluations.**
+**Step 3: score the ΛCDM shear setting on the same 50 broad w0wa points.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe shear
+```
+
+**Step 4: check 3×2pt settings and deterministic repeated evaluations.**
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --preflight
 ```
 
-**Step 4: score the 3×2pt candidate settings and broad prior.**
+**Step 5: score the 3×2pt candidate settings and broad prior.**
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --run
 ```
 
-**Step 5: draw the ΛCDM and w0wa scores from the saved records.**
+**Step 6: score the ΛCDM 3×2pt setting on the same 50 broad w0wa points.**
+
+```bash
+python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe 3x2pt
+```
+
+**Step 7: draw the ΛCDM and w0wa scores from the saved records.**
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py
 ```
 
 To plot a run in another output directory, pass its `results.json` to
-`--w0wa-record` and give `--output` for the figure. The separate
-`--retime` mode refreshes the paired costs; it is not part of the
+`--w0wa-record` and give `--output` for the figure. The baseline broad
+scorer accepts the same `--output` directory. The separate `--retime`
+mode refreshes the paired costs; it is not part of the
 reproduction order because the scoring run requires the committed
 timing record.
 

@@ -1,0 +1,700 @@
+{
+  "probe": "shear",
+  "reference": "finer",
+  "bank": "50 broad w0wa points from the matched MCMC prior",
+  "baseline": "Lambda-CDM MCMC numerical controls on w0wa coordinates",
+  "point_bank_sha256": "a98b4db7e7cee38200f588ffb6b341934ed555c04324098a1e01ceefec60c0aa",
+  "baseline_controls": {
+    "likelihood": {
+      "path": "./external_modules/data/lsst_y1",
+      "data_file": "lsst_y1_M1_GGL0.05.dataset",
+      "accuracyboost": 1.0,
+      "internal_accuracyboost": 1.0,
+      "nonlimber_accuracyboost": 1.0,
+      "nonlimber_zmax": 4.5,
+      "pk_z_refinement": 1,
+      "nonlimber_tolerance_gg": 0.0001,
+      "nonlimber_tolerance_gs": 0.0001,
+      "lmax_nonlimber": 225,
+      "integration_accuracy": 0,
+      "integration_accuracy_ss": 1.0,
+      "integration_accuracy_gs": 1.0,
+      "integration_accuracy_gg": 1.0,
+      "photoz_histogram_akima": 0,
+      "photoz_histogram_akima_factor": 3,
+      "photoz_interpolation_type": 0,
+      "photoz_zmid_convention": 0,
+      "adopt_limber_gs": 0,
+      "adopt_limber_gg": 0,
+      "include_HOD_GX": 0,
+      "include_halo_IA": 0,
+      "nonlimber_lowrank_gg": 0,
+      "nonlimber_lowrank_rank": 5,
+      "nonlimber_lowrank_lmax": 150,
+      "lmax": 50000,
+      "kmax_boltzmann": 5.0,
+      "growth_k": 0.05,
+      "speed": 1,
+      "use_emulator": 0,
+      "debug": false,
+      "non_linear_emul": 2,
+      "external_nz_modeling": 0,
+      "IA_redshift_evolution": 3,
+      "IA_model": 0,
+      "IA_code": 0,
+      "use_baryon_pca": false,
+      "add_baryons_on_dv": false,
+      "which_bsims_add_on_dv": "antilles-2",
+      "create_baryon_pca": false,
+      "baryon_pca_select_sims": "antilles-2-99/antilles-101-378/antilles-380-400",
+      "filename_baryon_pca": "./projects/lsst_y1/chains/pca.txt",
+      "external_baryon_suppression": false,
+      "print_datavector": false,
+      "print_datavector_file": "./projects/lsst_y1/chains/theory.modelvector",
+      "params": {
+        "LSST_DZ_S1": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^1"
+        },
+        "LSST_DZ_S2": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^2"
+        },
+        "LSST_DZ_S3": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^3"
+        },
+        "LSST_DZ_S4": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^4"
+        },
+        "LSST_DZ_S5": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^5"
+        },
+        "LSST_A1_1": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,LSST}^1"
+        },
+        "LSST_A1_2": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -1.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,LSST}^2"
+        },
+        "LSST_A1_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,LSST}^3"
+        },
+        "LSST_A1_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,LSST}^4"
+        },
+        "LSST_A1_5": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,LSST}^5"
+        },
+        "LSST_A2_1": {
+          "value": 0.0,
+          "latex": "A_\\mathrm{2-IA,LSST}^1"
+        },
+        "LSST_A2_2": {
+          "value": 0.0,
+          "latex": "A_\\mathrm{2-IA,LSST}^2"
+        },
+        "LSST_A2_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,LSST}^3"
+        },
+        "LSST_A2_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,LSST}^4"
+        },
+        "LSST_A2_5": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,LSST}^5"
+        },
+        "LSST_BTA_1": {
+          "value": 0.0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^1"
+        },
+        "LSST_BTA_2": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^2"
+        },
+        "LSST_BTA_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^3"
+        },
+        "LSST_BTA_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^4"
+        },
+        "LSST_BTA_5": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^5"
+        },
+        "LSST_M1": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^1"
+        },
+        "LSST_M2": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^2"
+        },
+        "LSST_M3": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^3"
+        },
+        "LSST_M4": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^4"
+        },
+        "LSST_M5": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^5"
+        },
+        "LSST_BARYON_Q1": {
+          "value": 0.0,
+          "latex": "Q1_\\mathrm{LSST}^1"
+        },
+        "LSST_BARYON_Q2": {
+          "value": 0.0,
+          "latex": "Q2_\\mathrm{LSST}^2"
+        },
+        "LSST_BARYON_Q3": {
+          "value": 0.0,
+          "latex": "Q3_\\mathrm{LSST}^3"
+        },
+        "LSST_BARYON_Q4": {
+          "value": 0.0,
+          "latex": "Q4_\\mathrm{LSST}^4"
+        }
+      },
+      "type": [],
+      "stop_at_error": false,
+      "version": null
+    },
+    "camb": {
+      "halofit_version": "mead2020",
+      "AccuracyBoost": 1.05,
+      "lens_potential_accuracy": 1.0,
+      "kmax": 10,
+      "k_per_logint": 10,
+      "nnu": 3.046,
+      "standard_neutrino_neff": 3.046,
+      "num_massive_neutrinos": 1,
+      "dark_energy_model": "ppf",
+      "accurate_massive_neutrino_transfers": false,
+      "neutrino_hierarchy": "degenerate",
+      "MassiveNuMethod": "Nu_best",
+      "meffsterile": 0.0,
+      "TCMB": 2.7255,
+      "bbn_predictor": "PRIMAT_Yp_DH_ErrorMC_2021.dat",
+      "Alens": 1.0,
+      "omk": 0.0,
+      "recombination_model": "Recfast",
+      "reionization_model": "TanhReionization",
+      "non_linear_model": "Halofit",
+      "initial_power_model": "InitialPowerLaw",
+      "lSampleBoost": 1.0,
+      "lAccuracyBoost": 1.0,
+      "DoLateRadTruncation": true,
+      "lens_margin": 150,
+      "k_eta_fac": 2.5,
+      "lens_k_eta_reference": 18000.0
+    }
+  },
+  "reference_controls": {
+    "likelihood": {
+      "path": "./external_modules/data/lsst_y1",
+      "data_file": "lsst_y1_M1_GGL0.05.dataset",
+      "accuracyboost": 3,
+      "internal_accuracyboost": 2,
+      "nonlimber_accuracyboost": 1.0,
+      "nonlimber_zmax": 4.5,
+      "pk_z_refinement": 1,
+      "nonlimber_tolerance_gg": 0.0001,
+      "nonlimber_tolerance_gs": 0.0001,
+      "lmax_nonlimber": 225,
+      "integration_accuracy": 10,
+      "integration_accuracy_ss": 2.0,
+      "integration_accuracy_gs": 2.0,
+      "integration_accuracy_gg": 2.0,
+      "photoz_histogram_akima": 0,
+      "photoz_histogram_akima_factor": 3,
+      "photoz_interpolation_type": 0,
+      "photoz_zmid_convention": 0,
+      "adopt_limber_gs": 0,
+      "adopt_limber_gg": 0,
+      "include_HOD_GX": 0,
+      "include_halo_IA": 0,
+      "nonlimber_lowrank_gg": 0,
+      "nonlimber_lowrank_rank": 5,
+      "nonlimber_lowrank_lmax": 150,
+      "lmax": 200000,
+      "kmax_boltzmann": 60.0,
+      "growth_k": 0.05,
+      "speed": 1,
+      "use_emulator": 0,
+      "debug": false,
+      "non_linear_emul": 2,
+      "external_nz_modeling": 0,
+      "IA_redshift_evolution": 3,
+      "IA_model": 0,
+      "IA_code": 0,
+      "use_baryon_pca": false,
+      "add_baryons_on_dv": false,
+      "which_bsims_add_on_dv": "antilles-2",
+      "create_baryon_pca": false,
+      "baryon_pca_select_sims": "antilles-2-99/antilles-101-378/antilles-380-400",
+      "filename_baryon_pca": "./projects/lsst_y1/chains/pca.txt",
+      "external_baryon_suppression": false,
+      "print_datavector": false,
+      "print_datavector_file": "./projects/lsst_y1/chains/theory.modelvector",
+      "params": {
+        "LSST_DZ_S1": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^1"
+        },
+        "LSST_DZ_S2": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^2"
+        },
+        "LSST_DZ_S3": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^3"
+        },
+        "LSST_DZ_S4": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^4"
+        },
+        "LSST_DZ_S5": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.002
+          },
+          "proposal": 0.002,
+          "latex": "\\Delta z_\\mathrm{s,LSST}^5"
+        },
+        "LSST_A1_1": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,LSST}^1"
+        },
+        "LSST_A1_2": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -1.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,LSST}^2"
+        },
+        "LSST_A1_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,LSST}^3"
+        },
+        "LSST_A1_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,LSST}^4"
+        },
+        "LSST_A1_5": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,LSST}^5"
+        },
+        "LSST_A2_1": {
+          "value": 0.0,
+          "latex": "A_\\mathrm{2-IA,LSST}^1"
+        },
+        "LSST_A2_2": {
+          "value": 0.0,
+          "latex": "A_\\mathrm{2-IA,LSST}^2"
+        },
+        "LSST_A2_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,LSST}^3"
+        },
+        "LSST_A2_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,LSST}^4"
+        },
+        "LSST_A2_5": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,LSST}^5"
+        },
+        "LSST_BTA_1": {
+          "value": 0.0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^1"
+        },
+        "LSST_BTA_2": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^2"
+        },
+        "LSST_BTA_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^3"
+        },
+        "LSST_BTA_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^4"
+        },
+        "LSST_BTA_5": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,LSST}^5"
+        },
+        "LSST_M1": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^1"
+        },
+        "LSST_M2": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^2"
+        },
+        "LSST_M3": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^3"
+        },
+        "LSST_M4": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^4"
+        },
+        "LSST_M5": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.005
+          },
+          "proposal": 0.005,
+          "latex": "m_\\mathrm{LSST}^5"
+        },
+        "LSST_BARYON_Q1": {
+          "value": 0.0,
+          "latex": "Q1_\\mathrm{LSST}^1"
+        },
+        "LSST_BARYON_Q2": {
+          "value": 0.0,
+          "latex": "Q2_\\mathrm{LSST}^2"
+        },
+        "LSST_BARYON_Q3": {
+          "value": 0.0,
+          "latex": "Q3_\\mathrm{LSST}^3"
+        },
+        "LSST_BARYON_Q4": {
+          "value": 0.0,
+          "latex": "Q4_\\mathrm{LSST}^4"
+        }
+      },
+      "type": [],
+      "stop_at_error": false,
+      "version": null
+    },
+    "camb": {
+      "halofit_version": "mead2020",
+      "AccuracyBoost": 3,
+      "lens_potential_accuracy": 1.0,
+      "kmax": 70,
+      "k_per_logint": 70,
+      "nnu": 3.046,
+      "standard_neutrino_neff": 3.046,
+      "num_massive_neutrinos": 1,
+      "dark_energy_model": "ppf",
+      "accurate_massive_neutrino_transfers": false,
+      "neutrino_hierarchy": "degenerate",
+      "MassiveNuMethod": "Nu_best",
+      "meffsterile": 0.0,
+      "TCMB": 2.7255,
+      "bbn_predictor": "PRIMAT_Yp_DH_ErrorMC_2021.dat",
+      "Alens": 1.0,
+      "omk": 0.0,
+      "recombination_model": "Recfast",
+      "reionization_model": "TanhReionization",
+      "non_linear_model": "Halofit",
+      "initial_power_model": "InitialPowerLaw",
+      "lSampleBoost": 1.0,
+      "lAccuracyBoost": 1.0,
+      "DoLateRadTruncation": true,
+      "lens_margin": 150,
+      "k_eta_fac": 2.5,
+      "lens_k_eta_reference": 18000.0
+    }
+  },
+  "threshold": 0.2,
+  "failures": 19,
+  "maximum_delta_chi2": 28.827784596137047,
+  "draws_improved_by_selected": 0,
+  "median_delta_chi2_reduction": 0.0,
+  "largest_delta_chi2_reduction": 0.0,
+  "largest_delta_chi2_increase": 0.0,
+  "delta_chi2": [
+    0.006493127579410861,
+    0.013082850886884956,
+    0.8442814243561557,
+    0.07547037156606341,
+    0.45657859593875677,
+    1.7438926357273736,
+    28.827784596137047,
+    0.03510798827050849,
+    0.006410017396734456,
+    0.9634230901038024,
+    0.09404753410415216,
+    0.019408140709486984,
+    0.2555693246047408,
+    0.4968067362807523,
+    0.003854353410312164,
+    0.0873721115461739,
+    0.05365058570051832,
+    0.020615572919359632,
+    0.12742457496435008,
+    0.003217796864944957,
+    0.00782551654364751,
+    1.6040192127040722,
+    0.17291488340512318,
+    0.0011902382755767389,
+    0.09296294231502095,
+    2.654901700969613,
+    0.08279327902165623,
+    2.6792015035527452,
+    0.023357918619208072,
+    0.0003472508222812917,
+    0.15747267735324774,
+    0.08404926201062167,
+    0.0965570820409288,
+    0.40609215450192226,
+    0.1971592787364105,
+    0.007017393642290705,
+    0.0004375938164341336,
+    0.21274575808067683,
+    0.016982007161371278,
+    0.005177136785358444,
+    0.020693889923820794,
+    0.02639110626830431,
+    5.081312808097824,
+    0.28542462702156307,
+    1.8751917205877862,
+    0.5870820220403435,
+    0.7176674324364685,
+    0.7324849504676506,
+    0.00770934567407047,
+    0.35991987156344013
+  ]
+}
