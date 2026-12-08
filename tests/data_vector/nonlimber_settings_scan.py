@@ -38,9 +38,16 @@ strict as the MCMC setting it follows, so only those rows can be chosen
 selection reads the MCMC setting the class yaml ships.
 
 The grid. At cap 225 the two exits are tested independently and together.
-Caps 300 and 400 are evaluated with both exits disabled. The reference is the exit
-off, tolerances (0, 0), at the cap REFERENCE_CAP; it is itself one of the
-scanned settings.
+Caps 300, 400, 600 and 800 are evaluated with both exits disabled. The
+reference is the exit off, tolerances (0, 0), at the cap REFERENCE_CAP
+(800); it is itself one of the scanned settings.
+
+The reference stability. The row at STABILITY_CAP (600, both exits off)
+is also scored against the reference: its delta chi2 must stay below
+STABILITY_LIMIT (0.02, one tenth of the 0.2 limit, as for the other
+references of the project) at every point of the sample, so the error of
+the reference itself is negligible in every row's score. The record lists
+the largest value, the points at or above the limit and the verdict.
 
 The points. The 25 focused or the 50 broad points of the project's
 N-random-models check, independent of the reference vectors. In projects
@@ -121,8 +128,12 @@ before the scan when no row is eligible.
 The exit status. On the focused sample it is 0 when a setting passes at
 every focused point (the reference always does) and 1 otherwise. On the
 broad sample it is 0 once every point has a result: broad-point failures
-are reported, they do not reject the MCMC setting. Both records also state
-the measured errors of the shipped Lambda-CDM example setting.
+are reported, they do not reject the MCMC setting. On both samples a
+failed reference stability gives 1: the scores of the run are then not
+measured against a converged reference (the run script then neither
+writes the focused choice into the yamls nor installs the broad record).
+Both records also state the measured errors of the shipped Lambda-CDM
+example setting.
 
 The reference vectors. The reference row of every point (cap
 REFERENCE_CAP, both exits off) is the most expensive row of the scan, and
@@ -144,13 +155,18 @@ tests/data_vector/nonlimber_settings_scan.txt (broad); --record PATH
 writes another file (for example in a run folder).
 
 Publishing without a copy step (no scan, no model):
-  - --apply-selection PATH: the MCMC setting of a focused record becomes
-    the default. It is written into the class yamls of NONLIMBER_DEFAULTS
-    and every example or benchmark yaml that pins the keys
-    (apply_selected_settings.apply_defaults; the w0wa examples and the
-    snapshots of PINNED_EXCLUDED keep their values), each change logged
-    with --change-log FILE, and the record is copied onto the focused
-    record. A changed default prints a line that starts with "CHANGED".
+  - --apply-selection PATH: compares the MCMC setting of a focused record
+    with the default. By default it only reports: every yaml line the
+    selection would change (the class yamls of NONLIMBER_DEFAULTS and
+    every example or benchmark yaml that pins the keys;
+    apply_selected_settings.apply_defaults with write=False) is printed
+    on a line that starts with "RECOMMENDED" and logged with
+    --change-log FILE; no yaml and no record is written. With
+    --write-yamls the setting becomes the default: the lines are written
+    (the w0wa examples and the snapshots of PINNED_EXCLUDED keep their
+    values), each change logged with --change-log FILE, and the record is
+    copied onto the focused record. A changed default prints a line that
+    starts with "CHANGED".
   - --install-record PATH: copies a broad record onto --record (default
     the committed broad record) and prints whether the postprocessing
     choice changed (a line that starts with "CHANGED"). The postprocessing
@@ -219,8 +235,9 @@ from shared_test_units.projection_suites import (
 # a setting is good enough when no point moves by more.
 DELTA_CHI2_LIMIT = 0.2
 
-# Each row lists (cap, gg tolerance, gs tolerance). The three exact-cap
-# rows separate an early exit from a change in the FKEM–Limber hand-off.
+# Each row lists (cap, gg tolerance, gs tolerance). The five exact-cap
+# rows separate an early exit from a change in the FKEM–Limber hand-off;
+# caps 600 and 800 are the stability row and the reference.
 # Independent gg and gs exits isolate clustering and galaxy–galaxy lensing.
 # The record's table keeps this order; the selection walks the rows in the
 # cheapest-first order of selection_order instead.
@@ -228,6 +245,8 @@ SCAN_SETTINGS = (
     (225, 0.0, 0.0),
     (300, 0.0, 0.0),
     (400, 0.0, 0.0),
+    (600, 0.0, 0.0),
+    (800, 0.0, 0.0),
     (225, 0.001, 0.0),
     (225, 0.0005, 0.0),
     (225, 0.0001, 0.0),
@@ -240,8 +259,14 @@ SCAN_SETTINGS = (
     (225, 0.001, 0.0002),
     (225, 0.0005, 0.0001),
 )
-REFERENCE_CAP = 400
+REFERENCE_CAP = 800
 REFERENCE_PAIR = (0.0, 0.0)
+# The reference stability: the row at STABILITY_CAP, both exits off, must
+# be within STABILITY_LIMIT of the reference at every point (one tenth of
+# DELTA_CHI2_LIMIT, the limit of the project's other reference-stability
+# checks).
+STABILITY_CAP = 600
+STABILITY_LIMIT = 0.02
 
 # The physics every configuration this run reads must have (golden rule 13
 # of the Cocoa maintenance rules): HMCode2020 nonlinear power and N_eff =
@@ -394,6 +419,7 @@ def apply_selection(
     target,  # the published focused record
     project,  # project folder whose yamls are written
     change_log,  # tab-separated log of every yaml change, or None
+    write=False,  # True writes the yamls; False only reports
 ):
     """Make the MCMC setting of a focused record the default, then publish it.
 
@@ -401,11 +427,14 @@ def apply_selection(
       1. read the selected MCMC setting of source;
       2. write it into the class yamls of NONLIMBER_DEFAULTS and into
          every example or benchmark yaml that pins one of the keys
-         (apply_selected_settings.apply_defaults);
-      3. copy source onto target.
+         (apply_selected_settings.apply_defaults), or with write=False
+         only report those changes;
+      3. with write=True, copy source onto target (a record that is not
+         the default is not published).
 
     Returns:
-      0; a changed default prints a line that starts with "CHANGED".
+      0; a changed default prints a line that starts with "CHANGED", a
+      recommended one a line that starts with "RECOMMENDED".
 
     Raises:
       ValueError when source names no selected MCMC setting.
@@ -426,7 +455,15 @@ def apply_selection(
         values=values,
         selection="nonlimber_settings_scan.py --bank focused",
         change_log=change_log,
+        write=write,
     )
+    if not write:
+        if made:
+            print(f"RECOMMENDED: MCMC non-Limber default {text} ({len(made)} yaml "
+                  "lines, not written; --write-yamls writes them)", flush=True)
+        else:
+            print(f"MCMC non-Limber default unchanged: {text}", flush=True)
+        return 0
     if os.path.abspath(source) != os.path.abspath(target):
         os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
         shutil.copyfile(source, target)
@@ -997,6 +1034,59 @@ def example_setting(shipped):
     }
 
 
+def reference_stability(
+    settings,  # the list of build_settings
+    deltas,  # (n_points, n_settings) delta chi2 against the reference
+    held,  # (n_points,) boolean held flags
+):
+    """Score the STABILITY_CAP row against the reference and give the verdict.
+
+    Arguments:
+      settings = the list of build_settings.
+      deltas   = (n_points, n_settings) delta chi2 against the reference.
+      held     = (n_points,) boolean, True for a held point; it only labels
+                 the listed points.
+
+    Returns:
+      (passed, lines): passed is True when the delta chi2 of the
+      STABILITY_CAP row (both exits off) is below STABILITY_LIMIT at every
+      point; lines are the record lines (the largest value, the verdict,
+      and one line per point at or above the limit).
+
+    Raises:
+      ValueError when the scan has no STABILITY_CAP row.
+    """
+    row = {"cap": STABILITY_CAP, "gg_tol": 0.0, "gs_tol": 0.0}
+    if row not in settings:
+        raise ValueError(
+            f"the scan has no row (cap {STABILITY_CAP}, both exits off); "
+            "add it to SCAN_SETTINGS",
+        )
+    column = deltas[:, settings.index(row)]
+    n_points = len(column)
+    failing = np.flatnonzero(STABILITY_LIMIT <= column)
+    passed = 0 == len(failing)
+    verdict = "passed"
+    if not passed:
+        verdict = f"FAILED at {len(failing)} of {n_points} points"
+    lines = [
+        f"reference stability: cap {STABILITY_CAP} against the reference cap "
+        f"{REFERENCE_CAP} (both exits off): maximum delta chi2 "
+        f"{float(np.max(column)):.4g} over the {n_points} points, median "
+        f"{float(np.median(column)):.4g}; limit {STABILITY_LIMIT} at every "
+        f"point: {verdict}",
+    ]
+    for point in failing:
+        group = "drawn"
+        if held[point]:
+            group = "held"
+        lines.append(
+            f"reference stability: point {point + 1} of {n_points} ({group}): "
+            f"delta chi2 {float(column[point]):.4g}",
+        )
+    return passed, lines
+
+
 def eligible_positions(
     settings,  # the list of build_settings
     example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
@@ -1499,7 +1589,8 @@ def summarize_scan(
 
     Returns:
       the exit status: on the focused sample 0 when a setting passes at
-      every focused point, 1 otherwise; on the broad sample 0.
+      every focused point, 1 otherwise; on the broad sample 0; on both
+      samples 1 when the reference stability fails.
 
     Raises:
       RuntimeError when a process failed or a point has no result.
@@ -1660,9 +1751,20 @@ def summarize_scan(
         footer.append(f"Lambda-CDM example setting: maximum delta chi2 {largest:.4g} "
                       f"over the {n_points} {bank} points against cap "
                       f"{REFERENCE_CAP} with both exits off")
+    # the reference itself: the STABILITY_CAP row against it
+    stable, stability_lines = reference_stability(
+        settings=settings,
+        deltas=deltas,
+        held=held,
+    )
+    for line in stability_lines:
+        footer.append(line)
     if "focused" == bank:
-        # 1 only when the selection fell back to step 5 (no row passes)
+        # 1 when the selection fell back to step 5 (no row passes)
         status = int(selection["chosen"] not in selection["passing"])
+    # on both samples, 1 when the reference is not stable
+    if not stable:
+        status = 1
     write_record(
         header=header,
         settings=settings,
@@ -1684,7 +1786,8 @@ def main():
     Returns:
       the process exit status: on the focused sample 0 when a setting
       passes at every focused point, 1 otherwise; 0 on the broad sample
-      and for --apply-selection and --install-record.
+      and for --apply-selection and --install-record; 1 on either sample
+      when the reference stability fails.
     """
     parser = argparse.ArgumentParser(
         description="Scan the non-Limber early exit and cap on the "
@@ -1720,14 +1823,22 @@ def main():
         "--apply-selection",
         metavar="PATH",
         default=None,
-        help="no scan: write the MCMC setting of the focused record PATH into "
-             "the class yamls and every pinning yaml, then copy PATH onto "
-             "--record (default the published focused record)",
+        help="no scan: report the yaml lines the MCMC setting of the focused "
+             "record PATH changes in the class yamls and every pinning yaml; "
+             "with --write-yamls write them and copy PATH onto --record "
+             "(default the published focused record)",
     )
     parser.add_argument(
         "--change-log",
         default=None,
-        help="--apply-selection: tab-separated log of every yaml change",
+        help="--apply-selection: tab-separated log of every yaml change "
+             "(or recommendation)",
+    )
+    parser.add_argument(
+        "--write-yamls",
+        action="store_true",
+        help="--apply-selection: write the yamls and publish the record "
+             "(default: report the changes only)",
     )
     parser.add_argument(
         "--project",
@@ -1761,9 +1872,11 @@ def main():
             target = os.path.join(project, os.path.relpath(RECORD_FILES["focused"],
                                                            os.path.dirname(TESTS_DIR)))
         return apply_selection(source=args.apply_selection, target=target,
-                               project=project, change_log=args.change_log)
-    if args.change_log is not None or args.project is not None:
-        parser.error("--change-log and --project belong to --apply-selection")
+                               project=project, change_log=args.change_log,
+                               write=args.write_yamls)
+    if args.change_log is not None or args.project is not None or args.write_yamls:
+        parser.error("--change-log, --project and --write-yamls belong to "
+                     "--apply-selection")
     if args.recompute_references and (args.install_record is not None
                                       or args.apply_selection is not None):
         parser.error("--recompute-references belongs to a scan")

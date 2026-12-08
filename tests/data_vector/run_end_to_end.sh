@@ -26,6 +26,9 @@
 #                      w0wa preflight and retime. With --resume it acts
 #                      only on the steps that still run (no successful
 #                      marker): a full recompute needs a new run folder
+#   --apply-selected-settings
+#                      write every selected MCMC setting into the yamls
+#                      (see Selections below); default: report only
 #
 # Environment (all optional):
 #   COCOA_RANKS     MPI ranks of the steps that scale (default 2)
@@ -43,6 +46,10 @@
 #   RECOMPUTE_REFERENCES=1  the same as --recompute-references (all or
 #                   nothing); a SLURM user sets it at submission:
 #                     RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
+#   APPLY_SELECTED_SETTINGS=1  the same as --apply-selected-settings: the
+#                   selections edit the likelihood and example yamls; a
+#                   SLURM user sets it at submission:
+#                     APPLY_SELECTED_SETTINGS=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
 #
 # Stages:
 #   0  checks: the unit tests of the focused draw, of the reference store
@@ -50,9 +57,11 @@
 #      reference-store agreement check
 #   1  samples: the focused redraws (E5 and N-models) and their pins
 #   2  selections: the MCMC defaults on the 25 focused points (the
-#      non-Limber cap and tolerances, then the native integration setting
-#      of cosmic shear and of 3x2pt), each written into the Lambda-CDM
-#      class yamls and every pinning example or benchmark yaml; then the
+#      non-Limber cap and tolerances, with the cap-600 against cap-800
+#      reference stability, then the native integration setting of
+#      cosmic shear and of 3x2pt), each reported (or, with
+#      --apply-selected-settings, written into the Lambda-CDM class yamls
+#      and every pinning example or benchmark yaml); then the
 #      postprocessing settings at the broad points: the native scan
 #      (records installed into tests/data_vector/figures/) and the
 #      non-Limber settings scan (record installed into tests/data_vector/)
@@ -67,9 +76,12 @@
 #      when the published receipt differs from today's computation
 #   6  LCDM vs w0wa per probe: --preflight and --retime when their
 #      receipts no longer match the computation, then --run; the selected
-#      MCMC controls are written into the w0wa example yamls; then the
-#      LCDM baseline on the broad w0wa points
-#   7  the quadratic-bias engine study (installed into
+#      MCMC controls are reported (or written into the w0wa example
+#      yamls); then the LCDM baseline on the broad w0wa points (in report
+#      mode only when the example already holds the selection)
+#   7  the quadratic-bias engine study: FKEM against SVD with free
+#      quadratic biases at the study cap 250, the MCMC cap and the
+#      non-Limber scan's caps 600 and 800 (installed into
 #      figures/nonlimber_bias250/ with its receipt); it runs only when
 #      the published receipt differs from today's computation
 #   8  E5: EMUL2 versus CAMB, cosmic shear and 3x2pt (text records
@@ -82,16 +94,36 @@
 #      that region in stage 1
 #   10 the plot scripts on the new records
 #
-# Selections. A selected setting is the new default; no person edits it.
-#   - MCMC defaults go into the yaml where the setting lives: the
+# Selections. No person chooses a setting: each selection applies its
+# fixed rule. What happens to the chosen MCMC setting depends on the mode:
+#   - report (the default): no yaml is written. Every yaml line a
+#     selection would change goes to recommended_settings.tsv of the run
+#     folder (file, block, key, current, recommended, selection) and is
+#     printed; the later steps run at the current yaml defaults. The
+#     records of the selections stay in the run folder: the focused
+#     non-Limber and native records, and the w0wa records of --run
+#     (w0wa_accuracy/<probe>/, with the w0wa figures of stage 10); the
+#     w0wa LCDM baseline, which checks that the example holds the
+#     published selection, is not run. The end of the run prints the
+#     table and the command that applies it
+#     (apply_selected_settings.py --from-report);
+#   - apply (--apply-selected-settings or APPLY_SELECTED_SETTINGS=1): the
+#     MCMC defaults go into the yaml where the setting lives: the
 #     Lambda-CDM defaults into likelihood/<class>.yaml and every example
 #     or benchmark yaml that pins the key (apply_selected_settings.py
 #     apply_defaults); the w0wa selection writes its controls into
 #     mcmc/EXAMPLE_MCMC3.yaml (shear) and EXAMPLE_MCMC4.yaml (3x2pt);
-#   - postprocessing settings are not yaml defaults: their records are
-#     installed where the README and the cost diagnostic read them.
-# Every yaml change is logged in yaml_changes.tsv of the run folder. The
-# script never commits: review with git diff and commit yourself.
+#     every yaml change is logged in yaml_changes.tsv of the run folder,
+#     and the selection records are published.
+# Postprocessing settings are not yaml defaults: in both modes their
+# records are installed where the README and the cost diagnostic read
+# them. Both modes also publish the records that set no default: the
+# samples and their pins (stage 1), the refined N-models vectors and
+# scores (stage 4), the cost diagnostic, the w0wa preflight receipts and
+# timings, the bias study, E5, the FoM screens, the figure of
+# plot_lcdm_w0wa_space.py and the reference store. A run folder keeps the mode it started with (apply_mode); a
+# --resume in the other mode stops. The script never commits: review
+# with git diff and commit yourself.
 #
 # Reference store. The refined reference vectors (the w0wa high and finer
 # references, the level-7 references of the focused native selection, the
@@ -124,12 +156,17 @@
 # runs on --resume once that step succeeds).
 #
 # Records of a run (projects/lsst_y1/chains/mpi_accuracy/<run>/):
-#   summary.txt       one line per executed step: stage, step, status, seconds
+#   summary.txt       one line per executed step: stage, step, status,
+#                     seconds; one comment line per invocation with the
+#                     recompute-references and apply-selected-settings modes
 #   logs/<step>.log   the output of each step (appended on a rerun)
 #   markers/<step>    the completion marker: step, status, end time,
 #                     sequence number, git revisions of the project and of
 #                     cosmolike_core (+dirty when they hold changes)
-#   yaml_changes.tsv  file, block, key, old, new, selection
+#   yaml_changes.tsv  file, block, key, old, new, selection (apply mode)
+#   recommended_settings.tsv  file, block, key, current, recommended,
+#                     selection (report mode)
+#   apply_mode        yes or no: the mode of the run folder
 #
 # Resume. A step reruns when it has no marker, when its marker holds a
 # non-zero status, or when a step it depends on finished after it. A step
@@ -164,7 +201,7 @@ set -euo pipefail
 
 # ---- options and placement ----------------------------------------------------
 
-usage="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]] [--recompute-references]"
+usage="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]] [--recompute-references] [--apply-selected-settings]"
 dry_run="${DRY_RUN:-0}"
 resume=""
 from_step=""
@@ -177,6 +214,17 @@ case "${RECOMPUTE_REFERENCES:-0}" in
   1) recompute_option="--recompute-references" ;;
   *)
     echo "RECOMPUTE_REFERENCES=${RECOMPUTE_REFERENCES} is not 0 or 1" >&2
+    exit 2
+    ;;
+esac
+# the option of every selection writer: empty (report only) or
+# --write-yamls (one word, as recompute_option)
+apply_option=""
+case "${APPLY_SELECTED_SETTINGS:-0}" in
+  0) ;;
+  1) apply_option="--write-yamls" ;;
+  *)
+    echo "APPLY_SELECTED_SETTINGS=${APPLY_SELECTED_SETTINGS} is not 0 or 1" >&2
     exit 2
     ;;
 esac
@@ -196,6 +244,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --recompute-references)
       recompute_option="--recompute-references"
+      shift
+      ;;
+    --apply-selected-settings)
+      apply_option="--write-yamls"
       shift
       ;;
     *)
@@ -273,10 +325,37 @@ recompute_text="no"
 if [ -n "$recompute_option" ]; then
   recompute_text="yes"
 fi
-printf '# %s recompute-references: %s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$recompute_text" \
-  >> "$summary"
+# the selection mode: apply (yaml_changes.tsv) or report
+# (recommended_settings.tsv); a run folder keeps the mode it started with
+apply_text="no"
+settings_log="$run_dir/recommended_settings.tsv"
+# the folder of the w0wa --run records: published in apply mode, the
+# run folder in report mode
+w0wa_out="projects/lsst_y1/tests/data_vector/w0wa_accuracy"
+if [ -n "$apply_option" ]; then
+  apply_text="yes"
+  settings_log="$run_dir/yaml_changes.tsv"
+else
+  w0wa_out="$run_dir/w0wa_accuracy"
+fi
+if [ -n "$resume" ]; then
+  # a folder of a run older than the report mode has no apply_mode file:
+  # those runs applied their selections
+  resumed_mode="yes"
+  if [ -f "$resume/apply_mode" ]; then
+    resumed_mode="$(cat "$resume/apply_mode")"
+  fi
+  if [ "$resumed_mode" != "$apply_text" ]; then
+    echo "$resume was started with apply-selected-settings $resumed_mode; resume it" >&2
+    echo "in the same mode (APPLY_SELECTED_SETTINGS=1 for yes, unset for no)" >&2
+    exit 2
+  fi
+fi
+printf '%s\n' "$apply_text" > "$run_dir/apply_mode"
+printf '# %s recompute-references: %s, apply-selected-settings: %s\n' \
+  "$(date +%Y-%m-%dT%H:%M:%S)" "$recompute_text" "$apply_text" >> "$summary"
 change_log="$run_dir/yaml_changes.tsv"
-echo "Run folder: $run_dir"
+echo "Run folder: $run_dir (apply-selected-settings: $apply_text)"
 
 # The tests write project files, so one run per project at a time. mkdir
 # is atomic: a second run finds the folder and stops. The dry run writes
@@ -744,10 +823,12 @@ fi
 # The MCMC defaults first: the non-Limber setting, then the native
 # integration setting of each probe, each the first setting in a fixed
 # cost order with delta chi2 < 0.2 at every one of the 25 focused points
-# (golden rule 1). Each is written into the class yamls and every pinning
-# example or benchmark yaml before the next selection runs, so the native
-# trials run at the new non-Limber default and the postprocessing scans
-# compare with the new MCMC defaults.
+# (golden rule 1). In apply mode each is written into the class yamls and
+# every pinning example or benchmark yaml before the next selection runs,
+# so the native trials run at the new non-Limber default and the
+# postprocessing scans compare with the new MCMC defaults. In report mode
+# each is reported into recommended_settings.tsv and every later step
+# runs at the current defaults.
 if begin_stage 2 "selections"; then
   use_threads "$threads"
   # dry run: a copy of the project's yamls (every yaml outside chains/),
@@ -756,6 +837,11 @@ if begin_stage 2 "selections"; then
     mkdir "$dry/project"
     (cd projects/lsst_y1 && find -L . -name '*.yaml' -not -path './chains/*' -print \
       | tar -cf - -T -) | (cd "$dry/project" && tar -xf -)
+    # two more copies: the report mode writes nothing into project_report
+    # (compared with project_pristine), then --from-report applies its
+    # recommendations there
+    cp -R "$dry/project" "$dry/project_report"
+    cp -R "$dry/project" "$dry/project_pristine"
   fi
   # The non-Limber MCMC setting on the 25 focused N-models points.
   inputs "$T/nmodels_focused_example2.npz"
@@ -766,11 +852,20 @@ if begin_stage 2 "selections"; then
     printf '%s\n' "# selected MCMC setting: lmax_nonlimber 300, nonlimber_tolerance_gs 0, nonlimber_tolerance_gg 0" \
       > "$dry/nonlimber_focused.txt"
   fi
+  # report mode (the default): a recommendation, no yaml written
+  check --expect "RECOMMENDED" "$python" "$D/nonlimber_settings_scan.py" \
+    --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project_report" \
+    --change-log "$dry/recommended_settings.tsv"
+  # apply mode
   check --expect "CHANGED" "$python" "$D/nonlimber_settings_scan.py" \
     --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project" \
-    --change-log "$dry/yaml_changes_defaults.tsv"
+    --change-log "$dry/yaml_changes_defaults.tsv" --write-yamls
   check --expect "unchanged" "$python" "$D/nonlimber_settings_scan.py" \
-    --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project"
+    --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project" --write-yamls
+  # the unit tests of the reference stability, the report mode and the
+  # engine comparison at several caps (no model)
+  check "$python" -m pytest -q -p no:cacheprovider "$D/test_nonlimber.py" \
+    -k "scan_reference_stability or selected_settings_report or bias_compare_caps or bias_cap_figures"
   # a selection that fails stops the run: every later step reads its default
   run_step setup nonlimber_focused run_mpi "$ranks" "$D/nonlimber_settings_scan.py" --mpi \
     --bank focused --record "$run_dir/nonlimber_settings_scan_focused.txt" $recompute_option
@@ -779,7 +874,7 @@ if begin_stage 2 "selections"; then
   needs nonlimber_focused
   run_step apply nonlimber_default "$python" "$D/nonlimber_settings_scan.py" \
     --apply-selection "$run_dir/nonlimber_settings_scan_focused.txt" \
-    --change-log "$change_log"
+    --change-log "$settings_log" $apply_option
   # The native MCMC setting of each probe on its 25 focused E5 points
   # (NLA and TATT), at the non-Limber default just written.
   inputs "$T/fisher_reference/focused_nuisance_25.npz" \
@@ -793,11 +888,14 @@ if begin_stage 2 "selections"; then
         > "$dry/native_$probe/focused_native_selection_$probe.txt"
       cp "$F/focused_${probe}_nla.txt" "$F/focused_${probe}_tatt.txt" "$dry/native_$probe/"
     fi
+    check --expect "RECOMMENDED" "$python" "$D/test_accuracy.py" --apply-focused-native \
+      "$dry/native_$probe" --probe "$probe" --project "$dry/project_report" \
+      --change-log "$dry/recommended_settings.tsv"
     check --expect "CHANGED" "$python" "$D/test_accuracy.py" --apply-focused-native \
       "$dry/native_$probe" --probe "$probe" --project "$dry/project" \
-      --change-log "$dry/yaml_changes_defaults.tsv"
+      --change-log "$dry/yaml_changes_defaults.tsv" --write-yamls
     check --expect "unchanged" "$python" "$D/test_accuracy.py" --apply-focused-native \
-      "$dry/native_$probe" --probe "$probe" --project "$dry/project"
+      "$dry/native_$probe" --probe "$probe" --project "$dry/project" --write-yamls
     fresh "$run_dir/focused_native_$probe"
     needs nonlimber_default
     run_step setup "focused_native_$probe" "$python" "$D/test_accuracy.py" \
@@ -808,8 +906,13 @@ if begin_stage 2 "selections"; then
     needs "focused_native_$probe"
     run_step apply "native_default_$probe" "$python" "$D/test_accuracy.py" \
       --apply-focused-native "$run_dir/focused_native_$probe" --probe "$probe" \
-      --change-log "$change_log"
+      --change-log "$settings_log" $apply_option
   done
+  # dry run: the report mode wrote no yaml, and its report applies
+  check diff -r "$dry/project_pristine" "$dry/project_report"
+  check --expect "CHANGED" "$python" "$D/apply_selected_settings.py" \
+    --from-report "$dry/recommended_settings.tsv" \
+    --change-log "$dry/yaml_changes_from_report.tsv"
   # Every later test and writer depends on the three default writers: a
   # rerun of one of them reruns every step that reads a yaml.
   standing_needs="nonlimber_default native_default_shear native_default_3x2pt"
@@ -1091,9 +1194,19 @@ if begin_stage 6 "LCDM vs w0wa"; then
     else
       echo "-- [$stage_number] w0wa_retime_$probe (timing.json matches the current computation; not run)"
     fi
+    # report mode: --run writes into the run folder and reads there the
+    # published receipt and timings of the steps above
+    if [ -z "$apply_option" ]; then
+      mkdir -p "$w0wa_out/$probe/preflight"
+      for name in timing.json preflight/runtime_preflight.json; do
+        if [ -f "$D/w0wa_accuracy/$probe/$name" ]; then
+          cp "$D/w0wa_accuracy/$probe/$name" "$w0wa_out/$probe/$name"
+        fi
+      done
+    fi
     needs "w0wa_preflight_$probe" "w0wa_retime_$probe"
     run_step test "w0wa_run_$probe" run_mpi "$(at_most 7)" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --run --mpi $recompute_option
+      --probe "$probe" --run --mpi --output "$w0wa_out" $recompute_option
     # dry run: the yaml writer on a copy of the example, first with the
     # committed record (what a run that selects the same would write),
     # then with a synthetic record that raises one CosmoLike control
@@ -1112,17 +1225,34 @@ EOF
     fi
     check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --apply-selection \
       --output "$dry/w0wa_committed" --yaml "$dry/w0wa_committed_$probe.yaml" \
-      --change-log "$dry/yaml_changes_committed.tsv"
+      --change-log "$dry/yaml_changes_committed.tsv" --write-yamls
     check --expect "integration_accuracy" "$python" "$D/test_w0wa_accuracy.py" \
       --probe "$probe" --apply-selection --output "$dry/w0wa" \
-      --yaml "$dry/w0wa_synthetic_$probe.yaml" --change-log "$dry/yaml_changes.tsv"
+      --yaml "$dry/w0wa_synthetic_$probe.yaml" --change-log "$dry/yaml_changes.tsv" \
+      --write-yamls
+    # report mode: the recommendation, and the copy left as it was
+    if dry_only; then
+      cp "$example" "$dry/w0wa_report_$probe.yaml"
+    fi
+    check --expect "RECOMMENDED" "$python" "$D/test_w0wa_accuracy.py" \
+      --probe "$probe" --apply-selection --output "$dry/w0wa" \
+      --yaml "$dry/w0wa_report_$probe.yaml" --change-log "$dry/recommended_w0wa.tsv"
+    check cmp "$example" "$dry/w0wa_report_$probe.yaml"
     needs "w0wa_run_$probe"
     run_step apply "w0wa_apply_$probe" "$python" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --apply-selection --change-log "$change_log"
+      --probe "$probe" --apply-selection --output "$w0wa_out" \
+      --change-log "$settings_log" $apply_option
     check "$python" "$D/score_w0wa_broad_baseline.py" --help
-    needs "w0wa_run_$probe" "w0wa_apply_$probe"
-    run_step test "w0wa_lcdm_baseline_$probe" "$python" "$D/score_w0wa_broad_baseline.py" \
-      --probe "$probe"
+    # the baseline scores the example against the published w0wa record
+    # (it checks that the example holds that selection, and writes into
+    # the published folder): apply mode only
+    if [ -z "$apply_option" ]; then
+      echo "-- [$stage_number] w0wa_lcdm_baseline_$probe (report mode: the example yaml is checked against a selection that was not applied; not run)"
+    else
+      needs "w0wa_run_$probe" "w0wa_apply_$probe"
+      run_step test "w0wa_lcdm_baseline_$probe" "$python" "$D/score_w0wa_broad_baseline.py" \
+        --probe "$probe"
+    fi
   done
 fi
 
@@ -1146,6 +1276,35 @@ if begin_stage 7 "quadratic-bias engine study"; then
   fi
   check "$python" "$D/test_nonlimber.py" --bias-study redraw-comparison \
     --output "$dry/bias_published"
+  # the configurations of every compared cap (the study cap 250, the MCMC
+  # cap of the class yaml, 600 and 800), resolved without a model
+  check --expect "Validated FKEM/SVD caps" "$python" "$D/test_nonlimber.py" \
+    --bias-study preflight --output "$dry/bias_preflight"
+  # the per-cap figures on a synthetic archive with four caps (the
+  # published scores repeated at each cap)
+  if dry_only; then
+    mkdir "$dry/bias_caps"
+    cp -R "$F/nonlimber_bias250/." "$dry/bias_caps/"
+    "$python" - "$dry/bias_caps/bias_comparison.npz" <<'EOF'
+import sys
+import numpy as np
+with np.load(sys.argv[1]) as saved:
+    table = {key: saved[key] for key in saved.files}
+caps = [250, 225, 600, 800]
+names = ["fkem_svd16", "fkem_svd5", "svd5_svd16"]
+scores = list(table["scores"][:3])
+for cap in caps[1:]:
+    names = names + [f"fkem_cap{cap}_svd16_cap{cap}"]
+    scores.append(table["scores"][0])
+table["scores"] = np.array(scores)
+table["pair_names"] = np.array(names)
+table["caps"] = np.array(caps)
+np.savez_compressed(sys.argv[1], **table)
+EOF
+  fi
+  check "$python" "$D/test_nonlimber.py" --bias-study redraw-comparison \
+    --output "$dry/bias_caps"
+  check test -f "$dry/bias_caps/bias_comparison_cap800.png"
   # The study runs only when its published receipt (nonlimber_bias250/
   # receipt.json, written by the installer) differs from today's
   # computation.
@@ -1262,12 +1421,17 @@ if begin_stage 10 "plots"; then
   # and the w0wa record of stage 6
   check --records nmodels "$python" "$D/test_w0wa_accuracy.py" --probe 3x2pt --plot \
     --output "$dry/w0wa_plot"
+  # both draw the w0wa record of stage 6 (published in apply mode, in the
+  # run folder in report mode) and write the figure next to it
   needs nmodels w0wa_run_3x2pt
-  run_step test plot_w0wa_record "$python" "$D/test_w0wa_accuracy.py" --probe 3x2pt --plot
+  run_step test plot_w0wa_record "$python" "$D/test_w0wa_accuracy.py" --probe 3x2pt --plot \
+    --output "$w0wa_out"
   check --records nmodels "$python" "$D/plot_lcdm_w0wa_accuracy.py" \
     --output "$dry/lcdm_w0wa_accuracy.png"
   needs nmodels w0wa_run_3x2pt
-  run_step test plot_lcdm_w0wa "$python" "$D/plot_lcdm_w0wa_accuracy.py"
+  run_step test plot_lcdm_w0wa "$python" "$D/plot_lcdm_w0wa_accuracy.py" \
+    --w0wa-record "$w0wa_out/3x2pt/results.json" \
+    --output "$w0wa_out/3x2pt/lcdm_w0wa_accuracy.png"
 fi
 
 # ---- end ----------------------------------------------------------------------
@@ -1289,6 +1453,16 @@ cat "$summary"
 if [ -f "$change_log" ]; then
   echo "yaml changes ($change_log):"
   cat "$change_log"
+fi
+if [ -z "$apply_option" ]; then
+  if [ -f "$settings_log" ]; then
+    echo "Recommended settings, not written ($settings_log):"
+    cat "$settings_log"
+    echo "To write them into the yamls (from this Cocoa/ folder; review with git diff):"
+    echo "  python $D/apply_selected_settings.py --from-report $settings_log --change-log $run_dir/yaml_changes.tsv"
+  else
+    echo "Recommended settings: none (every selection equals the current yamls)"
+  fi
 fi
 # the last status of every step, from the markers
 failed=""

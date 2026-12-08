@@ -33,11 +33,33 @@ same facts are appended as one tab-separated line per key:
 file, block, key, old, new, selection. The file is written relative to
 the current folder (the Cocoa/ folder of a run), so the log carries no
 folder of the machine.
+
+Report mode (write=False). The same changes are computed, checked and
+printed, each line starting with "RECOMMENDED", but no yaml is written.
+The log (the run's recommended_settings.tsv) gets the same columns, named
+file, block, key, current, recommended, selection. A test that only
+reports leaves every yaml as it was; the person who reads the report
+decides whether to apply it.
+
+Applying a report, from the Cocoa/ folder (no model, no scan):
+
+    python projects/lsst_y1/tests/data_vector/apply_selected_settings.py \\
+        --from-report RUN_FOLDER/recommended_settings.tsv \\
+        [--change-log RUN_FOLDER/yaml_changes.tsv]
+
+Each line of the report is written into its yaml (apply_report), with
+the same text edit, read-back check, diff and log as a selection. A file
+with a line whose current value is no longer the value in the yaml (the
+file was edited after the run) is left unchanged, with a message naming
+the key and the three values; the other files are written and the
+command exits with status 1. Nothing is lost: the line stays in the
+report, to apply by hand.
 """
 
 import difflib
 import os
 import re
+import sys
 
 
 # Project-relative paths whose yamls apply_defaults never writes, with the
@@ -195,8 +217,13 @@ def apply_settings(
     values,  # {key: chosen value} for that block
     selection,  # name of the selection, for the comment and the log
     change_log=None,  # tab-separated log to append to, or None
+    write=True,  # False: report the changes, write no yaml
 ):
     """Write the chosen values into one block of a yaml; return the changes.
+
+    With write=False the changes are computed, checked and printed as
+    recommendations (lines that start with "RECOMMENDED"), and logged with
+    the report header; the yaml is not written.
 
     Returns:
       list of (key, old value text or None when absent, new value text),
@@ -270,18 +297,28 @@ def apply_settings(
         if check.get(key) != values[key]:
             raise ValueError(f"{path}: {key} reads back as {check.get(key)!r}, "
                              f"not {values[key]!r}; the file is unchanged")
-    with open(path, "w") as handle:
-        handle.write(edited)
+    # report mode: the same lines with a prefix, and no write
+    prefix = ""
+    header = "file\tblock\tkey\told\tnew\tselection\n"
+    if write:
+        with open(path, "w") as handle:
+            handle.write(edited)
+    else:
+        prefix = "RECOMMENDED "
+        header = "file\tblock\tkey\tcurrent\trecommended\tselection\n"
     for key, old, new in changes:
-        print(f"{shown}: {block_text}: {key}: {old} -> {new} ({selection})", flush=True)
+        print(f"{prefix}{shown}: {block_text}: {key}: {old} -> {new} ({selection})",
+              flush=True)
     diff = difflib.unified_diff(original.split("\n"), lines, fromfile=shown,
                                 tofile=shown, lineterm="")
     print("\n".join(diff), flush=True)
+    if not write:
+        print(f"{shown} not written (report only)", flush=True)
     if change_log is not None:
         new_log = not os.path.isfile(change_log)
         with open(change_log, "a") as handle:
             if new_log:
-                handle.write("file\tblock\tkey\told\tnew\tselection\n")
+                handle.write(header)
             for key, old, new in changes:
                 handle.write(f"{shown}\t{block_text}\t{key}\t{old}\t{new}\t{selection}\n")
     return changes
@@ -379,6 +416,7 @@ def apply_defaults(
     selection,  # name of the selection, for the comments and the log
     change_log=None,  # tab-separated log to append to, or None
     excluded=PINNED_EXCLUDED,  # project-relative paths never written
+    write=True,  # False: report the changes, write no yaml
 ):
     """Write selected Lambda-CDM defaults into the class yamls and every pin.
 
@@ -402,9 +440,11 @@ def apply_defaults(
       selection = text naming the selection.
       change_log = tab-separated log (see apply_settings), or None.
       excluded = see pinned_blocks.
+      write = False reports every change and writes no yaml.
 
     Returns:
-      list of (file, block, key, old text, new text), every change made.
+      list of (file, block, key, old text, new text), every change made
+      (or, with write=False, recommended).
 
     Raises:
       ValueError when a class yaml is missing or does not state a key.
@@ -436,14 +476,153 @@ def apply_defaults(
     # Step 3: the writes
     made = []
     for path in class_paths:
-        changes = apply_settings(path, (), values, selection, change_log)
+        changes = apply_settings(path, (), values, selection, change_log, write)
         for key, old, new in changes:
             made.append((_record_path(path), "(top level)", key, old, new))
     for path, block, present in pins:
         subset = {}
         for key in present:
             subset[key] = values[key]
-        changes = apply_settings(path, block, subset, selection, change_log)
+        changes = apply_settings(path, block, subset, selection, change_log, write)
         for key, old, new in changes:
             made.append((_record_path(path), "/".join(block), key, old, new))
     return made
+
+
+def apply_report(
+    report,  # recommended_settings.tsv of a run in report mode
+    change_log=None,  # tab-separated log of the writes, or None
+):
+    """Write every recommendation of a report into its yaml.
+
+    Steps:
+      1. read the report: one line per key (file, block, key, current,
+         recommended, selection); file is relative to the current folder
+         (Cocoa/, where the run started), block is "(top level)" or the
+         keys joined by "/";
+      2. check every line before any write: the yaml exists and the key
+         still holds the current value of the report (absent when the
+         report says None). A key that already holds the recommended
+         value is reported and skipped. A file with a line that fails
+         (another value, or a block removed after the run) is refused:
+         it is not written, a message names the file, the key, the value
+         found, the run's value and the recommended value, and the other
+         files go on;
+      3. write the recommended values of every other file, one
+         apply_settings call per file, block and selection, in the order
+         of the report (the text edit, the read-back check, the diff and
+         the change_log of the selections).
+
+    Arguments:
+      report = the report file.
+      change_log = tab-separated log of the writes (the yaml_changes.tsv
+                   columns), or None.
+
+    Returns:
+      (made, refused): made = list of (file, block, key, old text, new
+      text), every change made; refused = sorted list of the files left
+      unchanged.
+
+    Raises:
+      ValueError when the report is not a report, a line has not six
+      fields or a yaml is missing (then nothing is written).
+    """
+    with open(report) as handle:
+        rows = handle.read().splitlines()
+    if 2 > len(rows) or rows[0].split("\t")[:5] != [
+            "file", "block", "key", "current", "recommended"]:
+        raise ValueError(f"{report} is not a report of recommended settings "
+                         "(or recommends nothing)")
+    # (file, block, selection) -> {key: value}, in the order of the report
+    groups = {}
+    refused = set()
+    for number, row in enumerate(rows[1:], start=2):
+        fields = row.split("\t")
+        if 6 != len(fields):
+            raise ValueError(f"{report}, line {number}: {len(fields)} fields, not 6")
+        path, block_text, key, current, recommended, selection = fields
+        if not os.path.isfile(path):
+            raise ValueError(f"{report}, line {number}: {path} does not exist "
+                             "(run from the Cocoa/ folder of the run)")
+        block = ()
+        if "(top level)" != block_text:
+            block = tuple(block_text.split("/"))
+        with open(path) as handle:
+            data = _read_yaml_text(handle.read(), path)
+        # the block of the report; a block removed after the run is
+        # refused like an edited value
+        for name in block:
+            if isinstance(data, dict):
+                data = data.get(name)
+        # the recommended text is yaml: read it back as the value
+        value = _read_yaml_text(f"{key}: {recommended}\n", path)[key]
+        found = "(block not found)"
+        same = False
+        holds = False
+        if isinstance(data, dict):
+            # compare values, not texts: "None" is a key the block does
+            # not state, any other text is read as yaml
+            present = key in data
+            found = data[key] if present else "(not stated)"
+            same = present == ("None" != current)
+            if same and present:
+                same = data[key] == _read_yaml_text(f"{key}: {current}\n", path)[key]
+            holds = present and data[key] == value
+        if holds:
+            print(f"{path}: {block_text}: {key} already holds the recommendation "
+                  f"{recommended} ({selection})", flush=True)
+            continue
+        if not same:
+            print(f"REFUSED {path}: {block_text}: {key} is {found} in the yaml, "
+                  f"the run measured with {current}, the recommended value is "
+                  f"{recommended} ({selection}). The file is unchanged: it was "
+                  f"edited after the run. Apply the line of {report} by hand "
+                  "if it still holds.", flush=True)
+            refused.add(path)
+            continue
+        groups.setdefault((path, block, selection), {})[key] = value
+    made = []
+    for (path, block, selection), values in groups.items():
+        if path in refused:
+            continue
+        changes = apply_settings(path, block, values, selection, change_log)
+        block_text = "/".join(block) or "(top level)"
+        for key, old, new in changes:
+            made.append((_record_path(path), block_text, key, old, new))
+    return made, sorted(refused)
+
+
+def main():
+    """Apply a report of recommended settings (--from-report).
+
+    Returns:
+      0 when every file was written or already held the report; 1 when a
+      file was refused (its lines stay in the report). A changed yaml
+      prints a line that starts with "CHANGED".
+    """
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Write the recommended settings of a report-only test run "
+                    "(RUN/recommended_settings.tsv) into the yamls. Run from the "
+                    "Cocoa/ folder.")
+    parser.add_argument("--from-report", required=True, metavar="REPORT")
+    parser.add_argument("--change-log", default=None,
+                        help="tab-separated log of every yaml change")
+    args = parser.parse_args()
+    made, refused = apply_report(report=args.from_report, change_log=args.change_log)
+    if made:
+        print(f"CHANGED: {len(made)} yaml lines from {args.from_report}; review "
+              "with git diff", flush=True)
+    elif not refused:
+        print(f"unchanged: the yamls already hold {args.from_report}", flush=True)
+    if refused:
+        print(f"{len(refused)} file(s) refused and left unchanged: "
+              f"{', '.join(refused)}; their lines stay in {args.from_report}",
+              flush=True)
+        return 1
+    return 0
+
+
+if "__main__" == __name__:
+    sys.exit(main())

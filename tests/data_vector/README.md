@@ -172,15 +172,17 @@ calls:
 0. checks: unit tests, the w0wa point replays, the reference-store
    agreement check;
 1. the focused samples and their pins;
-2. the MCMC selections (non-Limber, native integration) written into the
-   yamls, then the native scan and the non-Limber scan at the broad points;
+2. the MCMC selections (non-Limber, native integration), reported or
+   applied (see below), then the native scan and the non-Limber scan at
+   the broad points;
 3. the fiducial pytest checks;
 4. the N-random-models check, after its reference vectors are recomputed
-   at the selected defaults;
+   at the yaml defaults;
 5. the complete-model cost diagnostic (it checks its ordinary distance
    against the broad scores of step 4);
-6. the ΛCDM versus w0wa selection;
-7. the quadratic-bias engine study;
+6. the ΛCDM versus w0wa selection, reported or applied;
+7. the quadratic-bias engine study, at the study cap 250, the MCMC cap
+   and caps 600 and 800;
 8. E5, EMUL2 versus CAMB;
 9. the FoM convergence screens;
 10. the figures from the new records.
@@ -202,6 +204,47 @@ These placements are examples for the UofA cluster, not measured
 scaling results. CAMB and CosmoLike gain little from more than 8 OpenMP
 threads, and a step with fewer evaluations than ranks leaves the extra
 ranks idle.
+
+**Selected settings: report (default) or apply.** By default a run only
+reports the MCMC settings its selections choose. It writes no yaml; it
+lists every line a selection would change in
+`recommended_settings.tsv` of the run folder (file, block, key, current,
+recommended, selection), and the later steps run at the current yaml
+defaults. The selection records (the focused non-Limber and native
+records, the w0wa records and their figures) stay in the run folder,
+and the w0wa ΛCDM baseline does not run. The end of the run prints the
+table and the command that applies it. To apply the selections during the run instead, set
+`APPLY_SELECTED_SETTINGS=1` (or pass `--apply-selected-settings` to
+`run_end_to_end.sh`); every change is then logged in `yaml_changes.tsv`
+and the selection records are published.
+`run_uofa.sbatch` never sets it. A run folder keeps its mode, so resume
+it in the same mode.
+
+**Applying edits the likelihood and example yamls of the project
+(`likelihood/*.yaml`, the `EXAMPLE_*.yaml` files and the w0wa
+`mcmc/EXAMPLE_MCMC3.yaml` and `EXAMPLE_MCMC4.yaml`). Review with
+`git diff` before you commit.**
+
+```bash
+sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
+APPLY_SELECTED_SETTINGS=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
+```
+
+After a report-only run, this command writes the report into the yamls
+(replace `JOB_ID`):
+
+```bash
+python projects/lsst_y1/tests/data_vector/apply_selected_settings.py --from-report projects/lsst_y1/chains/mpi_accuracy/JOB_ID/recommended_settings.tsv --change-log projects/lsst_y1/chains/mpi_accuracy/JOB_ID/yaml_changes.tsv
+```
+
+If a yaml was edited after the run, the command leaves that file
+unchanged, prints the key with the value it found, the run's value and
+the recommended value, and exits with status 1; apply that line of
+`recommended_settings.tsv` by hand. After `--from-report` the yamls hold
+the new selection, but the published selection records keep the
+previous one until the next run with `APPLY_SELECTED_SETTINGS=1`
+publishes them; until then `test_w0wa_accuracy.py --validate-production`
+and the w0wa ΛCDM baseline flag the w0wa examples.
 
 Results go to `projects/lsst_y1/chains/mpi_accuracy/$SLURM_JOB_ID/`.
 Each completed step writes `markers/<step>` there, with its exit status;
@@ -1961,6 +2004,17 @@ priors and amplitude cuts. At integration level 0, it compares FKEM
 with SVD ranks 5 and 16, all with cap 250 and both early exits off.
 The MCMC setting is cap 225.
 
+The fiducial $`b_2`$ of each bin comes from its linear bias $`b_1`$
+through the fit of
+[Lazeyras et al. 2016](https://arxiv.org/abs/1511.01096) (Eq. 5.2):
+
+```math
+b_2 = 0.412 - 2.143\,b_1 + 0.929\,b_1^2 + 0.008\,b_1^3 .
+```
+
+The flat prior $`-3<b_2<3`$ bounds the draws. The points are seeded
+draws, saved in `bias_points.npz`; no person chooses them.
+
 All 32 sampled ΛCDM cosmology and nuisance parameters vary together,
 at 25 broad draws and at 25 draws inside a joint 95% Fisher ellipsoid.
 The Fisher matrix approximates the local curvature of the likelihood
@@ -1988,6 +2042,22 @@ engines measures their consistency, not their absolute accuracy.
 [Point coordinates](figures/nonlimber_bias250/bias_points.npz) ·
 [Engine distances](figures/nonlimber_bias250/bias_comparison.json) ·
 [Radial refinement](figures/nonlimber_bias250/radial_comparison.json)
+
+**Does the agreement hold at the MCMC cap and at the reference caps?**
+Stage 7 of the end-to-end run compares FKEM with SVD ranks 5 and 16 at
+the same 50 points with free $`b_2`$ at three more matched caps:
+
+- the MCMC cap: `lmax_nonlimber` of `EXAMPLE_EVALUATE2.yaml` when that
+  yaml pins it, else of `likelihood/combo_3x2pt.yaml`;
+- cap 600 and cap 800, the stability cap and the reference cap of the
+  [non-Limber settings scan](#nonlimber_tolerance).
+
+The pass rule is the one of cap 250: $`\Delta\chi^2<0.2`$ at all 25
+focused points; the broad points are reported. The run also scores
+each engine at each cap against the same engine at cap 250.
+`bias_comparison.json` holds the maxima and the counts below 0.2 of
+every pair, and `bias_comparison_cap<cap>.png` draws Figure 11 for each
+cap. The receipt includes the caps: a new MCMC cap repeats the study.
 
 <details><summary>Reproduce the engine comparison</summary>
 
@@ -2244,15 +2314,19 @@ reproduced the original vector bit for bit.
 [Per-coordinate measurements, controls, command and hashes](figures/nonlimber_stencil_level0.json)
 The forecast has its own [derivative-convergence check](#fom_noise_model).
 
-At fixed integration level 3, the comparison at the 50 broad and held
-points against cap 400 with both exits off gave these maximum
-distances:
+The settings scan (`nonlimber_settings_scan.py`) scores every cap and
+tolerance row against cap 800 with both exits off. Caps 225, 300, 400
+and 600 also run with both exits off.
 
-- ΛCDM example cap and tolerances: Δχ² = 0.10;
-- cap 225 with both exits off: Δχ² = 0.06;
-- both tolerances loosened to 0.0005: Δχ² = 0.24, above the 0.2 target.
-
-[Per-setting comparison](nonlimber_settings_scan.txt)
+**Is the cap-800 reference converged?** The cap-600 row is the
+stability check. Its $`\Delta\chi^2`$ against cap 800 must stay below
+0.02 at every point, one tenth of the 0.2 target. This is the limit of
+the other reference checks of the project. A failure makes the scan
+exit with status 1. Then the run neither applies the focused choice nor
+installs the broad record. Each record states the largest cap-600
+distance and its verdict.
+[Focused selection](nonlimber_settings_scan_focused.txt) ·
+[Broad comparison](nonlimber_settings_scan.txt)
 
 A separate calculation refines the integration and the cap together,
 with level 7, cap 400 and both exits off as its reference. Against this
@@ -2306,8 +2380,8 @@ export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
 </details>
 
 **Step :two:**: Reproduce the cap and tolerance comparison at the 50
-points. The comparison passes on the $`\Delta\chi^2`$ of the MCMC
-setting against cap 400. The output also lists the timing of every
+points. The comparison scores every row against cap 800 and checks the
+cap-600 reference stability. The output also lists the timing of every
 measured setting.
 
 <details><summary>Linux</summary>

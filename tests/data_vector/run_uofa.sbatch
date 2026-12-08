@@ -18,6 +18,7 @@
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --dry-run
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --resume RUN_FOLDER
 #   RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
+#   APPLY_SELECTED_SETTINGS=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
 #
 # Environment (all optional; --export=ALL passes them to the job):
 #   RECOMPUTE_REFERENCES=1  compute every stored reference again and rerun
@@ -25,6 +26,12 @@
 #                   --recompute-references); needed after a change the
 #                   reference-store key cannot see, for example a rebuild
 #                   with another compiler
+#   APPLY_SELECTED_SETTINGS=1  write the selected MCMC settings into the
+#                   likelihood and example yamls during the run
+#                   (run_end_to_end.sh, --apply-selected-settings). This
+#                   script never sets it: unless you export it yourself,
+#                   the job only reports the settings in
+#                   RUN_FOLDER/recommended_settings.tsv
 #   RECOMPUTE_FISHER_SUMMARIES=1, LAST_STAGE, COCOA_NATIVE_RANKS: see
 #                   the header of run_end_to_end.sh
 #

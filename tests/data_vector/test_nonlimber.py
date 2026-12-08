@@ -439,6 +439,150 @@ def test_svd_nonlinear_bias_white_noise_window():
         )
 
 
+
+def _settings_scan():
+    """Import nonlimber_settings_scan and undo its environment settings.
+
+    The module sets OpenMP, BLAS and Cobaya variables when it loads (it
+    is a run script); the environment is saved before the import and
+    written back after it, so the other tests of this process keep their
+    environment.
+    """
+    saved = dict(os.environ)
+    try:
+        import nonlimber_settings_scan
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    return nonlimber_settings_scan
+
+
+def test_scan_reference_stability():
+    """Cap 800 is the reference; the cap-600 row must stay below 0.02 at every point."""
+    import numpy as np
+
+    scan = _settings_scan()
+    assert 800 == scan.REFERENCE_CAP and 600 == scan.STABILITY_CAP
+    assert 0.02 == scan.STABILITY_LIMIT
+    settings, reference_index = scan.build_settings(space="real")
+    assert {"cap": 800, "gg_tol": 0.0, "gs_tol": 0.0} == settings[reference_index]
+    # the two reference caps come last in the cheapest-first order
+    order = scan.selection_order(settings=settings)
+    caps = [settings[index]["cap"] for index in order[-2:]]
+    assert [600, 800] == caps
+    stability = settings.index({"cap": 600, "gg_tol": 0.0, "gs_tol": 0.0})
+    held = np.zeros(3, dtype=bool)
+    deltas = np.zeros((3, len(settings)))
+    deltas[:, stability] = [0.001, 0.019, 0.005]
+    passed, lines = scan.reference_stability(settings=settings, deltas=deltas, held=held)
+    assert passed and 1 == len(lines) and "passed" in lines[0]
+    # a value at the limit fails and names its point
+    deltas[1, stability] = 0.02
+    passed, lines = scan.reference_stability(settings=settings, deltas=deltas, held=held)
+    assert not passed and "FAILED at 1 of 3 points" in lines[0]
+    assert "point 2 of 3" in lines[1]
+
+
+def test_selected_settings_report(tmp_path):
+    """Report mode writes no yaml; --from-report applies it or refuses an edited file."""
+    from apply_selected_settings import apply_report, apply_settings
+
+    block = ("likelihood", "lsst_y1.combo_3x2pt")
+    camb = ("theory", "camb", "extra_args")
+    first = tmp_path / "first.yaml"
+    second = tmp_path / "second.yaml"
+    for path in (first, second):
+        path.write_text("theory:\n  camb:\n    extra_args:\n      kmax: 10.0\n"
+                        "likelihood:\n  lsst_y1.combo_3x2pt:\n"
+                        "    lmax_nonlimber: 225  # the cap\n")
+    original = first.read_text()
+    report = tmp_path / "recommended_settings.tsv"
+    for path in (first, second):
+        changes = apply_settings(path, block, {"lmax_nonlimber": 300}, "unit test",
+                                 report, False)
+        assert [("lmax_nonlimber", "225", "300")] == changes
+    # a CAMB row, as the w0wa selection reports it
+    changes = apply_settings(first, camb, {"kmax": 20.0}, "unit test", report, False)
+    assert [("kmax", "10.0", "20.0")] == changes
+    assert original == first.read_text()
+    assert original == second.read_text()
+    lines = report.read_text().splitlines()
+    assert "file\tblock\tkey\tcurrent\trecommended\tselection" == lines[0]
+    assert 4 == len(lines)
+    # an edit after the run: that file is refused and left as edited,
+    # the other file is written (both blocks)
+    edited = original.replace("225", "250")
+    second.write_text(edited)
+    made, refused = apply_report(report=report, change_log=tmp_path / "log.tsv")
+    assert [str(second)] == refused
+    assert edited == second.read_text()
+    assert 2 == len(made)
+    assert "lmax_nonlimber: 300  # the cap" in first.read_text()
+    assert "kmax: 20.0" in first.read_text()
+    # applying again: the yaml already holds every recommendation of
+    # first, which is not a refusal; second is still refused
+    made, refused = apply_report(report=report)
+    assert [] == made
+    assert [str(second)] == refused
+
+
+def test_bias_compare_caps():
+    """The study compares FKEM and SVD at the MCMC cap and at the scan caps 600 and 800."""
+    import numpy as np
+    import nonlimber_bias
+    from shared_test_units.nonlimber_bias import projection_distances
+
+    scan = _settings_scan()
+    assert (scan.STABILITY_CAP, scan.REFERENCE_CAP) == nonlimber_bias.SCAN_REFERENCE_CAPS
+    caps = nonlimber_bias.compare_caps()
+    assert caps == nonlimber_bias.study.compare_caps
+    assert nonlimber_bias.STUDY_CAP == nonlimber_bias.study.cap
+    assert nonlimber_bias.STUDY_CAP not in caps
+    assert caps[-2:] == (600, 800) and len(set(caps)) == len(caps)
+    if nonlimber_bias.selected_cap() not in (250, 600, 800):
+        assert nonlimber_bias.selected_cap() == caps[0]
+    # synthetic layout: shear, galaxy-shear and clustering blocks of two
+    sizes = (2, 2, 2)
+    base = np.ones((50, 6))
+    full = {}
+    for suffix, gs in (("", 0.0), ("_cap600", 0.1), ("_cap800", 0.2)):
+        for mode, gg in (("fkem", 0.0), ("svd5", 0.01), ("svd16", 0.01)):
+            vector = base.copy()
+            vector[:, 2:4] += gs
+            vector[:, 4:] += gg
+            full[mode + suffix] = vector
+    pairs, scores, records = projection_distances(
+        full=full,
+        sizes=sizes,
+        precision=np.eye(6),
+        compare_caps=(600, 800),
+    )
+    assert 15 == len(pairs) == len(scores)
+    np.testing.assert_allclose(records["fkem_cap800_svd16_cap800"]["focused_max"], 2e-4)
+    np.testing.assert_allclose(records["fkem_fkem_cap600"]["focused_max"], 0.02)
+
+
+def test_bias_cap_figures(tmp_path):
+    """Install publishes the per-cap figures; seeding never copies them."""
+    from shared_test_units.nonlimber_bias import STUDY_INSTALLED, install_study, seed_study
+
+    published = tmp_path / "published"
+    run = tmp_path / "run"
+    published.mkdir()
+    run.mkdir()
+    for name in ("fisher.npz", "bias_comparison_cap999.png"):
+        (published / name).write_text(name)
+    for name in (*STUDY_INSTALLED, "bias_comparison_cap600.png",
+                 "bias_comparison_cap600.pdf"):
+        (run / name).write_text(name)
+    install_study(output=run, published=published)
+    assert (published / "bias_comparison_cap600.pdf").is_file()
+    assert not (published / "bias_comparison_cap999.png").exists()
+    seed_study(output=tmp_path / "seeded", published=published)
+    seeded = sorted(path.name for path in (tmp_path / "seeded").iterdir())
+    assert ["fisher.npz"] == seeded
+
+
 if "__main__" == __name__:
     if "--bias-study" in sys.argv[1:]:
         from nonlimber_bias import main

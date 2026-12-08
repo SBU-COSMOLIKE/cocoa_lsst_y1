@@ -90,10 +90,12 @@ reference (--fisher-input); --plot draws the LCDM and w0wa 3x2pt records
 (the records on disk; a record that differs from the last commit gets a
 warning);
 --validate-production checks that the example yaml still holds the
-committed selection; --apply-selection writes the selected controls of
-the record of --output (for example a new --run) into the example yaml
-(--yaml PATH for another file, --change-log FILE to log each change),
-since the selection is the new MCMC default; --replay rebuilds the
+committed selection; --apply-selection reports the selected controls of
+the record of --output (for example a new --run) that differ from the
+example yaml (lines that start with "RECOMMENDED"; --change-log FILE logs
+them), and with --write-yamls writes them into the example yaml (--yaml
+PATH for another file), since the selection is the new MCMC default;
+--replay rebuilds the
 focused and broad banks from the certified reference and checks them
 against the committed banks (no model). Output files go to
 w0wa_accuracy/<probe>/.
@@ -1965,13 +1967,19 @@ def main():
                         help='--apply-selection: yaml to write (default the example, '
                              'mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)')
     parser.add_argument('--change-log', type=Path, default=None,
-                        help='--apply-selection: tab-separated log of every change')
+                        help='--apply-selection: tab-separated log of every change '
+                             '(or recommendation)')
+    parser.add_argument('--write-yamls', action='store_true',
+                        help='--apply-selection: write the yaml (default: report '
+                             'the changes only)')
     parser.add_argument('--recompute-references', action='store_true',
                         help='--run: compute the high and finer references again '
                              'and rewrite their entries of the reference store')
     args = parser.parse_args()
     if args.recompute_references and not args.run:
         parser.error('--recompute-references belongs to --run')
+    if args.write_yamls and not args.apply_selection:
+        parser.error('--write-yamls belongs to --apply-selection')
     # A worker process evaluates one request and never touches MPI; it can
     # inherit the launcher's variables, so it runs before the MPI checks.
     if args.worker:
@@ -2042,11 +2050,13 @@ def main():
         selection = f'test_w0wa_accuracy.py --run ({args.probe})'
         if not native and not camb:
             print(f'{target} runs the selection of {record_path}')
+        # without --write-yamls the changes are only reported (RECOMMENDED)
         if native:
-            apply_settings(target, ('likelihood', like), native, selection, args.change_log)
+            apply_settings(target, ('likelihood', like), native, selection, args.change_log,
+                           args.write_yamls)
         if camb:
             apply_settings(target, ('theory', 'camb', 'extra_args'), camb, selection,
-                           args.change_log)
+                           args.change_log, args.write_yamls)
         return
     if args.check_receipts:
         # no model runs: the provenance of the current computation is

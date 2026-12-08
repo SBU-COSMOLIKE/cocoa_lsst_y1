@@ -29,11 +29,14 @@ the Cocoa directory, per probe P (shear or 3x2pt):
     python projects/lsst_y1/tests/data_vector/test_accuracy.py \\
         --select-focused-native --probe P --output NEW_FOLDER
     python projects/lsst_y1/tests/data_vector/test_accuracy.py \\
-        --apply-focused-native NEW_FOLDER --probe P [--change-log FILE]
+        --apply-focused-native NEW_FOLDER --probe P [--change-log FILE] \\
+        [--write-yamls]
 
-The second command writes the selection into the class yamls and into
-every example or benchmark yaml that pins the keys, and publishes the
-records into tests/data_vector/figures/.
+The second command reports the yaml lines the selection changes in the
+class yamls and in every example or benchmark yaml that pins the keys
+(lines that start with "RECOMMENDED"; nothing is written). With
+--write-yamls it writes them and publishes the records into
+tests/data_vector/figures/.
 
 The level-7 references of the focused selection (and of the pytest check
 test_focused_native_accuracy), and the finer reference of the native scan
@@ -641,8 +644,8 @@ def select_focused_native(
 
     Returns:
       0. The records go to output (focused_native_selection_<probe>.txt,
-      focused_<family>.txt); apply_focused_native writes the selection
-      into the yamls.
+      focused_<family>.txt); apply_focused_native reports the selection
+      (or, with write=True, writes it into the yamls).
 
     Raises:
       RuntimeError when the reference is unstable or no candidate passes.
@@ -674,8 +677,13 @@ def apply_focused_native(
     project=None,  # project folder to write; None = this project
     figures=None,  # published records folder; None = <project>/tests/data_vector/figures
     change_log=None,  # tab-separated log of every yaml change, or None
+    write=False,  # True writes the yamls and the records; False only reports
 ):
     """Make a focused native selection the MCMC default and publish its records.
+
+    With write=False (the default) steps 2 and 3 only report: the yaml
+    lines are printed as recommendations and logged, and nothing is
+    written.
 
     Steps:
       1. read the selected setting of directory/focused_native_selection_
@@ -724,7 +732,16 @@ def apply_focused_native(
         values=values,
         selection=f"test_accuracy.py --select-focused-native ({probe})",
         change_log=change_log,
+        write=write,
     )
+    if not write:
+        if made:
+            print(f"RECOMMENDED: MCMC native default of {probe} {values} "
+                  f"({len(made)} yaml lines, not written; --write-yamls writes "
+                  "them and publishes the records)", flush=True)
+        else:
+            print(f"MCMC native default of {probe} unchanged: {values}", flush=True)
+        return 0
     os.makedirs(figures, exist_ok=True)
     for name in names:
         shutil.copyfile(os.path.join(directory, name), os.path.join(figures, name))
@@ -881,8 +898,9 @@ if "__main__" == __name__:
         import argparse
 
         parser = argparse.ArgumentParser(
-            description="Write a focused native selection into the class yamls "
-                        "and every pinning example or benchmark yaml, and publish "
+            description="Report (default) or write (--write-yamls) a focused "
+                        "native selection in the class yamls and every pinning "
+                        "example or benchmark yaml; --write-yamls also publishes "
                         "its records.")
         parser.add_argument("--apply-focused-native", required=True,
                             metavar="SELECTION_DIRECTORY")
@@ -894,7 +912,11 @@ if "__main__" == __name__:
                             help="published records folder (default "
                                  "<project>/tests/data_vector/figures)")
         parser.add_argument("--change-log", default=None,
-                            help="tab-separated log of every yaml change")
+                            help="tab-separated log of every yaml change "
+                                 "(or recommendation)")
+        parser.add_argument("--write-yamls", action="store_true",
+                            help="write the yamls and publish the records "
+                                 "(default: report the changes only)")
         args = parser.parse_args()
         raise SystemExit(apply_focused_native(
             directory=args.apply_focused_native,
@@ -902,6 +924,7 @@ if "__main__" == __name__:
             project=args.project,
             figures=args.figures,
             change_log=args.change_log,
+            write=args.write_yamls,
         ))
     elif sys.argv[1:2] == ["--check-reference-store"]:
         import argparse
