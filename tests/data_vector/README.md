@@ -779,6 +779,22 @@ must keep a subset of a looser cut's angular bins.
 Restoring the original settings must recover the initial data vector
 bit for bit.
 
+Part of the output for the FKEM engine (the Limber and SVD blocks have
+the same lines):
+
+```text
+    FKEM: driver 0.037 s, 5 lens bins x 26 angular bins
+    FKEM, lens bin 0: max |w - w_gg_tomo|/max|w_gg_tomo| = 1.91e-05
+    ...
+    FKEM, k_max = 0.1: max |w_IR + w_UV - w|/(|w_IR| + |w_UV|) = 3.491e-14
+    ...
+    FKEM: w_gg_scale_cuts_tomo, 13 cuts in 0.49 s
+    FKEM, k_max = 20.0: max UV fraction = 1.972e-04
+    FKEM, lens bin 0: theta_min [arcmin] = 900 900 516 516 167 133 106 67.3 53.7 42.8 34.1 21.7 2.83
+    ...
+PASSED
+```
+
 **Which modes contribute to clustering at a nonzero quadratic bias?**
 The pytest command of Step :one: only runs assertions; Figure 5
 evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
