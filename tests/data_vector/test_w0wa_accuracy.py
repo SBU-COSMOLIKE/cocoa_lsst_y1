@@ -97,8 +97,9 @@ them), and with --write-yamls writes them into the example yaml (--yaml
 PATH for another file), since the selection is the new MCMC default;
 --replay rebuilds the
 focused and broad banks from the certified reference and checks them
-against the committed banks (no model). Output files go to
-w0wa_accuracy/<probe>/.
+against the committed banks (no model). The records go to
+w0wa_accuracy/<probe>/ (--output); the evaluation files of --preflight,
+--retime and --run go to chains/w0wa_accuracy/<probe>/ (--work).
 
 Model inputs: --pairs "x1:y1,x2:y2" names the parameter planes of the
 record contours and of --plot (shared_test_units.figures.resolve_pairs;
@@ -132,7 +133,13 @@ COCOA = PROJECT.parents[1]
 # reference.json with the hashes that bank() checks.
 REFERENCE = TESTS / 'fisher_reference' / 'mcmc_w0wa'
 # Default --output folder, next to this script; one subfolder per probe.
+# It holds only the records (results.json, timing.json, the preflight
+# receipt, reference_stability.txt).
 OUTPUT = SCRIPT.with_name('w0wa_accuracy')
+# Default --work folder: the data-vector file of every evaluation job, which
+# the worker processes write and the driver reads back. These files are not
+# records; chains/ keeps them out of git. One subfolder per probe.
+WORK = PROJECT / 'chains' / 'w0wa_accuracy'
 # Probe name -> number n of its w0wa example, mcmc/EXAMPLE_MCMC<n>.yaml.
 PROBES = {'shear': 3, '3x2pt': 4}
 # Probe name -> number n of its LCDM example, mcmc/EXAMPLE_MCMC<n>.yaml:
@@ -1952,6 +1959,9 @@ def main():
         modes.add_argument('--' + option, action='store_true')
     modes.add_argument('--worker', type=Path)
     parser.add_argument('--output', type=Path, default=OUTPUT)
+    parser.add_argument('--work', type=Path, default=WORK,
+                        help='Folder of the evaluation files of --preflight, --retime '
+                             'and --run (default chains/w0wa_accuracy, outside git)')
     parser.add_argument('--fisher-input', type=Path)
     parser.add_argument('--lcdm-record', type=Path)
     parser.add_argument('--lcdm-example', type=Path, default=None,
@@ -2091,10 +2101,12 @@ def main():
     source = provenance(args.probe, info, ladder, finer)
     if args.preflight:
         runtime = runtime_preflight(args.probe, ladder, finer, points,
-                                    args.output / args.probe / 'preflight', mpi_comm)
+                                    args.work.resolve() / args.probe / 'preflight',
+                                    mpi_comm)
         receipt = {'provenance': source, 'runtime': runtime}
         if root:
             path = args.output / args.probe / 'preflight' / 'runtime_preflight.json'
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(receipt, indent=2) + '\n')
             print(json.dumps(receipt, indent=2))
         return
@@ -2113,6 +2125,9 @@ def main():
         warn_if_uncommitted(timing_path)
         timing = json.loads(timing_path.read_text())
     out.mkdir(parents=True, exist_ok=True)
+    # the evaluation files of --retime and --run (not records)
+    work = args.work.resolve() / args.probe
+    work.mkdir(parents=True, exist_ok=True)
     if args.retime:
         timing = {'provenance': source, 'candidates': {}}
         # The same ten rows at w0wa and at their LCDM twins (w0 = -1, wa = 0:
@@ -2128,10 +2143,10 @@ def main():
         for name, setting in ladder:
             jobs.append({'probe': args.probe, 'setting': setting,
                          'rows': points['focused'][1:11],
-                         'target': out / ('timing_' + name + '.npz'),
+                         'target': work / ('timing_' + name + '.npz'),
                          'warmup': points['focused'][0]})
             jobs.append({'probe': args.probe, 'setting': setting, 'rows': lcdm,
-                         'target': out / ('timing_lcdm_' + name + '.npz'),
+                         'target': work / ('timing_lcdm_' + name + '.npz'),
                          'warmup': lcdm_warmup})
         measured = evaluate_all(jobs, mpi_comm)
         import numpy as np
@@ -2168,10 +2183,10 @@ def main():
     for label, rows in REFERENCE_JOBS:
         if 'focused' == rows and references[label]['entry'] is None:
             jobs.append({'probe': args.probe, 'setting': references[label]['setting'],
-                         'rows': points['focused'], 'target': out / (label + '.npz')})
+                         'rows': points['focused'], 'target': work / (label + '.npz')})
     for name, setting in ladder[:-1]:
         jobs.append({'probe': args.probe, 'setting': setting, 'rows': points['focused'],
-                     'target': out / (name + '.npz')})
+                     'target': work / (name + '.npz')})
     measured = evaluate_all(jobs, mpi_comm)
     # output file name -> result, so each reference finds its job
     focused_results = {}
@@ -2204,10 +2219,10 @@ def main():
     jobs = []
     if references['broad_finer']['entry'] is None:
         jobs.append({'probe': args.probe, 'setting': finer, 'rows': points['broad'],
-                     'target': out / 'broad_finer.npz'})
+                     'target': work / 'broad_finer.npz'})
     for name in broad_names:
         jobs.append({'probe': args.probe, 'setting': settings[name],
-                     'rows': points['broad'], 'target': out / (name + '_broad.npz')})
+                     'rows': points['broad'], 'target': work / (name + '_broad.npz')})
     measured = evaluate_all(jobs, mpi_comm)
     broad_results = {}
     for index in range(len(jobs)):
@@ -2223,7 +2238,7 @@ def main():
     selected = select(scores, broad_scores, base, cheap)
     post, post_warning = postprocessing(
         args.probe, ladder, selected, points, broad_reference, broad_scores,
-        broad_costs, out, mpi_comm)
+        broad_costs, work, mpi_comm)
     if root and post_warning:
         print(post_warning)
     gains = {}

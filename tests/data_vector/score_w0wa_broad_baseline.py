@@ -9,7 +9,7 @@ import numpy as np
 import test_w0wa_accuracy as accuracy
 
 
-def score(probe, output_root):
+def score(probe, output_root, work_root):
     info, like = accuracy.configuration(probe)
     ladder, finer = accuracy.candidates(info, like, probe)
     accuracy.verify_lcdm_start(probe)
@@ -20,24 +20,41 @@ def score(probe, output_root):
     accuracy.validate_production(probe, info, like, selected)
     if selected["points"]["broad"] != points["broad"]:
         raise ValueError("The committed broad rows differ from the current bank")
-    if accuracy.computation_identity(selected["provenance"]) != accuracy.computation_identity(
-        accuracy.provenance(probe, info, ladder, finer)
-    ):
+    # The thread counts are left out: a data vector does not depend on
+    # them (the preflight checks this bitwise), so a resume with other
+    # threads may score the same record. Only the timings depend on them.
+    recorded = accuracy.computation_identity(selected["provenance"])
+    current = accuracy.computation_identity(accuracy.provenance(probe, info, ladder, finer))
+    for key in ("omp_threads", "blas_threads"):
+        recorded.pop(key)
+        current.pop(key)
+    if recorded != current:
         raise ValueError("The scored model or candidate settings changed")
 
-    request = json.loads((folder / "broad_finer.json").read_text())
-    if request["probe"] != probe or request["setting"] != finer:
-        raise ValueError("The broad reference controls differ")
-    if request["rows"] != points["broad"]:
-        raise ValueError("The broad reference rows differ")
-    with np.load(folder / "broad_finer.npz", allow_pickle=False) as saved:
-        reference = {key: saved[key].copy() for key in saved.files}
-    if reference["vectors"].shape[0] != len(points["broad"]):
-        raise ValueError("The broad reference needs every broad row")
+    # The broad reference (the finer setting at the broad rows) comes from
+    # the project's reference store, where test_w0wa_accuracy.py --run put
+    # it. Its key holds the setting, the rows and the computation identity,
+    # so a stored entry always belongs to the current computation.
+    from shared_test_units import reference_store
+    store = reference_store.open_store(tests_dir=accuracy.TESTS, producer=__file__)
+    stored = accuracy.stored_references(probe, like, ladder, finer, points, store)
+    stored = stored["broad_finer"]
+    if stored["entry"] is None:
+        raise ValueError(
+            "The reference store holds no broad reference for the current "
+            f"computation ({stored['key']['reason']}); run "
+            "test_w0wa_accuracy.py --run first"
+        )
 
+    # The evaluation file is not a record: it goes to the work folder.
+    work = work_root.resolve() / probe
+    work.mkdir(parents=True, exist_ok=True)
     baseline = accuracy.evaluate(
-        probe, dict(ladder)["base"], points["broad"], folder / "base_broad.npz"
+        probe, dict(ladder)["base"], points["broad"], work / "base_broad.npz"
     )
+    # reference_result checks the stored precision, mask and row count
+    # against the baseline before it lends them to the stored vectors
+    reference = accuracy.reference_result(stored, None, baseline, store, True)
     distance = accuracy.distances(baseline, reference)
     selected_distance = np.asarray(selected["broad"]["selected"]["delta_chi2"])
     if selected_distance.shape != distance.shape:
@@ -69,5 +86,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--probe", choices=tuple(accuracy.PROBES), required=True)
     parser.add_argument("--output", type=Path, default=accuracy.OUTPUT)
+    parser.add_argument("--work", type=Path, default=accuracy.WORK,
+                        help="Folder of the evaluation file (default chains/w0wa_accuracy)")
     arguments = parser.parse_args()
-    score(arguments.probe, arguments.output)
+    score(arguments.probe, arguments.output, arguments.work)

@@ -1483,6 +1483,15 @@ if [ -z "$apply_option" ]; then
     echo "Recommended settings: none (every selection equals the current yamls)"
   fi
 fi
+# Working files belong in the run folder or in chains/; a file under
+# tests/ that git does not track is either a new record (commit it) or a
+# working file a script wrote into the repository (move that output to
+# chains/). The run lists them and goes on.
+untracked="$(git -C "$T" ls-files --others --exclude-standard .)"
+if [ -n "$untracked" ]; then
+  echo "Untracked files under $T: commit the new records; working files belong in chains/:"
+  echo "$untracked"
+fi
 # the last status of every step, from the markers
 failed=""
 for marker in "$marker_dir"/*; do
