@@ -813,13 +813,6 @@ For each cutoff $`k_{\rm cut}`$, the native code splits the signal
 into the IR and UV terms, and Figure 5 plots the fraction
 $`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$ at 513 logarithmically spaced
 cutoffs. The survey mask stays fixed.
-
-Near $`k_{\rm cut}=0.199\,h\,\mathrm{Mpc}^{-1}`$, both engines give a UV
-fraction of about 24% at 5.6 arcmin and 4.5% at 106 arcmin. At 5.6
-arcmin and $`k_{\rm cut}=3.59\,h\,\mathrm{Mpc}^{-1}`$, the FKEM UV
-fraction is 0.20%. Interpolation on a coarser grid of 129 nodes gives
-5.2% at the same point, so the denser grid is needed to resolve this
-minimum; other extrema can still fall between its nodes.
 [Arrays for all five lens bins](figures/nonlimber_bias250/clustering_windows.npz)
 
 **Step :two:**: Recompute the window curves and Figure 5 in a fresh
