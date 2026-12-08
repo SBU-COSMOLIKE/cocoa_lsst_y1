@@ -1031,6 +1031,17 @@ setter must give the same result. The values 0, −1, nan and inf must
 stop the run with an error message. The message names the setting and
 says that it must be finite and positive.
 
+The output:
+
+```text
+test_projection_quadrature.py::test_probe_quadrature_round_trip PASSED
+test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_ss-0] PASSED
+test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_gs--1] PASSED
+test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_gg-nan] PASSED
+test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_gs-inf] PASSED
+============================== 5 passed in 6.06s ===============================
+```
+
 #### The 20-setting scan <a name="native_setting_scan"></a>
 
 The 20-setting scan measures the native accuracy and cost with CAMB
