@@ -1431,7 +1431,7 @@ python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels-focused exa
 ```
 
 The environment variable `COCOA_ACCURACY_NMODELS_FIGURES` sets the
-folder of the figure. If it is unset, the figure goes to the system
+folder of Figure 8. If it is unset, the figure goes to the system
 temporary folder. The run then changes no project file.
 
 #### How the points are drawn <a name="nmodels_draw"></a>
@@ -1517,14 +1517,14 @@ coordinates for examples 3 and 4. The w0wa Fisher region extends farther in
 $`\Omega_m`$ than the ΛCDM region, so an accurate ΛCDM setting alone
 does not establish accuracy throughout the w0wa focus.
 
-The figure places 25 ΛCDM points and 25 w0wa points drawn near each
+Figure 9 places 25 ΛCDM points and 25 w0wa points drawn near each
 model's expected posterior (the focused sets,
 [Fisher-region draws](#native_integration_accuracy)); every point
-respects example 4's priors, parameter ranges and cuts. The gray region
+respects example 4's priors, parameter ranges and cuts. The gray region of Figure 9
 shows the visible part of its independent $`-2<w_0\leq-0.01`$ and
 $`-3\leq w_0+w_a<-0.4`$ ranges, and the points obey the example's
 $`0.2<\Omega_m<0.475`$ prior. The ΛCDM region is a point at
-$`(w_0,w_a)=(-1,0)`$ in the right panel.
+$`(w_0,w_a)=(-1,0)`$ in its right panel.
 
 The [saved w0wa Fisher reference](../fisher_reference/mcmc_w0wa/3x2pt/reference.json)
 was computed with CAMB + HMCode2020 at the common ΛCDM fiducial
@@ -1540,7 +1540,7 @@ are the same rows.
 **Figure 9.** The 25 ΛCDM and 25 w0wa focused points over each model's
 Fisher ellipses.
 
-**Redraw the figure and focused coordinates from saved inputs.** From the activated `Cocoa/`
+**Redraw Figure 9 and the focused coordinates from saved inputs.** From the activated `Cocoa/`
 directory, run:
 
 ```bash
@@ -1684,7 +1684,7 @@ python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py
 ```
 
 To plot a run in another output directory, pass its `results.json` to
-`--w0wa-record` and give `--output` for the figure. The baseline broad
+`--w0wa-record` and give `--output` for Figure 10. The baseline broad
 scorer accepts the same `--output` directory. The separate `--retime`
 mode refreshes the paired costs; it is not part of the
 reproduction order because the scoring run requires the committed
