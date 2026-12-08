@@ -794,6 +794,9 @@ if begin_stage 1 "samples"; then
     run_step setup fisher_summary_nmodels "$python" "$T/fisher_region.py" compute \
       --kind nmodels --probe 3x2pt --output "$run_dir/fisher_nmodels" \
       --launcher "$launcher_text" --install
+    # --install also writes the summary's Omega_m-10^9 A_s contours
+    writes fisher_summary_nmodels "$T/fisher_reference/lcdm_forecast/3x2pt.json" \
+      "$T/fisher_reference/3x2pt/lcdm_accuracy_contours.json"
     for probe in shear 3x2pt; do
       fresh "$run_dir/fisher_e5_$probe"
       run_step setup "fisher_summary_e5_$probe" "$python" "$T/fisher_region.py" compute \
@@ -1061,17 +1064,25 @@ receipt_state() {
 
 if begin_stage 5 "accuracy checks"; then
   use_threads 4
-  # The complete-model cost diagnostic at the prior-tail point (seed 191):
-  # the cost grid, then the refinement with the installed native selection.
-  # It runs only when its published receipt (figures/accuracy_diagnostic/
-  # receipt.json) differs from today's computation.
-  inputs "$T/nmodels_focused_example2.npz" "$F/native_integration_selection.txt"
+  # The complete-model cost diagnostic at the prior-tail point: the cost
+  # grid, then the refinement with the installed native selection. The
+  # point is the native stress point with the largest 3x2pt NLA delta chi2
+  # at level 0 in the native record stage 2 installs (ties: lowest seed;
+  # test_accuracy.py --cost-seed). It runs only when its published receipt
+  # (figures/accuracy_diagnostic/receipt.json) differs from today's
+  # computation.
+  inputs "$T/nmodels_focused_example2.npz" "$F/native_integration_selection.txt" \
+    "$F/native_integration_3x2pt_nla.txt"
+  cost_seed="$("$python" "$D/test_accuracy.py" --cost-seed "$F/native_integration_3x2pt_nla.txt")"
+  echo "   cost-diagnostic point: seed $cost_seed"
   check --expect "cost receipt:" "$python" "$D/test_accuracy.py" diagnose --check-receipt \
-    --seed 191 --native-selection "$F/native_integration_selection.txt"
+    --seed "$cost_seed" --native-selection "$F/native_integration_selection.txt"
   gated_steps="cost_dry_run cost_base cost_refined cost_plot cost_install"
   receipt_state cost "$run_dir/logs/cost_receipt.log" "$python" "$D/test_accuracy.py" \
-    diagnose --check-receipt --seed 191 --native-selection "$F/native_integration_selection.txt"
-  check "$python" "$D/test_accuracy.py" diagnose --seed 191 --dry-run
+    diagnose --check-receipt --seed "$cost_seed" --native-selection "$F/native_integration_selection.txt"
+  # the point comes from the committed native record, which stage 2 rewrites
+  check --records native_install "$python" "$D/test_accuracy.py" diagnose \
+    --seed "$cost_seed" --dry-run
   if dry_only; then
     mkdir "$dry/accuracy_diagnostic"
     cp -R "$F/accuracy_diagnostic/." "$dry/accuracy_diagnostic/"
@@ -1097,18 +1108,18 @@ if begin_stage 5 "accuracy checks"; then
     # the N-models check of stage 4 wrote at today's defaults
     needs nmodels
     force "$receipt_reason"
-    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed 191 --dry-run
+    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed "$cost_seed" --dry-run
     fresh "$run_dir/cost_base"
     force "$receipt_reason"
     run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
-      --seed 191 --output "$run_dir/cost_base"
+      --seed "$cost_seed" --output "$run_dir/cost_base"
     writes cost_base "$run_dir/cost_base/complete.rc"
     inputs "$run_dir/cost_base/complete.rc"
     needs cost_base native_install
     fresh "$run_dir/cost_refined"
     force "$receipt_reason"
     run_step test cost_refined run_mpi "$(at_most 2)" "$D/test_accuracy.py" diagnose --mpi \
-      --seed 191 --refine-from "$run_dir/cost_base" \
+      --seed "$cost_seed" --refine-from "$run_dir/cost_base" \
       --native-selection "$F/native_integration_selection.txt" \
       --output "$run_dir/cost_refined" $recompute_option
     needs cost_refined
@@ -1118,7 +1129,7 @@ if begin_stage 5 "accuracy checks"; then
     needs cost_plot
     force "$receipt_reason"
     run_step apply cost_install "$python" "$D/test_accuracy.py" diagnose --install \
-      "$run_dir/cost_refined" --seed 191 \
+      "$run_dir/cost_refined" --seed "$cost_seed" \
       --native-selection "$F/native_integration_selection.txt"
   fi
 fi
@@ -1182,7 +1193,9 @@ if begin_stage 6 "LCDM vs w0wa"; then
     if [ "$probe" = "3x2pt" ]; then
       example="projects/lsst_y1/mcmc/EXAMPLE_MCMC4.yaml"
     fi
-    inputs "$D/w0wa_accuracy/$probe/timing.json" "$record" "$example"
+    # the published record and timing.json are outputs of this stage
+    # (--retime, --run): a project without them runs the stage
+    inputs "$example"
     check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --dry-run
     # --preflight (MPI) and --retime (one process, five threads) run only
     # when their receipt no longer matches the computation, for example
@@ -1221,37 +1234,44 @@ if begin_stage 6 "LCDM vs w0wa"; then
     needs "w0wa_preflight_$probe" "w0wa_retime_$probe"
     run_step test "w0wa_run_$probe" run_mpi "$(at_most 7)" "$D/test_w0wa_accuracy.py" \
       --probe "$probe" --run --mpi --output "$w0wa_out" $recompute_option
+    writes "w0wa_run_$probe" "$w0wa_out/$probe/results.json"
     # dry run: the yaml writer on a copy of the example, first with the
     # committed record (what a run that selects the same would write),
-    # then with a synthetic record that raises one CosmoLike control
-    if dry_only; then
-      mkdir -p "$dry/w0wa/$probe" "$dry/w0wa_committed/$probe"
-      cp "$record" "$dry/w0wa_committed/$probe/results.json"
-      cp "$example" "$dry/w0wa_committed_$probe.yaml"
-      cp "$example" "$dry/w0wa_synthetic_$probe.yaml"
-      "$python" - "$record" "$dry/w0wa/$probe/results.json" <<'EOF'
+    # then with a synthetic record that raises one CosmoLike control; a
+    # project without a committed record skips these checks
+    if dry_only && [ ! -f "$record" ]; then
+      echo "   no committed $record yet (step w0wa_run_$probe writes it): the yaml-writer checks are skipped"
+    fi
+    if [ -f "$record" ]; then
+      if dry_only; then
+        mkdir -p "$dry/w0wa/$probe" "$dry/w0wa_committed/$probe"
+        cp "$record" "$dry/w0wa_committed/$probe/results.json"
+        cp "$example" "$dry/w0wa_committed_$probe.yaml"
+        cp "$example" "$dry/w0wa_synthetic_$probe.yaml"
+        "$python" - "$record" "$dry/w0wa/$probe/results.json" <<'EOF'
 import json
 import sys
 record = json.loads(open(sys.argv[1]).read())
 record["selected_controls"]["likelihood"]["integration_accuracy"] += 1
 open(sys.argv[2], "w").write(json.dumps(record, indent=2) + "\n")
 EOF
+      fi
+      check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --apply-selection \
+        --output "$dry/w0wa_committed" --yaml "$dry/w0wa_committed_$probe.yaml" \
+        --change-log "$dry/yaml_changes_committed.tsv" --write-yamls
+      check --expect "integration_accuracy" "$python" "$D/test_w0wa_accuracy.py" \
+        --probe "$probe" --apply-selection --output "$dry/w0wa" \
+        --yaml "$dry/w0wa_synthetic_$probe.yaml" --change-log "$dry/yaml_changes.tsv" \
+        --write-yamls
+      # report mode: the recommendation, and the copy left as it was
+      if dry_only; then
+        cp "$example" "$dry/w0wa_report_$probe.yaml"
+      fi
+      check --expect "RECOMMENDED" "$python" "$D/test_w0wa_accuracy.py" \
+        --probe "$probe" --apply-selection --output "$dry/w0wa" \
+        --yaml "$dry/w0wa_report_$probe.yaml" --change-log "$dry/recommended_w0wa.tsv"
+      check cmp "$example" "$dry/w0wa_report_$probe.yaml"
     fi
-    check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --apply-selection \
-      --output "$dry/w0wa_committed" --yaml "$dry/w0wa_committed_$probe.yaml" \
-      --change-log "$dry/yaml_changes_committed.tsv" --write-yamls
-    check --expect "integration_accuracy" "$python" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --apply-selection --output "$dry/w0wa" \
-      --yaml "$dry/w0wa_synthetic_$probe.yaml" --change-log "$dry/yaml_changes.tsv" \
-      --write-yamls
-    # report mode: the recommendation, and the copy left as it was
-    if dry_only; then
-      cp "$example" "$dry/w0wa_report_$probe.yaml"
-    fi
-    check --expect "RECOMMENDED" "$python" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --apply-selection --output "$dry/w0wa" \
-      --yaml "$dry/w0wa_report_$probe.yaml" --change-log "$dry/recommended_w0wa.tsv"
-    check cmp "$example" "$dry/w0wa_report_$probe.yaml"
     needs "w0wa_run_$probe"
     run_step apply "w0wa_apply_$probe" "$python" "$D/test_w0wa_accuracy.py" \
       --probe "$probe" --apply-selection --output "$w0wa_out" \
@@ -1428,18 +1448,23 @@ if begin_stage 10 "plots"; then
   use_threads 4
   inputs "$T/fisher_reference/mcmc_w0wa/3x2pt/reference.json" \
     "$T/fisher_reference/3x2pt/lcdm_accuracy_contours.json" \
-    "$D/w0wa_accuracy/3x2pt/results.json" "$T/nmodels_focused_example2.npz"
+    "$w0wa_out/3x2pt/results.json" "$T/nmodels_focused_example2.npz"
   check "$python" "$D/plot_lcdm_w0wa_space.py" --output "$dry/lcdm_w0wa_space.png"
   run_step test plot_space "$python" "$D/plot_lcdm_w0wa_space.py"
-  if dry_only; then
-    mkdir -p "$dry/w0wa_plot/3x2pt"
-    cp "$D/w0wa_accuracy/3x2pt/results.json" "$dry/w0wa_plot/3x2pt/"
-  fi
   # these two figures read the records on disk (a record that differs
   # from the last commit gets a warning): the N-models scores of stage 5
-  # and the w0wa record of stage 6
-  check --records nmodels "$python" "$D/test_w0wa_accuracy.py" --probe 3x2pt --plot \
-    --output "$dry/w0wa_plot"
+  # and the w0wa record of stage 6; without a committed w0wa record the
+  # dry run skips the first check
+  if [ -f "$D/w0wa_accuracy/3x2pt/results.json" ]; then
+    if dry_only; then
+      mkdir -p "$dry/w0wa_plot/3x2pt"
+      cp "$D/w0wa_accuracy/3x2pt/results.json" "$dry/w0wa_plot/3x2pt/"
+    fi
+    check --records nmodels "$python" "$D/test_w0wa_accuracy.py" --probe 3x2pt --plot \
+      --output "$dry/w0wa_plot"
+  elif dry_only; then
+    echo "   no committed w0wa record yet (step w0wa_run_3x2pt writes it): the record-figure check is skipped"
+  fi
   # both draw the w0wa record of stage 6 (published in apply mode, in the
   # run folder in report mode) and write the figure next to it
   needs nmodels w0wa_run_3x2pt

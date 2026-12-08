@@ -35,7 +35,8 @@ Modes (run from the activated Cocoa/ folder):
              2. the N-models draw from the committed summary into the
                 folder, with its pin file;
              3. the pin read back from that file must equal the digest
-                of the drawn table;
+                of the drawn table; the contours written from the
+                committed summary must agree with the committed contours;
              4. the state of every committed pin is printed (the E5 draw
                 needs CAMB, so it is not run here).
 
@@ -49,15 +50,27 @@ Modes (run from the activated Cocoa/ folder):
              --kind nmodels the forecast Fisher at the example's fiducial,
                             then its summary (hours);
              --kind w0wa    the matched w0wa MCMC Fisher (hours; the
-                            project MCMC yaml only, no --configuration).
+                            project MCMC yaml only, no --configuration);
+                            it writes the matched benchmark first
+                            (matched-benchmark).
              Results stay in --output. --install copies the summary into
              tests/fisher_reference/ and writes its pin (then run draw);
              without it no committed file changes.
 
-  summarize  write the N-models summary of an existing Fisher archive:
+  summarize  write the N-models summary of an existing Fisher archive, and
+             its Omega_m-10^9 A_s contours (write_focused_contours):
                  python projects/lsst_y1/tests/fisher_region.py summarize \\
                      --fisher projects/lsst_y1/chains/<run>/fisher/fisher.npz [--install]
-             --install writes the committed summary and its pin.
+             --install writes the committed summary, its pin and the
+             committed contours (EXAMPLES nmodels_focused_fisher).
+
+  matched-benchmark
+             write tests/fisher_reference/mcmc_w0wa/<probe>/benchmark.yaml,
+             the matched w0wa benchmark the w0wa Fisher and its bank read,
+             from the w0wa MCMC example (seconds, no model):
+                 python projects/<project>/tests/fisher_region.py \
+                     matched-benchmark --probe 3x2pt
+             compute --kind w0wa --install writes it first (matched_benchmark).
 
   publish    copy the small text records of a finished E5 comparison or
              FoM screen (compare_emulator_camb.py / check_fom_convergence.py
@@ -186,9 +199,69 @@ def summarize(fisher, probe, install):
         output = TESTS / relative
     digest = write_nmodels_fisher_summary(u=u, example=example,
                                           fisher_path=fisher, output=output)
+    contours = output.with_name(f"nmodels_contours_{probe}.json")
+    if install:
+        contours = TESTS / u.EXAMPLES[example]["nmodels_focused_fisher"]
+    write_focused_contours(output, contours)
     if install:
         u.write_focused_pin(relative, digest)
         print("Next: fisher_region.py draw --tables nmodels.", flush=True)
+
+
+# The contour levels of the N-models figure and the number of points of
+# each closed contour (the first point repeats as the last).
+CONTOUR_LEVELS = (0.95, 0.68)
+CONTOUR_POINTS = 257
+
+
+def write_focused_contours(summary_path, output):
+    """Write the Omega_m-10^9 A_s contours of an N-models Fisher summary.
+
+    The contours are the two-dimensional marginal Gaussian levels of the
+    summary: C = P^-1 with P the conditional precision of the sampled
+    coordinates, its (omegam, As_1e9) block M = L L^T (Cholesky), and the
+    level p drawn as center + r L (cos t, sin t), r^2 = the chi2 quantile
+    of p with two degrees of freedom, t uniform in [0, 2 pi]. The
+    N-models figure draws them (EXAMPLES nmodels_focused_fisher).
+
+    Arguments:
+      summary_path = the summary json (write_nmodels_fisher_summary).
+      output = the contour json to write.
+
+    Returns:
+      nothing; output is written as compact json with a final newline.
+    """
+    import json
+
+    import numpy as np
+    from scipy.stats import chi2
+
+    summary = json.loads(Path(summary_path).read_text())
+    names = summary["names"]
+    covariance = np.linalg.inv(np.array(summary["precision"]))
+    pair = [names.index("omegam"), names.index("As_1e9")]
+    cholesky = np.linalg.cholesky(covariance[np.ix_(pair, pair)])
+    center = np.array(summary["center"])[pair]
+    angle = np.linspace(0.0, 2.0*np.pi, CONTOUR_POINTS)
+    circle = np.vstack([np.cos(angle), np.sin(angle)])
+    levels = []
+    for probability in CONTOUR_LEVELS:
+        radius = np.sqrt(chi2.ppf(probability, 2))
+        points = center + radius*(cholesky @ circle).T
+        levels.append([points.tolist()])
+    count = len(names)
+    record = {
+        "names": names,
+        "panels": {"omegam": levels},
+        "conditional_fisher_sha256": summary["provenance"]["source_sha256"],
+        "definition": (
+            "Two-dimensional marginal Gaussian levels of the fixed-LCDM "
+            f"{count}-parameter Fisher approximation. Joint draws are limited by "
+            f"the {count}-dimensional Gaussian 95% ellipsoid and the current prior."
+        ),
+    }
+    Path(output).write_text(json.dumps(record, separators=(",", ":")) + "\n")
+    print(f"Wrote {output}", flush=True)
 
 
 def draw(tables, output=None):
@@ -235,6 +308,131 @@ def draw(tables, output=None):
             bank = str(REFERENCE / "mcmc_w0wa" / probe)
             run_existing(["--mcmc-w0wa", "--probe", probe,
                           "--bank-reference", bank, "--output", bank], None)
+
+
+# The w0wa MCMC example each probe's matched benchmark copies, and the
+# Evaluate example whose override gives its fiducial.
+MATCHED_EXAMPLES = {
+    "shear": ("mcmc/EXAMPLE_MCMC3.yaml", "EXAMPLE_EVALUATE1.yaml"),
+    "3x2pt": ("mcmc/EXAMPLE_MCMC4.yaml", "EXAMPLE_EVALUATE2.yaml"),
+}
+
+
+def split_amplitude_cut(prior):
+    """Return a prior block with the max-over-bins amplitude cut split per bin.
+
+    The examples bound the clustering amplitude with one prior,
+    (A/A0) max_i (b_i/b0_i)^2 <= L; the shared Fisher accepts each hard
+    cut only in the per-bin form (A/A0)(b_i/b0_i)^2 <= L, one prior
+    amplitude_cut_<b_i> per lens bin (shared_test_units.fisher.
+    declared_amplitude_bias_cuts). The numbers keep the text of the
+    example; the split is refused unless the per-bin cuts, joined again
+    with max, give the original expression (same syntax tree).
+
+    Arguments:
+      prior = the prior block of the example ({name: lambda text}).
+
+    Returns:
+      a new block in the same order, amplitude_cut replaced by the
+      per-bin priors; a block without amplitude_cut is returned as is.
+    """
+    import ast
+    import re
+
+    if "amplitude_cut" not in prior:
+        return dict(prior)
+    text = prior["amplitude_cut"]
+    found = re.match(r"^lambda\s+(\w+),.*?:\s*0\.0\s+if\s+\(\s*\1\s*/\s*([^()\s]+)\s*\)"
+                     r"\s*\*\s*max\((.*)\)\s*<=\s*(\S+)\s+else\s+-np\.inf$", text)
+    if found is None:
+        raise ValueError(f"Unknown amplitude_cut form: {text}")
+    amplitude, reference, terms, limit = found.groups()
+    pairs = re.findall(r"\(\s*(\w+)\s*/\s*([^()\s]+)\s*\)\*\*2", terms)
+    names = ", ".join(bias for bias, _ in pairs)
+    ratios = ", ".join(f"({bias}/{fiducial})**2" for bias, fiducial in pairs)
+    joined = (f"lambda {amplitude}, {names}: 0.0 if ({amplitude}/{reference})*"
+              f"max({ratios}) <= {limit} else -np.inf")
+    if ast.dump(ast.parse(joined)) != ast.dump(ast.parse(text)):
+        raise ValueError(f"amplitude_cut does not split per bin: {text}")
+    split = {}
+    for name, value in prior.items():
+        if "amplitude_cut" != name:
+            split[name] = value
+            continue
+        for bias, fiducial in pairs:
+            split["amplitude_cut_" + bias] = (
+                f"lambda {amplitude}, {bias}: 0.0 if ({amplitude}/{reference})*"
+                f"({bias}/{fiducial})**2 <= {limit} else -np.inf")
+    return split
+
+
+def matched_benchmark(probe, output=None):
+    """Write the matched w0wa benchmark of one probe from its MCMC example.
+
+    The benchmark is the w0wa MCMC example (MATCHED_EXAMPLES) written out
+    for the Fisher route (mcmc_w0wa_fisher.configuration):
+      1. the top-level options, the theory block and the order of the
+         example are kept;
+      2. the likelihood block is the class yaml (every option written
+         out, in its order, its params block included) updated with the
+         example's options;
+      3. params are the class yaml's parameter defaults updated with the
+         example's params (an example entry replaces its default whole);
+      4. the max-over-bins amplitude cut is split per bin
+         (split_amplitude_cut);
+      5. sampler.evaluate.override is the Evaluate example's override
+         with w0pwa and w after omegam, at the values the Evaluate
+         example fixes; output names a folder below chains/.
+
+    Arguments:
+      probe = "shear" or "3x2pt".
+      output = the yaml to write; None writes
+               tests/fisher_reference/mcmc_w0wa/<probe>/benchmark.yaml.
+
+    Returns:
+      the path written.
+    """
+    import copy
+
+    from cobaya.yaml import yaml_dump, yaml_load_file
+
+    mcmc, evaluate = MATCHED_EXAMPLES[probe]
+    example = yaml_load_file(str(PROJECT / mcmc))
+    fiducial = yaml_load_file(str(PROJECT / evaluate))
+    name = next(iter(example["likelihood"]))
+    defaults = yaml_load_file(str(PROJECT / "likelihood" / (name.split(".")[-1] + ".yaml")))
+    # deep copies: the two blocks must not share objects (yaml_dump would
+    # write anchors and aliases for them)
+    params = copy.deepcopy(defaults["params"])
+    likelihood = copy.deepcopy(defaults)
+    likelihood.update(example["likelihood"][name] or {})
+    params.update(example["params"])
+    override = {}
+    for key, value in fiducial["sampler"]["evaluate"]["override"].items():
+        override[key] = value
+        if "omegam" == key:
+            for dark in ("w0pwa", "w"):
+                override[dark] = float(fiducial["params"][dark]["value"])
+    benchmark = {}
+    for key, value in example.items():
+        if "likelihood" == key:
+            value = {name: likelihood}
+        elif "params" == key:
+            value = params
+        elif "prior" == key:
+            value = split_amplitude_cut(value)
+        elif "sampler" == key:
+            value = {"evaluate": {"N": 1, "override": override}}
+        elif "output" == key:
+            value = f"./projects/{PROJECT.name}/chains/mcmc_w0wa_fisher/{probe}"
+        benchmark[key] = value
+    if output is None:
+        output = REFERENCE / "mcmc_w0wa" / probe / "benchmark.yaml"
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(yaml_dump(benchmark))
+    print(f"Wrote {output}", flush=True)
+    return output
 
 
 # Where publish copies the text records of each kind of run, relative to
@@ -487,6 +685,18 @@ def dry_run(output):
             if rewritten[key] != summary[key]:
                 raise ValueError(f"Summary round trip differs in {key}")
         print(f"1. summary round trip of {relative}: identical", flush=True)
+        # the contours of the committed summary against the committed ones
+        contours = output / f"nmodels_contours_{probe}.json"
+        write_focused_contours(TESTS / relative, contours)
+        committed = TESTS / u.EXAMPLES[example]["nmodels_focused_fisher"]
+        new = json.loads(contours.read_text())["panels"]["omegam"]
+        old = json.loads(committed.read_text())["panels"]["omegam"]
+        largest = float(np.max(np.abs(np.array(new) - np.array(old))))
+        if not 1.e-10 > largest:
+            raise ValueError(f"The contours of {relative} differ from {committed} "
+                             f"by {largest}; rerun summarize --install.")
+        print(f"   contours of the summary against {committed.name}: largest "
+              f"difference {largest:.3g}", flush=True)
 
         # Steps 2 and 3: the draw and its pin, read back from the file.
         draw(["nmodels"], output=output)
@@ -518,7 +728,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("mode", choices=("draw", "compute", "summarize", "dry-run",
-                                         "publish", "check-receipt"))
+                                         "publish", "check-receipt", "matched-benchmark"))
     parser.add_argument("--tables", default="e5,nmodels",
                         help="draw: comma list of e5, nmodels, w0wa")
     parser.add_argument("--kind", choices=("e5", "nmodels", "w0wa", "fom"))
@@ -542,6 +752,9 @@ def main():
                              "project's (dry runs)")
     args = parser.parse_args()
 
+    if "matched-benchmark" == args.mode:
+        matched_benchmark(args.probe, output=args.output)
+        return
     if "draw" == args.mode:
         tables = args.tables.split(",")
         for table in tables:
@@ -590,12 +803,20 @@ def main():
         if args.configuration is not None:
             parser.error("The w0wa MCMC Fisher route reads the project MCMC yaml "
                          "only; it has no --configuration option.")
-        run_existing(["--mcmc-w0wa", *arguments], args.launcher)
+        # The matched benchmark both routes read, written from the MCMC
+        # example first: with --install into the committed bank folder,
+        # else into a folder next to the output (the routes create the
+        # output folder themselves)
+        matched = output.parent / (output.name + "_matched")
         bank = output / "bank"
         if args.install:
-            bank = REFERENCE / "mcmc_w0wa" / args.probe
+            matched = REFERENCE / "mcmc_w0wa" / args.probe
+            bank = matched
+        matched_benchmark(args.probe, output=matched / "benchmark.yaml")
+        folder = ["--matched-folder", str(matched)]
+        run_existing(["--mcmc-w0wa", *arguments, *folder], args.launcher)
         run_existing(["--mcmc-w0wa", "--probe", args.probe, "--bank-reference",
-                      str(output), "--output", str(bank)], None)
+                      str(output), "--output", str(bank), *folder], None)
         return
     if args.configuration is not None:
         arguments += ["--configuration", str(args.configuration)]

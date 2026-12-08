@@ -513,6 +513,47 @@ def test_focused_native_accuracy(
     )
 
 
+def cost_diagnostic_seed(
+    record,  # the installed native record of 3x2pt NLA (native_integration_3x2pt_nla.txt)
+):
+    """Return the seed of the point the complete-model cost diagnostic studies.
+
+    The rule: among the native stress points, the one with the largest 3x2pt
+    NLA delta chi2 at level 0 with unit multipliers (the row 0 1 1 1 of the
+    record); a tie goes to the lowest seed. The native scan of the end-to-end
+    run writes the record, so the point follows the current point table.
+
+    Arguments:
+      record = path of native_integration_3x2pt_nla.txt.
+
+    Returns:
+      the seed, an int.
+
+    Raises:
+      ValueError when the record has no column header or no row 0 1 1 1.
+    """
+    names = None
+    with open(record) as handle:
+        for line in handle:
+            words = line.split()
+            if 2 <= len(words) and "#" == words[0] and "integration_accuracy" == words[1]:
+                names = words[1:]
+            elif names is not None and words and not line.startswith("#"):
+                if [0, 1, 1, 1] == [int(float(word)) for word in words[:4]]:
+                    best = None
+                    for name, value in zip(names, words, strict=True):
+                        if not name.startswith("delta_chi2_seed"):
+                            continue
+                        seed = int(name[len("delta_chi2_seed"):])
+                        # largest value; on a tie the lowest seed
+                        if (best is None or float(value) > best[0]
+                                or (float(value) == best[0] and seed < best[1])):
+                            best = (float(value), seed)
+                    if best is not None:
+                        return best[1]
+    raise ValueError(f"{record} has no column header or no row 0 1 1 1.")
+
+
 # The stored reference the agreement check recomputes: the level-7
 # reference of cosmic shear with TATT on its 25 focused points. TATT is
 # the family whose vectors differ most between two processes (FAST-PT
@@ -926,6 +967,15 @@ if "__main__" == __name__:
             change_log=args.change_log,
             write=args.write_yamls,
         ))
+    elif sys.argv[1:2] == ["--cost-seed"]:
+        import argparse
+
+        parser = argparse.ArgumentParser(
+            description="Print the seed of the cost-diagnostic point: the native "
+                        "point with the largest 3x2pt NLA delta chi2 at level 0.")
+        parser.add_argument("--cost-seed", required=True, metavar="NATIVE_3X2PT_NLA_RECORD")
+        args = parser.parse_args()
+        print(cost_diagnostic_seed(record=args.cost_seed))
     elif sys.argv[1:2] == ["--check-reference-store"]:
         import argparse
 

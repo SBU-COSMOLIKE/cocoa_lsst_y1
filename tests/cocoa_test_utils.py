@@ -179,7 +179,8 @@ NMODELS_CURRENT_PRIOR = True
 # write it (tests/fisher_region.py summarize --install and draw,
 # generate_frozen_reference.py --write-focused-draws); the readers below
 # take their pins from it and refuse a table whose digest differs. A
-# summary is pinned by its file bytes; a focused table (.npz) by the
+# summary and the broad N-models table are pinned by their file bytes; a
+# focused table (.npz) by the
 # digest of its payload (names, values, seed;
 # shared_test_units.common.focused_table_digest), because its receipts
 # may change while the points stay the same.
@@ -271,10 +272,12 @@ NMODELS_FOCUSED_FISHER = {
         focused_pin("fisher_reference/lcdm_forecast/3x2pt.json"),
     ),
 }
+# The 50 broad points, pinned by the SHA-256 of the file bytes in the pin
+# file.
 NMODELS_POINT_TABLES = {
     "example2": (
         "nmodels_points_example2.npz",
-        "71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c",
+        focused_pin("nmodels_points_example2.npz"),
     ),
 }
 
