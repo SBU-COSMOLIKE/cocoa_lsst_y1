@@ -361,11 +361,37 @@ The output shows two comparisons for each test:
 A failure of the second comparison means that the result depends on the
 order of the evaluations.
 
+The output (excerpt):
+
+```text
+test_examples.py::TestExample1CosmicShear::test_1_chi2_matches_frozen_reference
+  evaluating the fiducial point ...
+------------------------------------------------------------------
+TEST 1: example1 (cosmic shear, NLA) chi2 vs frozen reference
+  chi2 (this run)     = 0.006802
+  frozen reference    = 0.006802
+  |delta chi2|        = 0.000000   (limit: < 0.2)
+  -> OK
+    ...
+PASSED
+...
+======================== 12 passed in 147.37s (0:02:27) ========================
+```
+
 **Step :two:**: Check the mask and the likelihood calculation
 independently.
 
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_native_likelihood.py
+```
+
+The output (excerpt):
+
+```text
+test_native_likelihood.py::test_mask_data_and_quadratic_form
+PASSED
+...
+============================== 2 passed in 5.41s ===============================
 ```
 
 The test reads the mask, the data vector and the covariance named in
@@ -477,6 +503,20 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_matter_power.py \
   -k "TestCfastptVsFastptSweep or TestFastptTatt"
 ```
 
+The output (excerpt):
+
+```text
+test_matter_power.py::TestFastptTatt::test_9_fastpt_example1_tatt
+  evaluating the fiducial point ...
+------------------------------------------------------------------
+TEST 9: example1 (cosmic shear, TATT+FASTPT) chi2 vs frozen reference
+  chi2 (this run, FASTPT)  = 0.006439
+    ...
+PASSED
+...
+================= 5 passed, 20 deselected in 77.91s (0:01:17) ==================
+```
+
 **Step :two:**: Repeat the comparison with the higher accuracy settings.
 
 ```bash
@@ -544,6 +584,20 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_matter_power.py \
   -k TestHalofitVsEE2
 ```
 
+The output (excerpt):
+
+```text
+test_matter_power.py::TestHalofitVsEE2::test_nl1_halofit_vs_ee2_cosmic_shear
+  EE2 cosmology  1/10 evaluated (1.51 s)
+  EE2 cosmology  2/10 evaluated (1.40 s)
+  EE2 cosmology  3/10 evaluated (1.42 s)
+  EE2 cosmology  4/10 evaluated (1.43 s)
+    ...
+PASSED
+...
+================= 2 passed, 23 deselected in 116.88s (0:01:56) =================
+```
+
 The two files in `projects/lsst_y1/chains/nonlinear_comparison/frozen/`
 store $`\Omega_m`$, $`n_s`$, $`10^9 A_s`$ and both distances for each
 cosmology. The option `--mask=ones` repeats the check with every
@@ -576,6 +630,20 @@ shear prediction.
 
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_matter_power.py::TestEE2Modifications
+```
+
+The output (excerpt):
+
+```text
+test_matter_power.py::TestEE2Modifications::test_x18_ee2_modifications_vs_original
+  cocoa cosmology  1/10
+  cocoa cosmology  2/10
+  cocoa cosmology  3/10
+  cocoa cosmology  4/10
+    ...
+PASSED
+...
+========================= 2 passed in 63.99s (0:01:03) =========================
 ```
 
 The first check prints the ten shear prediction distances to the
@@ -699,6 +767,15 @@ sensitivity of a measurement and remove no survey bins.
 
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_scale_cut_diagnostics.py
+```
+
+The output (excerpt):
+
+```text
+test_scale_cut_diagnostics.py::test_dlnC_ss_dlnk
+PASSED
+...
+============================== 4 passed in 5.04s ===============================
 ```
 
 - `test_dlnC_ss_dlnk` and `test_dlnxi_dlnk` require finite responses in
@@ -1250,6 +1327,19 @@ python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_accuracy.py::TestAccuracyBoundaries::test_integration_levels
 ```
 
+The output (excerpt):
+
+```text
+test_accuracy.py::TestAccuracyBoundaries::test_integration_levels
+  PASS integration_accuracy=-1: accepted
+  PASS integration_accuracy=0: accepted
+  PASS integration_accuracy=10: accepted
+  PASS integration_accuracy=62: accepted
+    ...
+PASSED
+============================== 1 passed in 0.70s ===============================
+```
+
 Each trial runs in its own child process. Every tested level in
 $`[-126,126]`$, endpoints included, must exit successfully. At
 $`\pm127`$, the trial must exit with a nonzero status *and* print
@@ -1689,12 +1779,40 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_matter_power.py \
   -k TestBaryonAccuracyAdvisory
 ```
 
+The output (excerpt):
+
+```text
+test_matter_power.py::TestBaryonAccuracyAdvisory::test_bf0_one_knob_at_a_time
+  building the default model (spk akino) ...
+  evaluating (writes the synthetic vector) ...
+  building the pushed model (accuracyboost 1->3) ...
+  evaluating against the synthetic vector ...
+    ...
+PASSED
+...
+================= 8 passed, 17 deselected in 250.87s (0:04:10) =================
+```
+
 **Step :two:**: Check the frozen feedback predictions and the external
 suppression table.
 
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_matter_power.py \
   -k "TestBaryonDrift or test_emul2_applies_external_baryon_suppression"
+```
+
+The output (excerpt):
+
+```text
+test_matter_power.py::TestBaryonDrift::test_bd1_spk_power_law
+  evaluating the fiducial point ...
+------------------------------------------------------------------
+DRIFT: BD1: SP(k), power-law fb relation
+  chi2 against the frozen feedback vector = 0.000000
+    ...
+PASSED
+...
+================ 8 passed, 17 deselected, 2 warnings in 57.11s =================
 ```
 
 An accuracy report measures the change under refinement. A drift
@@ -1756,6 +1874,19 @@ python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_photoz_conventions.py::TestPhotozConventions::test_photoz_conventions
 ```
 
+The output (excerpt):
+
+```text
+test_photoz_conventions.py::TestPhotozConventions::test_photoz_conventions
+  chi2 report (example1, NLA):
+    default: chi2 = 0.006802 (frozen reference 0.006802)
+    linear  : chi2 = 0.006208, delta^T C^-1 delta vs default = 6.574515e-04
+    steffen : chi2 = 0.006562, delta^T C^-1 delta vs default = 1.662390e-05
+    Z_MID   : chi2 = 2.646327, delta^T C^-1 delta vs default = 2.599390e+00
+PASSED
+============================== 1 passed in 13.15s ==============================
+```
+
 **Step :two:**: (optional) Regenerate Figures 11 and 12 in a new
 output folder, which keeps the published images intact.
 
@@ -1801,6 +1932,15 @@ bit for bit.
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_nz_cache_roundtrip.py
 ```
 
+The output (excerpt):
+
+```text
+test_nz_cache_roundtrip.py::test_zmid_convention_round_trip[False-0-3]
+PASSED
+...
+============================== 16 passed in 0.27s ==============================
+```
+
 Each test name gives the choice under test, and each pass line names
 the restored convention or interpolation.
 
@@ -1811,6 +1951,16 @@ bins:
 ```bash
 python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_nz_cache_roundtrip.py::test_histogram_reader_refinement
+```
+
+The output (excerpt):
+
+```text
+test_nz_cache_roundtrip.py::test_histogram_reader_refinement[False-3]
+  PASS uniform histogram: preparation factor 3, lookup refinements agree at rtol=atol=2e-13; requested thread limits 1 and 8 give exactly equal results
+PASSED
+...
+============================== 6 passed in 0.15s ===============================
 ```
 
 Its six cases compare 2,001 evaluation points. Each pass line
@@ -1881,6 +2031,23 @@ python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_nonlimber.py::TestNonLimberGGL
 ```
 
+The output (excerpt):
+
+```text
+test_nonlimber.py::TestNonLimberGG::test_nonlimber_gg
+    chi2 = 0.007090  (1.5 s, first evaluation of the model)
+    chi2 = 144.112462  (1.5 s, first evaluation of the model)
+    chi2 = 0.007090  (1.5 s, first evaluation of the model)
+  delta chi2 report (example2, NLA):
+    non-Limber (default): chi2 = 0.007090 (frozen reference 0.007090)
+    Limber: chi2 = 144.112462
+    delta^T C^-1 delta = 144.123595229 (pinned 148.9673372)
+    ...
+PASSED
+...
+============================== 2 passed in 15.95s ==============================
+```
+
 #### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
 The low-rank SVD engine computes the non-Limber clustering projection
@@ -1893,6 +2060,21 @@ SVD (clustering cap 200), then back to FKEM.
 ```bash
 python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG::test_nonlimber_lowrank_gg
+```
+
+The output (excerpt):
+
+```text
+test_nonlimber.py::TestNonLimberLowrankGG::test_nonlimber_lowrank_gg
+    chi2 = 0.007090  (steady-state evaluation 1.42 s)
+    chi2 = 0.006532  (steady-state evaluation 1.42 s)
+    chi2 = 0.007090  (steady-state evaluation 1.42 s)
+  engine report (example2, NLA):
+    FKEM (default): chi2 = 0.007090 (frozen reference 0.007090), 1.42 s
+    low-rank SVD: chi2 = 0.006532, 1.42 s
+    delta^T C^-1 delta = 0.00188420133668 (pinned 0.001881201)
+PASSED
+============================== 1 passed in 13.80s ==============================
 ```
 
 The printed `delta^T C^-1 delta` line gives the difference between the
@@ -2052,6 +2234,14 @@ python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_nonlimber_endpoint.py::TestNonLimberEndpoint
 ```
 
+The output (excerpt):
+
+```text
+test_nonlimber_endpoint.py::TestNonLimberEndpoint::test_default_and_accuracy_independence
+...
+========================= 9 passed in 91.84s (0:01:31) =========================
+```
+
 The project sets $`z_{\max}=4.5`$; a native reset sets 4.0. The test
 changes the endpoint in a running process. It compares each prediction
 with one from a new process, for both alignment models and both
@@ -2108,6 +2298,19 @@ python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
 ```
 
+The output (excerpt):
+
+```text
+test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
+  example2, NLA: forward parameter order. Cobaya caching is bypassed; native caches are tested.
+    changing As_1e9, H0, omegam
+      step 1: PASS data vector changed after the parameter update
+      step 2: PASS data vector changed after the parameter update
+    ...
+PASSED
+========================= 1 passed in 63.52s (0:01:03) =========================
+```
+
 ### Setting sequences <a name="setting_sequences"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences):
@@ -2162,6 +2365,16 @@ python -m pytest --collect-only -q -o addopts='' \
   projects/lsst_y1/tests/data_vector/test_cache_consistency.py
 ```
 
+The output (excerpt):
+
+```text
+data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
+data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_tatt
+data_vector/test_cache_consistency.py::TestSettingSequences::test_S10_second_model_after_initial_setup
+...
+13 tests collected in 0.01s
+```
+
 The empty `addopts` turns off the default verbose options of the
 project for the listing. To run one test, copy a printed
 `file::class::method` after `pytest -s -v`, with the project path of
@@ -2176,6 +2389,16 @@ angular bins, baryon principal components and FAST-PT tables.
 ```bash
 python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_cache_transitions.py::test_native_cache_transition
+```
+
+The output (excerpt):
+
+```text
+test_cache_transitions.py::test_native_cache_transition[data-]
+  PASS data: all reset and restoration assertions passed
+PASSED
+...
+============================== 8 passed in 45.07s ==============================
 ```
 
 Each case name is printed in brackets. Valid round trips must exit
@@ -2310,6 +2533,16 @@ for $`w_0`$, $`w_a`$ and `LSST_B1_5`, with FKEM and rank-five SVD.
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_nonlimber.py \
   -k TestNonLimberTolerance
+```
+
+The output (excerpt):
+
+```text
+test_nonlimber.py::TestNonLimberTolerance::test_1_default_reproduces_native_chi2
+  chi2 = 236.073638; production tolerances (gg, gs) = (0.001, 0.0002), expected (0.001, 0.0002)
+PASSED
+...
+================ 10 passed, 13 deselected in 180.25s (0:03:00) =================
 ```
 
 ## Hybrid-emulator accuracy test <a name="hybrid-emulator-accuracy-test"></a>
@@ -2456,6 +2689,15 @@ point-table checks.
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_emul2.py \
   -k 'TestEmul2YamlsUseOnlyEmulators or test_emul2_runtime_providers or TestBenchmarkTables'
+```
+
+The output (excerpt):
+
+```text
+test_emul2.py::TestEmul2YamlsUseOnlyEmulators::test_numbered_emul2_theory_uses_only_emulators
+PASSED
+...
+================ 9 passed, 5 deselected, 32 warnings in 19.20s =================
 ```
 
 The runtime check prints each YAML, the Cobaya theory block that
@@ -2739,6 +2981,16 @@ matrices and data vectors.
 
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_fisher_noise.py
+```
+
+The output (excerpt):
+
+```text
+test_fisher_noise.py::test_toy_example_of_the_note
+  toy: R_o^2 = 0.333333, first order 0.05 against exact ratio 1.0408
+PASSED
+...
+============================== 13 passed in 1.46s ==============================
 ```
 
 For a worked 3×3 matrix, the test prints the first-order estimate and
