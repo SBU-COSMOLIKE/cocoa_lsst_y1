@@ -171,11 +171,12 @@ calls:
 
 0. checks: unit tests, the w0wa point replays, the reference-store
    agreement check;
-1. the focused samples and their pins, the N-models reference vectors;
+1. the focused samples and their pins;
 2. the MCMC selections (non-Limber, native integration) written into the
    yamls, then the native scan and the non-Limber scan at the broad points;
 3. the fiducial pytest checks;
-4. the N-random-models check;
+4. the N-random-models check, after its reference vectors are recomputed
+   at the selected defaults;
 5. the complete-model cost diagnostic (it checks its ordinary distance
    against the broad scores of step 4);
 6. the ΛCDM versus w0wa selection;

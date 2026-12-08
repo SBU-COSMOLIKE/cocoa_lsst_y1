@@ -48,8 +48,7 @@
 #   0  checks: the unit tests of the focused draw, of the reference store
 #      and of the interpreter guard, the w0wa bank replays, the
 #      reference-store agreement check
-#   1  samples: the focused redraws (E5 and N-models) and their pins, the
-#      N-models refined vectors of the frozen state
+#   1  samples: the focused redraws (E5 and N-models) and their pins
 #   2  selections: the MCMC defaults on the 25 focused points (the
 #      non-Limber cap and tolerances, then the native integration setting
 #      of cosmic shear and of 3x2pt), each written into the Lambda-CDM
@@ -59,8 +58,10 @@
 #      non-Limber settings scan (record installed into tests/data_vector/)
 #   3  fiducial checks: pytest of tests/data_vector without the long
 #      classes, at the defaults of stage 2
-#   4  the N-random-models check and its figure (Figure 8); its broad
-#      scores are the archived distances the cost diagnostic checks
+#   4  the N-random-models check and its figure (Figure 8), after the
+#      refined vectors of the frozen state (broad and focused) are
+#      recomputed at the defaults of stage 2; its broad scores are the
+#      archived distances the cost diagnostic checks
 #   5  accuracy checks: the complete-model cost diagnostic (installed
 #      into figures/accuracy_diagnostic/ with its receipt); it runs only
 #      when the published receipt differs from today's computation
@@ -736,11 +737,6 @@ if begin_stage 1 "samples"; then
     "$T/fisher_reference/3x2pt/focused_nuisance_25.npz"
   run_step setup nmodels_replay "$python" "$T/generate_frozen_reference.py" \
     --replay-focused-draws example2
-  # The 25 refined N-models vectors of the frozen state (and the manifest).
-  inputs "$T/manifest_sha256.json" "$T/frozen/nmodels_example2.npz"
-  run_step setup nmodels_frozen run_mpi "$ranks" "$T/generate_frozen_reference.py" \
-    --nmodels-focused example2 --mpi
-  writes nmodels_frozen "$T/frozen/nmodels_focused_example2.npz"
 fi
 
 # ---- stage 2: selections ------------------------------------------------------
@@ -895,6 +891,20 @@ fi
 
 if begin_stage 4 "N-random-models check"; then
   use_threads 4
+  # The refined vectors of the frozen state take the yaml defaults (their
+  # pushed configuration starts from them), so they are recomputed after
+  # the selections of stage 2: the 50 broad and held rows, then the 25
+  # focused rows; both rewrite the manifest.
+  inputs "$T/manifest_sha256.json" "$T/frozen/nmodels_example2.npz"
+  needs $standing_needs
+  run_step setup nmodels_frozen_broad "$python" "$T/generate_frozen_reference.py" \
+    --nmodels example2
+  writes nmodels_frozen_broad "$T/frozen/nmodels_example2.npz"
+  needs nmodels_frozen_broad
+  run_step setup nmodels_frozen run_mpi "$ranks" "$T/generate_frozen_reference.py" \
+    --nmodels-focused example2 --mpi
+  writes nmodels_frozen "$T/frozen/nmodels_focused_example2.npz"
+  needs nmodels_frozen
   inputs "$T/nmodels_points_example2.npz" "$T/frozen/nmodels_example2.npz" \
     "$T/frozen/nmodels_focused_example2.npz"
   check "$python" -m pytest --collect-only -q "$D/test_accuracy.py" -k nmodels
