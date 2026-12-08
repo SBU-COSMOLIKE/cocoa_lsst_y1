@@ -1112,7 +1112,7 @@ fixed, and the sum of its six mean native times is 94% below that of
 the level-7 (2, 2, 2) reference.
 [Selection record](figures/native_integration_selection.txt).
 
-The tested points do not cover the full prior. The
+The
 [complete-model cost diagnostic](#accuracy_cost) tests these settings
 together with the other numerical settings at one tested point, the
 3×2pt prior-tail point with $`A_1=-3.99`$ (seed 191). The focused tests support the faster
