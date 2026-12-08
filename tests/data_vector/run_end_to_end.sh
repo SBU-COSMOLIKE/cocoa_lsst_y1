@@ -31,8 +31,8 @@
 #   COCOA_RANKS     MPI ranks of the steps that scale (default 2)
 #   COCOA_THREADS   OpenMP threads per rank of those steps (default 5)
 #   COCOA_NATIVE_RANKS  MPI ranks of the native scan, which runs at eight
-#                   threads per rank (default COCOA_RANKS; set 1 on a
-#                   laptop with fewer than 16 cores)
+#                   threads per rank (default COCOA_RANKS; at least 2:
+#                   the scan's MPI mode needs a coordinating rank)
 #   COCOA_RUN_NAME  name of a new run folder (default local-<date>-<pid>;
 #                   run_uofa.sbatch passes the SLURM job ID)
 #   LAST_STAGE      last stage to run (default 10)
@@ -222,6 +222,11 @@ test -x "$python"
 ranks="${COCOA_RANKS:-2}"
 threads="${COCOA_THREADS:-5}"
 native_ranks="${COCOA_NATIVE_RANKS:-$ranks}"
+# the native scan's MPI mode needs at least two ranks (one coordinates)
+if [ "$native_ranks" -lt 2 ]; then
+  echo "COCOA_NATIVE_RANKS=$native_ranks raised to 2: the native scan needs two MPI ranks"
+  native_ranks=2
+fi
 run_name="${COCOA_RUN_NAME:-local-$(date +%Y%m%d-%H%M%S)-$$}"
 last_stage="${LAST_STAGE:-10}"
 
