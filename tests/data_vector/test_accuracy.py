@@ -35,6 +35,16 @@ The second command writes the selection into the class yamls and into
 every example or benchmark yaml that pins the keys, and publishes the
 records into tests/data_vector/figures/.
 
+The level-7 references of the focused selection (and of the pytest check
+test_focused_native_accuracy), and the finer reference of the native scan
+(--native-mpi), come from the project's reference store,
+tests/data_vector/references/ (shared_test_units.reference_store), when an
+entry with the same key exists; otherwise they are computed and written
+into it. --recompute-references (with --select-focused-native or
+--native-mpi) computes them again. --check-reference-store recomputes the
+first row of one stored reference and compares it with the store
+(--dry-run: checks the stored files only, no model).
+
 Test the cost of a refinement separately with eight OpenMP threads and
 single-threaded BLAS, from the Cocoa directory:
 
@@ -93,7 +103,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(
 import cocoa_test_utils as u
 # cocoa_test_utils put the core folder on the import path, so the
 # shared package (largest_amplitude_ratio) resolves here
-from shared_test_units.common import computation_sources_digest, focused_table_digest
+from shared_test_units import reference_store
 from shared_test_units.suites import nmodels_draw
 from shared_test_units import projection_suites
 import shared_test_units as cct
@@ -312,6 +322,27 @@ def _native_points():
     return selected
 
 
+def _open_reference_store(
+    recompute=False,  # True computes every reference again
+):
+    """Return the context of the project's reference store.
+
+    Opening the store hashes the source files of the computation (a few
+    seconds); each command opens it once.
+
+    Arguments:
+      recompute = True turns every lookup into a miss (--recompute-references).
+
+    Returns:
+      the context of shared_test_units.reference_store.open_store.
+    """
+    return reference_store.open_store(
+        tests_dir=u.TESTS_DIR,
+        producer=os.path.abspath(__file__),
+        recompute=recompute,
+    )
+
+
 def plot_native_integration(directory):
     """Redraw the native quadrature figure from saved survey results."""
     from shared_test_units.figures import plot_native_integration as draw
@@ -332,6 +363,8 @@ TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
     candidates=projection_suites.NATIVE_EXTENDED_CANDIDATES,
     reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
     finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
+    # the finer reference of each family comes from the reference store
+    reference_producer=os.path.abspath(__file__),
 )
 
 
@@ -473,7 +506,111 @@ def test_focused_native_accuracy(
         table_hash=table_hash,
         reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
         finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
+        store=_open_reference_store(),
     )
+
+
+# The stored reference the agreement check recomputes: the level-7
+# reference of cosmic shear with TATT on its 25 focused points. TATT is
+# the family whose vectors differ most between two processes (FAST-PT
+# amplifies the last bits of CAMB's linear power), and cosmic shear is
+# the cheapest probe to evaluate.
+AGREEMENT_FAMILY = "shear_tatt"
+# A recomputed row must agree with the stored row to delta chi2 below this
+# value: far above the noise between two processes (about 1e-11 for TATT)
+# and far below every limit of the tests (0.02 for reference stability,
+# 0.2 for accuracy).
+AGREEMENT_LIMIT = 1.e-4
+
+
+def check_reference_store(
+    dry_run=False,  # True checks the stored files only (no model)
+):
+    """Recompute the first row of one stored reference and compare it with the store.
+
+    A reused reference must give the numbers a new computation gives.
+    This check reads the stored level-7 reference of AGREEMENT_FAMILY on
+    its focused points (when the store holds one with today's key),
+    evaluates its first point again in this process, and prints
+
+        delta chi2 = (v_new - v_stored)^T C^-1 (v_new - v_stored)
+
+    for that row. Before that, and alone with dry_run, every manifest
+    entry is checked against its file without any model
+    (reference_store.verify_store); an entry that would not be reused
+    (a Git LFS pointer, other numbers) is listed, not counted as a
+    failure: the run computes it again.
+
+    Arguments:
+      dry_run = True checks the stored files only.
+
+    Returns:
+      0 when the row agrees to delta chi2 < AGREEMENT_LIMIT, when the
+      store holds no entry with today's key (nothing to compare), or with
+      dry_run; 1 when the row differs by more.
+
+    Raises:
+      ValueError when the manifest cannot be read or the stored entry
+      does not belong to today's precision and mask.
+    """
+    store_path = os.path.join(u.TESTS_DIR, reference_store.STORE_SUBFOLDER)
+    checked, problems = reference_store.verify_store(path=store_path)
+    print(f"reference store: {checked} entries hold the numbers of the manifest",
+          flush=True)
+    for line in problems:
+        print(f"  not reusable (computed again when needed): {line}", flush=True)
+    if dry_run:
+        return 0
+    family = AGREEMENT_FAMILY
+    config = NATIVE_FAMILIES[family]
+    directory, table_hash = _native_reference(config["example"])
+    common, _ = projection_suites._focused_native_inputs(
+        u=u,
+        family=family,
+        config=config,
+        directory=directory,
+        table_hash=table_hash,
+    )
+    store = _open_reference_store()
+    setting = projection_suites.NATIVE_EXTENDED_REFERENCE
+    key = projection_suites._native_reference_key(
+        store=store,
+        u=u,
+        config=config,
+        expected_camb=common["expected_camb"],
+        family=family,
+        setting=setting,
+        points=common["points"],
+        inputs=common["inputs"],
+    )
+    entry = reference_store.lookup(context=store, key=key)
+    if entry is None:
+        print(f"reference store agreement: no entry for {key['name']} "
+              f"({key['reason']}); nothing to compare", flush=True)
+        return 0
+    # the same trial at the first focused point only
+    first = dict(common)
+    first["points"] = common["points"][:1]
+    vectors, _, precision = projection_suites._native_trial(
+        setting=setting,
+        expected_precision=None,
+        **first,
+    )
+    reference_store.check_entry(
+        entry=entry,
+        precision=precision,
+        mask=reference_store.mask_from_precision(precision=precision),
+        count=len(common["points"]),
+    )
+    difference = vectors[0] - entry["vectors"][0]
+    delta = float(difference @ precision @ difference)
+    row_id = common["points"][0][0]
+    print(f"reference store agreement: {family} {setting}, Fisher row {row_id}: "
+          f"delta chi2 {delta:.3g} between the stored and the new vector "
+          f"(limit {AGREEMENT_LIMIT:g}; {entry['file']})", flush=True)
+    if not delta < AGREEMENT_LIMIT:
+        return 1
+    return 0
 
 
 # The likelihood classes whose MCMC native default each probe's focused
@@ -489,6 +626,7 @@ FOCUSED_NATIVE_DEFAULTS = {
 def select_focused_native(
     probe,  # "shear" or "3x2pt"
     output,  # new folder receiving the records
+    recompute_references=False,  # True computes the stored references again
 ):
     """Select the MCMC native setting of one probe on its 25 focused points.
 
@@ -497,6 +635,9 @@ def select_focused_native(
     stop at the first one with delta chi2 < 0.2 at every focused point,
     against level 7 with multipliers 2 and against the finer reference
     (multipliers 4) (projection_suites.select_focused_native_setting).
+    Both references come from the project's reference store when their
+    key matches, and are written into it otherwise
+    (recompute_references=True computes them again).
 
     Returns:
       0. The records go to output (focused_native_selection_<probe>.txt,
@@ -521,6 +662,7 @@ def select_focused_native(
         reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
         finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
         output=output,
+        store=_open_reference_store(recompute=recompute_references),
     )
     print(f"{probe}: selected MCMC native setting {setting}", flush=True)
     return 0
@@ -594,473 +736,6 @@ def apply_focused_native(
     else:
         print(f"MCMC native default of {probe} unchanged: {values}", flush=True)
     return 0
-
-
-def _draw_borrowed_2x2_broad(frozen):
-    """Save 25 unique full-coordinate prior draws and their proposal history."""
-    from pathlib import Path
-    from cobaya.parameterization import Parameterization
-    from cobaya.prior import Prior
-
-    parameterization = Parameterization(info_params=frozen["params"])
-    prior = Prior(parameterization=parameterization, info_prior=frozen["prior"])
-    names = tuple(prior.params)
-    baryon_cut = eval(frozen["prior"]["emulator_omegabh2_cap"], {"np": np})
-    amplitude_cut = eval(frozen["prior"]["amplitude_cut"], {"np": np})
-    values = []
-    accepted_indices = []
-    baryon_rejections = []
-    amplitude_rejections = []
-    other_rejections = []
-    for row_id in range(25):
-        rng = np.random.default_rng(5137 + row_id)
-        rejected_baryon = rejected_amplitude = rejected_other = 0
-        for proposal_id in range(100000):
-            row = prior.sample(ignore_external=True, random_state=rng)[0]
-            point = dict(zip(names, row, strict=True))
-            bias = [point[f"LSST_B1_{index}"] for index in range(1, 6)]
-            baryon_ok = np.isfinite(baryon_cut(point["omegab"], point["H0"]))
-            amplitude_ok = np.isfinite(amplitude_cut(point["As_1e9"], *bias))
-            rejected_baryon += not baryon_ok
-            rejected_amplitude += not amplitude_ok
-            log_priors = prior.logps(x=row)
-            accepted = np.isfinite(log_priors).all()
-            if accepted:
-                assert np.all(np.asarray(log_priors[1:]) == 0.0), (
-                    "2x2pt broad draw needs hard external prior cuts")
-            if accepted and any(np.array_equal(row, old) for old in values):
-                accepted = False
-            if accepted:
-                values.append(row)
-                accepted_indices.append(proposal_id)
-                baryon_rejections.append(rejected_baryon)
-                amplitude_rejections.append(rejected_amplitude)
-                other_rejections.append(rejected_other)
-                break
-            if baryon_ok and amplitude_ok:
-                rejected_other += 1
-        else:
-            raise ValueError(f"2x2pt broad seed {5137 + row_id} found no valid unique draw")
-    values = np.asarray(values)
-    assert values.shape == (25, len(names))
-    for column in range(len(names)):
-        assert np.ptp(values[:, column]) > 0, names[column]
-    archive = Path(__file__).resolve().parent / "borrowed_2x2_broad_seed5137.npz"
-    record = {
-        "names": np.asarray(names),
-        "values": values,
-        "seeds": np.arange(5137, 5162),
-        "proposal_indices": np.asarray(accepted_indices),
-        "rejected_baryon": np.asarray(baryon_rejections),
-        "rejected_amplitude": np.asarray(amplitude_rejections),
-        "rejected_other": np.asarray(other_rejections),
-        "frozen_sha256": np.asarray(u.sha256_of(Path(u.FROZEN_DIR) / "frozen_config_example2_2x2pt.py")),
-        "source_sha256": np.asarray(u.sha256_of(Path(u.TESTS_DIR).parent / "EXAMPLE_EVALUATE2.yaml")),
-        "class_sha256": np.asarray(u.sha256_of(Path(u.TESTS_DIR).parent / "likelihood" / "combo_2x2pt.yaml")),
-    }
-    # The rows above are redrawn from the parsed frozen prior, so comparing
-    # them with the saved rows gates every prior and cut the draw uses.
-    # The three file digests are receipts only: a yaml comment or a
-    # regenerated frozen module with the same params and prior changes
-    # them without changing a drawn row (the semantic checks of
-    # _borrowed_2x2_points compare the parsed source and frozen blocks).
-    record_only = ("frozen_sha256", "source_sha256", "class_sha256")
-    if archive.exists():
-        with np.load(archive, allow_pickle=False) as saved:
-            assert set(saved.files) == set(record)
-            for key, expected in record.items():
-                if key in record_only:
-                    continue
-                np.testing.assert_array_equal(saved[key], expected)
-    else:
-        np.savez_compressed(archive, **record)
-    return names, values, np.arange(5137, 5162), u.sha256_of(archive)
-
-
-def _borrowed_2x2_points():
-    """Check and return the 3x2pt ΛCDM rows used by the frozen 2x2pt model."""
-    import json
-    from pathlib import Path
-    from cobaya.yaml import yaml_load_file
-
-    case = u.EXAMPLES["example2_2x2pt"]
-    project = Path(u.TESTS_DIR).parent
-    source = yaml_load_file(str(project / case["provenance"]))
-    defaults = yaml_load_file(str(project / "likelihood" / "combo_2x2pt.yaml"))
-    source_block = source["likelihood"][case["source_likelihood"]] or {}
-    live = defaults | source_block
-    frozen = u.load_frozen_info(example="example2_2x2pt", tatt=False)
-    frozen_block = frozen["likelihood"][case["likelihood"]]
-    for key, value in live.items():
-        if key in ("path", "params"):
-            continue
-        assert frozen_block[key] == value, f"2x2pt frozen {key} differs from the source"
-    assert live["lmax"] == 65000
-    for name, parameter in source["params"].items():
-        for field in ("prior", "value"):
-            if field in parameter:
-                assert parameter[field] == frozen["params"][name][field], (
-                    f"2x2pt frozen {name}.{field} differs from the source")
-    assert source["prior"] == frozen["prior"]
-    assert source["theory"]["camb"]["extra_args"] == frozen["theory"]["camb"]["extra_args"]
-    for key in ("halofit_version", "nnu", "standard_neutrino_neff"):
-        assert source["theory"]["camb"]["extra_args"][key] == (
-            "mead2020" if key == "halofit_version" else 3.046)
-    assert (source["theory"]["camb"]["extra_args"]["AccuracyBoost"],
-            source["theory"]["camb"]["extra_args"]["k_per_logint"],
-            source["theory"]["camb"]["extra_args"]["kmax"]) == (1.05, 10, 10)
-    frozen_descriptor = Path(frozen_block["path"]) / frozen_block["data_file"]
-    source_descriptor = project.parent.parent / live["path"] / live["data_file"]
-    assert u.sha256_of(frozen_descriptor) == u.sha256_of(source_descriptor)
-    for key in ("mask_file", "cov_file"):
-        filenames = []
-        for descriptor in (frozen_descriptor, source_descriptor):
-            for line in descriptor.read_text().splitlines():
-                if line.strip().startswith(key + " ="):
-                    filenames.append(line.split("=", 1)[1].strip())
-        assert len(filenames) == 2 and filenames[0] == filenames[1], key
-        assert u.sha256_of(frozen_descriptor.parent / filenames[0]) == u.sha256_of(
-            source_descriptor.parent / filenames[1]), key
-    tatt_model = u.load_frozen_info(example="example2_2x2pt", tatt=True)
-    tatt_block = tatt_model["likelihood"][case["likelihood"]]
-    assert tatt_block["IA_model"] == 1 and tatt_block["data_file"] == u.TATT_DATASET
-    assert tatt_model["theory"]["camb"]["extra_args"] == frozen["theory"]["camb"]["extra_args"]
-    for key, value in frozen_block.items():
-        if key not in ("IA_model", "data_file"):
-            assert tatt_block[key] == value, f"2x2pt TATT {key} differs from NLA"
-    for name, value in u.TATT_POINT.items():
-        assert tatt_model["params"][name]["value"] == value, name
-    tatt_descriptor = Path(tatt_block["path"]) / tatt_block["data_file"]
-    manifest = json.loads(Path(u.MANIFEST_FILE).read_text())["files"]
-    for filename in (tatt_descriptor.name, "tatt_lsst_y1.modelvector"):
-        path = tatt_descriptor.parent / filename
-        assert u.sha256_of(path) == manifest[f"frozen/data/{filename}"], filename
-    for key in ("mask_file", "cov_file"):
-        names = []
-        for descriptor in (frozen_descriptor, tatt_descriptor):
-            for line in descriptor.read_text().splitlines():
-                if line.strip().startswith(key + " ="):
-                    names.append(line.split("=", 1)[1].strip())
-        assert len(names) == 2 and names[0] == names[1], key
-        path = tatt_descriptor.parent / names[1]
-        assert u.sha256_of(path) == manifest[f"frozen/data/{names[1]}"], key
-
-    archive_info = (
-        ("nmodels_focused_example2.npz", u.NMODELS_FOCUSED_POINT_TABLES["example2"][1]),
-    )
-    sampled = {name for name, spec in frozen["params"].items() if "prior" in spec}
-    joint_prior = frozen["prior"]
-    baryon_cut = eval(joint_prior["emulator_omegabh2_cap"], {"np": np})
-    amplitude_cut = eval(joint_prior["amplitude_cut"], {"np": np})
-    points = []
-    groups = []
-    row_ids = []
-    for group, (filename, digest) in enumerate(archive_info):
-        path = Path(u.TESTS_DIR) / filename
-        # the pin covers the payload (names, values, seed), not the receipts
-        assert focused_table_digest(path) == digest, filename
-        with np.load(path, allow_pickle=False) as bank:
-            names = bank["names"].tolist()
-            values = bank["values"]
-            # the coordinates the bank holds fixed (w = w0pwa = -1 for the
-            # LCDM example) must be fixed at the same values in the source
-            # yaml (and so in the frozen copy, compared with it above)
-            for fixed_name, fixed_value in zip(
-                    bank["fixed_names"].tolist(),
-                    bank["fixed_values"].tolist(),
-                    strict=True):
-                assert source["params"][fixed_name]["value"] == fixed_value, fixed_name
-            selected = np.arange(25)
-            ids = bank["proposal_indices"][selected]
-            assert len(selected) == 25 and set(names) == sampled
-            assert len(names) == len(sampled)
-            assert np.isfinite(values[selected]).all()
-            # 13 rows inside the joint 68% Fisher region, 12 between 68%
-            # and 95%: r2 = dx^T F dx with the saved conditional precision F
-            from shared_test_units.common import check_focused_groups, focused_radius2
-            radius2 = focused_radius2(
-                rows=values[selected],
-                center=bank["center"],
-                matrix=bank["fisher_precision"],
-                matrix_kind="precision",
-            )
-            check_focused_groups(
-                radius2=radius2,
-                dimension=len(names),
-                label=filename,
-                inner=bank["inner"],
-            )
-            for row_id, row in zip(ids, values[selected], strict=True):
-                point = dict(zip(names, row, strict=True))
-                for name in sampled:
-                    prior = frozen["params"][name]["prior"]
-                    if "min" in prior:
-                        assert prior["min"] <= point[name], (filename, row_id, name)
-                    if "max" in prior:
-                        assert point[name] <= prior["max"], (filename, row_id, name)
-                biases = [point[f"LSST_B1_{index}"] for index in range(1, 6)]
-                assert np.isfinite(baryon_cut(point["omegab"], point["H0"])), (filename, row_id)
-                assert np.isfinite(amplitude_cut(point["As_1e9"], *biases)), (filename, row_id)
-                points.append((int(row_id), point))
-                groups.append(group)
-                row_ids.append(int(row_id))
-    broad_names, broad_values, broad_seeds, broad_hash = _draw_borrowed_2x2_broad(frozen)
-    assert len(broad_names) == len(sampled) and set(broad_names) == sampled
-    for seed, row in zip(broad_seeds, broad_values, strict=True):
-        point = dict(zip(broad_names, row, strict=True))
-        biases = [point[f"LSST_B1_{index}"] for index in range(1, 6)]
-        assert np.isfinite(baryon_cut(point["omegab"], point["H0"])), seed
-        assert np.isfinite(amplitude_cut(point["As_1e9"], *biases)), seed
-        points.append((int(seed), point))
-        groups.append(1)
-        row_ids.append(int(seed))
-    ordinary = tuple(live[key] for key in projection_suites.NATIVE_KEYS)
-    assert ordinary == (0, 1.0, 1.0, 1.0)
-    return points, groups, row_ids, ordinary, source["theory"]["camb"]["extra_args"], broad_hash
-
-
-def preflight_borrowed_2x2_accuracy():
-    """Check two rows and precision readback before the full borrowed-bank run."""
-    import json
-    from pathlib import Path
-
-    u.require_cocoa_environment()
-    points, _, _, ordinary, camb, broad_hash = _borrowed_2x2_points()
-    selected = [points[0], points[25]]
-    records = {}
-    for tatt in (False, True):
-        family = "2x2pt_tatt" if tatt else "2x2pt_nla"
-        config = {"example": "example2_2x2pt", "tatt": tatt}
-        frozen = u.load_frozen_info(example="example2_2x2pt", tatt=tatt)
-        like_name = u.EXAMPLES["example2_2x2pt"]["likelihood"]
-        with u.make_model(frozen) as model:
-            like = model.likelihood[like_name]
-            effective = model.info()
-            effective_camb = effective["theory"]["camb"]["extra_args"]
-            assert effective_camb == camb, family
-            keys = (*projection_suites.NATIVE_KEYS,
-                    *projection_suites.NATIVE_NONLIMBER_KEYS,
-                    "lmax", "kmax_boltzmann", "nonlimber_zmax", "pk_z_refinement")
-            native = {key: getattr(like, key) for key in keys}
-            for key, value in native.items():
-                assert value == frozen["likelihood"][like_name][key], (family, key)
-            assert tuple(native[key] for key in projection_suites.NATIVE_KEYS) == ordinary
-            assert like.IA_model == int(tatt) and like.lmax == 65000
-            ci = projection_suites._interface(u)
-            frozen_precision = np.asarray(ci.get_inv_cov_masked(), dtype="float64").copy()
-            for row_id, point in selected:
-                result = model.logposterior(point, cached=False)
-                assert np.isfinite(result.logpost), (family, row_id)
-            frozen_broad_vector = np.asarray(ci.compute_data_vector_masked(), dtype="float64").copy()
-        common = {
-            "u": u,
-            "config": config,
-            "expected_camb": camb,
-            "family": family,
-            "points": selected,
-            "stored_grids": {},
-            "expected_threads": int(u.REQUIRED_OMP_THREADS),
-        }
-        trials = {}
-        for label, setting in (
-            ("ordinary", ordinary),
-            ("reference", projection_suites.NATIVE_EXTENDED_REFERENCE),
-            ("finer", projection_suites.NATIVE_EXTENDED_FINER),
-            ("post", (0, 8.0, 2.0, 2.0)),
-        ):
-            readback = {}
-            vectors, _, precision = projection_suites._native_trial(
-                setting=setting,
-                expected_precision=frozen_precision,
-                settings_readback=readback,
-                **common,
-            )
-            assert np.isfinite(vectors).all()
-            assert readback["camb_extra_args"] == camb
-            assert tuple(readback["native_settings"][key]
-                         for key in projection_suites.NATIVE_KEYS) == setting
-            assert readback["lmax"] == 65000 and readback["IA_model"] == int(tatt)
-            if label == "ordinary":
-                assert np.array_equal(vectors[1], frozen_broad_vector), family
-            trials[label] = readback
-        records[family] = {
-            "focused_row": selected[0][0],
-            "broad_seed": selected[1][0],
-            "camb_extra_args": effective_camb,
-            "native_settings": native,
-            "IA_model": int(like.IA_model),
-            "precision_shape": list(frozen_precision.shape),
-            "trials": trials,
-        }
-    output = Path(__file__).resolve().parent / "figures" / "borrowed_2x2pt_preflight.json"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    # Gated by the scoring test: the broad archive (its rows are redrawn
-    # from the parsed prior and compared), the numerical settings, CAMB
-    # arguments and precision digests, and the computation identity
-    # (digest of the CosmoLike, Cobaya, CAMB, likelihood and data sources).
-    # Record only: the focused table digest (the preflight checks the
-    # settings, not the rows; the scoring test reads the rows itself).
-    identity = computation_sources_digest(
-        cocoa_root=Path(u.TESTS_DIR).parents[2],
-        project="lsst_y1",
-    )
-    output.write_text(json.dumps({"broad_sha256": broad_hash,
-                                  "computation_identity": identity,
-                                  "focused_sha256": u.NMODELS_FOCUSED_POINT_TABLES["example2"][1],
-                                  "numerical_settings": records}, indent=2) + "\n")
-    print(f"borrowed 2x2pt preflight: NLA and TATT passed; {output}", flush=True)
-
-
-@pytest.mark.parametrize("tatt", [False, True], ids=["nla", "tatt"])
-def test_borrowed_2x2_accuracy(tatt):
-    """Score 25 focused and 25 broad 2x2pt rows at borrowed 3x2pt controls."""
-    import hashlib
-    import json
-    from pathlib import Path
-
-    points, groups, row_ids, ordinary, camb, broad_hash = _borrowed_2x2_points()
-    family = "2x2pt_tatt" if tatt else "2x2pt_nla"
-    preflight_path = Path(__file__).resolve().parent / "figures" / "borrowed_2x2pt_preflight.json"
-    assert preflight_path.is_file(), "Run --borrowed-2x2-preflight before full scoring"
-    preflight = json.loads(preflight_path.read_text())
-    assert preflight["broad_sha256"] == broad_hash
-    # preflight["focused_sha256"] is a record only: the preflight checked
-    # settings, and the focused rows are read and checked here
-    identity = computation_sources_digest(
-        cocoa_root=Path(u.TESTS_DIR).parents[2],
-        project="lsst_y1",
-    )
-    assert preflight["computation_identity"] == identity, (
-        "The CosmoLike, Cobaya, CAMB, likelihood or data sources changed; "
-        "rerun --borrowed-2x2-preflight")
-    trials = preflight["numerical_settings"][family]["trials"]
-    expected_trials = {
-        "ordinary": ordinary,
-        "reference": projection_suites.NATIVE_EXTENDED_REFERENCE,
-        "finer": projection_suites.NATIVE_EXTENDED_FINER,
-        "post": (0, 8.0, 2.0, 2.0),
-    }
-    for label, setting in expected_trials.items():
-        assert trials[label]["camb_extra_args"] == camb
-        assert tuple(trials[label]["native_settings"][key]
-                     for key in projection_suites.NATIVE_KEYS) == setting
-        assert trials[label]["lmax"] == 65000 and trials[label]["IA_model"] == int(tatt)
-    common = {
-        "u": u,
-        "config": {"example": "example2_2x2pt", "tatt": tatt},
-        "expected_camb": camb,
-        "family": family,
-        "points": points,
-        "stored_grids": {},
-        "expected_threads": int(u.REQUIRED_OMP_THREADS),
-    }
-    reference, _, precision = projection_suites._native_trial(
-        setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
-        expected_precision=None,
-        **common,
-    )
-    assert hashlib.sha256(precision.tobytes()).hexdigest() == (
-        trials["reference"]["precision_sha256"])
-    ordinary_vectors, _, _ = projection_suites._native_trial(
-        setting=ordinary,
-        expected_precision=precision,
-        **common,
-    )
-    finer, _, _ = projection_suites._native_trial(
-        setting=projection_suites.NATIVE_EXTENDED_FINER,
-        expected_precision=precision,
-        **common,
-    )
-    post, _, _ = projection_suites._native_trial(
-        setting=(0, 8.0, 2.0, 2.0),
-        expected_precision=precision,
-        **common,
-    )
-    distances = []
-    for left, right in ((ordinary_vectors, reference),
-                        (ordinary_vectors, finer), (reference, finer), (post, finer)):
-        difference = left - right
-        distances.append(np.sum((difference @ precision) * difference, axis=1))
-    assert all(np.isfinite(column).all() and np.all(column >= 0) for column in distances)
-    output = Path(__file__).resolve().parent / "figures"
-    output.mkdir(parents=True, exist_ok=True)
-    np.savetxt(
-        output / f"borrowed_{family}.txt",
-        np.column_stack((groups, row_ids, *distances)),
-        fmt=("%d", "%d", "%.17g", "%.17g", "%.17g", "%.17g"),
-        header=(f"borrowed 3x2pt ΛCDM focused SHA-256 "
-                f"{u.NMODELS_FOCUSED_POINT_TABLES['example2'][1]}; "
-                f"2x2pt broad SHA-256 {broad_hash}; ordinary (0,1,1,1); "
-                "reference (7,2,2,2); finer (7,4,4,4); postprocessing (0,8,2,2)\n"
-                "group(0=focused,1=broad) source_row ordinary_to_reference "
-                "ordinary_to_finer reference_to_finer post_to_finer"),
-    )
-    for label, column in (("reference→finer", distances[2]),
-                          ("ordinary→reference", distances[0]),
-                          ("ordinary→finer", distances[1])):
-        assert np.max(column[:25]) < u.CHI2_TOLERANCE, (
-            f"{family} {label}: focused maximum {np.max(column[:25]):.6g}")
-        failures = int(np.count_nonzero(column[25:] >= u.CHI2_TOLERANCE))
-        print(f"{family} {label}: focused max {np.max(column[:25]):.6g}; "
-              f"broad max {np.max(column[25:]):.6g}, {failures}/25 broad failures", flush=True)
-    post_failures = int(np.count_nonzero(distances[3][25:] >= u.CHI2_TOLERANCE))
-    print(f"{family} post→finer: broad max {np.max(distances[3][25:]):.6g}, "
-          f"{post_failures}/25 broad failures", flush=True)
-
-
-def plot_borrowed_2x2_accuracy(family, output=None):
-    """Redraw the saved borrowed-bank scores with the 3x2pt ΛCDM contours."""
-    from pathlib import Path
-    import matplotlib
-    from shared_test_units import figures
-
-    assert family in ("2x2pt_nla", "2x2pt_tatt")
-    if output is None:
-        output = str(Path(__file__).resolve().parent / "figures" / f"borrowed_{family}.png")
-    points, groups, row_ids, _, _, broad_hash = _borrowed_2x2_points()
-    path = Path(__file__).resolve().parent / "figures" / f"borrowed_{family}.txt"
-    heading = path.read_text().splitlines()[0]
-    assert broad_hash in heading
-    assert u.NMODELS_FOCUSED_POINT_TABLES["example2"][1] in heading
-    scores = np.loadtxt(path)
-    assert (50, 6) == scores.shape and np.isfinite(scores).all()
-    np.testing.assert_array_equal(scores[:, 0], groups)
-    np.testing.assert_array_equal(scores[:, 1], row_ids)
-    assert np.all(scores[:, 2:] >= 0)
-    contour_path = Path(u.TESTS_DIR) / u.EXAMPLES["example2"]["nmodels_focused_fisher"]
-    contours = figures.saved_nmodels_fisher_panel(contour_path)
-    with matplotlib.rc_context():
-        matplotlib.rcParams['mathtext.fontset'] = 'stix'
-        matplotlib.rcParams['font.family'] = 'STIXGeneral'
-        matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
-        matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
-        matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
-        matplotlib.rcParams['xtick.bottom'] = True
-        matplotlib.rcParams['xtick.top'] = False
-        matplotlib.rcParams['ytick.right'] = False
-        matplotlib.rcParams['axes.edgecolor'] = 'black'
-        matplotlib.rcParams['axes.linewidth'] = '1.0'
-        matplotlib.rcParams['axes.labelsize'] = 'medium'
-        matplotlib.rcParams['axes.grid'] = True
-        matplotlib.rcParams['grid.linewidth'] = '0.0'
-        matplotlib.rcParams['grid.alpha'] = '0.18'
-        matplotlib.rcParams['grid.color'] = 'lightgray'
-        matplotlib.rcParams['legend.labelspacing'] = 0.77
-        matplotlib.rcParams['savefig.bbox'] = 'tight'
-        matplotlib.rcParams['savefig.format'] = 'pdf'
-        figures.random_models_triangle(
-            points=[point for _, point in points[25:] + points[:25]],
-            deltas=np.r_[scores[25:, 2], scores[:25, 2]],
-            fiducial=u.load_frozen_point("example2_2x2pt"),
-            path=output,
-            limit=u.CHI2_TOLERANCE,
-            colorbarlabel=r"$\Delta\chi^2$",
-            color_ceiling=1.0,
-            color_floor=1.e-4,
-            label=f"LSST Y1 2×2pt {family.rsplit('_', 1)[1].upper()}; borrowed 3×2pt ΛCDM Fisher contours",
-            fisher_panel=contours,
-            focused=np.r_[np.zeros(25, dtype=bool), np.ones(25, dtype=bool)],
-        )
 
 
 @pytest.mark.skipif(
@@ -1142,9 +817,13 @@ if "__main__" == __name__:
         parser = argparse.ArgumentParser()
         parser.add_argument("--native-mpi", action="store_true", required=True)
         parser.add_argument("--native-output", required=True, metavar="FRESH_DIRECTORY")
+        parser.add_argument("--recompute-references", action="store_true",
+                            help="compute the finer references again and rewrite "
+                                 "their reference-store entries")
         args = parser.parse_args()
         test = TestNativeIntegrationAccuracy("test_native_integration_accuracy")
         test.native_output = args.native_output
+        test.recompute_references = args.recompute_references
         suite = unittest.TestSuite()
         suite.addTest(test)
         result = unittest.TextTestRunner(verbosity=2).run(suite)
@@ -1189,8 +868,15 @@ if "__main__" == __name__:
         parser.add_argument("--select-focused-native", action="store_true", required=True)
         parser.add_argument("--probe", choices=tuple(FOCUSED_NATIVE_DEFAULTS), required=True)
         parser.add_argument("--output", required=True, metavar="FRESH_DIRECTORY")
+        parser.add_argument("--recompute-references", action="store_true",
+                            help="compute the level-7 references again and rewrite "
+                                 "their reference-store entries")
         args = parser.parse_args()
-        raise SystemExit(select_focused_native(probe=args.probe, output=args.output))
+        raise SystemExit(select_focused_native(
+            probe=args.probe,
+            output=args.output,
+            recompute_references=args.recompute_references,
+        ))
     elif sys.argv[1:2] == ["--apply-focused-native"]:
         import argparse
 
@@ -1217,15 +903,17 @@ if "__main__" == __name__:
             figures=args.figures,
             change_log=args.change_log,
         ))
-    elif sys.argv[1:2] == ["--plot-borrowed-2x2"]:
+    elif sys.argv[1:2] == ["--check-reference-store"]:
         import argparse
 
-        parser = argparse.ArgumentParser()
-        parser.add_argument("--plot-borrowed-2x2", choices=("2x2pt_nla", "2x2pt_tatt"), required=True)
-        parser.add_argument("--output")
+        parser = argparse.ArgumentParser(
+            description="Recompute the first row of one stored reference and "
+                        "compare it with the reference store.")
+        parser.add_argument("--check-reference-store", action="store_true", required=True)
+        parser.add_argument("--dry-run", action="store_true",
+                            help="check the stored files against the manifest only "
+                                 "(no model)")
         args = parser.parse_args()
-        plot_borrowed_2x2_accuracy(family=args.plot_borrowed_2x2, output=args.output)
-    elif sys.argv[1:2] == ["--borrowed-2x2-preflight"]:
-        preflight_borrowed_2x2_accuracy()
+        raise SystemExit(check_reference_store(dry_run=args.dry_run))
     else:
         unittest.main(verbosity=2)

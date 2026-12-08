@@ -17,6 +17,16 @@
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --dry-run
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --resume RUN_FOLDER
+#   RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
+#
+# Environment (all optional; --export=ALL passes them to the job):
+#   RECOMPUTE_REFERENCES=1  compute every stored reference again and rerun
+#                   the stages behind a receipt (run_end_to_end.sh,
+#                   --recompute-references); needed after a change the
+#                   reference-store key cannot see, for example a rebuild
+#                   with another compiler
+#   RECOMPUTE_FISHER_SUMMARIES=1, LAST_STAGE, COCOA_NATIVE_RANKS: see
+#                   the header of run_end_to_end.sh
 #
 # The steps, options and records are those of run_end_to_end.sh, which a
 # local run calls directly. Site lines (module loads, an account or a

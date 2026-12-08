@@ -124,6 +124,19 @@ broad sample it is 0 once every point has a result: broad-point failures
 are reported, they do not reject the MCMC setting. Both records also state
 the measured errors of the shipped Lambda-CDM example setting.
 
+The reference vectors. The reference row of every point (cap
+REFERENCE_CAP, both exits off) is the most expensive row of the scan, and
+it does not depend on the MCMC setting the scan selects. It is kept in
+the project's reference store, tests/data_vector/references/
+(shared_test_units.reference_store): one entry per sample, keyed by the
+example's likelihood, the full resolved setting of the reference, the
+points and the computation identity (the source files of the computation
+and the model physics). When the entry exists the scan reuses it and
+skips the reference row (its time is then reported as stored, not
+measured); otherwise the scan computes the row and writes the entry.
+--recompute-references computes it again. The record lists the entry and
+whether it was reused.
+
 Output: a text record with the settings of the run, the table and the
 choice; the same text is printed. The default record of each sample:
 tests/data_vector/nonlimber_settings_scan_focused.txt (focused) and
@@ -739,6 +752,60 @@ def build_settings(space):
     return settings, settings.index(reference)
 
 
+def reference_entry(
+    inputs,  # the return value of load_scan_inputs
+    recompute,  # True computes the reference again (--recompute-references)
+):
+    """Open the reference store and look up the reference of this sample.
+
+    The key: the name of the example and its likelihood, the resolved
+    likelihood block (Cobaya's update_info fills every class default)
+    with the reference cap and both tolerances 0, the CAMB extra_args,
+    the points of the sample and the computation identity. The MCMC cap
+    and tolerances the likelihood is built with do not enter: the
+    reference row sets its own with the compiled setters.
+
+    Arguments:
+      inputs = the return value of load_scan_inputs.
+      recompute = True turns the lookup into a miss.
+
+    Returns:
+      (store, key, entry): the store context, the key and the stored
+      entry, or None when the reference is computed in this run.
+    """
+    from copy import deepcopy
+    from cobaya.input import update_info
+    from shared_test_units import reference_store
+
+    store = reference_store.open_store(
+        tests_dir=TESTS_DIR,
+        producer=os.path.abspath(__file__),
+        recompute=recompute,
+    )
+    resolved = update_info(deepcopy(inputs["info"]))
+    block = resolved["likelihood"][inputs["likelihood"]]
+    block["lmax_nonlimber"] = REFERENCE_CAP
+    block["nonlimber_tolerance_gg"] = REFERENCE_PAIR[1]
+    block["nonlimber_tolerance_gs"] = REFERENCE_PAIR[0]
+    key = reference_store.reference_key(
+        context=store,
+        name=(f"nonlimber_settings_scan/{inputs['example']}/"
+              f"{inputs['likelihood']}/reference"),
+        setting={
+            "likelihood": block,
+            "camb": resolved["theory"]["camb"]["extra_args"],
+        },
+        points=inputs["points"],
+        physics_sha256=reference_store.physics_digest(
+            info=resolved,
+            cocoa_root=store["cocoa_root"],
+        ),
+    )
+    entry = reference_store.lookup(context=store, key=key)
+    print(f"reference store ({inputs['bank']} sample): {key['reason']}", flush=True)
+    return store, key, entry
+
+
 def apply_setting(
     ci,  # the project's compiled interface
     setting,  # {"cap", "gs_tol", "gg_tol"}
@@ -778,6 +845,7 @@ def scan_point(
     rotation,  # position of the first timed setting
     threads,  # OpenMP threads of the timed calls
     warm_up,  # True runs one untimed pass over the settings first
+    stored_reference=None,  # the stored reference vector of the point, or None
 ):
     """Evaluate one point once with Cobaya, then every setting without CAMB.
 
@@ -796,10 +864,14 @@ def scan_point(
                         all settings.
       threads         = OpenMP threads of the timed calls.
       warm_up         = True runs one untimed pass over the settings first.
+      stored_reference = the reference vector of this point from the
+                        reference store; the reference row is then not
+                        computed and its time is NaN.
 
     Returns:
-      (deltas, seconds): float arrays (n_settings,) of delta chi2 against
-      the reference and of the time of one data-vector computation [s].
+      (deltas, seconds, reference): float arrays (n_settings,) of delta
+      chi2 against the reference and of the time of one data-vector
+      computation [s], and the reference vector (n_data,).
 
     Raises:
       AssertionError when a vector is not finite or has the wrong length,
@@ -823,8 +895,14 @@ def scan_point(
             f"the masked vector has {cobaya_vector.shape} entries, the "
             f"masked inverse covariance {len(precision)} rows",
         )
+    # a stored reference row is neither warmed up nor computed
+    skipped = -1
+    if stored_reference is not None:
+        skipped = reference_index
     if warm_up:
         for index in range(n_settings):
+            if index == skipped:
+                continue
             apply_setting(
                 ci=ci,
                 setting=settings[index],
@@ -832,8 +910,13 @@ def scan_point(
             read_vector()
     vectors = [None] * n_settings
     seconds = np.zeros(n_settings)
+    if stored_reference is not None:
+        vectors[reference_index] = np.array(stored_reference, dtype="float64")
+        seconds[reference_index] = np.nan
     for step in range(n_settings):
         index = (rotation + step) % n_settings
+        if index == skipped:
+            continue
         apply_setting(
             ci=ci,
             setting=settings[index],
@@ -872,7 +955,7 @@ def scan_point(
     for index in range(n_settings):
         difference = vectors[index] - reference
         deltas[index] = float(difference @ precision @ difference)
-    return deltas, seconds
+    return deltas, seconds, reference
 
 
 def group_statistics(
@@ -1241,8 +1324,12 @@ def write_record(
                       f"{format_number(drawn_stats[1])} / "
                       f"{drawn_stats[2]} of {drawn_stats[3]}")
         milliseconds = 1000.0 * seconds[:, index]
-        error = float(np.std(milliseconds, ddof=1)) / np.sqrt(n_points)
-        time_text = f"{np.mean(milliseconds):.1f} +- {error:.1f}"
+        if np.isnan(milliseconds).all():
+            # a reference row reused from the reference store is not timed
+            time_text = "stored, not timed"
+        else:
+            error = float(np.std(milliseconds, ddof=1)) / np.sqrt(n_points)
+            time_text = f"{np.mean(milliseconds):.1f} +- {error:.1f}"
         if in_use is None:
             in_use_text = "-"
         else:
@@ -1287,6 +1374,7 @@ def scan_local_points(
     rank,  # this process's MPI rank (0 without MPI)
     size,  # number of MPI processes (1 without MPI)
     camb_physics,  # dict of checked CAMB settings, completed here
+    stored=None,  # reference_store entry of the sample, or None
 ):
     """Scan this process's share of the points: rank, rank + size, ...
 
@@ -1301,9 +1389,12 @@ def scan_local_points(
       rank, size   = the MPI rank and the number of processes.
       camb_physics = dict of checked CAMB settings; the applied N_eff is
                      added to it.
+      stored       = the stored reference entry of the sample (its row i
+                     is the reference vector of point i), or None.
 
     Returns:
-      {point index: (deltas, seconds)} for this process's points.
+      {point index: (deltas, seconds, reference vector)} for this
+      process's points.
 
     Raises:
       AssertionError when the OpenMP team or CAMB's N_eff differs from the
@@ -1313,9 +1404,13 @@ def scan_local_points(
     first = True
     for index in range(rank, len(points), size):
         start = time.perf_counter()
+        stored_reference = None
+        if stored is not None:
+            stored_reference = stored["vectors"][index]
         (
             deltas,
             seconds,
+            reference,
         ) = scan_point(
             model=model,
             ci=ci,
@@ -1328,6 +1423,7 @@ def scan_local_points(
             rotation=index % len(settings),
             threads=threads,
             warm_up=first,
+            stored_reference=stored_reference,
         )
         if first:
             # CDLL opens the compiled library already loaded in this
@@ -1350,7 +1446,7 @@ def scan_local_points(
                 )
             camb_physics["N_eff applied"] = round(neff, 6)
             first = False
-        local[index] = (deltas, seconds)
+        local[index] = (deltas, seconds, reference)
         print(
             f"  rank {rank}: point {index + 1}/{len(points)} "
             f"({time.perf_counter() - start:.1f} s)",
@@ -1373,12 +1469,14 @@ def summarize_scan(
     size,  # number of processes
     camb_physics,  # dict of checked CAMB settings of this process
     record,  # path of the record to write
+    reference_store_use,  # (store, key, entry, precision) of the reference
 ):
     """Assemble the results, choose the setting, write the record.
 
     Arguments:
       gathered        = one (results, failure, CAMB settings) tuple per
-                        process; results is {point index: (deltas, seconds)}
+                        process; results is {point index: (deltas, seconds,
+                        reference vector)}
                         and failure None or the text of a process's error.
       inputs          = the return value of load_scan_inputs.
       settings        = the list of build_settings.
@@ -1393,6 +1491,11 @@ def summarize_scan(
       size            = number of processes.
       camb_physics    = dict of checked CAMB settings of this process.
       record          = path of the record to write.
+      reference_store_use = (store, key, entry, precision): the store
+                        context, the key of the sample's reference, its
+                        stored entry (None: the reference vectors of this
+                        run are written into the store here) and the
+                        precision matrix of the run.
 
     Returns:
       the exit status: on the focused sample 0 when a setting passes at
@@ -1409,6 +1512,7 @@ def summarize_scan(
     failures = []
     deltas = np.zeros((n_points, len(settings)))
     seconds = np.zeros((n_points, len(settings)))
+    references = [None] * n_points
     filled = np.zeros(n_points, dtype=bool)
     for part in gathered:
         (
@@ -1421,6 +1525,7 @@ def summarize_scan(
         for index in part_results:
             deltas[index] = part_results[index][0]
             seconds[index] = part_results[index][1]
+            references[index] = part_results[index][2]
             filled[index] = True
         if "N_eff applied" in part_physics:
             camb_physics = part_physics
@@ -1429,6 +1534,23 @@ def summarize_scan(
     if not filled.all():
         raise RuntimeError(
             f"{int(np.sum(~filled))} of {n_points} points have no result",
+        )
+    # a reference computed in this run enters the store (rank 0 only)
+    (
+        store,
+        store_key,
+        store_entry,
+        precision,
+    ) = reference_store_use
+    if store_entry is None:
+        from shared_test_units import reference_store
+
+        reference_store.save(
+            context=store,
+            key=store_key,
+            vectors=np.vstack(references),
+            precision=precision,
+            mask=reference_store.mask_from_precision(precision=precision),
         )
     # the selection reads only the delta chi2 values; the times go to the
     # table for information
@@ -1519,6 +1641,11 @@ def summarize_scan(
     # the record right after the selected setting it explains
     for line in selection["warning"]:
         footer.append(line)
+    # the reference-store entry of the reference rows, reused or written
+    from shared_test_units.reference_store import usage_lines
+
+    for line in usage_lines(context=store):
+        footer.append(line)
     footer.append(
         f"Lambda-CDM example, the shipped MCMC setting ({class_yaml}): "
         + ", ".join(shipped_text),
@@ -1608,6 +1735,12 @@ def main():
         help="--apply-selection: project folder to write (default this "
              "project; a copy in dry runs)",
     )
+    parser.add_argument(
+        "--recompute-references",
+        action="store_true",
+        help="scan: compute the reference rows again and rewrite their "
+             "reference-store entry",
+    )
     args = parser.parse_args()
     if args.install_record is not None and args.apply_selection is not None:
         parser.error("--install-record and --apply-selection are separate steps")
@@ -1631,6 +1764,9 @@ def main():
                                project=project, change_log=args.change_log)
     if args.change_log is not None or args.project is not None:
         parser.error("--change-log and --project belong to --apply-selection")
+    if args.recompute_references and (args.install_record is not None
+                                      or args.apply_selection is not None):
+        parser.error("--recompute-references belongs to a scan")
     record = args.record
     if record is None:
         record = RECORD_FILES[args.bank]
@@ -1667,6 +1803,22 @@ def main():
         class_yaml,
     ) = read_shipped_values(likelihood_name=inputs["likelihood"])
     points = inputs["points"]
+    # the stored reference rows: rank 0 opens the store and looks up the
+    # entry, then every process receives it
+    store = None
+    store_key = None
+    stored = None
+    if 0 == rank:
+        (
+            store,
+            store_key,
+            stored,
+        ) = reference_entry(
+            inputs=inputs,
+            recompute=args.recompute_references,
+        )
+    if communicator is not None:
+        stored = communicator.bcast(stored, root=0)
 
     if 0 == rank:
         print(
@@ -1717,6 +1869,17 @@ def main():
             example=example_setting(shipped=shipped),
             bank=args.bank,
         )
+        if stored is not None:
+            # a stored reference belongs to this run's precision, mask
+            # and points; check_entry stops every process alike otherwise
+            from shared_test_units import reference_store
+
+            reference_store.check_entry(
+                entry=stored,
+                precision=precision,
+                mask=reference_store.mask_from_precision(precision=precision),
+                count=len(points),
+            )
 
         # the tolerances in use (divided by 1 + 2 (accuracyboost - 1) above
         # accuracyboost 1), read back from cosmolike for every real-space
@@ -1746,6 +1909,7 @@ def main():
                 rank=rank,
                 size=size,
                 camb_physics=camb_physics,
+                stored=stored,
             )
         except Exception as error:
             if communicator is None:
@@ -1780,6 +1944,7 @@ def main():
                 size=size,
                 camb_physics=camb_physics,
                 record=os.path.abspath(record),
+                reference_store_use=(store, store_key, stored, precision),
             )
         except Exception:
             if communicator is None:

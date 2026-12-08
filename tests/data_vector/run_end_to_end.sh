@@ -18,6 +18,14 @@
 #                      steps without a successful marker, in order
 #   --from-step NAME   with --resume: rerun the step NAME even when it
 #                      succeeded; every step before it must have a marker
+#   --recompute-references
+#                      compute every stored reference again (the steps
+#                      that read the reference store, see below), rewrite
+#                      its entries, and rerun the stages behind a receipt
+#                      (cost diagnostic, bias study, FoM screens) and the
+#                      w0wa preflight and retime. With --resume it acts
+#                      only on the steps that still run (no successful
+#                      marker): a full recompute needs a new run folder
 #
 # Environment (all optional):
 #   COCOA_RANKS     MPI ranks of the steps that scale (default 2)
@@ -32,9 +40,14 @@
 #   RECOMPUTE_FISHER_SUMMARIES=1  recompute the N-models and E5 Fisher
 #                   summaries (hours) before the draws; default: the
 #                   committed summaries
+#   RECOMPUTE_REFERENCES=1  the same as --recompute-references (all or
+#                   nothing); a SLURM user sets it at submission:
+#                     RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
 #
 # Stages:
-#   0  checks: the unit tests of the focused draw, the w0wa bank replays
+#   0  checks: the unit tests of the focused draw, of the reference store
+#      and of the interpreter guard, the w0wa bank replays, the
+#      reference-store agreement check
 #   1  samples: the focused redraws (E5 and N-models) and their pins, the
 #      N-models refined vectors of the frozen state
 #   2  selections: the MCMC defaults on the 25 focused points (the
@@ -46,22 +59,25 @@
 #      non-Limber settings scan (record installed into tests/data_vector/)
 #   3  fiducial checks: pytest of tests/data_vector without the long
 #      classes, at the defaults of stage 2
-#   4  accuracy checks: the borrowed 2x2pt check and its figures, the
-#      complete-model cost diagnostic (installed into
-#      figures/accuracy_diagnostic/)
-#   5  the N-random-models check and its figure (Figure 10)
+#   4  accuracy checks: the complete-model cost diagnostic (installed
+#      into figures/accuracy_diagnostic/ with its receipt); it runs only
+#      when the published receipt differs from today's computation
+#   5  the N-random-models check and its figure (Figure 8)
 #   6  LCDM vs w0wa per probe: --preflight and --retime when their
 #      receipts no longer match the computation, then --run; the selected
 #      MCMC controls are written into the w0wa example yamls; then the
 #      LCDM baseline on the broad w0wa points
 #   7  the quadratic-bias engine study (installed into
-#      figures/nonlimber_bias250/)
+#      figures/nonlimber_bias250/ with its receipt); it runs only when
+#      the published receipt differs from today's computation
 #   8  E5: EMUL2 versus CAMB, cosmic shear and 3x2pt (text records
 #      published into figures/e5_<probe>/)
 #   9  FoM convergence screens (text records published into
-#      tests/fisher_reference/forecast_<probe>/) and contour calibrations
-#      (kept in the run folder: they define the E5 Fisher region, which
-#      RECOMPUTE_FISHER_SUMMARIES=1 replaces in stage 1)
+#      tests/fisher_reference/forecast_<probe>/ with their receipt); a
+#      screen runs only when its published receipt differs from today's
+#      computation; the contour calibrations that define the E5 Fisher
+#      region are not a step: RECOMPUTE_FISHER_SUMMARIES=1 recomputes
+#      that region in stage 1
 #   10 the plot scripts on the new records
 #
 # Selections. A selected setting is the new default; no person edits it.
@@ -74,6 +90,31 @@
 #     installed where the README and the cost diagnostic read them.
 # Every yaml change is logged in yaml_changes.tsv of the run folder. The
 # script never commits: review with git diff and commit yourself.
+#
+# Reference store. The refined reference vectors (the w0wa high and finer
+# references, the level-7 references of the focused native selection, the
+# finer reference of the native scan, the reference rows of the
+# non-Limber scans and the finer grids of the cost diagnostic) are kept in
+# tests/data_vector/references/ (Git LFS; shared_test_units/
+# reference_store.py). A step reuses an entry whose key matches (the
+# likelihood, the full resolved setting, the points and the computation
+# identity: the source files of the computation and the model physics)
+# and computes and writes the others. The record of each step lists every
+# entry it used. Stage 0 recomputes one stored row and checks that it
+# agrees with the store to recorded noise, far below every limit.
+#
+# The key detects changed code, data, settings and samples by itself;
+# --recompute-references (RECOMPUTE_REFERENCES=1) is for a change it
+# cannot see, for example a rebuild with another compiler. summary.txt
+# records the choice of every invocation.
+#
+# Receipts. The cost diagnostic (stage 4), the quadratic-bias study
+# (stage 7) and the FoM screens (stage 9) publish a receipt with their
+# records: the digests of the computation identity, the resolved
+# numerical settings, the points or Fisher definitions and their
+# published inputs. A stage whose receipt equals today's is not run
+# (unless --recompute-references); otherwise its steps follow the
+# markers as every other step.
 #
 # What stops the run: a failing step of stages 0 and 1, or a failing
 # yaml or record writer (kind "apply"). A failing test step is recorded
@@ -121,10 +162,22 @@ set -euo pipefail
 
 # ---- options and placement ----------------------------------------------------
 
-usage="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]]"
+usage="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]] [--recompute-references]"
 dry_run="${DRY_RUN:-0}"
 resume=""
 from_step=""
+# the option of every step that reads the reference store: empty, or
+# --recompute-references (one word, so the unquoted expansion below gives
+# zero or one word)
+recompute_option=""
+case "${RECOMPUTE_REFERENCES:-0}" in
+  0) ;;
+  1) recompute_option="--recompute-references" ;;
+  *)
+    echo "RECOMPUTE_REFERENCES=${RECOMPUTE_REFERENCES} is not 0 or 1" >&2
+    exit 2
+    ;;
+esac
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dry-run)
@@ -138,6 +191,10 @@ while [ "$#" -gt 0 ]; do
     --from-step)
       from_step="${2:?$usage}"
       shift 2
+      ;;
+    --recompute-references)
+      recompute_option="--recompute-references"
+      shift
       ;;
     *)
       echo "$usage" >&2
@@ -157,8 +214,11 @@ fi
 : "${ROOTDIR:?Source start_cocoa.sh first}"
 : "${CONDA_PREFIX:?Activate the Cocoa Conda environment first}"
 test -x "$CONDA_PREFIX/bin/mpirun"
-test -x "$CONDA_PREFIX/bin/python"
-python="$CONDA_PREFIX/bin/python"
+# Python runs from the .local virtual environment that start_cocoa.sh
+# activates: its interpreter finds Cobaya and the packages Cocoa
+# installs. mpirun stays the one of the Conda environment.
+python="${ROOTDIR:?}/.local/bin/python"
+test -x "$python"
 ranks="${COCOA_RANKS:-2}"
 threads="${COCOA_THREADS:-5}"
 native_ranks="${COCOA_NATIVE_RANKS:-$ranks}"
@@ -201,6 +261,13 @@ summary="$run_dir/summary.txt"
 if [ ! -f "$summary" ]; then
   printf 'stage\tstep\tstatus\tseconds\n' > "$summary"
 fi
+# one line per invocation: whether it recomputes the stored references
+recompute_text="no"
+if [ -n "$recompute_option" ]; then
+  recompute_text="yes"
+fi
+printf '# %s recompute-references: %s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$recompute_text" \
+  >> "$summary"
 change_log="$run_dir/yaml_changes.tsv"
 echo "Run folder: $run_dir"
 
@@ -244,18 +311,8 @@ fi
 
 # ---- threads and MPI ----------------------------------------------------------
 
+# PYTHONPATH stays as start_cocoa.sh sets it (set -u needs a value)
 export PYTHONPATH="${PYTHONPATH:-}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
-# Cobaya is installed in editable mode, and its import finder runs only when
-# nothing named "cobaya" is found on sys.path first. Python runs from
-# Cocoa/, which holds the cobaya repository folder; an empty PYTHONPATH entry
-# (start_cocoa.sh leaves a trailing ":") or "python -m" puts Cocoa/ on
-# sys.path, and "import cobaya" then finds that folder, not the package.
-# Fix: put the folder that holds the cobaya package (setup_cobaya.sh clones
-# it to $ROOTDIR/cobaya) first, and drop empty PYTHONPATH entries.
-cobaya_root="$ROOTDIR/cobaya"
-test -f "$cobaya_root/cobaya/__init__.py"
-clean_path="$(printf '%s' "$PYTHONPATH" | awk -v RS=':' -v ORS=':' 'NF' | sed 's/:$//')"
-export PYTHONPATH="$cobaya_root${clean_path:+:$clean_path}"
 export COBAYA_NOMPI=1 OMP_DYNAMIC=FALSE OMP_PLACES=cores
 export OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1
 export MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 BLIS_NUM_THREADS=1
@@ -610,11 +667,23 @@ if begin_stage 0 "checks"; then
   use_threads 4
   # the unit tests import shared_test_units from cosmolike_core
   units="$core_dir/shared_test_units/tests/test_matter_emulator_draws.py"
-  inputs "$units"
+  store_units="$core_dir/shared_test_units/tests/test_reference_store.py"
+  # no test driver may launch the Conda interpreter (the guard below)
+  guard_units="$core_dir/shared_test_units/tests/test_interpreter_guard.py"
+  inputs "$units" "$store_units" "$guard_units"
   check env PYTHONPATH="$PWD/$core_dir:$PYTHONPATH" "$python" -m pytest -q \
-    -p no:cacheprovider "$units"
+    -p no:cacheprovider "$units" "$store_units" "$guard_units"
   run_step setup unit_tests env PYTHONPATH="$PWD/$core_dir:$PYTHONPATH" "$python" \
-    -m pytest -q -p no:cacheprovider "$units"
+    -m pytest -q -p no:cacheprovider "$units" "$store_units" "$guard_units"
+  # The reference store: every stored file against its manifest (dry run,
+  # no model), then the first row of the stored level-7 cosmic-shear TATT
+  # reference computed again in this process, which must agree with the
+  # store to delta chi2 < 1e-4 (nothing to compare when no entry has
+  # today's key).
+  check --expect "reference store:" "$python" "$D/test_accuracy.py" \
+    --check-reference-store --dry-run
+  run_step setup reference_store_agreement "$python" "$D/test_accuracy.py" \
+    --check-reference-store
   for probe in shear 3x2pt; do
     inputs "$T/fisher_reference/mcmc_w0wa/$probe/reference.json" \
       "$T/fisher_reference/mcmc_w0wa/$probe/focused_25_joint.txt" \
@@ -702,7 +771,7 @@ if begin_stage 2 "selections"; then
     --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project"
   # a selection that fails stops the run: every later step reads its default
   run_step setup nonlimber_focused run_mpi "$ranks" "$D/nonlimber_settings_scan.py" --mpi \
-    --bank focused --record "$run_dir/nonlimber_settings_scan_focused.txt"
+    --bank focused --record "$run_dir/nonlimber_settings_scan_focused.txt" $recompute_option
   writes nonlimber_focused "$run_dir/nonlimber_settings_scan_focused.txt"
   inputs "$run_dir/nonlimber_settings_scan_focused.txt"
   needs nonlimber_focused
@@ -730,7 +799,8 @@ if begin_stage 2 "selections"; then
     fresh "$run_dir/focused_native_$probe"
     needs nonlimber_default
     run_step setup "focused_native_$probe" "$python" "$D/test_accuracy.py" \
-      --select-focused-native --probe "$probe" --output "$run_dir/focused_native_$probe"
+      --select-focused-native --probe "$probe" --output "$run_dir/focused_native_$probe" \
+      $recompute_option
     writes "focused_native_$probe" "$run_dir/focused_native_$probe/focused_native_selection_$probe.txt"
     inputs "$run_dir/focused_native_$probe/focused_native_selection_$probe.txt"
     needs "focused_native_$probe"
@@ -748,7 +818,7 @@ if begin_stage 2 "selections"; then
   check "$python" "$D/test_accuracy.py" --native-mpi --help
   fresh "$run_dir/native"
   run_step test native_scan run_mpi "$native_ranks" "$D/test_accuracy.py" --native-mpi \
-    --native-output "$run_dir/native"
+    --native-output "$run_dir/native" $recompute_option
   writes native_scan "$run_dir/native/native_integration_selection.txt"
   inputs "$run_dir/native/native_integration_selection.txt" \
     "$F/native_integration_selection.txt"
@@ -791,7 +861,7 @@ if begin_stage 2 "selections"; then
   check --expect "unchanged" "$python" "$D/nonlimber_settings_scan.py" \
     --install-record "$dry/nonlimber_settings_scan.txt" --record "$dry/nonlimber_published.txt"
   run_step test nonlimber_scan run_mpi "$ranks" "$D/nonlimber_settings_scan.py" --mpi \
-    --bank broad --record "$run_dir/nonlimber_settings_scan.txt"
+    --bank broad --record "$run_dir/nonlimber_settings_scan.txt" $recompute_option
   writes nonlimber_scan "$run_dir/nonlimber_settings_scan.txt"
   inputs "$run_dir/nonlimber_settings_scan.txt"
   needs nonlimber_scan
@@ -803,7 +873,7 @@ fi
 
 # The long accuracy classes run in their own stages.
 long_classes="not TestNativeIntegrationAccuracy and not focused_native_accuracy"
-long_classes="$long_classes and not nmodels and not borrowed_2x2_accuracy and not e5"
+long_classes="$long_classes and not nmodels and not e5"
 if begin_stage 3 "fiducial checks"; then
   use_threads 4
   unset COBAYA_NOMPI
@@ -814,47 +884,57 @@ fi
 
 # ---- stage 4: accuracy checks -------------------------------------------------
 
+# receipt_state LABEL LOG COMMAND...: run a receipt check (no model) and
+# set receipt to "match" when its output holds "LABEL receipt: match",
+# else "repeat". A failing check counts as "repeat" (in a dry run also as
+# a failure). --recompute-references, and --from-step naming a step of
+# the gated stage (listed in gated_steps), also give "repeat".
+receipt_state() {
+  local label="$1" log="$2"
+  shift 2
+  receipt="repeat"
+  if ! "$@" > "$log" 2>&1; then
+    echo "   $label receipt: the check failed (log: $log); the stage runs"
+    if [ "$dry_run" = 1 ]; then
+      failures=$((failures + 1))
+    fi
+    return 0
+  fi
+  if grep -q -F -e "$label receipt: match" "$log"; then
+    receipt="match"
+  fi
+  if [ -n "$from_step" ] && [ "$reached_from" = 0 ]; then
+    case " $gated_steps " in
+      *" $from_step "*) receipt="repeat" ;;
+    esac
+  fi
+  if [ -n "$recompute_option" ]; then
+    receipt="repeat"
+  fi
+  echo "   $label receipt: $receipt (log: $log)"
+}
+
 if begin_stage 4 "accuracy checks"; then
   use_threads 4
-  inputs "$D/borrowed_2x2_broad_seed5137.npz" "$T/nmodels_focused_example2.npz"
-  run_step test borrowed_preflight "$python" "$D/test_accuracy.py" --borrowed-2x2-preflight
-  check "$python" -m pytest --collect-only -q "$D/test_accuracy.py" -k borrowed_2x2_accuracy
-  needs borrowed_preflight
-  run_step test borrowed_2x2 "$python" -m pytest -s -v "$D/test_accuracy.py" \
-    -k borrowed_2x2_accuracy
-  for family in 2x2pt_nla 2x2pt_tatt; do
-    inputs "$F/borrowed_2x2pt_${family#2x2pt_}.txt"
-    check --records borrowed_2x2 "$python" "$D/test_accuracy.py" --plot-borrowed-2x2 \
-      "$family" --output "$dry/borrowed_$family.png"
-    needs borrowed_2x2
-    run_step test "borrowed_plot_$family" "$python" "$D/test_accuracy.py" \
-      --plot-borrowed-2x2 "$family"
-  done
   # The complete-model cost diagnostic at the prior-tail point (seed 191):
   # the cost grid, then the refinement with the installed native selection.
+  # It runs only when its published receipt (figures/accuracy_diagnostic/
+  # receipt.json) differs from today's computation.
+  inputs "$T/nmodels_focused_example2.npz" "$F/native_integration_selection.txt"
+  check --expect "cost receipt:" "$python" "$D/test_accuracy.py" diagnose --check-receipt \
+    --seed 191 --native-selection "$F/native_integration_selection.txt"
+  gated_steps="cost_dry_run cost_base cost_refined cost_plot cost_install"
+  receipt_state cost "$run_dir/logs/cost_receipt.log" "$python" "$D/test_accuracy.py" \
+    diagnose --check-receipt --seed 191 --native-selection "$F/native_integration_selection.txt"
   check "$python" "$D/test_accuracy.py" diagnose --seed 191 --dry-run
-  run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed 191 --dry-run
-  fresh "$run_dir/cost_base"
-  run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
-    --seed 191 --output "$run_dir/cost_base"
-  writes cost_base "$run_dir/cost_base/complete.rc"
-  inputs "$run_dir/cost_base/complete.rc" "$F/native_integration_selection.txt"
-  needs cost_base native_install
-  fresh "$run_dir/cost_refined"
-  run_step test cost_refined run_mpi "$(at_most 2)" "$D/test_accuracy.py" diagnose --mpi \
-    --seed 191 --refine-from "$run_dir/cost_base" \
-    --native-selection "$F/native_integration_selection.txt" \
-    --output "$run_dir/cost_refined"
   if dry_only; then
     mkdir "$dry/accuracy_diagnostic"
     cp -R "$F/accuracy_diagnostic/." "$dry/accuracy_diagnostic/"
   fi
   check "$python" "$D/test_accuracy.py" diagnose --replot "$dry/accuracy_diagnostic"
-  needs cost_refined
-  run_step test cost_plot "$python" "$D/test_accuracy.py" diagnose --replot \
-    "$run_dir/cost_refined"
   # The refined diagnosis replaces tests/data_vector/figures/
-  # accuracy_diagnostic/ (the README links its record and figure).
+  # accuracy_diagnostic/ (the README links its record and figure); the
+  # installer writes the receipt next to it.
   if dry_only; then
     # the published folder holds no complete.rc; the redrawn copy gets
     # the status a finished diagnosis writes, and is installed into a
@@ -865,9 +945,29 @@ if begin_stage 4 "accuracy checks"; then
   fi
   check --expect "Installed" "$python" "$D/test_accuracy.py" diagnose --install \
     "$dry/accuracy_diagnostic" --published "$dry/accuracy_diagnostic_published"
-  needs cost_plot
-  run_step apply cost_install "$python" "$D/test_accuracy.py" diagnose --install \
-    "$run_dir/cost_refined"
+  if [ "$receipt" = "match" ]; then
+    echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
+  else
+    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed 191 --dry-run
+    fresh "$run_dir/cost_base"
+    run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
+      --seed 191 --output "$run_dir/cost_base"
+    writes cost_base "$run_dir/cost_base/complete.rc"
+    inputs "$run_dir/cost_base/complete.rc"
+    needs cost_base native_install
+    fresh "$run_dir/cost_refined"
+    run_step test cost_refined run_mpi "$(at_most 2)" "$D/test_accuracy.py" diagnose --mpi \
+      --seed 191 --refine-from "$run_dir/cost_base" \
+      --native-selection "$F/native_integration_selection.txt" \
+      --output "$run_dir/cost_refined" $recompute_option
+    needs cost_refined
+    run_step test cost_plot "$python" "$D/test_accuracy.py" diagnose --replot \
+      "$run_dir/cost_refined"
+    needs cost_plot
+    run_step apply cost_install "$python" "$D/test_accuracy.py" diagnose --install \
+      "$run_dir/cost_refined" --seed 191 \
+      --native-selection "$F/native_integration_selection.txt"
+  fi
 fi
 
 # ---- stage 5: N-random-models check -------------------------------------------
@@ -879,7 +979,7 @@ if begin_stage 5 "N-random-models check"; then
   check "$python" -m pytest --collect-only -q "$D/test_accuracy.py" -k nmodels
   check --records nmodels "$python" "$T/generate_frozen_reference.py" --plot-nmodels \
     example2 --output "$dry/nmodels75.png"
-  # The scores and Figure 10 go to tests/data_vector/.
+  # The scores and Figure 8 go to tests/data_vector/.
   run_step test nmodels env COCOA_ACCURACY_NMODELS_FIGURES="$PWD/$D" \
     "$python" -m pytest -s -v "$D/test_accuracy.py" -k nmodels
 fi
@@ -890,11 +990,16 @@ fi
 # computation identity of the preflight receipt and of timing.json with
 # the current code, yamls and thread count) and set w0wa_preflight_state
 # and w0wa_retime_state to "match" or "repeat". A failing check counts as
-# "repeat" for both (in a dry run also as a failure).
+# "repeat" for both (in a dry run also as a failure), and so does
+# --recompute-references; --from-step naming the preflight or the retime
+# step of PROBE gives "repeat" for that step.
 receipts_state() {
   local log="$run_dir/logs/w0wa_receipts_$1.log"
   w0wa_preflight_state="repeat"
   w0wa_retime_state="repeat"
+  # why a "repeat" step runs (printed by run_step)
+  w0wa_preflight_reason="its receipt does not match the current computation"
+  w0wa_retime_reason="timing.json does not match the current computation"
   if ! "$python" "$D/test_w0wa_accuracy.py" --probe "$1" --check-receipts > "$log" 2>&1; then
     echo "   w0wa receipts $1: the check failed (log: $log); preflight and retime repeat"
     if [ "$dry_run" = 1 ]; then
@@ -907,6 +1012,23 @@ receipts_state() {
   fi
   if grep -q -F -e "w0wa receipts $1: timing match" "$log"; then
     w0wa_retime_state="match"
+  fi
+  # under --resume the receipts alone decide, as for the other gated steps
+  if [ -n "$recompute_option" ] && [ -z "$resume" ]; then
+    w0wa_preflight_state="repeat"
+    w0wa_retime_state="repeat"
+    w0wa_preflight_reason="--recompute-references"
+    w0wa_retime_reason="--recompute-references"
+  fi
+  if [ -n "$from_step" ] && [ "$reached_from" = 0 ]; then
+    if [ "$from_step" = "w0wa_preflight_$1" ]; then
+      w0wa_preflight_state="repeat"
+      w0wa_preflight_reason="--from-step"
+    fi
+    if [ "$from_step" = "w0wa_retime_$1" ]; then
+      w0wa_retime_state="repeat"
+      w0wa_retime_reason="--from-step"
+    fi
   fi
   echo "   w0wa receipts $1: preflight $w0wa_preflight_state, timing $w0wa_retime_state (log: $log)"
 }
@@ -933,14 +1055,14 @@ if begin_stage 6 "LCDM vs w0wa"; then
     check --expect "w0wa receipts $probe: timing repeat" env OMP_NUM_THREADS=4 \
       "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --check-receipts
     if [ "$w0wa_preflight_state" = "repeat" ]; then
-      force "its receipt does not match the current computation"
+      force "$w0wa_preflight_reason"
       run_step test "w0wa_preflight_$probe" run_mpi "$(at_most 7)" "$D/test_w0wa_accuracy.py" \
         --probe "$probe" --preflight --mpi
     else
       echo "-- [$stage_number] w0wa_preflight_$probe (receipt matches the current computation; not run)"
     fi
     if [ "$w0wa_retime_state" = "repeat" ]; then
-      force "timing.json does not match the current computation"
+      force "$w0wa_retime_reason"
       needs "w0wa_preflight_$probe"
       run_step test "w0wa_retime_$probe" "$python" "$D/test_w0wa_accuracy.py" \
         --probe "$probe" --retime
@@ -949,7 +1071,7 @@ if begin_stage 6 "LCDM vs w0wa"; then
     fi
     needs "w0wa_preflight_$probe" "w0wa_retime_$probe"
     run_step test "w0wa_run_$probe" run_mpi "$(at_most 7)" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --run --mpi
+      --probe "$probe" --run --mpi $recompute_option
     # dry run: the yaml writer on a copy of the example, first with the
     # committed record (what a run that selects the same would write),
     # then with a synthetic record that raises one CosmoLike control
@@ -1002,15 +1124,27 @@ if begin_stage 7 "quadratic-bias engine study"; then
   fi
   check "$python" "$D/test_nonlimber.py" --bias-study redraw-comparison \
     --output "$dry/bias_published"
-  fresh "$bias"
-  run_step test bias_points "$python" "$D/test_nonlimber.py" --bias-study points \
-    --output "$bias" --seed-published
-  needs bias_points
-  run_step test bias_compare run_mpi "$ranks" "$D/test_nonlimber.py" --bias-study compare \
-    --output "$bias" --mpi
-  needs bias_compare
-  run_step apply bias_install "$python" "$D/test_nonlimber.py" \
-    --bias-study redraw-comparison --output "$bias" --install
+  # The study runs only when its published receipt (nonlimber_bias250/
+  # receipt.json, written by the installer) differs from today's
+  # computation.
+  check --expect "bias receipt:" "$python" "$D/test_nonlimber.py" --bias-study check-receipt \
+    --output "$F/nonlimber_bias250"
+  gated_steps="bias_points bias_compare bias_install"
+  receipt_state bias "$run_dir/logs/bias_receipt.log" "$python" "$D/test_nonlimber.py" \
+    --bias-study check-receipt --output "$F/nonlimber_bias250"
+  if [ "$receipt" = "match" ]; then
+    echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
+  else
+    fresh "$bias"
+    run_step test bias_points "$python" "$D/test_nonlimber.py" --bias-study points \
+      --output "$bias" --seed-published
+    needs bias_points
+    run_step test bias_compare run_mpi "$ranks" "$D/test_nonlimber.py" --bias-study compare \
+      --output "$bias" --mpi
+    needs bias_compare
+    run_step apply bias_install "$python" "$D/test_nonlimber.py" \
+      --bias-study redraw-comparison --output "$bias" --install
+  fi
 fi
 
 # ---- stage 8: E5 --------------------------------------------------------------
@@ -1046,8 +1180,11 @@ fi
 # ---- stage 9: FoM convergence -------------------------------------------------
 
 if begin_stage 9 "FoM convergence"; then
-  # The standard FoM uses the Evaluate fiducial; the contour calibration
-  # draws at the emulator benchmark: separate folders.
+  # The FoM convergence screens at the Evaluate fiducial. The contour
+  # calibrations (check_fom_convergence.py --save-fisher-contours) are no
+  # step of this run: they define the E5 Fisher region of the focused
+  # draws of stage 1, which RECOMPUTE_FISHER_SUMMARIES=1 recomputes there
+  # (tests/fisher_region.py compute).
   use_threads 4
   fom="$T/check_fom_convergence.py"
   check "$python" "$fom" --help
@@ -1057,34 +1194,32 @@ if begin_stage 9 "FoM convergence"; then
   fi
   check --expect "Published" "$python" "$T/fisher_region.py" publish --kind fom \
     --probe shear --run "$dry/fom_run" --published "$dry/fom_published"
-  # the text records of each screen go to tests/fisher_reference/
-  # forecast_<probe>/ (fisher.npz stays in the run folder)
-  fresh "$run_dir/fom_shear"
-  needs $yaml_writers
-  run_step test fom_shear run_mpi "$(at_most 7)" "$fom" --mpi --probe shear \
-    --output "$run_dir/fom_shear"
-  needs fom_shear
-  run_step apply fom_publish_shear "$python" "$T/fisher_region.py" publish --kind fom \
-    --probe shear --run "$run_dir/fom_shear"
-  fresh "$run_dir/fom_3x2pt"
-  needs $yaml_writers
-  run_step test fom_3x2pt run_mpi "$(at_most 5)" "$fom" --mpi --probe 3x2pt \
-    --output "$run_dir/fom_3x2pt"
-  needs fom_3x2pt
-  run_step apply fom_publish_3x2pt "$python" "$T/fisher_region.py" publish --kind fom \
-    --probe 3x2pt --run "$run_dir/fom_3x2pt"
-  # The contour calibrations stay in the run folder: they define the E5
-  # Fisher region of the focused draws of stage 1, which this run already
-  # used. RECOMPUTE_FISHER_SUMMARIES=1 replaces that region in stage 1,
-  # before any draw.
-  fresh "$run_dir/contour_shear"
-  needs $yaml_writers
-  run_step test contour_shear run_mpi "$(at_most 7)" "$fom" --mpi --probe shear \
-    --save-fisher-contours --output "$run_dir/contour_shear"
-  fresh "$run_dir/contour_3x2pt"
-  needs $yaml_writers
-  run_step test contour_3x2pt run_mpi "$(at_most 5)" "$fom" --mpi --probe 3x2pt \
-    --save-fisher-contours --output "$run_dir/contour_3x2pt"
+  check --expect "fom_shear receipt:" "$python" "$T/fisher_region.py" check-receipt \
+    --kind fom --probe shear
+  # Each screen runs only when the receipt of its published records
+  # (tests/fisher_reference/forecast_<probe>/receipt.json, written by
+  # publish) differs from today's computation. The text records go to
+  # that folder (fisher.npz stays in the run folder).
+  for probe in shear 3x2pt; do
+    fom_ranks="$(at_most 7)"
+    if [ "$probe" = "3x2pt" ]; then
+      fom_ranks="$(at_most 5)"
+    fi
+    gated_steps="fom_$probe fom_publish_$probe"
+    receipt_state "fom_$probe" "$run_dir/logs/fom_receipt_$probe.log" "$python" \
+      "$T/fisher_region.py" check-receipt --kind fom --probe "$probe"
+    if [ "$receipt" = "match" ]; then
+      echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
+      continue
+    fi
+    fresh "$run_dir/fom_$probe"
+    needs $yaml_writers
+    run_step test "fom_$probe" run_mpi "$fom_ranks" "$fom" --mpi --probe "$probe" \
+      --output "$run_dir/fom_$probe"
+    needs "fom_$probe"
+    run_step apply "fom_publish_$probe" "$python" "$T/fisher_region.py" publish --kind fom \
+      --probe "$probe" --run "$run_dir/fom_$probe"
+  done
 fi
 
 # ---- stage 10: plots ----------------------------------------------------------

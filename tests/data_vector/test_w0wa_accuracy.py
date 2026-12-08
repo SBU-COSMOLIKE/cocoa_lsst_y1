@@ -63,6 +63,17 @@ file that differs from the last commit; commit the reviewed records.
 the reason: run_end_to_end.sh repeats --preflight and --retime only when
 it reads "repeat".
 
+The references of --run (high and finer at the focused points, finer at
+the broad points, which also serves the postprocessing choice) come from
+the project's reference store, tests/data_vector/references/
+(shared_test_units.reference_store), when an entry with the same key
+exists: the same likelihood, the same full setting, the same points and
+the same computation identity (the source files of the computation and
+the prior and physics hash; not the candidate ladder and not the thread
+count). Otherwise --run computes them and writes the entries.
+--recompute-references computes every reference again. results.json
+lists each entry it used ('reference_store') and whether it was reused.
+
 MPI launch (N ranks with T threads each; mpi4py aborts every rank when one
 fails). macOS:
   OMP_NUM_THREADS=T mpirun -n N --bind-to none python -m mpi4py \
@@ -1007,6 +1018,105 @@ def distances(candidate, reference):
     return scores
 
 
+# The references of --run, as (label, points): the stability reference
+# "high" and the scoring reference "finer" at the focused points, and
+# "finer" at the broad points (it scores the broad rows and the
+# postprocessing walk). The label names the store entry and the file of a
+# new evaluation (<label>.npz in the output folder).
+REFERENCE_JOBS = (
+    ('high', 'focused'),
+    ('finer', 'focused'),
+    ('broad_finer', 'broad'),
+)
+
+
+def stored_references(probe, like, ladder, finer, points, store):
+    """Look up the three references of --run in the project's reference store.
+
+    The key of each reference (shared_test_units.reference_store) is the
+    likelihood name with the label, the full setting (the resolved
+    likelihood block and CAMB extra_args of candidates()), the points and
+    the computation identity: the source files of the computation and the
+    prior and physics hash of the example (provenance_support). The
+    candidate ladder and the thread count are not part of it, so a new
+    LCDM default that changes the ladder keeps the references.
+
+    Arguments:
+      probe = 'shear' or '3x2pt'.
+      like = likelihood name, from configuration().
+      ladder = (name, setting) pairs from candidates(); the last is "high".
+      finer = the finer reference setting.
+      points = {'focused': rows, 'broad': rows} from bank().
+      store = the store context (reference_store.open_store).
+
+    Returns:
+      {label: {'key', 'entry', 'setting', 'rows'}} for the labels of
+      REFERENCE_JOBS; 'entry' is the stored entry or None (compute it).
+    """
+    from shared_test_units import reference_store
+    physics = provenance_support(probe)
+    settings = {'high': ladder[-1][1], 'finer': finer, 'broad_finer': finer}
+    references = {}
+    for label, rows in REFERENCE_JOBS:
+        key = reference_store.reference_key(
+            context=store,
+            name=f'test_w0wa_accuracy/{probe}/{like}/{label}',
+            setting=settings[label],
+            points=points[rows],
+            physics_sha256=physics,
+        )
+        entry = reference_store.lookup(context=store, key=key)
+        references[label] = {'key': key, 'entry': entry, 'setting': settings[label],
+                             'rows': rows}
+    return references
+
+
+def reference_result(reference, measured, anchor, store, root):
+    """Return one reference as an evaluate() result, from the store or measured.
+
+    A stored reference has no precision and mask of its own: it takes those
+    of a candidate measured in the same run (anchor), after
+    reference_store.check_entry has compared the stored precision digest,
+    mask and row count with them. A measured reference is written into the
+    store by rank 0.
+
+    Arguments:
+      reference = one value of stored_references().
+      measured = the evaluate() result of the reference, or None when it
+                 is stored.
+      anchor = an evaluate() result of a candidate at the same rows.
+      store = the store context.
+      root = True on MPI rank 0 (the only rank that writes).
+
+    Returns:
+      {'vectors', 'precision', 'mask'} as distances() reads them.
+
+    Raises:
+      ValueError from reference_store.check_entry when the stored entry
+      does not belong to this run's data.
+    """
+    from shared_test_units import reference_store
+    entry = reference['entry']
+    if entry is not None:
+        reference_store.check_entry(
+            entry=entry,
+            precision=anchor['precision'],
+            mask=anchor['mask'],
+            count=len(anchor['vectors']),
+        )
+        return {'vectors': entry['vectors'], 'precision': anchor['precision'],
+                'mask': anchor['mask']}
+    if root:
+        reference_store.save(
+            context=store,
+            key=reference['key'],
+            vectors=measured['vectors'],
+            precision=measured['precision'],
+            mask=measured['mask'],
+        )
+    return measured
+
+
 def runtime_preflight(probe, ladder, finer, points, output, mpi_comm=None):
     """Check that every candidate gives bitwise reproducible predictions.
 
@@ -1856,7 +1966,12 @@ def main():
                              'mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)')
     parser.add_argument('--change-log', type=Path, default=None,
                         help='--apply-selection: tab-separated log of every change')
+    parser.add_argument('--recompute-references', action='store_true',
+                        help='--run: compute the high and finer references again '
+                             'and rewrite their entries of the reference store')
     args = parser.parse_args()
+    if args.recompute_references and not args.run:
+        parser.error('--recompute-references belongs to --run')
     # A worker process evaluates one request and never touches MPI; it can
     # inherit the launcher's variables, so it runs before the MPI checks.
     if args.worker:
@@ -2027,17 +2142,38 @@ def main():
         if root:
             (out / 'timing.json').write_text(json.dumps(timing, indent=2) + '\n')
         return
-    # Focused rows: the high and finer references and every ladder candidate.
-    jobs = [{'probe': args.probe, 'setting': ladder[-1][1], 'rows': points['focused'],
-             'target': out / 'high.npz'},
-            {'probe': args.probe, 'setting': finer, 'rows': points['focused'],
-             'target': out / 'finer.npz'}]
-    # The last ladder entry is the high reference itself, evaluated above.
+    # The references: reused from the project's store when their key
+    # matches, otherwise evaluated below and written into the store.
+    from shared_test_units import reference_store
+    store = reference_store.open_store(tests_dir=TESTS, producer=SCRIPT,
+                                       recompute=args.recompute_references)
+    references = stored_references(args.probe, like, ladder, finer, points, store)
+    if root:
+        for label, rows in REFERENCE_JOBS:
+            print(f'reference {label} ({rows} rows): {references[label]["key"]["reason"]}',
+                  flush=True)
+    # Focused rows: the high and finer references (when not stored) and
+    # every ladder candidate. The last ladder entry is the high reference.
+    jobs = []
+    for label, rows in REFERENCE_JOBS:
+        if 'focused' == rows and references[label]['entry'] is None:
+            jobs.append({'probe': args.probe, 'setting': references[label]['setting'],
+                         'rows': points['focused'], 'target': out / (label + '.npz')})
     for name, setting in ladder[:-1]:
         jobs.append({'probe': args.probe, 'setting': setting, 'rows': points['focused'],
                      'target': out / (name + '.npz')})
     measured = evaluate_all(jobs, mpi_comm)
-    reference, refined = measured[0], measured[1]
+    # output file name -> result, so each reference finds its job
+    focused_results = {}
+    for index in range(len(jobs)):
+        focused_results[jobs[index]['target'].name] = measured[index]
+    # the base candidate is always measured: it lends a stored reference
+    # its precision and mask after the stored digests are checked
+    anchor = focused_results[ladder[0][0] + '.npz']
+    reference = reference_result(references['high'], focused_results.get('high.npz'),
+                                 anchor, store, root)
+    refined = reference_result(references['finer'], focused_results.get('finer.npz'),
+                               anchor, store, root)
     stability = distances(reference, refined)
     import numpy as np
     if root:
@@ -2046,8 +2182,8 @@ def main():
     if failures:
         raise ValueError(f'Reference stability failed at exact focused rows {failures}')
     scores = {}
-    for index, (name, setting) in enumerate(ladder[:-1]):
-        scores[name] = distances(measured[2 + index], refined).tolist()
+    for name, setting in ladder[:-1]:
+        scores[name] = distances(focused_results[name + '.npz'], refined).tolist()
     scores[ladder[-1][0]] = stability.tolist()
     # Broad rows for the base and every affordable candidate decide the
     # median gain; postprocessing() then walks the ladder for the post setting.
@@ -2055,18 +2191,25 @@ def main():
     # dict() of (name, setting) pairs gives the lookup table {name: setting}
     settings = dict(ladder)
     broad_names = [base] + cheap
-    jobs = [{'probe': args.probe, 'setting': finer, 'rows': points['broad'],
-             'target': out / 'broad_finer.npz'}]
+    jobs = []
+    if references['broad_finer']['entry'] is None:
+        jobs.append({'probe': args.probe, 'setting': finer, 'rows': points['broad'],
+                     'target': out / 'broad_finer.npz'})
     for name in broad_names:
         jobs.append({'probe': args.probe, 'setting': settings[name],
                      'rows': points['broad'], 'target': out / (name + '_broad.npz')})
     measured = evaluate_all(jobs, mpi_comm)
-    broad_reference = measured[0]
+    broad_results = {}
+    for index in range(len(jobs)):
+        broad_results[jobs[index]['target'].name] = measured[index]
+    broad_reference = reference_result(
+        references['broad_finer'], broad_results.get('broad_finer.npz'),
+        broad_results[base + '_broad.npz'], store, root)
     broad_scores = {}
     broad_costs = {}
-    for index, name in enumerate(broad_names):
-        broad_scores[name] = distances(measured[1 + index], broad_reference)
-        broad_costs[name] = measured[1 + index]['costs']
+    for name in broad_names:
+        broad_scores[name] = distances(broad_results[name + '_broad.npz'], broad_reference)
+        broad_costs[name] = broad_results[name + '_broad.npz']['costs']
     selected = select(scores, broad_scores, base, cheap)
     post, post_warning = postprocessing(
         args.probe, ladder, selected, points, broad_reference, broad_scores,
@@ -2097,7 +2240,9 @@ def main():
               'post_controls': settings[post], 'post_warning': post_warning,
               'focused_delta_chi2': scores, 'broad': broad,
               'affordable': cheap, 'median_gain': gains, 'gain_limit': GAIN_LIMIT,
-              'reference_stability': stability.tolist(), 'threshold': LIMIT}
+              'reference_stability': stability.tolist(), 'threshold': LIMIT,
+              # every store entry of the references, reused or written
+              'reference_store': store['used']}
     if root:
         (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
 

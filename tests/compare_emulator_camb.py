@@ -154,6 +154,81 @@ STANDARD_FISHER_STEPS = {"LSST_DZ_S5": 0.0002}
 SIGMA8_WINDOW = (0.6, 1.0)
 
 
+def standard_fisher_center(
+    probe,  # "shear" or "3x2pt"
+):
+    """Return the center of the standard FoM screen of one probe.
+
+    The screen opens the dark-energy coordinates at the Evaluate fiducial
+    (w0 = -1, wa = 0): the benchmark's evaluate override, updated with the
+    Evaluate example's override and its fixed w and w0pwa. Its full CPL
+    matrix also gives the conditional LCDM amplitude-matter target.
+
+    Arguments:
+      probe = "shear" (EXAMPLE_EVALUATE1.yaml) or "3x2pt" (EXAMPLE_EVALUATE2.yaml).
+
+    Returns:
+      {parameter name: value} of the center.
+    """
+    from cobaya.yaml import yaml_load_file
+
+    benchmark_yaml = project / "tests/fisher_reference" / "benchmark.yaml"
+    if "shear" != probe:
+        benchmark_yaml = project / "tests/fisher_reference" / probe / "benchmark.yaml"
+    number = 1 if "shear" == probe else 2
+    evaluate = yaml_load_file(str(project / f"EXAMPLE_EVALUATE{number}.yaml"))
+    settings = yaml_load_file(str(benchmark_yaml))
+    center = dict(settings["sampler"]["evaluate"]["override"])
+    center.update(evaluate["sampler"]["evaluate"]["override"])
+    for name in ("w", "w0pwa"):
+        center[name] = float(evaluate["params"][name]["value"])
+    return center
+
+
+def standard_fom_inputs(
+    probe,  # "shear" or "3x2pt"
+    ladder,  # the accuracy ladder of the screen (check_fom_convergence.JOINT_LADDER)
+):
+    """Return what the standard FoM screen of one probe is computed from.
+
+    No model is built. The inputs are those main() passes to the Fisher
+    check for the standard benchmark: the resolved benchmark input
+    (Cobaya's update_info fills every class default, so a new MCMC
+    default of the class yaml shows here), the finite-difference steps,
+    the FoM pairs, the center, the declared amplitude-bias cuts and the
+    accuracy ladder. A test driver hashes them into the receipt of the
+    published screen (fisher_region.py).
+
+    Arguments:
+      probe = "shear" or "3x2pt".
+      ladder = the (likelihood, CAMB) settings of the three stages.
+
+    Returns:
+      dict {"info", "fisher_steps", "fom_pairs", "center",
+      "amplitude_bias_cuts", "ladder"}.
+    """
+    from cobaya.input import update_info
+    from cobaya.yaml import yaml_load_file
+
+    benchmark_yaml = project / "tests/fisher_reference" / "benchmark.yaml"
+    if "shear" != probe:
+        benchmark_yaml = project / "tests/fisher_reference" / probe / "benchmark.yaml"
+    info = yaml_load_file(str(benchmark_yaml))
+    info.pop("sampler", None)
+    info.pop("output", None)
+    yaml_options = fisher_yaml_options(benchmark_yaml)
+    steps = yaml_options.get("fisher_steps", STANDARD_FISHER_STEPS)
+    return {
+        "info": update_info(info),
+        "fisher_steps": steps,
+        "fom_pairs": yaml_options.get("fom_pairs"),
+        "center": standard_fisher_center(probe=probe),
+        "amplitude_bias_cuts": declared_amplitude_bias_cuts(
+            yaml_load_file(str(benchmark_yaml)).get("prior")),
+        "ladder": ladder,
+    }
+
+
 def main(
     *,
     fisher=False,  # True runs the CAMB Fisher convergence check
@@ -478,16 +553,7 @@ def main(
         # The notebooks open the dark-energy coordinates at the Evaluate
         # fiducial. Its full CPL matrix also gives the conditional ΛCDM
         # amplitude–matter target when w0 = -1 and wa = 0.
-        from cobaya.yaml import yaml_load_file
-
-        number = 1 if "shear" == args.probe else 2
-        example = f"EXAMPLE_EVALUATE{number}.yaml"
-        evaluate = yaml_load_file(str(project / example))
-        settings = yaml_load_file(str(benchmark_yaml))
-        fisher_center = dict(settings["sampler"]["evaluate"]["override"])
-        fisher_center.update(evaluate["sampler"]["evaluate"]["override"])
-        for name in ("w", "w0pwa"):
-            fisher_center[name] = float(evaluate["params"][name]["value"])
+        fisher_center = standard_fisher_center(probe=args.probe)
     if args.lcdm:
         # The CPL benchmark's fiducial is w0 = -0.9, wa = 0, so its Fisher
         # matrix cannot give the LCDM FoM target (w0 = -1 and wa = 0

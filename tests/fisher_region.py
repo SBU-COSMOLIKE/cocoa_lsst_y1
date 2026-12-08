@@ -75,6 +75,15 @@ Modes (run from the activated Cocoa/ folder):
              contour calibrations (--save-fisher-contours) are not
              published here: they define the E5 Fisher region, which
              compute --kind e5 --install replaces before any draw.
+             A FoM publish also writes receipt.json (fom_receipt_parts).
+
+  check-receipt
+             no model: print "fom_<probe> receipt: match" when every part
+             of the receipt of the published FoM screen equals today's,
+             else "fom_<probe> receipt: repeat" with the parts that differ:
+                 python projects/lsst_y1/tests/fisher_region.py \
+                     check-receipt --kind fom --probe shear
+             run_end_to_end.sh reruns a screen only after "repeat".
 
 Pins: tests/fisher_reference/pins.json maps each pinned file (path
 relative to tests/) to its digest: the N-models summary (file SHA-256),
@@ -300,7 +309,9 @@ def publish(kind, probe, run, published=None):
                 f"{published} exists without {PUBLISH_RECORD}; it was not written "
                 "by publish. Move it away, then rerun.")
         for path in sorted(published.rglob("*")):
-            if path.is_file() and PUBLISH_RECORD != path.name:
+            # the record and the FoM receipt are written by publish, not
+            # copied from the run, so they do not enter the comparison
+            if path.is_file() and path.name not in (PUBLISH_RECORD, FOM_RECEIPT):
                 old[str(path.relative_to(published))] = path.read_bytes()
         shutil.rmtree(published)
     # Step 4: the copies and the record
@@ -319,11 +330,109 @@ def publish(kind, probe, run, published=None):
         lines.append(f"{u.sha256_of(target)}  {relative}")
     published.mkdir(parents=True, exist_ok=True)
     (published / PUBLISH_RECORD).write_text("\n".join(lines) + "\n")
+    if "fom" == kind:
+        # the receipt of the screen: run_end_to_end.sh reruns the screen
+        # only when a part differs from today's (check-receipt)
+        import json
+
+        parts = fom_receipt_parts(probe=probe)
+        (published / FOM_RECEIPT).write_text(
+            json.dumps({"parts": parts}, indent=2, sort_keys=True) + "\n")
     state = "unchanged"
     if old != new:
         state = "CHANGED"
     print(f"Published {len(files)} records of {run.name} into {published} ({state})",
           flush=True)
+
+
+# The receipt of a published FoM screen, next to its records.
+FOM_RECEIPT = "receipt.json"
+
+
+def fom_receipt_parts(probe):
+    """Return the digest of every part the standard FoM screen is computed from.
+
+    No model is built. The parts:
+      store_identity     = the source files of the computation (CosmoLike,
+                           Cobaya, CAMB, the likelihood, the interface and
+                           the survey data: covariance, mask and scale
+                           cuts) and the model physics of the resolved
+                           benchmark (params with the priors, prior block,
+                           theory options);
+      numerical_settings = the resolved likelihood block and CAMB
+                           extra_args of the benchmark (the ordinary MCMC
+                           settings the screen starts from);
+      fisher             = the accuracy ladder, the finite-difference
+                           steps, the FoM pairs, the center and the
+                           amplitude-bias cuts (compare_emulator_camb.
+                           standard_fom_inputs).
+    Thread counts and timings are not parts: they change no Fisher number
+    beyond the run-to-run noise the screen itself measures.
+
+    Arguments:
+      probe = "shear" or "3x2pt".
+
+    Returns:
+      dict {part name: SHA-256 digest}.
+    """
+    from check_fom_convergence import JOINT_LADDER
+    from compare_emulator_camb import standard_fom_inputs
+    from shared_test_units import reference_store
+    from shared_test_units.common import computation_sources_digest
+
+    inputs = standard_fom_inputs(probe=probe, ladder=JOINT_LADDER)
+    info = inputs.pop("info")
+    like = next(iter(info["likelihood"]))
+    numerical = {
+        "likelihood": info["likelihood"][like],
+        "camb": info["theory"]["camb"]["extra_args"],
+    }
+    identity = {
+        "computation_sources_sha256": computation_sources_digest(
+            cocoa_root=ROOT,
+            project=PROJECT.name,
+        ),
+        "physics_sha256": reference_store.physics_digest(info=info, cocoa_root=ROOT),
+    }
+    return {
+        "store_identity": reference_store.canonical_digest(value=identity),
+        "numerical_settings": reference_store.canonical_digest(
+            value=reference_store.portable(value=numerical, cocoa_root=ROOT)),
+        "fisher": reference_store.canonical_digest(
+            value=reference_store.portable(value=inputs, cocoa_root=ROOT)),
+    }
+
+
+def check_fom_receipt(probe, published=None):
+    """Print whether the published FoM screen was computed from today's parts.
+
+    Arguments:
+      probe = "shear" or "3x2pt".
+      published = the published folder, or None for the project's.
+
+    Returns:
+      nothing. The printed line is "fom_<probe> receipt: match" or
+      "fom_<probe> receipt: repeat: <reason>".
+    """
+    import json
+
+    if published is None:
+        published = TESTS / PUBLISH_FOLDERS["fom"].format(probe=probe)
+    path = Path(published) / FOM_RECEIPT
+    if not path.is_file():
+        print(f"fom_{probe} receipt: repeat: {path} does not exist", flush=True)
+        return
+    saved = json.loads(path.read_text())["parts"]
+    today = fom_receipt_parts(probe=probe)
+    differing = []
+    for name in sorted(set(saved) | set(today)):
+        if saved.get(name) != today.get(name):
+            differing.append(name)
+    if differing:
+        print(f"fom_{probe} receipt: repeat: these parts differ from {path}: "
+              f"{', '.join(differing)}", flush=True)
+    else:
+        print(f"fom_{probe} receipt: match", flush=True)
 
 
 def dry_run(output):
@@ -409,7 +518,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("mode", choices=("draw", "compute", "summarize", "dry-run",
-                                         "publish"))
+                                         "publish", "check-receipt"))
     parser.add_argument("--tables", default="e5,nmodels",
                         help="draw: comma list of e5, nmodels, w0wa")
     parser.add_argument("--kind", choices=("e5", "nmodels", "w0wa", "fom"))
@@ -454,6 +563,11 @@ def main():
         if args.kind not in ("e5", "fom") or args.run is None:
             parser.error("publish needs --kind e5 or fom, --probe and --run.")
         publish(args.kind, args.probe, args.run, published=args.published)
+        return
+    if "check-receipt" == args.mode:
+        if "fom" != args.kind:
+            parser.error("check-receipt needs --kind fom and --probe.")
+        check_fom_receipt(args.probe, published=args.published)
         return
     if "summarize" == args.mode:
         if args.fisher is None or args.probe not in NMODELS_EXAMPLES:
