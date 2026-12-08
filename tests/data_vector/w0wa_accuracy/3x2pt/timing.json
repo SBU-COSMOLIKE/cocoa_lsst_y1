@@ -1,8 +1,8 @@
 {
   "provenance": {
     "raw_sources": {
-      "projects/lsst_y1/likelihood/combo_2x2pt.yaml": "166a2a502e8a8cdbee8358cacb2e86d23c94a7dc5efb5acb6af811be71ae9bdc",
-      "projects/lsst_y1/likelihood/combo_3x2pt.yaml": "d0e080586ad9f52b4161e7c347e2a70248845d655db1c804245dbc7016af2c36",
+      "projects/lsst_y1/likelihood/combo_2x2pt.yaml": "65c68bcb458392772be487eccfd9d98a97ef58b79e7b8b185036c0095aebbf6d",
+      "projects/lsst_y1/likelihood/combo_3x2pt.yaml": "3c9e360c2c1fbd0c5eb3bf56e3bcd0047cd2be4a828830b856a56b304264c685",
       "projects/lsst_y1/likelihood/combo_xi_gg.yaml": "166a2a502e8a8cdbee8358cacb2e86d23c94a7dc5efb5acb6af811be71ae9bdc",
       "projects/lsst_y1/likelihood/combo_xi_ggl.yaml": "8384b823b7300d002a4c6b026e446f539808e4b372d2e28c99fc4424248074f2",
       "projects/lsst_y1/likelihood/cosmic_shear.yaml": "8cdc237ad8ec69c803646c200e43daacf00c803f6a9119da2a923e9bb1606817",
@@ -24,9 +24,9 @@
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/source.yaml": "3979630a060e78f4e2c32dbb29285baa54ae247760343922b0ee3f03b6b32d3b"
     },
     "files": {
-      "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py": "7e10da810998e6eda1fe1ed8242dda1dcb3ffa55b4b22d9c8b2c257e80783a95",
-      "projects/lsst_y1/tests/cocoa_test_utils.py": "0b55f5e2e2a9e057f3eb2d2ce713684bab22a059248d11d40b24f0ddbcb139f7",
-      "projects/lsst_y1/tests/mcmc_w0wa_fisher.py": "e69271b4d2cb2c21eeefd8b53681b8a16b6d684f8fc8324eba98feeb6b494ca4",
+      "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py": "bce1b7e581d2d271e4981792d4769b572bf6006b4534b609d4bd15da9dbace5f",
+      "projects/lsst_y1/tests/cocoa_test_utils.py": "b81d5c4291ac41c14df0accf26b48db26c0271b9fa2667936151ff102d229828",
+      "projects/lsst_y1/tests/mcmc_w0wa_fisher.py": "f4da72908e695fe24425582f83a9b374399773382edee3bce37fbf68f1079ee7",
       "projects/lsst_y1/likelihood/.gitignore": "547bcdfbebb3aacfd59a831c1a87f7806e1bc693e9a794b77f03b3980256db5d",
       "projects/lsst_y1/likelihood/__init__.py": "fb3a82e10bccf30cbffa165d054363cd0f902debae758b8524b120e0ff375b0f",
       "projects/lsst_y1/likelihood/_cosmolike_prototype_base.py": "aee32994b460a5777b2bb9ca8daf97d2c72a0bc03e35d7c7c567c70bf01872c5",
@@ -49,7 +49,7 @@
       "projects/lsst_y1/mcmc/EXAMPLE_EMUL_NAUTILUS2.py": "3805de67bb7b2f5a509ddaf67fb30f265f296f6787e33286491c133b2e35a0e7",
       "projects/lsst_y1/mcmc/EXAMPLE_MCMC1.covmat": "7c1c7fe22011851b4dac53fce376195702b38476c2687b78989390f6d3763b1e",
       "projects/lsst_y1/mcmc/EXAMPLE_MCMC2.covmat": "8626d6b85b344eac7487f1780c1455fa7428ec531062b482f5ffe91f79ea3ad6",
-      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/bank_provenance.json": "e15ebf5b5448788dace6d04850a6b092f1dbf312dd94c4bfb3265b055a3905db",
+      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/bank_provenance.json": "41e916a9024596b12bdc88bc07b0e5970863c227efec08a9a200c8e4b9114ce9",
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/bounded_covariance.txt": "d8ba0ef50cdf3a1f780d0f8a709b8c4c79155b6fdc7a519305e1bd9ec24e39cc",
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/fisher/certified_accuracy/bounded_widths.txt": "38c5373a004868c5d071a4a8b7a4fdb289e116f0e6f7b8dff5932b5e46fbb2f4",
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/fisher/certified_accuracy/coarse_sampling_checks.txt": "7a8a0bf43946713acf0eb198abd7758be9595bba7e58cc34e2bc8bfe554bd7aa",
@@ -99,30 +99,32 @@
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/fisher/top_accuracy/selected_noise_h.txt": "60e519072e2338c47b3635e47419adb26474c6b87521cc0831d4d302b293fa29",
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/fisher/top_accuracy/selected_stencils.npz": "164c1c6a148c946872f42a7a5a8d3b5040407092e9ed3525ec132e23d5627c5d",
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/fisher.txt": "f7609b8d3eff35c35c5a1e6d4849d436a825e27214d7d66882d47da9be477d1e",
-      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/focused_25_joint.txt": "3a649cc0b61d8360453213e94e05b8fff97107168995c78bf9b10b022f30a1a8",
+      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/focused_25_joint.txt": "08b97d6fd6d34999db6506ef95c88bff364e92972b553dfd2352db4f68869069",
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/preflight.json": "d1d2e73402472629983927111c16a0d03be039794ed1221e04c9bcefd520d86b",
-      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/prior_50.txt": "68ab9f98ab6efbd8460cf93acdff4a7bd28609f2db874a385909a092306aa371",
-      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/reference.json": "ad3c21b2168c01b564ec2831d7bc283c1c1ef250049f78ecd6ab5390ed2732c7",
-      "external_modules/code/cosmolike_core/shared_test_units/README.md": "cd4dda9f3e4817b322df11b322aa3507713c92d09c37f9aaf8a39d055994a23a",
-      "external_modules/code/cosmolike_core/shared_test_units/__init__.py": "b8b98fd2a6c4a4c9971713a4e76e09bee82e5887c7e58607303f5109089a11a0",
-      "external_modules/code/cosmolike_core/shared_test_units/accuracy_diagnostic.py": "e7b0e9b3bc73981507ccdefd92442e233ee5fccdb8a2e6709c280fd205686586",
-      "external_modules/code/cosmolike_core/shared_test_units/common.py": "aa8b9b77d798526e0520269a5caa05f471bbfe0db462b4c8094487ca265e7923",
+      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/prior_25.txt": "96f5917d8ad29760ec1761e5821eab894540c6498af695c8cab04ca480a7b73e",
+      "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/reference.json": "aaf78d8d3ba8403e4ad4a24f6bc77df3786b2331863b1144b6d25a940f4eda8c",
+      "external_modules/code/cosmolike_core/shared_test_units/README.md": "2dac9a128ffa045cef57869240f846a0ab047754428ea54f778ea1e1ad5906d4",
+      "external_modules/code/cosmolike_core/shared_test_units/__init__.py": "225f5ec75b8f1756960deb9410b9998739c73cb13d938590769ba2473dcbc374",
+      "external_modules/code/cosmolike_core/shared_test_units/accuracy_diagnostic.py": "c579411d4fcf2bba383ecc6522a17c9fa795c640b11033b0450ea7fc45f31115",
+      "external_modules/code/cosmolike_core/shared_test_units/common.py": "3e3bf1d2e753a603119396775c74a7eeec9721cda8c2999ec37ad5f9cf249752",
       "external_modules/code/cosmolike_core/shared_test_units/covariance.py": "f7b14fff0a7ee5276aa444fe36321650b990ee611ed8327b696c755a76e8f8d5",
       "external_modules/code/cosmolike_core/shared_test_units/ee2_benchmark.py": "47e2e0216756debd8404c471101db000777a8927ba2ef341037ece042f34371b",
-      "external_modules/code/cosmolike_core/shared_test_units/emulator.py": "e1133e0992d5adcd7ab72794fd46b57030b42a4f3d63c9ad0164158c4599eb70",
-      "external_modules/code/cosmolike_core/shared_test_units/figures.py": "f860be4da804af37e7de345483ee4ab7f068252be806ca12cc877d0454687d8d",
-      "external_modules/code/cosmolike_core/shared_test_units/fisher.py": "242a81ba1f71db42a2a4b4a32c8eeac6358f6b2f9ea8af81839108dfa8563110",
-      "external_modules/code/cosmolike_core/shared_test_units/freeze.py": "1336d72ac2fb1878ec612f9204053ad642d6be8b77a3ac1acd18f0c48f3067c9",
+      "external_modules/code/cosmolike_core/shared_test_units/emulator.py": "2d1aa1454a3510c0b9a1dce7f4e0c237bf971890ad859e2ccd0391f9962216f4",
+      "external_modules/code/cosmolike_core/shared_test_units/figures.py": "2e4938dd30a4072c80e0889a4ea39394ea1180c774ea5664ed81ff462fcef018",
+      "external_modules/code/cosmolike_core/shared_test_units/fisher.py": "eca81f9ee01bc0afb785b78f9efafc3518ccc5a64054478bc9bd25a08ea8461c",
+      "external_modules/code/cosmolike_core/shared_test_units/focused_tables.py": "0f63671a9fa995df47f06457fcfd92c3c83acbd1c02dec10a0374daf1c7983e1",
+      "external_modules/code/cosmolike_core/shared_test_units/freeze.py": "d026c21e96fd45b806dcfd4809cc74bae68f3470494b419de8f6e0b164a253dd",
       "external_modules/code/cosmolike_core/shared_test_units/harness.py": "eedc8157abe3266446fbd66f3c2b8811ae752cdb40be3577d122d4073b7d7ad3",
-      "external_modules/code/cosmolike_core/shared_test_units/nonlimber_bias.py": "8969b7a3ec4a702d8cfeab23eee2ccedd9f3c5c69ad2d582b4c058530c129cc8",
+      "external_modules/code/cosmolike_core/shared_test_units/nonlimber_bias.py": "156747af0ce601af177beb38ac38dd50ad0f195cb2b7826fe157786929cc747e",
       "external_modules/code/cosmolike_core/shared_test_units/plot_fastpt_sweep.py": "044af1e65bf76097bcd08735efc4577b7e6555585fbf12c9641277a929d7150b",
-      "external_modules/code/cosmolike_core/shared_test_units/projection_suites.py": "79a75f675363bb33359fbd27fc6397e21ed67aedc0bd276d4aa8c0a5affdfffa",
+      "external_modules/code/cosmolike_core/shared_test_units/projection_suites.py": "1055f1f168223b7f1431227b72726265ecdda2062ae742f2b3ab30a2cd5cfd91",
       "external_modules/code/cosmolike_core/shared_test_units/redshift.py": "f44ba5781d76f5df346c86c24bee068e8f680fbc7c4cb17303d43017a7572c07",
       "external_modules/code/cosmolike_core/shared_test_units/redshift_cache.py": "6ec4d9bdba8d99d23cfa1a799e5cd02a6357ed3fdc96d736d915aeeeaecbad91",
       "external_modules/code/cosmolike_core/shared_test_units/redshift_figures.py": "d782849a537169f8b0692036a8870d3a98fbcb51d01582c01035754b08b2e28f",
       "external_modules/code/cosmolike_core/shared_test_units/redshift_study.py": "e7e0af5f4bc5e5aea8f98eeffdc8727dee522abadf9362fb430d6196159af081",
-      "external_modules/code/cosmolike_core/shared_test_units/refined_cost.py": "062b9c730dda81ff371c529f7afd5aad8499ce61f8150f8c5ac16a17f656efdc",
-      "external_modules/code/cosmolike_core/shared_test_units/suites.py": "de00ec65f4bddc2fd1f02d22fcb275e17c4f1ee47007483300d1a2db6700aba4",
+      "external_modules/code/cosmolike_core/shared_test_units/reference_store.py": "ad08ed2a95ff4b4217e8ce74e3d2c4095d3c303548a929f9f17a3874df894a3a",
+      "external_modules/code/cosmolike_core/shared_test_units/refined_cost.py": "d665c8105ce73e7ec15c3a0ef9d5c5856796e7db187541a8576679467d8258a1",
+      "external_modules/code/cosmolike_core/shared_test_units/suites.py": "6d0c21d0fbb0733490a37cabda17da042481951128b4e07a5225581a4e3418a9",
       "external_modules/code/cosmolike_core/shared_test_units/tests/allocator_zero_check/README.md": "5a7b7ff9dbce819c267d7574f1eb06f2d88ddfbf80db1414a3b371249b0c3c75",
       "external_modules/code/cosmolike_core/shared_test_units/tests/allocator_zero_check/check_allocators.c": "b5a571628e62b36206c169d36bf508e39faf92f715d72ccac7cc05e1941e3f85",
       "external_modules/code/cosmolike_core/shared_test_units/tests/allocator_zero_check/run_checks.py": "95775c6d50280d6c249bead9550ae384b3da5919564e0eec4c61bf9e8753473f",
@@ -179,8 +181,10 @@
       "external_modules/code/cosmolike_core/shared_test_units/tests/test_accuracy_diagnostic_mpi.py": "b3b3e6184610c9c52d4f17be0ec1a3e27163b6fc77cb5f12211affaf09b5fd3a",
       "external_modules/code/cosmolike_core/shared_test_units/tests/test_freeze.py": "fb84b5fc415387c88b95ef222a50d34f80622ddea3b1c4d86baa1b6150313566",
       "external_modules/code/cosmolike_core/shared_test_units/tests/test_hybrid_sampling.py": "bd89216f235ea0f2d4cfd3e96f578c5bff6b8bf3b289bdeecafdc3333d372b2a",
-      "external_modules/code/cosmolike_core/shared_test_units/tests/test_matter_emulator_draws.py": "547e58c830378b7b70cd2b7161285f2155137f3fde3f584dc1a848f19bb7ec3b",
+      "external_modules/code/cosmolike_core/shared_test_units/tests/test_interpreter_guard.py": "ba73cdf9823705cd4ddc30fdc627bf72e1a851cf8005cdf48d1379a10c30c0da",
+      "external_modules/code/cosmolike_core/shared_test_units/tests/test_matter_emulator_draws.py": "667e7e03e97469d96ca0b44c205dd0aeafd491f9f09877ac46794231e076e28c",
       "external_modules/code/cosmolike_core/shared_test_units/tests/test_native_mpi.py": "5037b766c9353fd5df812d29667c400bc0bf2fb5ad149501099349a08b948ae3",
+      "external_modules/code/cosmolike_core/shared_test_units/tests/test_reference_store.py": "280f024af19c4d5c2f9b314335286ed82273207e94ce6a1316cb786c72ede99e",
       "external_modules/code/cosmolike_core/shared_test_units/tests/test_threads.py": "2fa1eb4989a438cd7b28506f675d4003343b15ea115b4df09b201b57153829b1",
       "external_modules/code/cosmolike_core/shared_test_units/tests/threepcf_fft_plan_check/RUN_RECORD.md": "aad14923c8583d1eafae9f95f182ea8ee3f4f76513983837ea880976b74f6614",
       "external_modules/code/cosmolike_core/shared_test_units/tests/threepcf_fft_plan_check/build_validation.py": "839194ee48f7ed9b84f067bc2cf6cddef3cb27eda50f59fd6f8de8b18d9a591c",
@@ -967,14 +971,14 @@
       "external_modules/data/lsst_y1/pca.txt": "52b50538e307c1ee8787266fc022dc9366c75b3a92045ddd01c455a4d0d75de5"
     },
     "prior_physics_sha256": "63b2ce53bca2398ffa872ae38d6252c8e1339c49c3c2aa0d31203627f06cc194",
-    "candidates": "776fdd8cacb8ab06fc262c9409e980c55ad633f95a3eb502108a7b434377a2dc",
+    "candidates": "daf34c320dacbe124755e1db8a6c8d764a980f1ff28d612e413335e97e6e2a05",
     "finer": "d8fce7e7fce7a448d8dfa974dc631b001a322428477eaf3d22df7d92fe93790a",
     "omp_threads": 5,
     "blas_threads": 1
   },
   "candidates": {
     "base": {
-      "settings_sha256": "054dfd66658fad80ad30f59860000550714b036a1432e8de0971990e29bf0962",
+      "settings_sha256": "f9100d6c0d26c4d53378d7c8fea45ca15ef67288b7116435a0c23eedc3a3f0fa",
       "timing_rows_sha256": "3e4870efbcc3bdd20853a4cbf1169b5a836ae513704cfc4bd2cbe3273dc60305",
       "warmup_sha256": "ddd145a3c571e564f0ce3a08b0e1873aac69c985bce12c13fce61829002251dc",
       "component_order": [
@@ -983,86 +987,86 @@
       ],
       "paired_seconds": [
         [
-          0.0738851660862565,
-          1.4657812910154462
+          0.06980733294039965,
+          1.4713036245666444
         ],
         [
-          0.07846295787021518,
-          1.4220147924497724
+          0.0695426668971777,
+          1.4261004165746272
         ],
         [
-          0.07445304188877344,
-          1.4262400404550135
+          0.06747466698288918,
+          1.4275027923285961
         ],
         [
-          0.07245633285492659,
-          1.4212923338636756
+          0.0679695000872016,
+          1.4277389156632125
         ],
         [
-          0.07221541693434119,
-          1.501786584034562
+          0.06721374997869134,
+          1.50484266737476
         ],
         [
-          0.07356450008228421,
-          1.461204333230853
+          0.06820054212585092,
+          1.4657983747310936
         ],
         [
-          0.0722584999166429,
-          1.42598995892331
+          0.06884304108098149,
+          1.4302590833976865
         ],
         [
-          0.07246583327651024,
-          1.5120420823805034
+          0.0682417917996645,
+          1.5162618751637638
         ],
         [
-          0.07302712509408593,
-          1.4419864160008729
+          0.07142404140904546,
+          1.4420176264829934
         ],
         [
-          0.07245995802804828,
-          1.3685412495397031
+          0.06993166636675596,
+          1.3863292918540537
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.07024979218840599,
-          1.178430332802236
+          0.06868558330461383,
+          1.1783024575561285
         ],
         [
-          0.0710553340613842,
-          1.1440891246311367
+          0.07007841719314456,
+          1.1588249173946679
         ],
         [
-          0.07365629216656089,
-          1.1345272092148662
+          0.06910499976947904,
+          1.1412250827997923
         ],
         [
-          0.06932212505489588,
-          1.1247060834430158
+          0.06905899988487363,
+          1.13787283282727
         ],
         [
-          0.07026737509295344,
-          1.1884255837649107
+          0.06904037483036518,
+          1.2098602498881519
         ],
         [
-          0.07356595760211349,
-          1.1709625418297946
+          0.06986483372747898,
+          1.1912060002796352
         ],
         [
-          0.06960408296436071,
-          1.125324874650687
+          0.06942587532103062,
+          1.1402544169686735
         ],
         [
-          0.06870062509551644,
-          1.18568754196167
+          0.06796783395111561,
+          1.1942816241644323
         ],
         [
-          0.06860662484541535,
-          1.1411792077124119
+          0.07020899979397655,
+          1.149089084006846
         ],
         [
-          0.07294566696509719,
-          1.1484651253558695
+          0.0692367497831583,
+          1.1017024591565132
         ]
       ]
     },
@@ -1076,86 +1080,86 @@
       ],
       "paired_seconds": [
         [
-          0.0720342081040144,
-          1.4594219997525215
+          0.07529775006696582,
+          1.4666395001113415
         ],
         [
-          0.07270599994808435,
-          1.4143932512961328
+          0.07813395792618394,
+          1.429200375918299
         ],
         [
-          0.07172075007110834,
-          1.4126435411162674
+          0.07586470805108547,
+          1.438686375040561
         ],
         [
-          0.07175879087299109,
-          1.4127602921798825
+          0.07563420804217458,
+          1.4296163748949766
         ],
         [
-          0.07270024996250868,
-          1.4861737499013543
+          0.07559329178184271,
+          1.5062389173544943
         ],
         [
-          0.07145708287134767,
-          1.4476885409094393
+          0.07996283331885934,
+          1.4682494588196278
         ],
         [
-          0.07369616720825434,
-          1.4084314587526023
+          0.07958941580727696,
+          1.4249515836127102
         ],
         [
-          0.07219999982044101,
-          1.5016783764585853
+          0.07455545756965876,
+          1.5149603327736259
         ],
         [
-          0.07554929191246629,
-          1.4227625005878508
+          0.07506791735067964,
+          1.4380982918664813
         ],
         [
-          0.07250554207712412,
-          1.3630864159204066
+          0.07717941701412201,
+          1.3771052923984826
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.07365466607734561,
-          1.1675182501785457
+          0.07678558304905891,
+          1.1810100004076958
         ],
         [
-          0.07547183334827423,
-          1.1392527907155454
+          0.07766083301976323,
+          1.1587347509339452
         ],
         [
-          0.07320625009015203,
-          1.13044474972412
+          0.07618266716599464,
+          1.1451781238429248
         ],
         [
-          0.07375008286908269,
-          1.1261540008708835
+          0.07622662466019392,
+          1.1407686658203602
         ],
         [
-          0.07295045908540487,
-          1.1860905829817057
+          0.08017920795828104,
+          1.2041451251134276
         ],
         [
-          0.07283008331432939,
-          1.1702913329936564
+          0.0767123750410974,
+          1.188015541061759
         ],
         [
-          0.07828954188153148,
-          1.1326701249927282
+          0.07584191672503948,
+          1.1425120420753956
         ],
         [
-          0.07451291708275676,
-          1.188787582796067
+          0.07604599976912141,
+          1.1984335840679705
         ],
         [
-          0.0731782503426075,
-          1.138281415682286
+          0.07832029182463884,
+          1.1532432907260954
         ],
         [
-          0.07353470800444484,
-          1.0953795006498694
+          0.07737991586327553,
+          1.1108680833131075
         ]
       ]
     },
@@ -1169,86 +1173,86 @@
       ],
       "paired_seconds": [
         [
-          0.09892933303490281,
-          1.4558269171975553
+          0.10354700032621622,
+          1.4705892079509795
         ],
         [
-          0.10470470879226923,
-          1.4091707081533968
+          0.10315858339890838,
+          1.4335911669768393
         ],
         [
-          0.0973424999974668,
-          1.4121067086234689
+          0.1029697498306632,
+          1.4281484577804804
         ],
         [
-          0.09800233319401741,
-          1.4093074994161725
+          0.10273520881310105,
+          1.4260497079230845
         ],
         [
-          0.09819300007075071,
-          1.4805919998325408
+          0.10248520830646157,
+          1.5063909161835909
         ],
         [
-          0.09735491732135415,
-          1.4513747920282185
+          0.10337587539106607,
+          1.4657404171302915
         ],
         [
-          0.09777016704902053,
-          1.4095444581471384
+          0.1106485421769321,
+          1.4255990842357278
         ],
         [
-          0.09835870796814561,
-          1.505199875216931
+          0.10233616596087813,
+          1.5159390405751765
         ],
         [
-          0.09876395808532834,
-          1.4260869156569242
+          0.1033708332106471,
+          1.4435792909935117
         ],
         [
-          0.09801216702908278,
-          1.3635628330521286
+          0.10675791697576642,
+          1.3778410837985575
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.09914920898154378,
-          1.171252999920398
+          0.1018595420755446,
+          1.1787542910315096
         ],
         [
-          0.099052042234689,
-          1.1457234174013138
+          0.10288120806217194,
+          1.1561148748733103
         ],
         [
-          0.10389037523418665,
-          1.137821207754314
+          0.10520504089072347,
+          1.146095875184983
         ],
         [
-          0.09787579206749797,
-          1.129893041215837
+          0.10193974990397692,
+          1.1359118749387562
         ],
         [
-          0.0993179576471448,
-          1.1912964577786624
+          0.1021003327332437,
+          1.2038309997878969
         ],
         [
-          0.0993968746624887,
-          1.1759597486816347
+          0.10290033323690295,
+          1.1875160411000252
         ],
         [
-          0.0972111658193171,
-          1.1281283763237298
+          0.10640512499958277,
+          1.140169709455222
         ],
         [
-          0.09744254127144814,
-          1.1889761667698622
+          0.10058308392763138,
+          1.1944521656259894
         ],
         [
-          0.09934966592118144,
-          1.1462623751722276
+          0.10609058290719986,
+          1.1514720413833857
         ],
         [
-          0.10053145885467529,
-          1.100735167041421
+          0.10270137479528785,
+          1.1058537922799587
         ]
       ]
     },
@@ -1262,86 +1266,86 @@
       ],
       "paired_seconds": [
         [
-          0.10043583391234279,
-          1.4631899581290781
+          0.10093979211524129,
+          1.4705806239508092
         ],
         [
-          0.09933116566389799,
-          1.4179518329910934
+          0.10365329217165709,
+          1.4292005831375718
         ],
         [
-          0.09856104105710983,
-          1.4196393326856196
+          0.10089795803651214,
+          1.4265882074832916
         ],
         [
-          0.09927279176190495,
-          1.420613500289619
+          0.10204970790073276,
+          1.4213597909547389
         ],
         [
-          0.09812133386731148,
-          1.487817708402872
+          0.10159645788371563,
+          1.5035861236974597
         ],
         [
-          0.10010137502104044,
-          1.4550701240077615
+          0.10033191740512848,
+          1.469256250653416
         ],
         [
-          0.09834754187613726,
-          1.41658900026232
+          0.10310599999502301,
+          1.4305319171398878
         ],
         [
-          0.11228087544441223,
-          1.5156830823980272
+          0.10057620890438557,
+          1.5125575833953917
         ],
         [
-          0.1049955002963543,
-          1.4283213750459254
+          0.10114495921880007,
+          1.44324199995026
         ],
         [
-          0.09859475027769804,
-          1.3679415001533926
+          0.09951029205694795,
+          1.3803993333131075
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.10730179073289037,
-          1.1730210408568382
+          0.1052091671153903,
+          1.1795783750712872
         ],
         [
-          0.10121508408337831,
-          1.1455045407637954
+          0.11364212492480874,
+          1.1552618751302361
         ],
         [
-          0.10208520805463195,
-          1.1310370829887688
+          0.10591316688805819,
+          1.147635624743998
         ],
         [
-          0.10046733310446143,
-          1.1317741237580776
+          0.10497816698625684,
+          1.1336061260662973
         ],
         [
-          0.10342587530612946,
-          1.192318083718419
+          0.11087012477219105,
+          1.2038377914577723
         ],
         [
-          0.09929062472656369,
-          1.1754388324916363
+          0.10277629178017378,
+          1.195086999796331
         ],
         [
-          0.09982687467709184,
-          1.1293544587679207
+          0.10601666709408164,
+          1.133760292083025
         ],
         [
-          0.10103733418509364,
-          1.1868173335678875
+          0.10519791720435023,
+          1.195262124761939
         ],
         [
-          0.10056612500920892,
-          1.1451462088152766
+          0.10653429199010134,
+          1.1507034581154585
         ],
         [
-          0.10024312464520335,
-          1.0990957082249224
+          0.10377183416858315,
+          1.1140114166773856
         ]
       ]
     },
@@ -1355,86 +1359,86 @@
       ],
       "paired_seconds": [
         [
-          0.11684691719710827,
-          10.715417751576751
+          0.11645337473601103,
+          10.79716020822525
         ],
         [
-          0.11454699980095029,
-          9.833107373677194
+          0.11407533288002014,
+          9.920675249304622
         ],
         [
-          0.11015666695311666,
-          10.652590665966272
+          0.11540616676211357,
+          10.752911833114922
         ],
         [
-          0.11407120805233717,
-          10.05643745791167
+          0.11078629177063704,
+          10.143518417142332
         ],
         [
-          0.11263466672971845,
-          11.148585332557559
+          0.11051283311098814,
+          11.201431082561612
         ],
         [
-          0.11265145940706134,
-          10.311670041177422
+          0.10896708304062486,
+          10.304166290909052
         ],
         [
-          0.11314704176038504,
-          10.276187457609922
+          0.1107032080180943,
+          10.31923691695556
         ],
         [
-          0.1123859160579741,
-          12.525173999834806
+          0.10966258263215423,
+          12.591452876105905
         ],
         [
-          0.10755437519401312,
-          10.801389416214079
+          0.11421866714954376,
+          10.856527791824192
         ],
         [
-          0.11734954081475735,
-          9.284765833057463
+          0.11690499959513545,
+          9.317124375142157
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          0.10749912494793534,
-          7.630300832912326
+          0.11732629174366593,
+          7.71842037467286
         ],
         [
-          0.11635233322158456,
-          7.056690000463277
+          0.11961774993687868,
+          7.10806587478146
         ],
         [
-          0.11608074977993965,
-          7.533538667019457
+          0.11574587505310774,
+          7.600833666976541
         ],
         [
-          0.1141160000115633,
-          7.236892126034945
+          0.11240779096260667,
+          7.2555683753453195
         ],
         [
-          0.11498691700398922,
-          7.826353250537068
+          0.11659016599878669,
+          7.883994248695672
         ],
         [
-          0.11323725013062358,
-          7.3106354577466846
+          0.11216866597533226,
+          7.340743041131645
         ],
         [
-          0.12546083331108093,
-          7.330487416125834
+          0.11092554219067097,
+          7.402659416664392
         ],
         [
-          0.1127694589085877,
-          8.736848959233612
+          0.11250199982896447,
+          8.726127667352557
         ],
         [
-          0.11465516593307257,
-          7.6948232925496995
+          0.11544916592538357,
+          7.6948365001007915
         ],
         [
-          0.11797416722401977,
-          6.6934097497724
+          0.11075341608375311,
+          6.684320375323296
         ]
       ]
     },
@@ -1448,86 +1452,86 @@
       ],
       "paired_seconds": [
         [
-          2.964347958099097,
-          19.560961000155658
+          3.068348583765328,
+          19.766450291965157
         ],
         [
-          3.015980083029717,
-          17.728908956982195
+          3.0879235002212226,
+          17.913330582901835
         ],
         [
-          2.9416537089273334,
-          19.53068104200065
+          3.066346833948046,
+          19.72882308345288
         ],
         [
-          2.9584236671216786,
-          18.13612625002861
+          2.9567694161087275,
+          18.32768820784986
         ],
         [
-          2.973357040900737,
-          20.439270791597664
+          3.0062367911450565,
+          20.54711504187435
         ],
         [
-          2.9209189168177545,
-          18.474578791763633
+          3.0027233329601586,
+          18.640114542096853
         ],
         [
-          2.949800041038543,
-          18.490352166816592
+          2.9774382091127336,
+          18.618831291794777
         ],
         [
-          2.945336083881557,
-          23.736508874688298
+          3.029445624910295,
+          23.90008687507361
         ],
         [
-          2.9746687090955675,
-          19.581724249292165
+          2.9912302079610527,
+          20.136832291726023
         ],
         [
-          2.964702000375837,
-          16.269581750035286
+          3.0046291248872876,
+          16.405071125365794
         ]
       ],
       "lcdm_paired_seconds": [
         [
-          2.9489320004358888,
-          13.47808854142204
+          2.9968951661139727,
+          13.529225166887045
         ],
         [
-          2.9704379998147488,
-          12.276012499816716
+          2.9999157078564167,
+          12.357993999961764
         ],
         [
-          2.957466082647443,
-          13.35098033444956
+          2.983804832678288,
+          13.418369708582759
         ],
         [
-          2.9585611247457564,
-          12.611968459095806
+          3.035488124936819,
+          12.639100708067417
         ],
         [
-          2.973801125306636,
-          14.003865832462907
+          3.0148992920294404,
+          14.112528457771987
         ],
         [
-          2.972561249975115,
-          12.911312291398644
+          3.0074813747778535,
+          12.982157583814114
         ],
         [
-          2.9568152497522533,
-          12.894425834529102
+          3.01317829079926,
+          12.942700249608606
         ],
         [
-          2.9600234576500952,
-          16.083666125312448
+          2.9881419581361115,
+          16.187339457683265
         ],
         [
-          2.951508667320013,
-          13.615042665507644
+          3.067325208801776,
+          13.69930029148236
         ],
         [
-          2.9586979169398546,
-          11.375364957842976
+          2.990273625124246,
+          11.414880082942545
         ]
       ]
     }

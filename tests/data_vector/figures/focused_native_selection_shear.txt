@@ -1,0 +1,16 @@
+# focused native selection: shear; keys integration_accuracy, integration_accuracy_ss, integration_accuracy_gs, integration_accuracy_gg
+# rule: walk the candidates in the node-count order (_native_selection_order) and select the first with delta chi2 < 0.2 at every focused point of every family, against the reference and against the finer reference
+# reference (7,2,2,2); finer (7,4,4,4)
+# focused_nuisance_25.npz pin 4b97bc5c392e0ec93aa671b7a3ff67bb82de41cccd6e3ca5a9372e7e62e8e2d7
+# MCMC setting before the selection: (0,1,1,1)
+# node-count order: (0,1,1,1) (0,2,1,1) (0,4,1,1) (0,8,1,1) (0,1,2,2) (1,1,1,1) (0,4,2,2) (0,8,2,2) (0,16,2,2) (0,1,4,2) (0,2,4,2) (0,1,4,4) (1,1,2,2) (2,1,1,1) (3,1,1,1) (4,1,1,1) (5,1,1,1) (6,1,1,1) (7,1,1,1) (7,3,3,3)
+# reference to finer, largest delta chi2: shear_nla 7.75794e-12
+# reference to finer, largest delta chi2: shear_tatt 9.04455e-12
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_2_2_2_-9bb5a1aa458b46bd.npz reused key 9bb5a1aa458b46bdd3c868d38baf268e08f952f4975ea520a390c0a9c17c57bb (setting b97e18a826fa6074, points 97ec2fef3b52e067, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_4_4_4_-bf66832a80151a94.npz reused key bf66832a80151a94022ff9be87c49f53b1f5fafae88b8a5ae5a5c42cf3a27b67 (setting da4728aa7f74a4e9, points 97ec2fef3b52e067, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_2_2_2_-e67b4de274920e02.npz reused key e67b4de274920e02fc7923a7d963bfa6e22fbdeb398bcab19084ba2a8375fd59 (setting 657c0a056a30a829, points 6744b4eea90736ee, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_4_4_4_-2e842e5fce4a4ae4.npz reused key 2e842e5fce4a4ae4e7ec94a893d0041b855888c6d81aab7bb2aa66e08d6d2e66 (setting 2c98adaeba6a3087, points 6744b4eea90736ee, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
+# level m_ss m_gs m_gg family max_to_reference max_to_finer worst_fisher_row passes
+0 1 1 1 shear_nla 0.00137644 0.00137644 35 yes
+0 1 1 1 shear_tatt 0.00155178 0.00155178 35 yes
+# selected MCMC setting: (0,1,1,1)

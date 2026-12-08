@@ -1,0 +1,16 @@
+# focused native selection: 3x2pt; keys integration_accuracy, integration_accuracy_ss, integration_accuracy_gs, integration_accuracy_gg
+# rule: walk the candidates in the node-count order (_native_selection_order) and select the first with delta chi2 < 0.2 at every focused point of every family, against the reference and against the finer reference
+# reference (7,2,2,2); finer (7,4,4,4)
+# focused_nuisance_25.npz pin aeef5f7141fa1728b60e43ea420ba25c3c5b3c74d2246e95ca1bb6372751f178
+# MCMC setting before the selection: (0,1,1,1)
+# node-count order: (0,1,1,1) (0,2,1,1) (0,4,1,1) (0,8,1,1) (0,1,2,2) (1,1,1,1) (0,4,2,2) (0,8,2,2) (0,16,2,2) (0,1,4,2) (0,2,4,2) (0,1,4,4) (1,1,2,2) (2,1,1,1) (3,1,1,1) (4,1,1,1) (5,1,1,1) (6,1,1,1) (7,1,1,1) (7,3,3,3)
+# reference to finer, largest delta chi2: 3x2pt_nla 8.06398e-12
+# reference to finer, largest delta chi2: 3x2pt_tatt 9.44717e-12
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_2_2_2_-ee3025a698befb15.npz reused key ee3025a698befb15a9322c24de8d533d0516477953dbdead1fcb93bf0bf3ba10 (setting 977762a0ae97e51a, points 6ec623d4336cad4b, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_4_4_4_-6bcd7ca582a18325.npz reused key 6bcd7ca582a1832574f709942f0e48fb5eb1b121ab38e784e39fa2af1f14611c (setting 7d9d7995870c9159, points 6ec623d4336cad4b, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_2_2_2_-538576a9537f6de0.npz reused key 538576a9537f6de09a8f998331706fe67ebfbf206c9f20949d8ff081c2502e53 (setting fe82bd13e7fefe1c, points 0127683a51855710, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_4_4_4_-aef14bcce8ec72fa.npz reused key aef14bcce8ec72fa9de73ddcc579bfaa90c2d86e07ffcf005eb995a1c7e616df (setting a58460da213177c0, points 0127683a51855710, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
+# level m_ss m_gs m_gg family max_to_reference max_to_finer worst_fisher_row passes
+0 1 1 1 3x2pt_nla 0.00619604 0.006196 34 yes
+0 1 1 1 3x2pt_tatt 0.00627963 0.00627959 34 yes
+# selected MCMC setting: (0,1,1,1)

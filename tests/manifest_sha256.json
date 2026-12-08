@@ -56,8 +56,8 @@
     "frozen/frozen_config_example1.py": "bd6e85d6153aa7e13510ca2ad65e838399e6b56e223bb573dc68dcf22555a750",
     "frozen/frozen_config_example2.py": "64fca9f743209b018285579d0786309372e34b15d4ef1a43eaab2284177ee310",
     "frozen/frozen_config_example2_2x2pt.py": "b7b19bb71e23f9c158100b7924cc3c7d09e2bc95a96216f25e810716500abc83",
-    "frozen/nmodels_example2.npz": "af0a651ac4bdb6d91d08d4102c088448fc90799446823e819bb3a4dcceb14906",
-    "frozen/nmodels_focused_example2.npz": "8b2ca609f064bfb599ff7c7e4340f96e30f2157ed8da7309d0cd21bb7d633e14",
+    "frozen/nmodels_example2.npz": "21902eb7283e2c4fec5e77f180344fad9081de26b36e7c1317099d7da9ee292b",
+    "frozen/nmodels_focused_example2.npz": "09573a4425fb3deb1d93491316689cefe3233255e8d7bdae700a879733b21e8e",
     "frozen/reference_chi2.json": "316b7bf7586c9a8123e7d95aeb4002256956539a912b8f283b0a86bbf2acfadd"
   }
 }
