@@ -64,7 +64,7 @@ This guide records what LSST Y1 runs and what it measured.
         2. [Broad-prior stress points](#native_integration_selection)
         3. [Shear refinement for postprocessing](#native_integration_results)
         4. [Per-observable multiplier test](#native_multiplier_test)
-        5. [The 17-setting scan](#native_setting_scan)
+        5. [The 20-setting scan](#native_setting_scan)
         6. [Running the native integration check](#native_integration_running)
     9. [Accuracy checks](#accuracy_checks)
         1. [Complete-model cost diagnostic](#accuracy_cost)
@@ -398,8 +398,8 @@ configurations and test numbers, and Table 3 says what each file does.
 | [test_native_likelihood.py](test_native_likelihood.py) | Rebuild the masked data and covariance from the data files with numpy and compare the $`\chi^2`$ of a known residual with the compiled likelihood; score the returned data vector again and compare with the Cobaya log-likelihood. |
 | [test_projection_quadrature.py](test_projection_quadrature.py) | Raise one probe's radial integration multiplier at a time; check that only that probe's prediction changes and that resetting the multiplier restores the vector. |
 | [test_accuracy.py](test_accuracy.py) | Compare the default numerical settings with refined settings at focused and broad points; score each difference with $`\Delta\chi^2`$ and check the accepted range of `integration_accuracy`. |
-| [test_w0wa_accuracy.py](test_w0wa_accuracy.py) | Score the full MCMC settings against a stable refined calculation at 25 posterior-region and 50 wider-prior w0wa draws for shear and 3×2pt. |
-| [score_w0wa_broad_baseline.py](score_w0wa_broad_baseline.py) | Score the ΛCDM MCMC settings on the same 50 wider-prior w0wa draws and compare them with the selected w0wa settings. |
+| [test_w0wa_accuracy.py](test_w0wa_accuracy.py) | Score the full MCMC settings against a stable refined calculation at 25 posterior-region and 25 wider-prior w0wa draws for shear and 3×2pt. |
+| [score_w0wa_broad_baseline.py](score_w0wa_broad_baseline.py) | Score the ΛCDM MCMC settings on the same 25 wider-prior w0wa draws and compare them with the selected w0wa settings. |
 | [test_matter_power.py](test_matter_power.py) | Compare the C and Python perturbation (FAST-PT) calculations. |
 | [test_matter_power.py](test_matter_power.py) | Compare HMCode2020 with EuclidEmulator2 and the Cocoa EE2 build with the unmodified EE2 code. |
 | [test_matter_power.py](test_matter_power.py) | Compare the baryonic-feedback routes with refined settings and with their frozen predictions. |
@@ -996,8 +996,8 @@ supply points for this comparison.
 
 The largest level-0 distances over the 25 focused points were:
 
-- cosmic shear: Δχ² = 1.2×10⁻³ (NLA) and 1.4×10⁻³ (TATT);
-- 3×2pt: Δχ² = 2.1×10⁻³ (NLA) and 2.2×10⁻³ (TATT).
+- cosmic shear: Δχ² = 1.4×10⁻³ (NLA) and 1.6×10⁻³ (TATT);
+- 3×2pt: Δχ² = 6.2×10⁻³ (NLA) and 6.3×10⁻³ (TATT).
 
 The four combinations of probe and alignment model give 100 passing
 evaluations from 50 distinct draws. TATT reuses the NLA draws of each
@@ -1056,8 +1056,8 @@ ellipses of alignment amplitude and redshift slope, for both probes.
 
 At level 0 with unit multipliers, the point with $`A_1=-3.99`$ gives
 the largest 3×2pt distances of the ten points, Δχ² = 3.44 (NLA) and
-4.47 (TATT). The point with $`A_1=-4.91`$ gives Δχ² = 0.37 (NLA) and
-0.39 (TATT).
+4.46 (TATT). The point with $`A_1=-4.91`$ gives Δχ² = 0.37 (NLA) and
+0.38 (TATT).
 [3×2pt NLA broad scan](figures/native_integration_3x2pt_nla.txt) ·
 [3×2pt TATT broad scan](figures/native_integration_3x2pt_tatt.txt)
 
@@ -1110,19 +1110,21 @@ setter must give the same result. The values 0, −1, nan and inf must
 stop the run with an error message. The message names the setting and
 says that it must be finite and positive.
 
-#### The 17-setting scan <a name="native_setting_scan"></a>
+#### The 20-setting scan <a name="native_setting_scan"></a>
 
-The 17-setting scan measures the native cost with CAMB fixed. It ranks
-the settings that pass at every stress point by their native cost,
-summed over the six likelihoods. Timings within 5% of the minimum count
-as a tie; a componentwise stricter setting wins such a tie when its
-largest measured error does not increase. These measurements are
-advisory and apply to postprocessing.
-[17-setting scan](figures/native_integration_selection.txt)
+The 20-setting scan measures the native accuracy and cost with CAMB
+fixed. It walks a fixed selection order, from the fewest
+Gauss–Legendre nodes up, and selects the first eligible setting with
+$`\Delta\chi^2<0.2`$ at every stress point of every likelihood. A
+setting is eligible when it also passes against the finer reference
+and no control lies below the MCMC floor (level 0, unit multipliers).
+The timings are reported only; the selection does not read them. These
+measurements are advisory and apply to postprocessing.
+[20-setting scan](figures/native_integration_selection.txt)
 
-<img src="figures/native_integration_candidates.png" width="900" alt="LSST Y1: 17 native settings, worst broad-prior errors, and runtime relative to level 7 with local multipliers of 2">
+<img src="figures/native_integration_candidates.png" width="900" alt="LSST Y1: 20 native settings, worst broad-prior errors, and runtime relative to level 7 with local multipliers of 2">
 
-**Figure 6.** The 17 native settings: largest error at the ten
+**Figure 6.** The 20 native settings: largest error at the ten
 broad-prior stress points (upper panel) and change of the mean
 CosmoLike time relative to level 7 with local multipliers of 2 (lower
 panel). The gray band marks the setting selected for postprocessing.
@@ -1157,42 +1159,38 @@ point sets differ, so their maxima must not be compared row by row.
 
 | Likelihood | MCMC setting against the reference | MCMC setting against the finer reference | Reference against the finer reference |
 | --- | ---: | ---: | ---: |
-| Cosmic shear, NLA | 1.2×10⁻³ | 1.2×10⁻³ | 1.2×10⁻¹¹ |
-| Cosmic shear, TATT | 1.4×10⁻³ | 1.4×10⁻³ | 1.3×10⁻¹¹ |
-| 3×2pt, NLA | 2.1×10⁻³ | 2.1×10⁻³ | 1.3×10⁻¹¹ |
-| 3×2pt, TATT | 2.2×10⁻³ | 2.2×10⁻³ | 1.5×10⁻¹¹ |
+| Cosmic shear, NLA | 1.4×10⁻³ | 1.4×10⁻³ | 7.8×10⁻¹² |
+| Cosmic shear, TATT | 1.6×10⁻³ | 1.6×10⁻³ | 9.0×10⁻¹² |
+| 3×2pt, NLA | 6.2×10⁻³ | 6.2×10⁻³ | 8.1×10⁻¹² |
+| 3×2pt, TATT | 6.3×10⁻³ | 6.3×10⁻³ | 9.4×10⁻¹² |
 
 **Table 12.** Maximum Δχ² at the ten prior-tail points.
 
 | Likelihood | MCMC setting against the reference | MCMC setting against the finer reference | Reference against the finer reference |
 | --- | ---: | ---: | ---: |
-| Cosmic shear, NLA | 3.22 | 3.22 | 6.9×10⁻⁹ |
-| Cosmic shear, TATT | 4.23 | 4.23 | 6.9×10⁻⁹ |
-| 2×2pt, NLA | 3.2×10⁻³ | 3.2×10⁻³ | 4.1×10⁻¹⁴ |
-| 2×2pt, TATT | 3.2×10⁻³ | 3.2×10⁻³ | 4.2×10⁻¹⁴ |
-| 3×2pt, NLA | 3.44 | 3.44 | 8.6×10⁻⁹ |
-| 3×2pt, TATT | 4.47 | 4.47 | 8.6×10⁻⁹ |
+| Cosmic shear, NLA | 3.22 | 3.22 | 6.8×10⁻⁹ |
+| Cosmic shear, TATT | 4.23 | 4.23 | 6.8×10⁻⁹ |
+| 2×2pt, NLA | 3.1×10⁻³ | 3.1×10⁻³ | 4.1×10⁻¹⁴ |
+| 2×2pt, TATT | 3.1×10⁻³ | 3.1×10⁻³ | 4.1×10⁻¹⁴ |
+| 3×2pt, NLA | 3.44 | 3.44 | 8.5×10⁻⁹ |
+| 3×2pt, TATT | 4.46 | 4.46 | 8.5×10⁻⁹ |
 
 [Focused scores](figures/focused_3x2pt_nla.txt) ·
 [Both-reference prior-tail scores](figures/native_reference_stability.tsv)
 
-**Conclusion.** Nine of the 17 candidates pass all six likelihoods at
+**Conclusion.** Eleven of the 20 candidates pass all six likelihoods at
 all ten stress points. The postprocessing choice, the gray band of
-Figure 6, is level 0 with local multipliers (8, 2, 2). Its largest
-distance is Δχ² = 0.02, and the sum of its six mean native times is 94%
+Figure 6, is level 0 with local multipliers (4, 1, 1): the
+[shear-only refinement](#native_integration_results). Its largest distance is
+Δχ² = 3.5×10⁻³, and the sum of its six mean native times is 94%
 below that of the level-7 (2, 2, 2) reference.
-
-The shear multiplier 8 costs 0.68% more than multiplier 4 on the same
-paired workload. It lowers the largest shear distance from 4.1×10⁻⁴ to
-9.2×10⁻⁶. Both settings pass, and the tie rule of the scan selects the
-stricter multiplier 8.
 
 The gray band marks the **native integration settings selected for
 postprocessing**. These settings pass the ten tested points in all six
 likelihoods, with CAMB and the other likelihood settings fixed. They
 pass against both the level-7 (2, 2, 2) and the finer (4, 4, 4)
 references.
-[Both-reference distances](figures/native_reference_stability.tsv).
+[Selection record](figures/native_integration_selection.txt).
 
 The tested points do not cover the full prior. The
 [complete-model cost diagnostic](#accuracy_cost) tests these settings
@@ -1362,20 +1360,18 @@ is separate from the [75-point accuracy baseline](#nmodels_check).
 For the 3×2pt NLA prior-tail point with $`A_1=-3.99`$ (seed 191), the
 ordinary MCMC setting (global integration level 0; local shear,
 galaxy–shear and clustering multipliers 1, 1, 1) gives
-$`\Delta\chi^2=3.50`$ against the high-controls level-10 local ×4
+$`\Delta\chi^2=3.52`$ against the high-controls level-10 local ×4
 reference. The native-scan setting, global level 0 with local
-multipliers (8, 2, 2), gives $`\Delta\chi^2=0.11`$ against that
+multipliers (4, 1, 1), gives $`\Delta\chi^2=0.12`$ against that
 reference and against the independent high-controls local ×8
 reference.
 
-The measured full and CosmoLike times of the level-0 (8, 2, 2) setting
-are 95% and 99% lower than those of the local ×4 reference. For this
-point alone, raising only the shear multiplier to 4 is the fastest
-passing choice ($`\Delta\chi^2=0.11`$ against local ×4). The native
-recommendation instead covers six likelihoods at ten points and chooses
-×8 within the 5% native timing tie because it lowers the largest
-measured error. The selected native setting with the other controls
-raised reaches $`\Delta\chi^2=7.5\times10^{-6}`$ against both
+The measured full and CosmoLike times of the level-0 (4, 1, 1) setting
+are 95% and 99% lower than those of the local ×4 reference. At this
+point, raising only the shear multiplier to 4 is enough, and it is the
+change the native scan selects from its ten points and six
+likelihoods. The selected native setting with the other controls
+raised reaches $`\Delta\chi^2=4.2\times10^{-4}`$ against both
 references.
 
 In Figure 7, red crosses fail the 0.2 limit against at least one of the
@@ -1586,12 +1582,12 @@ settings, run the [prediction comparison](#nmodels_running).
 #### Measured N-random-models results <a name="nmodels_results"></a>
 
 At the MCMC integration level 0, **25/25 focused predictions pass**
-$`\Delta\chi^2<0.2`$, with median $`6.3\times10^{-3}`$ and maximum
-$`8.5\times10^{-3}`$. Among the first 50 points, seven broad draws and
+$`\Delta\chi^2<0.2`$, with median $`9.2\times10^{-3}`$ and maximum
+$`1.8\times10^{-2}`$. Among the first 50 points, eight broad draws and
 two held draws exceed 0.2; the saved record keeps all their distances.
 
-The largest broad distance is Δχ² = 5.80, at the prior-tail point with
-$`A_1=-4.26`$ (seed 175). The largest held distance is Δχ² = 0.43, at
+The largest broad distance is Δχ² = 5.81, at the prior-tail point with
+$`A_1=-4.26`$ (seed 175). The largest held distance is Δχ² = 0.44, at
 the held point with $`A_1=+4.23`$ (seed 174). Table 10 lists both
 points. These distances combine every numerical difference. The
 [focused native test](#native_integration_points) isolates the
@@ -1644,11 +1640,11 @@ point sets for each likelihood. The **25 near-MCMC points** draw cosmology
 and nuisance parameters together from the Fisher approximation to the
 posterior, inside the example's actual priors. They set the MCMC
 accuracy requirement: every $`\Delta\chi^2`$ must be below 0.2. The
-**50 wider-prior points** draw from the allowed prior and show where a
+**25 wider-prior points** draw from the allowed prior and show where a
 finished chain may need more accurate postprocessing.
 
-Every point in the table is a **w0wa model**, including the columns
-labelled “ΛCDM settings.” That label means the numerical controls from
+Every point in the table is a **w0wa model**. “The ΛCDM numerical
+setting” means the numerical controls from
 the ΛCDM example are applied to the same w0wa parameters; it does not
 fix $`w_0`$ or $`w_a`$. For each point, $`\Delta\chi^2`$ measures the
 covariance-weighted difference between that setting's prediction and a
@@ -1661,40 +1657,40 @@ uses CosmoLike integration level 10 with local multipliers of 2,
 cap of 400 with both early exits off; its multipole table ends at
 `lmax=200000`. A second calculation with slightly lower numerical
 resolution differs from it by at most $`3.26\times10^{-6}`$ in shear
-and $`2.71\times10^{-5}`$ in 3×2pt on the 25 near-MCMC points, so the
+and $`2.84\times10^{-5}`$ in 3×2pt on the 25 near-MCMC points, so the
 high-resolution prediction is stable at the scale of the 0.2 limit.
 
-**Accuracy and cost of the selected w0wa settings.** Arrows compare the
-ΛCDM numerical setting with the selected w0wa setting on the **same
-w0wa point set**. The wider-prior column gives the largest
-$`\Delta\chi^2`$ and, in parentheses, the number of points above 0.2.
-A positive reduction is the ΛCDM-setting error minus the selected-setting
-error at one of those 50 points. Each cost triplet gives the added
-CosmoLike time / CAMB time / sum of those times on ten paired changing
-points; it is relative to the ΛCDM numerical setting on the same rows.
+**Accuracy of the selected w0wa settings.** The scan walks a ladder of
+stricter candidates, cheapest first, starting at the ΛCDM numerical
+setting. The wider-prior column gives the largest $`\Delta\chi^2`$ and,
+in parentheses, the number of the 25 wider-prior points at or above
+0.2. The wider-prior tails are report-only; the near-MCMC points set
+the requirement.
 
-| Likelihood | Selected numerical change | 25 near-MCMC: largest $`\Delta\chi^2`$ | 50 wider-prior: largest $`\Delta\chi^2`$ (failures/50) | Wider-prior median / largest $`\Delta\chi^2`$ reduction | Added w0wa time: CosmoLike / CAMB / sum | Added ΛCDM time: CosmoLike / CAMB / sum |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Cosmic shear | Raise `kmax_boltzmann` from 5 to 10 | 0.00910 → 0.00910 | 28.83 (19) → 28.83 (19) | 0 / 0 | 5.91% / ≈0% / 0.08% | 5.95% / 0.35% / 0.45% |
-| 3×2pt | Turn off the non-Limber early exit for clustering and galaxy–shear (`nonlimber_tolerance_gg=0`, `nonlimber_tolerance_gs=0`) | 0.01166 → 0.00719 | 11.68 (19) → 11.63 (19) | 0.00417 / 0.169 | 9.76% / 0.85% / 1.23% | 8.08% / 0.25% / 0.66% |
+| Likelihood | Selected setting | 25 near-MCMC: largest $`\Delta\chi^2`$ | 25 wider-prior: largest $`\Delta\chi^2`$ (points ≥ 0.2) |
+| --- | --- | ---: | ---: |
+| Cosmic shear | the ΛCDM numerical setting | 0.0091 | 28.83 (8) |
+| 3×2pt | the ΛCDM numerical setting | 0.016 | 1.04 (10) |
 
-Both ΛCDM numerical settings already pass at all 25 near-MCMC w0wa
-points. The selected settings follow the low added cost rule:
-a passing stricter candidate wins when it adds less than 10% or less
-than 0.01 s per evaluation in **each** measured component, compared
-with the first passing candidate. The shear change has no measured
-$`\Delta\chi^2`$ benefit on either point set; its selection is a
-low-cost conservative choice. Turning off the 3×2pt early exit lowers
-the error at 48 of the 50 wider-prior points, although 19 still exceed
-0.2. Two points worsen, by at most 0.00278. Raising the 3×2pt
-non-Limber cap from 225 to 400 adds 45.7% CosmoLike time against the
-first passing candidate, so the selected cap remains 225.
+Both ΛCDM numerical settings pass at all 25 near-MCMC w0wa points, so
+each ladder starts from a passing base. A stricter passing candidate is
+affordable when it adds less than 10% or less than 0.01 s per
+evaluation in **each** measured component (CosmoLike time and CAMB
+time), on ten paired changing points. An affordable candidate replaces
+the base only when it lowers the median $`\Delta\chi^2`$, over the
+near-MCMC or the wider-prior rows, by at least 0.1. For cosmic shear,
+`kmax_boltzmann: 10` is affordable and has no measured gain. For 3×2pt,
+turning both early exits off is affordable (it adds 0.008 s of
+CosmoLike time per evaluation) and lowers the median by 0.02. Neither
+gain reaches 0.1, so both examples keep the ΛCDM numerical setting.
+Raising the 3×2pt non-Limber cap from 225 to 400 adds 51% CosmoLike
+time, so that candidate is not affordable.
 
 The higher postprocessing setting reduces the largest wider-prior
-$`\Delta\chi^2`$ to 0.00238 in shear and 0.00160 in 3×2pt; all 50
-points pass for each likelihood. The CosmoLike timer includes the
+$`\Delta\chi^2`$ to 0.0024 in shear and $`3.3\times10^{-4}`$ in 3×2pt;
+all 25 points pass for each likelihood. The CosmoLike timer includes the
 likelihood call after CAMB, including receiving and interpolating
-$`P(k)`$; the sum in the table covers these two timed components, not
+$`P(k)`$; the affordability rule covers these two timed components, not
 the entire Cobaya process. The [shear scores](w0wa_accuracy/shear/results.json),
 [shear ΛCDM-setting broad scores](w0wa_accuracy/shear/base_broad_results.json)
 and [paired times](w0wa_accuracy/shear/timing.json), with the
@@ -1719,7 +1715,7 @@ The certified Fisher banks and paired timings are committed inputs. Use
 the environment from [Running the tests](#run_tests), then reproduce the
 numerical comparisons in this order. Each score command checks the
 determinism record for its own probe before evaluating the 25 focused
-and 50 broad points.
+and 25 broad points.
 
 **Step 1: check shear settings and deterministic repeated evaluations.**
 
@@ -1733,7 +1729,7 @@ python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --run
 ```
 
-**Step 3: score the ΛCDM shear setting on the same 50 broad w0wa points.**
+**Step 3: score the ΛCDM shear setting on the same 25 broad w0wa points.**
 
 ```bash
 python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe shear
@@ -1751,7 +1747,7 @@ python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --run
 ```
 
-**Step 6: score the ΛCDM 3×2pt setting on the same 50 broad w0wa points.**
+**Step 6: score the ΛCDM 3×2pt setting on the same 25 broad w0wa points.**
 
 ```bash
 python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe 3x2pt
@@ -2059,6 +2055,15 @@ each engine at each cap against the same engine at cap 250.
 every pair, and `bias_comparison_cap<cap>.png` draws Figure 11 for each
 cap. The receipt includes the caps: a new MCMC cap repeats the study.
 
+The FKEM–rank-16 comparison passed all 25 focused points at every cap.
+The largest focused distances were $`2.0\times10^{-3}`$ (cap 225),
+$`4.2\times10^{-3}`$ (cap 600) and $`4.5\times10^{-3}`$ (cap 800). At
+every cap, one broad point reached 0.24–0.27 and the other 24 broad
+points stayed below 0.2; these broad results are report-only. The
+largest rank-5–rank-16 distance at the three added caps was
+$`4.7\times10^{-4}`$. Against the same engine at cap 250, the largest
+change at any cap was Δχ² = 0.09, with all 50 points below 0.2.
+
 <details><summary>Reproduce the engine comparison</summary>
 
 Use the [activated Cocoa directory](#run_tests).
@@ -2277,8 +2282,9 @@ or bin pair agrees within its tolerance, the remaining blocks use
 Limber. This switch is the early exit. A parameter change can move the
 switch by one block and put a step into a Fisher derivative.
 
-The ΛCDM and w0wa 3×2pt examples take cap 225 and both early-exit
-tolerances at 0.0001 from the likelihood class. The
+The ΛCDM and w0wa 3×2pt examples take cap 225, the clustering
+tolerance 0.001 and the galaxy–galaxy lensing tolerance 0.0002 from
+the likelihood class. The
 [focused w0wa check](#lcdm_w0wa_accuracy) tests these settings for
 w0wa dark energy. Fisher
 derivatives also use cap 225 with both exits off. At native boosts
@@ -2318,13 +2324,23 @@ The settings scan (`nonlimber_settings_scan.py`) scores every cap and
 tolerance row against cap 800 with both exits off. Caps 225, 300, 400
 and 600 also run with both exits off.
 
+The scan chooses the MCMC setting on the 25 focused points. The
+selected and shipped setting is cap 225 with the clustering tolerance
+0.001 and the galaxy–galaxy lensing tolerance 0.0002; its largest
+focused distance is Δχ² = 0.014. On the 50 broad points the same
+setting reaches 0.29 at one point; this broad result is report-only.
+The broad scan chooses the postprocessing setting among the rows at
+least as strict as the example's: cap 225 with both tolerances at
+0.0002, whose largest broad distance is 0.11.
+
 **Is the cap-800 reference converged?** The cap-600 row is the
 stability check. Its $`\Delta\chi^2`$ against cap 800 must stay below
 0.02 at every point, one tenth of the 0.2 target. This is the limit of
 the other reference checks of the project. A failure makes the scan
 exit with status 1. Then the run neither applies the focused choice nor
 installs the broad record. Each record states the largest cap-600
-distance and its verdict.
+distance and its verdict: 0.0006 over the 25 focused points and 0.012
+over the 50 broad points, both passed.
 [Focused selection](nonlimber_settings_scan_focused.txt) ·
 [Broad comparison](nonlimber_settings_scan.txt)
 
@@ -2471,7 +2487,9 @@ regions, with the nuisance parameters marginalized.
 
 Both benchmarks use one massive neutrino with total mass 0.06 eV and the
 ΛCDM example CAMB settings (1.05/10/10). The native settings are level
-0, unit local multipliers, cap 225 and early-exit tolerances 0.0001.
+0, unit local multipliers and cap 225, with the early-exit tolerances
+of each example: 0.0001 for cosmic shear, and 0.001 (clustering) with
+0.0002 (galaxy–galaxy lensing) for 3×2pt.
 All 100 pairs of predictions at matched coordinates were finite and
 inside the support cuts.
 
@@ -2485,11 +2503,11 @@ same MCMC settings.
 | Probe and draws | Median Δχ² | Maximum Δχ² | Draws with Δχ² < 0.2 | Draws with Δχ² < 1 |
 | --- | ---: | ---: | ---: | ---: |
 | Shear, broad | 0.19 | 7.53 | 13 | 21 |
-| Shear, focused | 0.02 | 0.33 | 24 | 25 |
-| 3×2pt, broad | 0.55 | 3.78 | 2 | 15 |
-| 3×2pt, focused | 0.07 | 0.25 | 23 | 25 |
+| Shear, focused | 0.02 | 0.09 | 25 | 25 |
+| 3×2pt, broad | 0.61 | 3.78 | 3 | 15 |
+| 3×2pt, focused | 0.08 | 0.15 | 25 | 25 |
 
-For both probes, the largest focused distances exceed 0.2. These are
+For both probes, every focused distance is below 0.2. The distances are
 differences between EMUL2 and CAMB at the same MCMC settings. The
 native check, by contrast, changes only the integration settings.
 [Prediction distances, table hashes and figure inputs](figures/emulator_precision.json)
@@ -2688,7 +2706,7 @@ forecasts.
 | CosmoLike `nonlimber_accuracyboost` | 1 | 1 |
 | CAMB `AccuracyBoost` | 1.05 | 2 |
 | CAMB `k_per_logint` | 10 | 50 |
-| Non-Limber early exit (`nonlimber_tolerance_gg`, `_gs`) | 0.0001, 0.0001 | off (0, 0) |
+| Non-Limber early exit (`nonlimber_tolerance_gg`, `_gs`) | 3×2pt 0.001, 0.0002; shear 0.0001, 0.0001 | off (0, 0) |
 
 **How the Fisher setting differs from the examples.** The Fisher
 setting raises the CosmoLike and CAMB settings together (CAMB
@@ -2741,10 +2759,10 @@ columns it does not refine.
 At the selected settings, a comparison evaluated the notebook and
 likelihood predictions at five $`\Omega_{\rm m}`$ values spaced by
 0.0075. The comparison subtracted the central prediction of each
-implementation. The largest full-covariance distances were then
-Δχ² = 2.3×10⁻⁷ for cosmic shear and 2.4×10⁻⁷ for 3×2pt. Both notebook
-wrappers restored the MCMC level-0 predictions bit for bit. The E5
-bounded contours use a separate calibration.
+implementation. The largest full-covariance distance was then 0 for
+both probes: the two implementations returned the same stencils. Both
+notebook wrappers restored the MCMC level-0 predictions bit for bit.
+The E5 bounded contours use a separate calibration.
 [Forecast settings and per-target results](../fisher_reference/forecast_accuracy.json)
 
 The forecast samples $`(w_0,w_0+w_a)`$, and the notebooks use
