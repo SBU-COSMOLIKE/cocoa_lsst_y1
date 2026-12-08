@@ -1025,10 +1025,16 @@ fi
 # else "repeat". A failing check counts as "repeat" (in a dry run also as
 # a failure). --recompute-references, and --from-step naming a step of
 # the gated stage (listed in gated_steps), also give "repeat".
+# receipt_reason forces the gated steps (force "$receipt_reason") only
+# when the stage's last step already succeeded in this run folder and the
+# receipt still says "repeat": the stage then ran for an older
+# computation. After a failure inside the stage it stays empty, so the
+# markers resume the stage and finished steps are not repeated.
 receipt_state() {
   local label="$1" log="$2"
   shift 2
   receipt="repeat"
+  receipt_reason=""
   if ! "$@" > "$log" 2>&1; then
     echo "   $label receipt: the check failed (log: $log); the stage runs"
     if [ "$dry_run" = 1 ]; then
@@ -1046,6 +1052,9 @@ receipt_state() {
   fi
   if [ -n "$recompute_option" ]; then
     receipt="repeat"
+  fi
+  if [ "$receipt" = "repeat" ] && [ "$(marker_get "${gated_steps##* }" status)" = 0 ]; then
+    receipt_reason="the $label receipt differs from the computation of this run's earlier steps"
   fi
   echo "   $label receipt: $receipt (log: $log)"
 }
@@ -1087,22 +1096,27 @@ if begin_stage 5 "accuracy checks"; then
     # the diagnosis checks its ordinary distance against the broad scores
     # the N-models check of stage 4 wrote at today's defaults
     needs nmodels
+    force "$receipt_reason"
     run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed 191 --dry-run
     fresh "$run_dir/cost_base"
+    force "$receipt_reason"
     run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
       --seed 191 --output "$run_dir/cost_base"
     writes cost_base "$run_dir/cost_base/complete.rc"
     inputs "$run_dir/cost_base/complete.rc"
     needs cost_base native_install
     fresh "$run_dir/cost_refined"
+    force "$receipt_reason"
     run_step test cost_refined run_mpi "$(at_most 2)" "$D/test_accuracy.py" diagnose --mpi \
       --seed 191 --refine-from "$run_dir/cost_base" \
       --native-selection "$F/native_integration_selection.txt" \
       --output "$run_dir/cost_refined" $recompute_option
     needs cost_refined
+    force "$receipt_reason"
     run_step test cost_plot "$python" "$D/test_accuracy.py" diagnose --replot \
       "$run_dir/cost_refined"
     needs cost_plot
+    force "$receipt_reason"
     run_step apply cost_install "$python" "$D/test_accuracy.py" diagnose --install \
       "$run_dir/cost_refined" --seed 191 \
       --native-selection "$F/native_integration_selection.txt"
@@ -1317,12 +1331,15 @@ EOF
     echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
   else
     fresh "$bias"
+    force "$receipt_reason"
     run_step test bias_points "$python" "$D/test_nonlimber.py" --bias-study points \
       --output "$bias" --seed-published
     needs bias_points
+    force "$receipt_reason"
     run_step test bias_compare run_mpi "$ranks" "$D/test_nonlimber.py" --bias-study compare \
       --output "$bias" --mpi
     needs bias_compare
+    force "$receipt_reason"
     run_step apply bias_install "$python" "$D/test_nonlimber.py" \
       --bias-study redraw-comparison --output "$bias" --install
   fi
@@ -1395,9 +1412,11 @@ if begin_stage 9 "FoM convergence"; then
     fi
     fresh "$run_dir/fom_$probe"
     needs $yaml_writers
+    force "$receipt_reason"
     run_step test "fom_$probe" run_mpi "$fom_ranks" "$fom" --mpi --probe "$probe" \
       --output "$run_dir/fom_$probe"
     needs "fom_$probe"
+    force "$receipt_reason"
     run_step apply "fom_publish_$probe" "$python" "$T/fisher_region.py" publish --kind fom \
       --probe "$probe" --run "$run_dir/fom_$probe"
   done
