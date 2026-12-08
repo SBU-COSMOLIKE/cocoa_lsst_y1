@@ -1560,15 +1560,15 @@ reference `high` and the scoring reference `finer`. The last two
 columns apply to 3×2pt only (cosmic shear has no non-Limber terms), and
 shear skips the two 3×2pt-only rows.
 
-| Setting | Integration level (local ×) | `accuracyboost` | `internal_accuracyboost` | `kmax_boltzmann` | `lmax` | CAMB `AccuracyBoost`/`k_per_logint`/`kmax` | Non-Limber cap | Early exits gg/gs |
+| Setting | Integration level (local ×) | `accuracyboost` | `internal_accuracyboost` | `kmax_boltzmann` | `lmax` | CAMB<br>`AccuracyBoost`<br>`k_per_logint`<br>`kmax` | Non-Limber cap | Early exits gg/gs |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `base` | 0 (×1) | 1 | 1 | 5 | 50,000 shear; 65,000 3×2pt | 1.05/10/10 | 225 | 0.001/0.0002 |
-| `zero_early_exit` (3×2pt only) | 0 (×1) | 1 | 1 | 5 | 65,000 | 1.05/10/10 | 225 | off |
-| `cap400` (3×2pt only) | 0 (×1) | 1 | 1 | 5 | 65,000 | 1.05/10/10 | 400 | off |
-| `kmax10` | 0 (×1) | 1 | 1 | 10 | 50,000 shear; 65,000 3×2pt | 1.05/10/10 | 400 | off |
-| `camb2` | 0 (×1) | 1 | 1 | 10 | 50,000 shear; 65,000 3×2pt | 2/50/50 | 400 | off |
-| `high` | 10 (×1) | 3 | 2 | 40 | 200,000 | 2/50/50 | 400 | off |
-| `finer` | 10 (×2) | 3 | 2 | 60 | 200,000 | 3/70/70 | 400 | off |
+| `base` | 0 (×1) | 1 | 1 | 5 | 50,000 shear; 65,000 3×2pt | 1.05<br>10<br>10 | 225 | 0.001/0.0002 |
+| `zero_early_exit` (3×2pt only) | 0 (×1) | 1 | 1 | 5 | 65,000 | 1.05<br>10<br>10 | 225 | off |
+| `cap400` (3×2pt only) | 0 (×1) | 1 | 1 | 5 | 65,000 | 1.05<br>10<br>10 | 400 | off |
+| `kmax10` | 0 (×1) | 1 | 1 | 10 | 50,000 shear; 65,000 3×2pt | 1.05<br>10<br>10 | 400 | off |
+| `camb2` | 0 (×1) | 1 | 1 | 10 | 50,000 shear; 65,000 3×2pt | 2<br>50<br>50 | 400 | off |
+| `high` | 10 (×1) | 3 | 2 | 40 | 200,000 | 2<br>50<br>50 | 400 | off |
+| `finer` | 10 (×2) | 3 | 2 | 60 | 200,000 | 3<br>70<br>70 | 400 | off |
 
 **Accuracy of the selected w0wa settings.** The scan walks the ladder
 of stricter candidates, shortest run time first, starting at the ΛCDM
