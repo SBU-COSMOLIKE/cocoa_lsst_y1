@@ -38,8 +38,8 @@ pk_z_refinement: 1
 # calculation can switch to Limber once the fractional difference in
 # C_ell drops below the tolerance. Fisher derivatives use zero to keep
 # this switch from moving across the finite-difference stencil.
-nonlimber_tolerance_gg: 0.0001
-nonlimber_tolerance_gs: 0.0001
+nonlimber_tolerance_gg: 0.001
+nonlimber_tolerance_gs: 0.0002
 # FKEM projects the low multipoles until the early exit or this cap.
 lmax_nonlimber: 225
 # integration_accuracy: quadrature nodes of the line-of-sight integrals (each C_ell is

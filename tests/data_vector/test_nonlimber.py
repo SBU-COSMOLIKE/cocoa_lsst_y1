@@ -262,13 +262,35 @@ def _ordinary_nonlimber_inputs(
     return info, point
 
 
+def _benchmark_nonlimber_settings():
+    """Return the non-Limber settings the 3x2pt benchmark runs with.
+
+    The focused non-Limber selection (nonlimber_settings_scan.py
+    --apply-selection) writes the chosen tolerances into the class yaml and
+    into this benchmark, so the expected values are read here, not written
+    as literals: a new default needs no edit of this file.
+
+    Returns:
+      ((gg tolerance, gs tolerance), lmax_nonlimber) of the benchmark's
+      likelihood block.
+    """
+    from cobaya.yaml import yaml_load_file
+
+    path = Path(__file__).resolve().parents[1] / "fisher_reference" / "3x2pt" / "benchmark.yaml"
+    block = yaml_load_file(str(path))["likelihood"]["lsst_y1.combo_3x2pt"]
+    tolerances = (block["nonlimber_tolerance_gg"], block["nonlimber_tolerance_gs"])
+    return tolerances, block["lmax_nonlimber"]
+
+
+_EXPECTED_TOLERANCES, _EXPECTED_LMAX_NONLIMBER = _benchmark_nonlimber_settings()
+
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",
     example="fisher_reference/3x2pt/benchmark.yaml",
     bias_parameter="LSST_B1_5",
-    expected_defaults=(0.0001, 0.0001),
-    expected_lmax_nonlimber=225,
+    expected_defaults=_EXPECTED_TOLERANCES,
+    expected_lmax_nonlimber=_EXPECTED_LMAX_NONLIMBER,
     evaluate_inputs=_ordinary_nonlimber_inputs,
     interface=ci,
     change_bound=0.1,
