@@ -1,4 +1,4 @@
-# LSST Y1: optional n(z) reconstruction study
+# Optional n(z) reconstruction study
 
 # Table of contents
 
@@ -11,60 +11,99 @@
 ## :interrobang: FAQ: What are optional studies? <a name="optional_studies"></a>
 
 Optional studies explore how numerical settings and modeling choices
-affect predictions; they can be expensive, so they run separately from
-the routine tests. The shared guide to this n(z) reconstruction study -
-the reconstruction definitions, the distance metric, the area
-accounting, the figure construction and the run options - is
+affect predictions. They can be expensive, so they run separately from
+the routine tests.
+
+The shared guide to the n(z) reconstruction study is
 [The n(z) reconstruction study](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/cosmolike_notebook_utils/README.md#nz_study)
-in the CosmoLike core. This file records this survey's measurements.
+in the CosmoLike core. It gives the reconstruction definitions, the distance
+metric, the area accounting, the figure construction and the run options.
+This file records the LSST Y1 measurements.
+
+The study compares four reconstructions of the same redshift histograms:
+
+- the original cubic (`photoz_histogram_akima: 0`), a curve through the
+  input bin centres followed by a natural cubic;
+- the 3-, 5- and 7-point Akima reconstructions
+  (`photoz_histogram_akima: 1` with `photoz_histogram_akima_factor: 3`,
+  `5` or `7`).
 
 ## The survey figure <a name="the_survey_figure"></a>
 
-![Four compiled reconstructions and their bin-area changes](results/reconstructions.png)
+- ![Four reconstructions of the LSST Y1 redshift histograms and the probability each moves between histogram cells](results/reconstructions.png)
+
+  **Figure 1.** Left: the input histogram of source bin 5 at five
+  neighbouring cells, with the original cubic and the 3-, 5- and 7-point
+  Akima reconstructions. Right: for each of the five source (S) and five
+  lens (L) distributions, the percent of probability that each
+  reconstruction moves between input histogram cells.
 
 ## Measured model-vector distances <a name="measured_model_vector_distances"></a>
 
-All four arms use the stored NLA example point, this survey's histogram
-files, mask and supplied covariance, at the shared study settings
-(`accuracyboost: 5`, `integration_accuracy: 7`); the distance is the
-guide's $`\Delta\chi^2`$, judged against practical stability at 0.2.
+All four reconstructions use the stored NLA example point, the LSST Y1
+histogram files, mask and supplied covariance, at the shared study settings:
 
-| Original → 3 | 3 → 5 | 3 → 7 | 5 → 7 |
-|---:|---:|---:|---:|
-| 0.02145265 | 0.009772072 | 0.01650432 | 0.005330874 |
+    accuracyboost: 5
+    integration_accuracy: 7
 
-Original at its YAML defaults (`accuracyboost: 1`,
-`integration_accuracy: 0`) versus the refined study settings:
-**Δχ² = 0.0021653168** - numerical accuracy alone, without changing the
-histogram interpretation.
+The distance is the shared guide's $`\Delta\chi^2`$ between the two
+predicted data vectors; $`\Delta\chi^2 = 0.2`$ is the practical stability
+threshold.
+
+- **Table 1.** $`\Delta\chi^2`$ between two reconstructions at the study
+  settings.
+
+  | Original cubic vs 3-point Akima | 3-point vs 5-point Akima | 3-point vs 7-point Akima | 5-point vs 7-point Akima |
+  |---:|---:|---:|---:|
+  | 0.02 | $`9.8\times10^{-3}`$ | 0.02 | $`5.3\times10^{-3}`$ |
+
+A second comparison changes only the accuracy settings. It compares the
+original cubic at its YAML defaults,
+
+    accuracyboost: 1
+    integration_accuracy: 0
+
+with the original cubic at the study settings. The two predictions differ
+by $`\Delta\chi^2 = 2.2\times10^{-3}`$: numerical accuracy alone, without
+changing the histogram interpretation.
 
 ## Measured area accounting <a name="measured_area_accounting"></a>
 
-| Reconstruction | Total-area range | Largest redistributed fraction |
-|---|---:|---:|
-| Original cubic | 0.999948163–1 | 0.107923% |
-| 3-point Akima | 1–1 | 0.0479156% |
-| 5-point Akima | 1–1 | 0.0287494% |
-| 7-point Akima | 1–1 | 0.0205353% |
+- **Table 2.** Total area of each reconstructed distribution and the largest
+  probability that a reconstruction moves between input histogram cells.
+
+  | Reconstruction | Total area, lowest to highest distribution | Largest redistributed probability |
+  |---|---:|---:|
+  | Original cubic | 0.99995–1 | 0.11% |
+  | 3-point Akima | 1–1 | 0.048% |
+  | 5-point Akima | 1–1 | 0.029% |
+  | 7-point Akima | 1–1 | 0.021% |
 
 ## Run the study <a name="run_study"></a>
 
 The environment setup, stage selection and accuracy options are in the
-shared guide ([Run the study](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/cosmolike_notebook_utils/README.md#nz_run)). For this survey, from
-`cocoa/Cocoa/` with the cocoa environment active:
+shared guide ([Run the study](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/cosmolike_notebook_utils/README.md#nz_run)).
 
-```bash
-python -m pytest projects/lsst_y1/tests/studies/study_nz_reconstruction.py -v -s
-```
+We assume the cocoa environment is active, Cocoa is activated
+(`source start_cocoa.sh`) and the current folder is `cocoa/Cocoa/`.
 
-or, keeping the results in a chosen folder:
+**Step :one:**: run the study. Choose one of the two commands.
 
-```bash
-python projects/lsst_y1/tests/studies/study_nz_reconstruction.py \
-  --output projects/lsst_y1/chains/nz_reconstruction
-```
+- Run the study through pytest:
 
-To redraw the committed figure without a cosmology calculation:
+  ```bash
+  python -m pytest projects/lsst_y1/tests/studies/study_nz_reconstruction.py -v -s
+  ```
+
+- Run the study and keep the results in a chosen folder:
+
+  ```bash
+  python projects/lsst_y1/tests/studies/study_nz_reconstruction.py \
+    --output projects/lsst_y1/chains/nz_reconstruction
+  ```
+
+**Step :two:**: (optional) redraw Figure 1 from the saved records, without a
+cosmology calculation.
 
 ```bash
 python \
@@ -72,8 +111,8 @@ python \
   projects/lsst_y1/tests/studies/results
 ```
 
-[Comparison record](results/comparison.json), [default settings](results/defaults.json),
-[refined settings and input fingerprints](results/refined.json),
-[area audit](results/probability.json), and their adjacent NPZ arrays preserve
-the measurements. The inverse covariance is stored once through Git LFS.
-
+The [comparison record](results/comparison.json), the
+[default settings](results/defaults.json), the
+[refined settings and input fingerprints](results/refined.json), the
+[area audit](results/probability.json) and their adjacent NPZ arrays hold
+the measurements. Git LFS stores the inverse covariance once.
