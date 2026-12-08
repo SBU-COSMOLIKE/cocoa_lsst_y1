@@ -1081,7 +1081,7 @@ point sets differ, so their maxima must not be compared row by row.
 
 **Table 12.** Maximum Δχ² at the 25 focused points.
 
-| Likelihood | MCMC setting against the reference | MCMC setting against the finer reference | Reference against the finer reference |
+| Likelihood | MCMC vs<br>reference | MCMC vs<br>finer reference | Reference vs<br>finer reference |
 | --- | ---: | ---: | ---: |
 | Cosmic shear, NLA | 1.4×10⁻³ | 1.4×10⁻³ | 7.8×10⁻¹² |
 | Cosmic shear, TATT | 1.6×10⁻³ | 1.6×10⁻³ | 9.0×10⁻¹² |
@@ -1090,7 +1090,7 @@ point sets differ, so their maxima must not be compared row by row.
 
 **Table 13.** Maximum Δχ² at the ten prior-tail points.
 
-| Likelihood | MCMC setting against the reference | MCMC setting against the finer reference | Reference against the finer reference |
+| Likelihood | MCMC vs<br>reference | MCMC vs<br>finer reference | Reference vs<br>finer reference |
 | --- | ---: | ---: | ---: |
 | Cosmic shear, NLA | 3.22 | 3.22 | 6.8×10⁻⁹ |
 | Cosmic shear, TATT | 4.23 | 4.23 | 6.8×10⁻⁹ |
