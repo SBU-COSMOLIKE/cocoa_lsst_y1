@@ -2189,91 +2189,68 @@ The non-Limber clustering and galaxy–galaxy lensing engines compare
 their result with Limber after each block of 16 multipoles. Once a bin
 or bin pair agrees within its tolerance, the remaining blocks use
 Limber; this switch is the early exit. A parameter change can move it
-by one block and put a step into a Fisher derivative.
-
-The ΛCDM and w0wa 3×2pt examples take cap 225, clustering tolerance
-0.001 and galaxy–galaxy lensing tolerance 0.0002 from the likelihood
-class. The
-[focused w0wa check](#lcdm_w0wa_accuracy) tests these settings. Fisher
-derivatives also use cap 225 with both exits off. At native boosts
+by one block and put a step into a Fisher derivative. At native boosts
 above one, the code divides each nonzero tolerance by
-$`1+2(\mathrm{boost}-1)`$; compare tolerances across configurations
-with this factor in mind. Fourier data vectors always compute their
+$`1+2(\mathrm{boost}-1)`$. Fourier data vectors always compute their
 full multipole range.
 
-The tolerance test uses the
-[3×2pt CPL benchmark](../fisher_reference/3x2pt/benchmark.yaml) at the
-MCMC grid resolution. CPL (Chevallier–Polarski–Linder) dark energy has
-an equation of state linear in the scale factor $`a`$,
-$`w(a)=w_0+w_a(1-a)`$. The test varies $`w_0`$, $`w_a`$ and the bias
-of the highest lens bin around $`w_0=-0.9`$, $`w_a=0`$.
+Three checks test the caps and tolerances:
 
-For each parameter, the test evaluates a five-point stencil (the five
-parameter values of a finite-difference derivative) and takes the
-fourth difference of the predictions, which responds both to an
-early-exit switch inside the stencil and to smooth fourth-order
-curvature.
+- **Stencil check.** On the [3×2pt CPL benchmark](../fisher_reference/3x2pt/benchmark.yaml)
+  ($`w(a)=w_0+w_a(1-a)`$ around $`w_0=-0.9`$, $`w_a=0`$), the test
+  evaluates a five-point stencil in $`w_0`$, $`w_a`$ and the bias of the
+  highest lens bin, and takes the fourth difference of the predictions.
+  An early-exit switch inside the stencil shows up there. Pass: the
+  norm divided by $`\sqrt{70}`$ stays below 0.002, and rank-five SVD
+  stays within 15% (plus $`10^{-6}`$) of FKEM at the same cap.
+- **Settings scan** (`nonlimber_settings_scan.py`). Every cap and
+  tolerance row is scored against cap 800 with both exits off. The MCMC
+  setting is chosen on the 25 focused points, the postprocessing setting
+  on the 50 broad points. Cap 600 against cap 800 must stay below 0.02
+  at every point, or the scan stops.
+- **Joint refinement.** Integration level and cap are refined together,
+  against level 7 with cap 400 and both exits off, at the 50 broad
+  points and three boundary points near $`\Omega_m=0.475`$.
 
-At integration level 0, with both exits off and cap 225, the FKEM
-fourth-difference norm divided by $`\sqrt{70}`$ was
-$`5.9\times10^{-4}`$ for $`w_0`$ and $`1.5\times10^{-3}`$ for $`w_a`$.
-Both passed the absolute bound of 0.002.
+| Engine, cap | $`w_0`$ | $`w_a`$ | $`b_5`$ |
+| --- | ---: | ---: | ---: |
+| FKEM, 225 | $`5.9\times10^{-4}`$ | $`1.5\times10^{-3}`$ | $`6.3\times10^{-13}`$ |
+| FKEM, 200 | $`6.4\times10^{-4}`$ | $`1.5\times10^{-3}`$ | $`6.5\times10^{-13}`$ |
+| SVD rank 5, 200 | $`6.9\times10^{-4}`$ | $`1.5\times10^{-3}`$ | $`6.4\times10^{-13}`$ |
+| FKEM, 150 | $`6.4\times10^{-4}`$ | $`1.5\times10^{-3}`$ | $`7.0\times10^{-13}`$ |
+| SVD rank 5, 150 | $`6.4\times10^{-4}`$ | $`1.5\times10^{-3}`$ | $`6.9\times10^{-13}`$ |
 
-At cap 200, rank-five SVD gave $`6.9\times10^{-4}`$ for $`w_0`$, about
-8% above the FKEM value $`6.4\times10^{-4}`$. The check allows the SVD
-norm to exceed FKEM by 15% plus $`10^{-6}`$ at the same cap. At cap 150,
-both $`w_0`$ norms round to $`6.4\times10^{-4}`$. All three tested
-parameters passed at both caps. Restoring the default FKEM settings
-reproduced the original vector bit for bit.
-[Per-coordinate measurements, controls, command and hashes](figures/nonlimber_stencil_level0.json)
-The forecast has its own [derivative-convergence check](#fom_noise_model).
+**Table 20.** Stencil check: fourth-difference norm divided by
+$`\sqrt{70}`$, level 0, both exits off (bound 0.002).
+[Record](figures/nonlimber_stencil_level0.json)
 
-The settings scan (`nonlimber_settings_scan.py`) scores every cap and
-tolerance row against cap 800 with both exits off. Caps 225, 300, 400
-and 600 also run with both exits off.
+| Setting | Points | Max $`\Delta\chi^2`$ |
+| --- | --- | ---: |
+| MCMC: cap 225, gg 0.001, gs 0.0002 | 25 focused | 0.014 |
+| MCMC: cap 225, gg 0.001, gs 0.0002 | 50 broad | 0.29 (report-only) |
+| Postprocessing: cap 225, gg 0.0002, gs 0.0002 | 50 broad | 0.11 |
+| Cap 600, both exits off (stability) | 25 focused | 0.0006 |
+| Cap 600, both exits off (stability) | 50 broad | 0.012 |
 
-The scan chooses the MCMC setting on the 25 focused points. The
-selected and shipped setting is the example setting above; its largest
-focused distance is Δχ² = 0.014. On the 50 broad points it reaches
-0.29 at one point; this broad result is report-only. The broad scan
-chooses the postprocessing setting among the rows at least as strict
-as the example's: cap 225 with both tolerances at 0.0002, largest
-broad distance 0.11.
-
-**Is the cap-800 reference converged?** The cap-600 row is the
-stability check: its $`\Delta\chi^2`$ against cap 800 must stay below
-0.02 at every point, one tenth of the 0.2 target and the limit of the
-project's other reference checks. On failure the scan exits with
-status 1, and the run neither applies the focused choice nor installs
-the broad record. Each record states the largest cap-600
-distance and its verdict: 0.0006 over the 25 focused points and 0.012
-over the 50 broad points.
+**Table 21.** Settings scan against cap 800 with both exits off.
 [Focused selection](nonlimber_settings_scan_focused.txt) ·
 [Broad comparison](nonlimber_settings_scan.txt)
 
-A separate calculation refines the integration and the cap together,
-with level 7, cap 400 and both exits off as its reference. Against this
-reference, level 3 with cap 225 and both exits at 0.0001 gave a maximum
-of 0.10 over the same 50 points and 0.17 over the three boundary
-points. Raising only the integration level, at cap 225 with the same
-exits, gave maxima of $`5.4\times10^{-4}`$ and $`3.2\times10^{-3}`$
-for the two point sets.
-[Per-point joint and separate differences](nonlimber_cap_reference.json)
+| Setting, against level 7 at cap 400 | 50 broad | 3 boundary |
+| --- | ---: | ---: |
+| Level 3, cap 225, exits 0.0001 | 0.10 | 0.17 |
+| Level raised only (cap 225, exits 0.0001) | $`5.4\times10^{-4}`$ | $`3.2\times10^{-3}`$ |
 
-The three boundary points lie near $`\Omega_m=0.475`$ and test whether
-the finite cap of the reference changes the conclusion. At the most
-sensitive point ($`n_s=1.0399`$), the level-3 prediction gave
-Δχ² = 0.17 against cap 400, 0.16 against cap 500 and 0.17 against cap
-600. These values use the default radial sampling; doubling it at cap
-600 raised the distance to **0.19**: galaxy–galaxy
-lensing contributed 0.18, clustering 0.03 and their signed cross term
-−0.02.
+**Table 22.** Joint refinement: maximum $`\Delta\chi^2`$.
+[Record](nonlimber_cap_reference.json) · [Vectors and precision](nonlimber_cap_reference.npz)
 
-The references at higher caps do not move in one direction, and the
-most sensitive point lies close to the 0.2 limit. The saved record
-keeps the two most sensitive sampled points and all three boundary
-points with their exact settings.
-[Higher-cap checks](nonlimber_cap_reference.json) · [Scored vectors and precision](nonlimber_cap_reference.npz)
+**Conclusion.** The shipped MCMC setting (cap 225, gg 0.001, gs 0.0002)
+passes the focused points, and cap 800 is a converged reference. Almost
+all of the joint-refinement difference comes from the cap, not the
+integration level. The most sensitive boundary point ($`n_s=1.0399`$)
+stays at 0.16–0.17 against caps 400, 500 and 600, and reaches 0.19 at
+cap 600 with doubled radial sampling: close to the 0.2 limit, so a tail
+inference there may need postprocessing.
 
 #### Running the tolerance checks <a name="nonlimber_tolerance_running"></a>
 
@@ -2351,11 +2328,11 @@ it.
 ### Analysis and emulator bounds <a name="emulator_training_range"></a>
 
 Each comparison keeps only points that satisfy the sampled priors, the
-analysis limits of Table 20 and the emulator support cuts (the
+analysis limits of Table 23 and the emulator support cuts (the
 parameter range in which the emulators were trained). Saved points and
 plots keep the ranges recorded when they were made.
 
-**Table 20.** Analysis limits of the comparison points, with the EMUL2
+**Table 23.** Analysis limits of the comparison points, with the EMUL2
 caps on the dark-energy parameters.
 
 | Parameter | Range |
@@ -2398,11 +2375,11 @@ of each example: 0.0001 for cosmic shear, and 0.001 (clustering) with
 All 100 pairs of predictions at matched coordinates were finite and
 inside the support cuts.
 
-Each row of Table 21 contains 25 draws: broad from the whole prior,
+Each row of Table 24 contains 25 draws: broad from the whole prior,
 focused from the bounded Fisher sample near the fiducial
 ([Fisher-region draws](#native_integration_accuracy)).
 
-**Table 21.** Distance between the EMUL2 and CAMB predictions at the
+**Table 24.** Distance between the EMUL2 and CAMB predictions at the
 same MCMC settings.
 
 | Probe and draws | Median Δχ² | Maximum Δχ² | Draws with Δχ² < 0.2 | Draws with Δχ² < 1 |
@@ -2597,12 +2574,12 @@ records as they are.
 ## FoM convergence <a name="fom-convergence"></a>
 
 **Result: which setting Fisher forecasts use.** Every Fisher forecast
-of this project uses the bold row of Table 23. The ladder of Table 23
+of this project uses the bold row of Table 26. The ladder of Table 26
 is a sequence of increasingly accurate settings, one per table row,
-starting from the ΛCDM example settings. Table 22 compares the bold row
+starting from the ΛCDM example settings. Table 25 compares the bold row
 with the examples.
 
-**Table 22.** Controls of the ΛCDM examples (MCMC) and of the Fisher
+**Table 25.** Controls of the ΛCDM examples (MCMC) and of the Fisher
 forecasts.
 
 | Control | ΛCDM examples (MCMC) | Fisher |
@@ -2640,11 +2617,11 @@ free, and $`(A_s,\Omega_{\rm m})`$ with dark energy fixed to ΛCDM. The
 ΛCDM case removes the dark-energy rows and columns before inverting the
 Fisher matrix.
 
-In Table 23, the CAMB column gives `AccuracyBoost` / `k_per_logint`.
+In Table 26, the CAMB column gives `AccuracyBoost` / `k_per_logint`.
 The last two columns give the largest absolute estimated FoM change
 relative to the previous row, over the three parameter pairs.
 
-**Table 23.** The FoM ladder. The bold row is the Fisher setting.
+**Table 26.** The FoM ladder. The bold row is the Fisher setting.
 
 | Native global boost | Integration level | CAMB | Shear, largest FoM change | 3×2pt, largest FoM change |
 | ---: | ---: | ---: | ---: | ---: |
@@ -2685,9 +2662,9 @@ vary. It is the inverse area scale
 $`1/\sqrt{\det C_{\mathrm{pair}}}`$. Here $`C_{\mathrm{pair}}`$ is the
 $`2\times2`$ block of the inverse Fisher matrix for that pair, with
 nuisance parameters marginalized in the Gaussian approximation. Each
-run reports the three targets of Table 24 from the same Fisher matrix.
+run reports the three targets of Table 27 from the same Fisher matrix.
 
-**Table 24.** The three FoM targets.
+**Table 27.** The three FoM targets.
 
 | Target | Pair | Other dark-energy parameters |
 | --- | --- | --- |
@@ -2852,9 +2829,9 @@ to it.
 describe how the snapshot is protected. Each `frozen_config_*.py`
 stores a complete resolved Cobaya configuration and its evaluation
 point. The YAML copies let users compare the snapshot with the live
-examples. Table 25 lists the saved files.
+examples. Table 28 lists the saved files.
 
-**Table 25.** Saved files of the snapshot.
+**Table 28.** Saved files of the snapshot.
 
 | Saved files under `frozen/` | Purpose |
 | --- | --- |
