@@ -1272,27 +1272,11 @@ against the high-controls level-10 local ×4 reference and checked
 against local ×8, with their full and CosmoLike costs relative to the
 reference.
 
-The level-10 local ×4 reference has 32,768 nodes per native integral.
-It differs from the local ×8 result by only
-$`\Delta\chi^2=5.1\times10^{-11}`$. This reference for the broad tail
-is separate from the [75-point accuracy baseline](#nmodels_check).
-
-For the 3×2pt NLA prior-tail point with $`A_1=-3.99`$ (seed 191), the
-ordinary MCMC setting (global integration level 0; local shear,
-galaxy–shear and clustering multipliers 1, 1, 1) gives
-$`\Delta\chi^2=3.52`$ against the high-controls level-10 local ×4
-reference. The native-scan setting, global level 0 with local
-multipliers (4, 1, 1), gives $`\Delta\chi^2=0.12`$ against that
-reference and against the independent high-controls local ×8
-reference.
-
-The measured full and CosmoLike times of the level-0 (4, 1, 1) setting
-are 95% and 99% lower than those of the local ×4 reference. At this
-point, raising only the shear multiplier to 4 is enough, and it is the
-change the native scan selects from its ten points and six
-likelihoods. The selected native setting with the other controls
-raised reaches $`\Delta\chi^2=4.2\times10^{-4}`$ against both
-references.
+**Conclusion.** At the 3×2pt NLA prior-tail point (seed 191), the MCMC
+setting gives $`\Delta\chi^2=3.52`$. The postprocessing setting of the
+native scan, level 0 with local multipliers (4, 1, 1), gives
+$`\Delta\chi^2=0.12`$ against both references and takes 95% less run
+time (99% less CosmoLike time) than the level-10 ×4 reference.
 
 In Figure 7, a configuration passes only when it meets the 0.2 limit
 against both references. Each timing is a mean over ten different
