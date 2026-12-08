@@ -175,8 +175,9 @@ calls:
 2. the MCMC selections (non-Limber, native integration) written into the
    yamls, then the native scan and the non-Limber scan at the broad points;
 3. the fiducial pytest checks;
-4. the complete-model cost diagnostic;
-5. the N-random-models check;
+4. the N-random-models check;
+5. the complete-model cost diagnostic (it checks its ordinary distance
+   against the broad scores of step 4);
 6. the ΛCDM versus w0wa selection;
 7. the quadratic-bias engine study;
 8. E5, EMUL2 versus CAMB;
@@ -218,7 +219,7 @@ The native scan writes its figure into the run folder, and the step
 `native_install` installs its records into `tests/data_vector/figures/`.
 The refinement reads the installed
 `figures/native_integration_selection.txt`, and the step `cost_plot`
-redraws the refined cost figure inside stage 4. To redraw the figures
+redraws the refined cost figure inside stage 5. To redraw the figures
 after the job, replace `JOB_ID` in the next two commands with the ID that
 `sbatch` prints.
 

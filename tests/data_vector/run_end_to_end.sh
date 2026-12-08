@@ -59,10 +59,11 @@
 #      non-Limber settings scan (record installed into tests/data_vector/)
 #   3  fiducial checks: pytest of tests/data_vector without the long
 #      classes, at the defaults of stage 2
-#   4  accuracy checks: the complete-model cost diagnostic (installed
+#   4  the N-random-models check and its figure (Figure 8); its broad
+#      scores are the archived distances the cost diagnostic checks
+#   5  accuracy checks: the complete-model cost diagnostic (installed
 #      into figures/accuracy_diagnostic/ with its receipt); it runs only
 #      when the published receipt differs from today's computation
-#   5  the N-random-models check and its figure (Figure 8)
 #   6  LCDM vs w0wa per probe: --preflight and --retime when their
 #      receipts no longer match the computation, then --run; the selected
 #      MCMC controls are written into the w0wa example yamls; then the
@@ -858,6 +859,9 @@ if begin_stage 2 "selections"; then
     # a synthetic record whose choice differs from the committed one
     cp "$scan_record" "$dry/nonlimber_published.txt"
     cp "$scan_record" "$dry/nonlimber_settings_scan.txt"
+    # the record may already name its choice: replace that line
+    sed --in-place --regexp-extended '/^# selected postprocessing setting:/d' \
+      "$dry/nonlimber_settings_scan.txt"
     printf '%s\n' "# selected postprocessing setting: lmax_nonlimber 999, nonlimber_tolerance_gs 0, nonlimber_tolerance_gg 0" \
       >> "$dry/nonlimber_settings_scan.txt"
   fi
@@ -887,7 +891,21 @@ if begin_stage 3 "fiducial checks"; then
   export COBAYA_NOMPI=1
 fi
 
-# ---- stage 4: accuracy checks -------------------------------------------------
+# ---- stage 4: N-random-models check -------------------------------------------
+
+if begin_stage 4 "N-random-models check"; then
+  use_threads 4
+  inputs "$T/nmodels_points_example2.npz" "$T/frozen/nmodels_example2.npz" \
+    "$T/frozen/nmodels_focused_example2.npz"
+  check "$python" -m pytest --collect-only -q "$D/test_accuracy.py" -k nmodels
+  check --records nmodels "$python" "$T/generate_frozen_reference.py" --plot-nmodels \
+    example2 --output "$dry/nmodels75.png"
+  # The scores and Figure 8 go to tests/data_vector/.
+  run_step test nmodels env COCOA_ACCURACY_NMODELS_FIGURES="$PWD/$D" \
+    "$python" -m pytest -s -v "$D/test_accuracy.py" -k nmodels
+fi
+
+# ---- stage 5: accuracy checks -------------------------------------------------
 
 # receipt_state LABEL LOG COMMAND...: run a receipt check (no model) and
 # set receipt to "match" when its output holds "LABEL receipt: match",
@@ -919,7 +937,7 @@ receipt_state() {
   echo "   $label receipt: $receipt (log: $log)"
 }
 
-if begin_stage 4 "accuracy checks"; then
+if begin_stage 5 "accuracy checks"; then
   use_threads 4
   # The complete-model cost diagnostic at the prior-tail point (seed 191):
   # the cost grid, then the refinement with the installed native selection.
@@ -953,6 +971,9 @@ if begin_stage 4 "accuracy checks"; then
   if [ "$receipt" = "match" ]; then
     echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
   else
+    # the diagnosis checks its ordinary distance against the broad scores
+    # the N-models check of stage 4 wrote at today's defaults
+    needs nmodels
     run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed 191 --dry-run
     fresh "$run_dir/cost_base"
     run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
@@ -973,20 +994,6 @@ if begin_stage 4 "accuracy checks"; then
       "$run_dir/cost_refined" --seed 191 \
       --native-selection "$F/native_integration_selection.txt"
   fi
-fi
-
-# ---- stage 5: N-random-models check -------------------------------------------
-
-if begin_stage 5 "N-random-models check"; then
-  use_threads 4
-  inputs "$T/nmodels_points_example2.npz" "$T/frozen/nmodels_example2.npz" \
-    "$T/frozen/nmodels_focused_example2.npz"
-  check "$python" -m pytest --collect-only -q "$D/test_accuracy.py" -k nmodels
-  check --records nmodels "$python" "$T/generate_frozen_reference.py" --plot-nmodels \
-    example2 --output "$dry/nmodels75.png"
-  # The scores and Figure 8 go to tests/data_vector/.
-  run_step test nmodels env COCOA_ACCURACY_NMODELS_FIGURES="$PWD/$D" \
-    "$python" -m pytest -s -v "$D/test_accuracy.py" -k nmodels
 fi
 
 # ---- stage 6: LCDM vs w0wa ----------------------------------------------------
