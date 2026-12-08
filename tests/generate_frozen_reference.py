@@ -27,10 +27,17 @@ state against the manifest, then re-pins it):
   --nmodels [example ...] computes the stored high-accuracy
     vectors of the N-random-models check (all of its examples
     when none is listed).
+  --write-focused-draws example2 draws the 25 complete coordinate rows
+    from the committed Fisher summary (NMODELS_FOCUSED_FISHER; --summary
+    PATH for another one): 13 inside the joint 68% Fisher region and 12
+    between the joint 68% and 95% regions. It writes the new table
+    digest into tests/fisher_reference/pins.json, which
+    NMODELS_FOCUSED_POINT_TABLES reads. No cosmological model runs.
+    tests/fisher_region.py draw calls the same function.
   --replay-focused-draws example2 reproduces the 25 complete coordinate
     rows from the saved conditional Fisher precision, center and seed.
-    It checks the full prior, accepted proposal numbers and joint 95%
-    Gaussian ellipsoid without running a cosmological model.
+    It checks the full prior, accepted proposal numbers and the 13
+    inner and 12 shell rows without running a cosmological model.
   --nmodels-focused example2 [--mpi] adds the 25 pushed vectors for
     the joint Fisher-region check, preserving the original 50 rows.
 """

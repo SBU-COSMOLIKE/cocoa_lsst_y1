@@ -171,10 +171,104 @@ NMODELS_AMPLITUDE_CUT = 8.0
 # for each replacement. The three separate boundary probes are excluded.
 # Resolve ordinary and pushed physics from the active Evaluate configuration.
 NMODELS_CURRENT_PRIOR = True
+# ---- focused-sample pins ----------------------------------------------------
+
+# The focused samples and the Fisher summary that defines them are pinned
+# by digests kept in one small committed file, tests/fisher_reference/
+# pins.json: {path relative to tests/: SHA-256 digest}. The generators
+# write it (tests/fisher_region.py summarize --install and draw,
+# generate_frozen_reference.py --write-focused-draws); the readers below
+# take their pins from it and refuse a table whose digest differs. A
+# summary is pinned by its file bytes; a focused table (.npz) by the
+# digest of its payload (names, values, seed;
+# shared_test_units.common.focused_table_digest), because its receipts
+# may change while the points stay the same.
+FOCUSED_PINS_FILE = os.path.join(TESTS_DIR, "fisher_reference", "pins.json")
+
+
+def read_focused_pins(
+    path=FOCUSED_PINS_FILE,  # pin file; another path in dry runs
+):
+    """Return the pins of a pin file as {relative path: digest}.
+
+    Arguments:
+      path = the pin file (JSON object of strings); a missing file
+             means that no table is pinned yet.
+
+    Returns:
+      a dict; empty when the file does not exist.
+
+    Raises:
+      ValueError when the file is not an object of strings.
+    """
+    import json
+
+    if not os.path.isfile(path):
+        return {}
+    with open(path) as handle:
+        pins = json.load(handle)
+    if not isinstance(pins, dict):
+        raise ValueError(f"{path} must hold one JSON object")
+    for key, value in pins.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise ValueError(f"{path}: every pin is a string path and digest")
+    return pins
+
+
+def focused_pin(
+    relative,  # table path relative to tests/
+    path=FOCUSED_PINS_FILE,  # pin file
+):
+    """Return the pinned digest of one table, or a text that never matches.
+
+    A table without a pin gets "unpinned:<relative>", which no SHA-256
+    digest equals, so every reader refuses it and names the table.
+    """
+    return read_focused_pins(path=path).get(relative, "unpinned:" + relative)
+
+
+def write_focused_pin(
+    relative,  # table path relative to tests/
+    digest,  # its new digest
+    path=FOCUSED_PINS_FILE,  # pin file; another path in dry runs
+):
+    """Set one pin and rewrite the pin file (sorted keys, one per line).
+
+    Side effects:
+      Writes the pin file through a temporary file and a rename, so an
+      interrupted write never leaves half a file; prints the old and
+      new pin.
+    """
+    import json
+
+    pins = read_focused_pins(path=path)
+    old = pins.get(relative, "none")
+    pins[relative] = digest
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    temporary = path + ".tmp"
+    with open(temporary, "w") as handle:
+        handle.write(json.dumps(pins, indent=1, sort_keys=True) + "\n")
+    os.replace(temporary, path)
+    print(f"Pinned {relative} in {path}: {old} -> {digest}", flush=True)
+
+
+# The focused table (13 rows inside the joint 68% Fisher region, 12
+# between 68% and 95%) is pinned by the digest of its payload (names,
+# values, seed; shared_test_units.common.focused_table_digest), not of the
+# .npz bytes.
 NMODELS_FOCUSED_POINT_TABLES = {
     "example2": (
         "nmodels_focused_example2.npz",
-        "87798cb99adb1ac811872af4586270e14a76972dc9e294d3d07340a3d926a6a7",
+        focused_pin("nmodels_focused_example2.npz"),
+    ),
+}
+# The Fisher summary (names, center, conditional precision) that defines
+# the focused region of each N-models example, pinned by its file digest.
+# tests/fisher_region.py summarize writes it from a Fisher calculation.
+NMODELS_FOCUSED_FISHER = {
+    "example2": (
+        "fisher_reference/lcdm_forecast/3x2pt.json",
+        focused_pin("fisher_reference/lcdm_forecast/3x2pt.json"),
     ),
 }
 NMODELS_POINT_TABLES = {

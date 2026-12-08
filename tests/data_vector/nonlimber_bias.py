@@ -1,4 +1,6 @@
 """LSST Y1 binding and its real-space clustering window diagnostic."""
+from pathlib import Path
+
 from shared_test_units.nonlimber_bias import (
     BiasStudy,
     check_focused_agreement,
@@ -24,6 +26,9 @@ prediction = study.prediction
 
 
 windows_stage = study.windows_stage
+# The published study (README, the quadratic-bias engine study):
+# --seed-published reads its inputs, --install refreshes its records.
+PUBLISHED = Path(__file__).resolve().parent / "figures" / "nonlimber_bias250"
 
 
 def main(u, ci, argv):
@@ -34,4 +39,5 @@ def main(u, ci, argv):
         argv=argv,
         windows_stage=windows_stage,
         plot_windows=plot_windows,
+        published=PUBLISHED,
     )

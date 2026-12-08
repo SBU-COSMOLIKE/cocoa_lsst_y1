@@ -21,6 +21,20 @@ compares level seven to a set of local and global quadrature settings.
 These broad-prior results give postprocessing guidance.
 
 The ordinary accuracy check uses 25 complete Fisher-focused draws per probe.
+The same draws select the MCMC native setting (the integration_accuracy
+level and probe multipliers the class yamls ship): the first candidate,
+in node-count order, with delta chi2 < 0.2 at every focused point. From
+the Cocoa directory, per probe P (shear or 3x2pt):
+
+    python projects/lsst_y1/tests/data_vector/test_accuracy.py \\
+        --select-focused-native --probe P --output NEW_FOLDER
+    python projects/lsst_y1/tests/data_vector/test_accuracy.py \\
+        --apply-focused-native NEW_FOLDER --probe P [--change-log FILE]
+
+The second command writes the selection into the class yamls and into
+every example or benchmark yaml that pins the keys, and publishes the
+records into tests/data_vector/figures/.
+
 Test the cost of a refinement separately with eight OpenMP threads and
 single-threaded BLAS, from the Cocoa directory:
 
@@ -79,6 +93,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(
 import cocoa_test_utils as u
 # cocoa_test_utils put the core folder on the import path, so the
 # shared package (largest_amplitude_ratio) resolves here
+from shared_test_units.common import computation_sources_digest, focused_table_digest
 from shared_test_units.suites import nmodels_draw
 from shared_test_units import projection_suites
 import shared_test_units as cct
@@ -323,23 +338,112 @@ TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
 def _native_reference(
     example,  # example key selecting the probe's Fisher reference
 ):
-    """Return the directory and checksum of the probe's 25 saved joint draws.
+    """Return the directory and pin of the probe's 25 saved joint draws.
 
-    The checksum keeps every quadrature candidate at the same cosmologies
-    and nuisance parameters. The returned directory holds the full draws
-    and the bounded Fisher calibration that supplied them.
+    The pin keeps every quadrature candidate at the same cosmologies and
+    nuisance parameters. It is the digest of the table's payload (names,
+    values, seed; shared_test_units.common.focused_table_digest), not of
+    its file bytes. The returned directory holds the full draws and the
+    Fisher summary (reference.json, bounded_covariance.txt) that defines
+    their region; tests/fisher_region.py draw writes the draws and their
+    pins into tests/fisher_reference/pins.json.
     """
     directory = os.path.join(u.TESTS_DIR, "fisher_reference")
     if "example2" == example:
         return (
             os.path.join(directory, "3x2pt"),
-            "4691d4bfa595256b261f7dc5da576a0561799aac2a245819d4fb39954dd373c8",
+            u.focused_pin("fisher_reference/3x2pt/focused_nuisance_25.npz"),
         )
     assert "example1" == example
     return (
         directory,
-        "e553d2784f61460fc1e675794ab086726d296b711a910126b12e9adeb6211b32",
+        u.focused_pin("fisher_reference/focused_nuisance_25.npz"),
     )
+
+
+# The published place of the native scan records (Figure 6 of the README).
+NATIVE_PUBLISHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures")
+
+
+def _native_selected_setting(
+    path,  # a native_integration_selection.txt
+):
+    """Return the selected native setting of a selection table, or None.
+
+    The table has one row per candidate: the controls first (one column
+    per name of the header line), the last column the selected flag (1
+    for the postprocessing choice).
+    """
+    import numpy as np
+
+    if not os.path.isfile(path):
+        return None
+    table = np.atleast_2d(np.loadtxt(path, comments="#"))
+    chosen = np.flatnonzero(1 == table[:, -1])
+    if 1 != len(chosen):
+        return None
+    count = len(projection_suites.NATIVE_EXTENDED_REFERENCE)
+    return tuple(float(value) for value in table[chosen[0], :count])
+
+
+def install_native(
+    directory,  # folder of a completed native scan (--native-output)
+    published=NATIVE_PUBLISHED,  # folder of the published records
+):
+    """Install a native scan's records and compare its postprocessing choice.
+
+    Steps:
+      1. read the published selection (the gray band of Figure 6);
+      2. copy the six per-likelihood tables, the selection table and
+         the figure (png, pdf) from directory into published;
+      3. compare the new selected setting with the one of step 1.
+
+    The selected setting is a postprocessing setting, not a yaml default:
+    the installed selection table is its record (the cost diagnostic
+    reads it with --native-selection; the README conclusion of "The
+    17-setting scan" quotes it).
+
+    Returns:
+      0. A changed setting is printed on a line that starts with
+      "CHANGED" (git diff shows the new records).
+
+    Raises:
+      FileNotFoundError when a record of the scan is missing.
+    """
+    import shutil
+
+    names = []
+    for family in NATIVE_FAMILIES:
+        names.append(f"native_integration_{family}.txt")
+    for name in ("native_integration_selection.txt",
+                 "native_integration_candidates.png",
+                 "native_integration_candidates.pdf"):
+        names.append(name)
+    for name in names:
+        if not os.path.isfile(os.path.join(directory, name)):
+            raise FileNotFoundError(f"{directory} lacks {name}; rerun the native scan.")
+    selection = "native_integration_selection.txt"
+    old = _native_selected_setting(os.path.join(published, selection))
+    new = _native_selected_setting(os.path.join(directory, selection))
+    if new is None:
+        raise ValueError(f"{directory}/{selection} has no selected row.")
+    os.makedirs(published, exist_ok=True)
+    for name in names:
+        shutil.copyfile(os.path.join(directory, name), os.path.join(published, name))
+        print(f"Installed {os.path.join(published, name)}", flush=True)
+    keys = ("integration_accuracy", "integration_accuracy_ss",
+            "integration_accuracy_gs", "integration_accuracy_gg")
+    if old == new:
+        print(f"Native postprocessing setting unchanged: {dict(zip(keys, new))}",
+              flush=True)
+        return 0
+    print(
+        "CHANGED: native postprocessing setting "
+        f"{dict(zip(keys, new))}; previously {old}. The README conclusion of "
+        "'The 17-setting scan' quotes the setting.",
+        flush=True,
+    )
+    return 0
 
 
 @pytest.mark.parametrize(
@@ -370,6 +474,126 @@ def test_focused_native_accuracy(
         reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
         finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
     )
+
+
+# The likelihood classes whose MCMC native default each probe's focused
+# selection sets. The 2x2pt class follows the 3x2pt selection: it runs the
+# same galaxy-galaxy lensing and clustering rules, and it has no focused
+# sample of its own.
+FOCUSED_NATIVE_DEFAULTS = {
+    "shear": ("lsst_y1.cosmic_shear",),
+    "3x2pt": ("lsst_y1.combo_3x2pt", "lsst_y1.combo_2x2pt"),
+}
+
+
+def select_focused_native(
+    probe,  # "shear" or "3x2pt"
+    output,  # new folder receiving the records
+):
+    """Select the MCMC native setting of one probe on its 25 focused points.
+
+    The NLA and TATT families of the probe walk the candidates of
+    projection_suites.NATIVE_EXTENDED_CANDIDATES in node-count order and
+    stop at the first one with delta chi2 < 0.2 at every focused point,
+    against level 7 with multipliers 2 and against the finer reference
+    (multipliers 4) (projection_suites.select_focused_native_setting).
+
+    Returns:
+      0. The records go to output (focused_native_selection_<probe>.txt,
+      focused_<family>.txt); apply_focused_native writes the selection
+      into the yamls.
+
+    Raises:
+      RuntimeError when the reference is unstable or no candidate passes.
+    """
+    families = {}
+    for ia in ("nla", "tatt"):
+        family = f"{probe}_{ia}"
+        families[family] = NATIVE_FAMILIES[family]
+    directory, table_hash = _native_reference(families[f"{probe}_nla"]["example"])
+    setting = projection_suites.select_focused_native_setting(
+        u=u,
+        label=probe,
+        families=families,
+        directory=directory,
+        table_hash=table_hash,
+        candidates=projection_suites.NATIVE_EXTENDED_CANDIDATES,
+        reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
+        finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
+        output=output,
+    )
+    print(f"{probe}: selected MCMC native setting {setting}", flush=True)
+    return 0
+
+
+def apply_focused_native(
+    directory,  # folder of a completed selection (--select-focused-native)
+    probe,  # "shear" or "3x2pt"
+    project=None,  # project folder to write; None = this project
+    figures=None,  # published records folder; None = <project>/tests/data_vector/figures
+    change_log=None,  # tab-separated log of every yaml change, or None
+):
+    """Make a focused native selection the MCMC default and publish its records.
+
+    Steps:
+      1. read the selected setting of directory/focused_native_selection_
+         <probe>.txt;
+      2. write it into the class yamls of FOCUSED_NATIVE_DEFAULTS[probe]
+         and into every example or benchmark yaml that pins one of the
+         keys for those classes (apply_selected_settings.apply_defaults;
+         the w0wa examples and the snapshots of PINNED_EXCLUDED keep
+         their values);
+      3. copy the selection record and the per-family records into
+         figures (the README links figures/focused_<family>.txt).
+
+    Returns:
+      0. A changed default is printed on a line that starts with
+      "CHANGED"; git diff shows the yamls.
+
+    Raises:
+      ValueError when the record names no selected setting or a record
+      file is missing.
+    """
+    import shutil
+
+    from apply_selected_settings import apply_defaults
+
+    if project is None:
+        project = os.path.dirname(u.TESTS_DIR)
+    if figures is None:
+        figures = os.path.join(project, "tests", "data_vector", "figures")
+    record = os.path.join(directory, f"focused_native_selection_{probe}.txt")
+    names = [os.path.basename(record)]
+    for ia in ("nla", "tatt"):
+        names.append(f"focused_{probe}_{ia}.txt")
+    # validate every input before the first write
+    for name in names:
+        if not os.path.isfile(os.path.join(directory, name)):
+            raise ValueError(f"{directory} lacks {name}; rerun --select-focused-native.")
+    setting = projection_suites.read_focused_native_selection(record)
+    if setting is None:
+        raise ValueError(f"{record} names no selected MCMC setting.")
+    values = {}
+    for key, value in zip(projection_suites.NATIVE_KEYS, setting, strict=True):
+        values[key] = value
+    made = apply_defaults(
+        project=project,
+        likelihoods=FOCUSED_NATIVE_DEFAULTS[probe],
+        values=values,
+        selection=f"test_accuracy.py --select-focused-native ({probe})",
+        change_log=change_log,
+    )
+    os.makedirs(figures, exist_ok=True)
+    for name in names:
+        shutil.copyfile(os.path.join(directory, name), os.path.join(figures, name))
+        print(f"Installed {os.path.join(figures, name)}", flush=True)
+    if made:
+        print(f"CHANGED: MCMC native default of {probe} is now {values} "
+              f"({len(made)} yaml lines). The README quotes the MCMC settings.",
+              flush=True)
+    else:
+        print(f"MCMC native default of {probe} unchanged: {values}", flush=True)
+    return 0
 
 
 def _draw_borrowed_2x2_broad(frozen):
@@ -434,10 +658,19 @@ def _draw_borrowed_2x2_broad(frozen):
         "source_sha256": np.asarray(u.sha256_of(Path(u.TESTS_DIR).parent / "EXAMPLE_EVALUATE2.yaml")),
         "class_sha256": np.asarray(u.sha256_of(Path(u.TESTS_DIR).parent / "likelihood" / "combo_2x2pt.yaml")),
     }
+    # The rows above are redrawn from the parsed frozen prior, so comparing
+    # them with the saved rows gates every prior and cut the draw uses.
+    # The three file digests are receipts only: a yaml comment or a
+    # regenerated frozen module with the same params and prior changes
+    # them without changing a drawn row (the semantic checks of
+    # _borrowed_2x2_points compare the parsed source and frozen blocks).
+    record_only = ("frozen_sha256", "source_sha256", "class_sha256")
     if archive.exists():
         with np.load(archive, allow_pickle=False) as saved:
             assert set(saved.files) == set(record)
             for key, expected in record.items():
+                if key in record_only:
+                    continue
                 np.testing.assert_array_equal(saved[key], expected)
     else:
         np.savez_compressed(archive, **record)
@@ -458,8 +691,6 @@ def _borrowed_2x2_points():
     live = defaults | source_block
     frozen = u.load_frozen_info(example="example2_2x2pt", tatt=False)
     frozen_block = frozen["likelihood"][case["likelihood"]]
-    assert frozen["params"]["w"]["value"] == -1.0
-    assert frozen["params"]["w0pwa"]["value"] == -1.0
     for key, value in live.items():
         if key in ("path", "params"):
             continue
@@ -526,16 +757,39 @@ def _borrowed_2x2_points():
     row_ids = []
     for group, (filename, digest) in enumerate(archive_info):
         path = Path(u.TESTS_DIR) / filename
-        assert u.sha256_of(path) == digest, filename
+        # the pin covers the payload (names, values, seed), not the receipts
+        assert focused_table_digest(path) == digest, filename
         with np.load(path, allow_pickle=False) as bank:
             names = bank["names"].tolist()
             values = bank["values"]
-            assert bank["fixed_names"].tolist() == ["w", "w0pwa"]
-            np.testing.assert_array_equal(bank["fixed_values"], [-1.0, -1.0])
+            # the coordinates the bank holds fixed (w = w0pwa = -1 for the
+            # LCDM example) must be fixed at the same values in the source
+            # yaml (and so in the frozen copy, compared with it above)
+            for fixed_name, fixed_value in zip(
+                    bank["fixed_names"].tolist(),
+                    bank["fixed_values"].tolist(),
+                    strict=True):
+                assert source["params"][fixed_name]["value"] == fixed_value, fixed_name
             selected = np.arange(25)
             ids = bank["proposal_indices"][selected]
-            assert len(selected) == 25 and len(names) == 27 and set(names) == sampled
+            assert len(selected) == 25 and set(names) == sampled
+            assert len(names) == len(sampled)
             assert np.isfinite(values[selected]).all()
+            # 13 rows inside the joint 68% Fisher region, 12 between 68%
+            # and 95%: r2 = dx^T F dx with the saved conditional precision F
+            from shared_test_units.common import check_focused_groups, focused_radius2
+            radius2 = focused_radius2(
+                rows=values[selected],
+                center=bank["center"],
+                matrix=bank["fisher_precision"],
+                matrix_kind="precision",
+            )
+            check_focused_groups(
+                radius2=radius2,
+                dimension=len(names),
+                label=filename,
+                inner=bank["inner"],
+            )
             for row_id, row in zip(ids, values[selected], strict=True):
                 point = dict(zip(names, row, strict=True))
                 for name in sampled:
@@ -551,7 +805,7 @@ def _borrowed_2x2_points():
                 groups.append(group)
                 row_ids.append(int(row_id))
     broad_names, broad_values, broad_seeds, broad_hash = _draw_borrowed_2x2_broad(frozen)
-    assert len(broad_names) == 27 and set(broad_names) == sampled
+    assert len(broad_names) == len(sampled) and set(broad_names) == sampled
     for seed, row in zip(broad_seeds, broad_values, strict=True):
         point = dict(zip(broad_names, row, strict=True))
         biases = [point[f"LSST_B1_{index}"] for index in range(1, 6)]
@@ -640,7 +894,18 @@ def preflight_borrowed_2x2_accuracy():
         }
     output = Path(__file__).resolve().parent / "figures" / "borrowed_2x2pt_preflight.json"
     output.parent.mkdir(parents=True, exist_ok=True)
+    # Gated by the scoring test: the broad archive (its rows are redrawn
+    # from the parsed prior and compared), the numerical settings, CAMB
+    # arguments and precision digests, and the computation identity
+    # (digest of the CosmoLike, Cobaya, CAMB, likelihood and data sources).
+    # Record only: the focused table digest (the preflight checks the
+    # settings, not the rows; the scoring test reads the rows itself).
+    identity = computation_sources_digest(
+        cocoa_root=Path(u.TESTS_DIR).parents[2],
+        project="lsst_y1",
+    )
     output.write_text(json.dumps({"broad_sha256": broad_hash,
+                                  "computation_identity": identity,
                                   "focused_sha256": u.NMODELS_FOCUSED_POINT_TABLES["example2"][1],
                                   "numerical_settings": records}, indent=2) + "\n")
     print(f"borrowed 2x2pt preflight: NLA and TATT passed; {output}", flush=True)
@@ -659,7 +924,15 @@ def test_borrowed_2x2_accuracy(tatt):
     assert preflight_path.is_file(), "Run --borrowed-2x2-preflight before full scoring"
     preflight = json.loads(preflight_path.read_text())
     assert preflight["broad_sha256"] == broad_hash
-    assert preflight["focused_sha256"] == u.NMODELS_FOCUSED_POINT_TABLES["example2"][1]
+    # preflight["focused_sha256"] is a record only: the preflight checked
+    # settings, and the focused rows are read and checked here
+    identity = computation_sources_digest(
+        cocoa_root=Path(u.TESTS_DIR).parents[2],
+        project="lsst_y1",
+    )
+    assert preflight["computation_identity"] == identity, (
+        "The CosmoLike, Cobaya, CAMB, likelihood or data sources changed; "
+        "rerun --borrowed-2x2-preflight")
     trials = preflight["numerical_settings"][family]["trials"]
     expected_trials = {
         "ordinary": ordinary,
@@ -893,6 +1166,57 @@ if "__main__" == __name__:
             n_candidates=None,
             tolerance=0.2,
         )
+    elif sys.argv[1:2] == ["--install-native"]:
+        import argparse
+
+        parser = argparse.ArgumentParser(
+            description="Install a native scan's records into tests/data_vector/"
+                        "figures and print whether its postprocessing setting "
+                        "changed.")
+        parser.add_argument("--install-native", required=True, metavar="SCAN_DIRECTORY")
+        parser.add_argument("--figures", default=NATIVE_PUBLISHED,
+                            help="published folder (default tests/data_vector/figures)")
+        args = parser.parse_args()
+        raise SystemExit(install_native(directory=args.install_native,
+                                        published=args.figures))
+    elif sys.argv[1:2] == ["--select-focused-native"]:
+        import argparse
+
+        parser = argparse.ArgumentParser(
+            description="Select the MCMC native setting of a probe on its 25 "
+                        "focused points (first passing candidate in node-count "
+                        "order).")
+        parser.add_argument("--select-focused-native", action="store_true", required=True)
+        parser.add_argument("--probe", choices=tuple(FOCUSED_NATIVE_DEFAULTS), required=True)
+        parser.add_argument("--output", required=True, metavar="FRESH_DIRECTORY")
+        args = parser.parse_args()
+        raise SystemExit(select_focused_native(probe=args.probe, output=args.output))
+    elif sys.argv[1:2] == ["--apply-focused-native"]:
+        import argparse
+
+        parser = argparse.ArgumentParser(
+            description="Write a focused native selection into the class yamls "
+                        "and every pinning example or benchmark yaml, and publish "
+                        "its records.")
+        parser.add_argument("--apply-focused-native", required=True,
+                            metavar="SELECTION_DIRECTORY")
+        parser.add_argument("--probe", choices=tuple(FOCUSED_NATIVE_DEFAULTS), required=True)
+        parser.add_argument("--project", default=None,
+                            help="project folder to write (default this project; "
+                                 "a copy in dry runs)")
+        parser.add_argument("--figures", default=None,
+                            help="published records folder (default "
+                                 "<project>/tests/data_vector/figures)")
+        parser.add_argument("--change-log", default=None,
+                            help="tab-separated log of every yaml change")
+        args = parser.parse_args()
+        raise SystemExit(apply_focused_native(
+            directory=args.apply_focused_native,
+            probe=args.probe,
+            project=args.project,
+            figures=args.figures,
+            change_log=args.change_log,
+        ))
     elif sys.argv[1:2] == ["--plot-borrowed-2x2"]:
         import argparse
 

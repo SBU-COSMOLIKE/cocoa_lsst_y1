@@ -334,6 +334,14 @@ class TestBenchmarkTables(unittest.TestCase):
                     # atleast_1d keeps a one-row table iterable.
                     table = np.atleast_1d(np.genfromtxt(path, names=True))
                     self.assertEqual(set(table.dtype.names), set(base_point))
+                    if "focused_25_joint.txt" == name:
+                        # 13 rows inside the joint 68% Fisher region and 12
+                        # between 68% and 95% (reference.json center and
+                        # bounded_covariance.txt of the benchmark folder)
+                        from shared_test_units.common import (
+                            check_reference_focused_table,
+                        )
+                        check_reference_focused_table(table=path, reference=benchmark)
                     for key in base_point:
                         # The NLA Fisher has no information in the extra TATT
                         # coordinates. Only these remain fixed in focused rows.

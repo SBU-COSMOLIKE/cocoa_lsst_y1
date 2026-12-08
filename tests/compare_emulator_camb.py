@@ -75,6 +75,8 @@ from shared_test_units import (
     run_matter_emulator_prior_check,
     plot_matter_emulator_fisher,
 )
+from shared_test_units.emulator import fisher_yaml_options
+from shared_test_units.fisher import declared_amplitude_bias_cuts
 
 
 def fisher_calibration_columns(
@@ -138,6 +140,14 @@ def fisher_calibration_columns(
 BENCHMARK_PROBES = ("shear", "3x2pt")
 
 
+# The finite-difference step of the standard benchmarks: their source-bin
+# 5 shift LSST_DZ_S5 is close to zero, so its step is 10% of the
+# benchmark proposal width (0.002 in redshift) instead of a step relative
+# to the fiducial. A configuration with a top-level fisher_steps block
+# (shared_test_units.emulator.FISHER_YAML_KEYS) uses that block instead.
+STANDARD_FISHER_STEPS = {"LSST_DZ_S5": 0.0002}
+
+
 # E5 compares only points whose CAMB sigma8 lies in this window, the
 # fiducial region the samplers reach: random and focused points outside
 # it are drawn again; rows of a --points table outside it are not scored.
@@ -170,6 +180,32 @@ def main(
     parser.add_argument("--mcmc-w0wa", action="store_true")
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--bank-reference", type=Path)
+    parser.add_argument(
+        "--matched-folder",
+        type=Path,
+        default=None,
+        help="--mcmc-w0wa: reference folder with benchmark.yaml (default "
+             "tests/fisher_reference/mcmc_w0wa/<probe>)",
+    )
+    parser.add_argument(
+        "--matched-mcmc",
+        type=Path,
+        default=None,
+        help="--mcmc-w0wa: the MCMC yaml the Fisher matches (default "
+             "mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)",
+    )
+    parser.add_argument(
+        "--fom-pairs",
+        default=None,
+        help="FoM target pairs x:y,... (default: the configuration's fom_pairs "
+             "key, else the detected CPL and (As_1e9, omegam) targets)",
+    )
+    parser.add_argument(
+        "--pairs",
+        default=None,
+        help="Planes x:y,... added to the figure and saved contours "
+             "(default omegam:As_1e9,w:wa; planes the data lack are left out)",
+    )
     parser.add_argument(
         "--probe",
         choices=BENCHMARK_PROBES,
@@ -278,12 +314,18 @@ def main(
         if not fisher or args.lcdm or args.configuration or args.ladder or args.validate_fisher_steps:
             parser.error("--mcmc-w0wa requires the matched w0wa Fisher screen")
         from mcmc_w0wa_fisher import configuration, bank, run, preflight
+        # the matched folder and MCMC yaml; None keeps the defaults of
+        # mcmc_w0wa_fisher.matched_paths
+        matched = {
+            "folder": args.matched_folder,
+            "mcmc": args.matched_mcmc,
+        }
         if args.bank_reference:
             if args.mpi or int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
                 parser.error("Bank generation requires one process without --mpi")
             if args.output is None:
                 parser.error("Bank generation requires --output")
-            bank(args.probe, args.bank_reference, args.output)
+            bank(args.probe, args.bank_reference, args.output, **matched)
             return
         if args.output is None and not args.preflight:
             parser.error("--mcmc-w0wa requires --output")
@@ -297,15 +339,18 @@ def main(
         os.chdir(root)
         if args.preflight:
             import json
-            records = preflight(args.probe, ladders["joint"], ci.get_inv_cov_masked, ci, mpi_comm)
+            records = preflight(args.probe, ladders["joint"], ci.get_inv_cov_masked, ci,
+                                mpi_comm, **matched)
             if mpi_comm is None or mpi_comm.Get_rank() == 0:
                 print(json.dumps(records, indent=2))
             return
         run(args.probe, args.output, ladders["joint"], fisher_calibration_columns,
-            ci.get_inv_cov_masked, ci, mpi_comm)
+            ci.get_inv_cov_masked, ci, mpi_comm, fom_pairs=args.fom_pairs, **matched)
         return
     if args.preflight or args.bank_reference:
         parser.error("--preflight/--bank-reference require --mcmc-w0wa")
+    if args.matched_folder is not None or args.matched_mcmc is not None:
+        parser.error("--matched-folder/--matched-mcmc require --mcmc-w0wa")
     import cosmolike_lsst_y1_interface as ci
     benchmark = project / "tests/fisher_reference"
     if "shear" != args.probe:
@@ -313,7 +358,10 @@ def main(
     benchmark_yaml = benchmark / "benchmark.yaml"
     if args.configuration is None:
         args.configuration = str(benchmark_yaml)
-    standard_configuration = (project / args.configuration).resolve() == benchmark_yaml
+    # Both sides resolved: tests/fisher_reference may be a symbolic link,
+    # and the resolved configuration path never contains one.
+    configuration_path = (project / args.configuration).resolve()
+    standard_configuration = configuration_path == benchmark_yaml.resolve()
     # Each rank owns its Cobaya model and native state. The shared test
     # distributes different jobs and lets rank zero write combined results.
     # Cobaya's own MPI remains disabled; this driver owns the work split.
@@ -375,6 +423,7 @@ def main(
             project_name=title,
             local_points_file=local / "points.txt" if local.is_dir() else None,
             local_distances_file=local / "distances.txt" if local.is_dir() else None,
+            pairs=args.pairs,
         )
         sys.exit(0)
     output_dir = args.output.resolve() if args.output is not None else None
@@ -396,32 +445,33 @@ def main(
                 parser.error(f"Required benchmark table is missing: {required_table}")
     if standard_configuration and fisher_reference is None:
         fisher_reference = benchmark
+    # The Fisher options of the configuration (fisher_steps, fom_pairs),
+    # read before the --lcdm copy below is written
+    yaml_options = fisher_yaml_options(project / args.configuration)
     cuts = {}
-    if fisher and standard_configuration and "3x2pt" == args.probe:
-        # EXAMPLE_EVALUATE2 keeps the clustering amplitude bounded with
-        # one prior, (A_s/2.1)(b_i/b_i,fid)^2 <= 8 for the largest ratio
-        # over the five lens bins (10^9 A_s = As_1e9, b_i = LSST_B1_i).
-        # The benchmark YAML writes it as five equivalent per-bin cuts.
-        # The shared Fisher refuses an external prior it is not told
-        # about, so each cut is declared here as (amplitude, bias,
-        # reference 10^9 A_s, fiducial b_i, limit) and kept as a hard
-        # boundary of the bounded Fisher contours.
-        for lens_bin, bias0 in enumerate(
-                (
-                    1.72716,
-                    1.65168,
-                    1.61423,
-                    1.92886,
-                    2.11633,
-                ), 1):
-            bias = f"LSST_B1_{lens_bin}"
-            cuts[f"amplitude_cut_{bias}"] = (
-                "As_1e9",
-                bias,
-                2.1,
-                bias0,
-                8.0,
-            )
+    if fisher:
+        # A 3x2pt configuration keeps the clustering amplitude of every
+        # lens bin bounded with one prior per bin,
+        # (A_s/A_s,fid)(b_i/b_i,fid)^2 <= limit (10^9 A_s = As_1e9, b_i =
+        # LSST_B1_i). The shared Fisher refuses an external prior it is
+        # not told about, so each amplitude_cut* prior of the yaml is
+        # read into the declared form (amplitude, bias, reference
+        # 10^9 A_s, fiducial b_i, limit) and kept as a hard boundary of
+        # the bounded Fisher contours.
+        from cobaya.yaml import yaml_load_file
+
+        configuration_priors = yaml_load_file(
+            str(project / args.configuration),
+        ).get("prior")
+        cuts = declared_amplitude_bias_cuts(configuration_priors)
+    fisher_steps = None
+    if fisher and standard_configuration:
+        fisher_steps = STANDARD_FISHER_STEPS
+    if fisher and "fisher_steps" in yaml_options:
+        fisher_steps = yaml_options["fisher_steps"]
+    fom_pairs = yaml_options.get("fom_pairs")
+    if args.fom_pairs is not None:
+        fom_pairs = args.fom_pairs
     fisher_center = None
     if (fisher and standard_configuration
             and not args.save_fisher_contours and not args.lcdm):
@@ -487,10 +537,9 @@ def main(
         fisher_confirmation_settings=confirmation,
         fisher_top_settings=top,
         fisher_accuracy_ladder=ladders[args.ladder] if args.ladder else None,
-        # Both saved benchmarks use a source-bin 5 shift close to zero.
-        # Use 10% of the benchmark proposal width (0.002 in redshift).
-        fisher_steps={"LSST_DZ_S5": 0.0002}
-        if fisher and standard_configuration else None,
+        fisher_steps=fisher_steps,
+        fisher_fom_pairs=fom_pairs if fisher else None,
+        plot_pairs=args.pairs,
         validate_fisher_steps=args.validate_fisher_steps,
         save_fisher_contours=args.save_fisher_contours,
         fisher_reference=None if args.no_fisher else fisher_reference,

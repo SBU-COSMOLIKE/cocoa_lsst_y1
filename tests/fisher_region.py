@@ -1,0 +1,500 @@
+"""Draw the focused test samples from the saved Fisher summaries, or recompute them.
+
+A focused sample is the 25 points near the fiducial at which the accuracy
+tests compare a calculation with a more accurate one: 13 points inside
+the joint 68% region of a Fisher Gaussian and 12 between its 68% and 95%
+regions (shared_test_units.common.draw_focused_rows). The region is
+defined by a small committed Fisher summary, never by a large Fisher
+archive:
+  - E5 (EMUL2 versus CAMB): reference.json (names, center, bounds) and
+    bounded_covariance.txt in tests/fisher_reference/ (cosmic shear) and
+    tests/fisher_reference/3x2pt/;
+  - N-models (example2): tests/fisher_reference/lcdm_forecast/3x2pt.json
+    (names, center, conditional precision), pinned in cocoa_test_utils;
+  - w0wa MCMC banks: the certified folders tests/fisher_reference/mcmc_w0wa/.
+
+Modes (run from the activated Cocoa/ folder):
+
+  draw       redraw the focused tables from the committed summaries:
+                 python projects/lsst_y1/tests/fisher_region.py draw
+             --tables e5,nmodels,w0wa selects tables (default e5,nmodels;
+             the w0wa banks already hold 13 + 12 rows). The E5 draw
+             builds a CAMB model for the sigma8 window (minutes); the
+             others run no model. Every new digest is written into the
+             pin file tests/fisher_reference/pins.json, which the readers
+             read. --output DIR writes the e5 and nmodels tables and their
+             pin file into DIR instead (no committed file changes).
+
+  dry-run    check the cheap paths of summarize and draw without a model,
+             into a new folder (seconds):
+                 python projects/lsst_y1/tests/fisher_region.py dry-run \\
+                     --output /tmp/fisher_region_check
+             1. summary round trip: a Fisher archive made from the
+                committed N-models summary is summarized again, and the
+                result must equal the committed summary;
+             2. the N-models draw from the committed summary into the
+                folder, with its pin file;
+             3. the pin read back from that file must equal the digest
+                of the drawn table;
+             4. the state of every committed pin is printed (the E5 draw
+                needs CAMB, so it is not run here).
+
+  compute    recompute a Fisher summary with the existing Fisher routes
+             (check_fom_convergence.py), for example for a new w(z) model:
+                 python projects/lsst_y1/tests/fisher_region.py compute \\
+                     --kind e5 --probe 3x2pt --configuration MY.yaml \\
+                     --output projects/lsst_y1/chains/my_fisher \\
+                     --launcher "mpirun -n 2 --bind-to none"
+             --kind e5      Fisher plus bounded contours (hours);
+             --kind nmodels the forecast Fisher at the example's fiducial,
+                            then its summary (hours);
+             --kind w0wa    the matched w0wa MCMC Fisher (hours; the
+                            project MCMC yaml only, no --configuration).
+             Results stay in --output. --install copies the summary into
+             tests/fisher_reference/ and writes its pin (then run draw);
+             without it no committed file changes.
+
+  summarize  write the N-models summary of an existing Fisher archive:
+                 python projects/lsst_y1/tests/fisher_region.py summarize \\
+                     --fisher projects/lsst_y1/chains/<run>/fisher/fisher.npz [--install]
+             --install writes the committed summary and its pin.
+
+  publish    copy the small text records of a finished E5 comparison or
+             FoM screen (compare_emulator_camb.py / check_fom_convergence.py
+             --output RUN) into the project, where the README links them:
+                 python projects/lsst_y1/tests/fisher_region.py publish \\
+                     --kind e5 --probe shear --run RUN
+             --kind e5   -> tests/data_vector/figures/e5_<probe>/
+             --kind fom  -> tests/fisher_reference/forecast_<probe>/
+             Text records only (.txt, .tsv, .yaml, .json), in the folder
+             layout of the run; arrays (.npy, .npz) and figures stay in the
+             run folder. The published folder is replaced as a whole, so
+             no file of an older run remains; it holds published_from.txt
+             (the run folder relative to Cocoa/ and the digest of every
+             file). --published DIR writes elsewhere (dry runs). The
+             contour calibrations (--save-fisher-contours) are not
+             published here: they define the E5 Fisher region, which
+             compute --kind e5 --install replaces before any draw.
+
+Pins: tests/fisher_reference/pins.json maps each pinned file (path
+relative to tests/) to its digest: the N-models summary (file SHA-256),
+the N-models table and the two E5 focused_nuisance_25.npz (payload
+digests: names, values and seed, shared_test_units.common.
+focused_table_digest; the receipts inside a table may change while its
+points stay the same). cocoa_test_utils.read_focused_pins reads it.
+"""
+
+import os
+import sys
+
+# Thread ownership before NumPy, CAMB or the native library loads.
+os.environ["OMP_NUM_THREADS"] = os.environ.get("OMP_NUM_THREADS", "4")
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+os.environ["COBAYA_NOMPI"] = "1"
+
+import argparse
+import shlex
+import shutil
+import subprocess
+from pathlib import Path
+
+TESTS = Path(__file__).resolve().parent
+PROJECT = TESTS.parent
+ROOT = PROJECT.parents[1]
+REFERENCE = TESTS / "fisher_reference"
+# The saved E5 reference folder of each probe.
+E5_FOLDERS = {
+    "shear": REFERENCE,
+    "3x2pt": REFERENCE / "3x2pt",
+}
+# The committed N-models summary of each probe (the conditional Fisher
+# of the example that probe's N-models check evaluates).
+NMODELS_EXAMPLES = {
+    "3x2pt": "example2",
+}
+SIGMA8_WINDOW = (0.6, 1.0)
+
+sys.path.insert(0, str(TESTS))
+import cocoa_test_utils as u  # noqa: E402  (puts cosmolike_core on the path)
+
+
+def run_existing(arguments, launcher):
+    """Run check_fom_convergence.py, the existing Fisher route, with arguments.
+
+    Arguments:
+      arguments = list of command-line arguments of check_fom_convergence.py.
+      launcher = MPI launcher text (for example "mpirun -n 2 --bind-to
+                 none"), or None for one process.
+
+    Raises:
+      SystemExit with the route's exit status when it fails.
+    """
+    script = str(TESTS / "check_fom_convergence.py")
+    command = [sys.executable, script, *arguments]
+    if launcher:
+        # the launcher runs the script under mpi4py; the route splits
+        # its work across the ranks with --mpi
+        command = [*shlex.split(launcher), sys.executable, "-m", "mpi4py",
+                   script, *arguments, "--mpi"]
+    print("Running: " + " ".join(command), flush=True)
+    status = subprocess.run(command, cwd=ROOT, check=False).returncode
+    if 0 != status:
+        raise SystemExit(status)
+
+
+def install_e5(output, probe):
+    """Copy a new E5 Fisher summary (output/reference) into the probe's folder.
+
+    The point tables and their records are not copied: draw writes the
+    focused ones; the broad tables of the folder and joint_points.json,
+    which records them, are kept.
+    """
+    target = E5_FOLDERS[probe]
+    for path in sorted((output / "reference").iterdir()):
+        name = path.name
+        skip = (name.startswith("prior_") or name.startswith("focused_")
+                or "joint_points.json" == name)
+        if skip or not path.is_file():
+            continue
+        shutil.copyfile(path, target / name)
+        print(f"Installed {target / name}", flush=True)
+
+
+def summarize(fisher, probe, install):
+    """Write the N-models Fisher summary of a Fisher archive (no model runs).
+
+    Without install the summary goes next to the archive's folder; with
+    install it replaces the committed summary and its pin is written.
+    """
+    from shared_test_units.suites import write_nmodels_fisher_summary
+
+    example = NMODELS_EXAMPLES[probe]
+    output = fisher.parent.parent / f"nmodels_summary_{probe}.json"
+    relative = u.NMODELS_FOCUSED_FISHER[example][0]
+    if install:
+        output = TESTS / relative
+    digest = write_nmodels_fisher_summary(u=u, example=example,
+                                          fisher_path=fisher, output=output)
+    if install:
+        u.write_focused_pin(relative, digest)
+        print("Next: fisher_region.py draw --tables nmodels.", flush=True)
+
+
+def draw(tables, output=None):
+    """Redraw the selected focused tables from the committed summaries.
+
+    Arguments:
+      tables = list of "e5", "nmodels", "w0wa".
+      output = None writes the committed tables and pins; a folder
+               receives the e5 tables (one subfolder per probe), the
+               nmodels table and their pin file pins.json instead.
+    """
+    os.chdir(ROOT)
+    pins_file = u.FOCUSED_PINS_FILE
+    if output is not None:
+        output.mkdir(parents=True, exist_ok=True)
+        pins_file = str(output / "pins.json")
+    if "e5" in tables:
+        from shared_test_units.focused_tables import redraw_e5_focused_tables
+
+        for probe, folder in E5_FOLDERS.items():
+            destination = None
+            if output is not None:
+                destination = output / probe
+                destination.mkdir(parents=True, exist_ok=True)
+            digests = redraw_e5_focused_tables(
+                project=PROJECT,
+                reference=folder,
+                sigma8_window=SIGMA8_WINDOW,
+                tatt_point=u.TATT_POINT,
+                destination=destination,
+            )
+            # the pin key is the committed path, relative to tests/
+            relative = str((folder / "focused_nuisance_25.npz").relative_to(TESTS))
+            u.write_focused_pin(relative, digests["focused_nuisance_25.npz"],
+                                path=pins_file)
+    if "nmodels" in tables:
+        from shared_test_units.suites import write_nmodels_focused_table
+
+        for example in NMODELS_EXAMPLES.values():
+            write_nmodels_focused_table(u=u, example=example, output_dir=output)
+    if "w0wa" in tables:
+        # the existing bank route, redrawing each bank in place
+        for probe in ("shear", "3x2pt"):
+            bank = str(REFERENCE / "mcmc_w0wa" / probe)
+            run_existing(["--mcmc-w0wa", "--probe", probe,
+                          "--bank-reference", bank, "--output", bank], None)
+
+
+# Where publish copies the text records of each kind of run, relative to
+# tests/, and the suffixes it copies (small text records; arrays and
+# figures stay in the run folder).
+PUBLISH_FOLDERS = {
+    "e5": "data_vector/figures/e5_{probe}",
+    "fom": "fisher_reference/forecast_{probe}",
+}
+PUBLISH_SUFFIXES = (".txt", ".tsv", ".yaml", ".json")
+# A text record above this size (bytes) is refused: the published files
+# are meant to be read and reviewed in git diff.
+PUBLISH_LARGEST_FILE = 2 * 1024 * 1024
+# The provenance file publish writes into every published folder; a
+# folder without it was not written by publish and is never replaced.
+PUBLISH_RECORD = "published_from.txt"
+
+
+def publish(kind, probe, run, published=None):
+    """Copy the text records of a finished E5 comparison or FoM screen.
+
+    Steps:
+      1. check the run folder: it must hold summary.txt (E5) or
+         fisher/fom_accuracy.tsv (FoM), the files that exist only after
+         the run finished;
+      2. list the files with a suffix of PUBLISH_SUFFIXES below run, in
+         sorted order, and refuse one above PUBLISH_LARGEST_FILE;
+      3. replace the published folder: an existing folder is removed only
+         when it holds PUBLISH_RECORD (it was written by publish);
+      4. copy the files with their layout and write PUBLISH_RECORD.
+
+    Arguments:
+      kind = "e5" or "fom".
+      probe = "shear" or "3x2pt".
+      run = the --output folder of the run (Path).
+      published = destination folder, or None for the folder of
+                  PUBLISH_FOLDERS below tests/.
+
+    Returns:
+      nothing; prints "CHANGED" or "unchanged" for the published folder.
+
+    Raises:
+      ValueError when the run did not finish, a file is too large, or the
+      destination exists without PUBLISH_RECORD.
+    """
+    from shared_test_units.common import cocoa_relative_path
+
+    run = Path(run).resolve()
+    finished = run / "summary.txt"
+    if "fom" == kind:
+        finished = run / "fisher" / "fom_accuracy.tsv"
+    if not finished.is_file():
+        raise ValueError(f"{run} has no {finished.name}; the {kind} run did not finish.")
+    if published is None:
+        published = TESTS / PUBLISH_FOLDERS[kind].format(probe=probe)
+    published = Path(published)
+    # Step 2: the files, sorted so the record lists them in a fixed order
+    files = []
+    for path in sorted(run.rglob("*")):
+        if not path.is_file() or path.suffix not in PUBLISH_SUFFIXES:
+            continue
+        if path.stat().st_size > PUBLISH_LARGEST_FILE:
+            raise ValueError(
+                f"{path} has {path.stat().st_size} bytes, above "
+                f"{PUBLISH_LARGEST_FILE}; publish copies small text records only.")
+        files.append(path)
+    # Step 3: the old folder, compared before it is replaced
+    old = {}
+    if published.exists():
+        if not (published / PUBLISH_RECORD).is_file():
+            raise ValueError(
+                f"{published} exists without {PUBLISH_RECORD}; it was not written "
+                "by publish. Move it away, then rerun.")
+        for path in sorted(published.rglob("*")):
+            if path.is_file() and PUBLISH_RECORD != path.name:
+                old[str(path.relative_to(published))] = path.read_bytes()
+        shutil.rmtree(published)
+    # Step 4: the copies and the record
+    lines = [
+        f"kind {kind}",
+        f"probe {probe}",
+        f"run {cocoa_relative_path(path=run, tests_dir=TESTS)}",
+    ]
+    new = {}
+    for path in files:
+        relative = path.relative_to(run)
+        target = published / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        new[str(relative)] = path.read_bytes()
+        lines.append(f"{u.sha256_of(target)}  {relative}")
+    published.mkdir(parents=True, exist_ok=True)
+    (published / PUBLISH_RECORD).write_text("\n".join(lines) + "\n")
+    state = "unchanged"
+    if old != new:
+        state = "CHANGED"
+    print(f"Published {len(files)} records of {run.name} into {published} ({state})",
+          flush=True)
+
+
+def dry_run(output):
+    """Run the cheap paths of summarize, draw and the pins into output.
+
+    Steps (no cosmological model; see the module docstring):
+      1. summary round trip through write_nmodels_fisher_summary;
+      2. the N-models draw into output, with output/pins.json;
+      3. the pin read back with read_focused_pins against the table;
+      4. the state of every committed pin.
+
+    Raises:
+      ValueError when a round trip differs or a pin does not read back.
+    """
+    import json
+
+    import numpy as np
+    from shared_test_units.common import focused_table_digest
+    from shared_test_units.suites import write_nmodels_fisher_summary
+
+    output.mkdir(parents=True, exist_ok=False)
+    for probe, example in NMODELS_EXAMPLES.items():
+        # Step 1: a Fisher archive holding the committed summary (the
+        # fixed coordinates get a unit diagonal: the summary drops them).
+        relative = u.NMODELS_FOCUSED_FISHER[example][0]
+        summary = json.loads((TESTS / relative).read_text())
+        names = list(summary["names"]) + list(summary["fixed"])
+        size = len(names)
+        sampled = len(summary["names"])
+        matrix = np.eye(size)
+        matrix[:sampled, :sampled] = np.asarray(summary["precision"])
+        center = list(summary["center"]) + list(summary["fixed"].values())
+        lower = []
+        upper = []
+        for value in summary["lower"]:
+            lower.append(-np.inf if value is None else value)
+        for value in summary["upper"]:
+            upper.append(np.inf if value is None else value)
+        for value in summary["fixed"].values():
+            lower.append(value)
+            upper.append(value)
+        archive = output / "roundtrip" / "fisher" / "fisher.npz"
+        archive.parent.mkdir(parents=True)
+        np.savez(archive, names=np.array(names), center=np.array(center),
+                 lower=np.array(lower), upper=np.array(upper), fisher=matrix)
+        again = output / "roundtrip" / f"nmodels_summary_{probe}.json"
+        write_nmodels_fisher_summary(u=u, example=example, fisher_path=archive,
+                                     output=again)
+        rewritten = json.loads(again.read_text())
+        for key in ("example", "names", "center", "matrix_kind", "precision",
+                    "fixed", "lower", "upper"):
+            if rewritten[key] != summary[key]:
+                raise ValueError(f"Summary round trip differs in {key}")
+        print(f"1. summary round trip of {relative}: identical", flush=True)
+
+        # Steps 2 and 3: the draw and its pin, read back from the file.
+        draw(["nmodels"], output=output)
+        table, committed_pin = u.NMODELS_FOCUSED_POINT_TABLES[example]
+        pins = u.read_focused_pins(path=str(output / "pins.json"))
+        digest = focused_table_digest(output / table)
+        if pins.get(table) != digest:
+            raise ValueError(f"The pin of {table} does not read back")
+        print(f"2-3. drew {table} and read its pin back: {digest}", flush=True)
+        if committed_pin != digest:
+            print(f"   note: the committed {table} pin ({committed_pin}) differs "
+                  "from this draw; the run redraws the table in its first stage.",
+                  flush=True)
+
+    # Step 4: the committed pins (the run's first stage rewrites them).
+    pins = u.read_focused_pins()
+    print(f"4. committed pins in {u.FOCUSED_PINS_FILE}:", flush=True)
+    for relative in (u.NMODELS_FOCUSED_FISHER["example2"][0],
+                     u.NMODELS_FOCUSED_POINT_TABLES["example2"][0],
+                     "fisher_reference/focused_nuisance_25.npz",
+                     "fisher_reference/3x2pt/focused_nuisance_25.npz"):
+        print(f"   {relative}: {pins.get(relative, 'not pinned yet')}", flush=True)
+
+
+def main():
+    """Parse the mode and run it; see the module docstring."""
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("mode", choices=("draw", "compute", "summarize", "dry-run",
+                                         "publish"))
+    parser.add_argument("--tables", default="e5,nmodels",
+                        help="draw: comma list of e5, nmodels, w0wa")
+    parser.add_argument("--kind", choices=("e5", "nmodels", "w0wa", "fom"))
+    parser.add_argument("--probe", choices=("shear", "3x2pt"), default="3x2pt")
+    parser.add_argument("--configuration", type=Path,
+                        help="compute: benchmark yaml (default: the probe's saved one)")
+    parser.add_argument("--output", type=Path,
+                        help="compute: new folder below chains/; draw: folder "
+                             "for the e5/nmodels tables and pins.json instead "
+                             "of the committed ones; dry-run: new folder")
+    parser.add_argument("--fisher", type=Path,
+                        help="summarize: Fisher archive fisher.npz")
+    parser.add_argument("--launcher", default=None,
+                        help='compute: MPI launcher, e.g. "mpirun -n 2 --bind-to none"')
+    parser.add_argument("--install", action="store_true",
+                        help="copy the new summary into tests/fisher_reference/")
+    parser.add_argument("--run", type=Path,
+                        help="publish: the --output folder of a finished E5 or FoM run")
+    parser.add_argument("--published", type=Path,
+                        help="publish: destination folder instead of the "
+                             "project's (dry runs)")
+    args = parser.parse_args()
+
+    if "draw" == args.mode:
+        tables = args.tables.split(",")
+        for table in tables:
+            if table not in ("e5", "nmodels", "w0wa"):
+                parser.error(f"Unknown table {table}; use e5, nmodels or w0wa.")
+        output = None
+        if args.output is not None:
+            if "w0wa" in tables:
+                parser.error("--output holds e5 and nmodels tables only.")
+            output = args.output.resolve()
+        draw(tables, output=output)
+        return
+    if "dry-run" == args.mode:
+        if args.output is None:
+            parser.error("dry-run needs --output, a new folder.")
+        dry_run(args.output.resolve())
+        return
+    if "publish" == args.mode:
+        if args.kind not in ("e5", "fom") or args.run is None:
+            parser.error("publish needs --kind e5 or fom, --probe and --run.")
+        publish(args.kind, args.probe, args.run, published=args.published)
+        return
+    if "summarize" == args.mode:
+        if args.fisher is None or args.probe not in NMODELS_EXAMPLES:
+            parser.error("summarize needs --fisher and a probe with an N-models example.")
+        summarize(args.fisher.resolve(), args.probe, args.install)
+        return
+
+    # compute: the existing route writes everything into --output
+    if args.kind is None or args.output is None:
+        parser.error("compute needs --kind and --output.")
+    if "fom" == args.kind:
+        parser.error("--kind fom belongs to publish; compute takes e5, nmodels or w0wa.")
+    output = args.output.resolve()
+    if not output.is_relative_to(PROJECT / "chains"):
+        parser.error("compute writes below the project chains/ folder only.")
+    if output.exists() and any(output.iterdir()):
+        parser.error(f"{output} is not empty; choose a new output folder.")
+    arguments = ["--probe", args.probe, "--output", str(output)]
+    if "w0wa" == args.kind:
+        if args.configuration is not None:
+            parser.error("The w0wa MCMC Fisher route reads the project MCMC yaml "
+                         "only; it has no --configuration option.")
+        run_existing(["--mcmc-w0wa", *arguments], args.launcher)
+        bank = output / "bank"
+        if args.install:
+            bank = REFERENCE / "mcmc_w0wa" / args.probe
+        run_existing(["--mcmc-w0wa", "--probe", args.probe, "--bank-reference",
+                      str(output), "--output", str(bank)], None)
+        return
+    if args.configuration is not None:
+        arguments += ["--configuration", str(args.configuration)]
+    if "e5" == args.kind:
+        run_existing([*arguments, "--save-fisher-contours"], args.launcher)
+        if args.install:
+            install_e5(output, args.probe)
+        return
+    if args.probe not in NMODELS_EXAMPLES:
+        parser.error("No N-models example uses this probe's Fisher summary.")
+    run_existing(arguments, args.launcher)
+    summarize(output / "fisher" / "fisher.npz", args.probe, args.install)
+
+
+if "__main__" == __name__:
+    main()

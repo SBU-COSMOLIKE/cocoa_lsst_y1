@@ -34,7 +34,7 @@ The selection rule (golden rule 1).
      every focused point too and has both properties below:
        - small cost: its added time over the base is under 10% of the
          base time or under 0.01 s per evaluation, for CosmoLike and for
-         CAMB each, from the committed times in timing.json;
+         CAMB each, from the recorded times in timing.json;
        - large gain: the base median delta chi2 minus its own median, over
          the focused or over the broad points (the larger of the two), is
          at least GAIN_LIMIT.
@@ -44,17 +44,24 @@ The selection rule (golden rule 1).
      broad point. When no candidate passes, it is the candidate with the
      smallest median broad delta chi2, and a warning lists the broad
      points still at or above LIMIT.
-Step 1 reads committed times, never a new measurement, so a rerun selects
-the same settings.
+Step 1 reads the recorded times of timing.json, never a measurement made
+during --run, so a rerun selects the same settings.
 
 Stages, each from Cocoa/ after `source start_cocoa.sh`, with the same
 OMP_NUM_THREADS=T in every stage (T enters the timing provenance):
 
   1. --preflight: determinism checks of every candidate (MPI allowed).
-  2. --retime: committed CosmoLike and CAMB times, in one process.
-     Commit timing.json and preflight/runtime_preflight.json.
+  2. --retime: CosmoLike and CAMB times, in one process (timing.json).
   3. --run: focused and broad prediction distances and the selection
-     (MPI allowed). Commit results.json and reference_stability.txt.
+     (MPI allowed; results.json and reference_stability.txt).
+--run requires the preflight receipt and timing.json of the same
+computation identity (computation_identity: the compiled code, the
+likelihood, the data, the candidate ladder and the thread counts). It
+reads them whether or not they are committed and prints a warning for a
+file that differs from the last commit; commit the reviewed records.
+--check-receipts (no model) prints, per receipt, "match" or "repeat" with
+the reason: run_end_to_end.sh repeats --preflight and --retime only when
+it reads "repeat".
 
 MPI launch (N ranks with T threads each; mpi4py aborts every rank when one
 fails). macOS:
@@ -68,9 +75,23 @@ Linux (each rank and its worker processes keep their own T cores):
 
 Other modes: --dry-run prints the configuration and the ladder and
 evaluates nothing; --points rebuilds the point banks from a certified Fisher
-reference (--fisher-input); --plot draws the LCDM and w0wa 3x2pt records;
+reference (--fisher-input); --plot draws the LCDM and w0wa 3x2pt records
+(the records on disk; a record that differs from the last commit gets a
+warning);
 --validate-production checks that the example yaml still holds the
-committed selection. Output files go to w0wa_accuracy/<probe>/.
+committed selection; --apply-selection writes the selected controls of
+the record of --output (for example a new --run) into the example yaml
+(--yaml PATH for another file, --change-log FILE to log each change),
+since the selection is the new MCMC default; --replay rebuilds the
+focused and broad banks from the certified reference and checks them
+against the committed banks (no model). Output files go to
+w0wa_accuracy/<probe>/.
+
+Model inputs: --pairs "x1:y1,x2:y2" names the parameter planes of the
+record contours and of --plot (shared_test_units.figures.resolve_pairs;
+default omegam:As_1e9,w:wa, keeping the planes the points carry);
+--lcdm-example replaces the LCDM example (EXAMPLE_MCMC1/2) whose fixed
+values define the LCDM timing rows and whose controls start the ladder.
 """
 import argparse
 from copy import deepcopy
@@ -101,6 +122,21 @@ REFERENCE = TESTS / 'fisher_reference' / 'mcmc_w0wa'
 OUTPUT = SCRIPT.with_name('w0wa_accuracy')
 # Probe name -> number n of its w0wa example, mcmc/EXAMPLE_MCMC<n>.yaml.
 PROBES = {'shear': 3, '3x2pt': 4}
+# Probe name -> number n of its LCDM example, mcmc/EXAMPLE_MCMC<n>.yaml:
+# the first candidate's controls and the LCDM timing rows come from it
+# (--lcdm-example replaces it).
+LCDM_PROBES = {'shear': 1, '3x2pt': 2}
+# The plane of the record key 'omega_as_contours' (results.json and
+# lcdm_record()); the contours of any other first --pairs plane are saved
+# under 'pair_contours' together with its two names.
+OMEGA_AS_CONTOURS = ('omegam', 'As_1e9')
+# Axis labels of the record figure for the standard names (in the form of
+# a Cobaya params block, read by resolve_pairs); other names take their
+# own name as label.
+RECORD_LABELS = {
+    'omegam': {'latex': r'\Omega_m'},
+    'As_1e9': {'latex': r'10^9 A_s'},
+}
 # MCMC accuracy limit: a setting passes at a point when its delta chi2
 # against the reference is below 0.2, small against the chi2 differences
 # that move a posterior.
@@ -125,24 +161,27 @@ NATIVE_NUMERICAL = (
     'nonlimber_accuracyboost', 'nonlimber_tolerance_gg', 'nonlimber_tolerance_gs',
     'lmax_nonlimber', 'lmax', 'kmax_boltzmann', 'pk_z_refinement', 'nonlimber_zmax',
 )
-# CosmoLike controls of the LCDM examples (EXAMPLE_MCMC1/2), the first
-# candidate of the ladder. lmax is set per probe (50000 shear, 65000
-# 3x2pt). verify_lcdm_start() fails when the LCDM yamls no longer hold them.
-LCDM_START = {
-    'accuracyboost': 1.0,
-    'internal_accuracyboost': 1.0,
-    'integration_accuracy': 0,
-    'integration_accuracy_ss': 1.0,
-    'integration_accuracy_gs': 1.0,
-    'integration_accuracy_gg': 1.0,
-    'nonlimber_accuracyboost': 1.0,
-    'nonlimber_tolerance_gg': 0.0001,
-    'nonlimber_tolerance_gs': 0.0001,
-    'lmax_nonlimber': 225,
-    'kmax_boltzmann': 5.0,
-    'pk_z_refinement': 1,
-    'nonlimber_zmax': 4.5,
-}
+# CosmoLike controls of the first candidate of the ladder. Their values are
+# read from the LCDM example (EXAMPLE_MCMC1/2 with the class yaml defaults,
+# lcdm_start_controls), so the ladder starts where the LCDM examples run,
+# also after a new MCMC default of the class yaml (the native and
+# non-Limber selections of run_end_to_end.sh). lmax is set per probe
+# (50000 shear, 65000 3x2pt).
+LCDM_START_KEYS = (
+    'accuracyboost',
+    'internal_accuracyboost',
+    'integration_accuracy',
+    'integration_accuracy_ss',
+    'integration_accuracy_gs',
+    'integration_accuracy_gg',
+    'nonlimber_accuracyboost',
+    'nonlimber_tolerance_gg',
+    'nonlimber_tolerance_gs',
+    'lmax_nonlimber',
+    'kmax_boltzmann',
+    'pk_z_refinement',
+    'nonlimber_zmax',
+)
 # CAMB controls of the same LCDM examples (theory.camb.extra_args), the CAMB
 # part of the first candidate; also checked by verify_lcdm_start().
 LCDM_CAMB = {'AccuracyBoost': 1.05, 'k_per_logint': 10, 'kmax': 10}
@@ -261,14 +300,54 @@ def configuration(probe):
     return info, name
 
 
-def candidates(info, like, probe):
+def lcdm_start_controls(probe, path=None):
+    """Read the CosmoLike controls the LCDM example runs with.
+
+    The LCDM example (EXAMPLE_MCMC1 shear, EXAMPLE_MCMC2 3x2pt, or
+    --lcdm-example) is resolved with Cobaya's update_info, so a control it
+    leaves to the likelihood class yaml gets the class default.
+
+    Arguments:
+      probe = 'shear' or '3x2pt'.
+      path = the --lcdm-example yaml, or None (lcdm_example()).
+
+    Returns:
+      {key: value} for LCDM_START_KEYS.
+
+    Raises:
+      KeyError naming a key the resolved likelihood block lacks.
+    """
+    (
+        u,
+        np,
+        update_info,
+        load,
+        parameterization,
+        prior,
+    ) = dependencies()
+    source = lcdm_example(probe, path)
+    current = load(str(source))
+    current.pop('sampler', None)
+    current.pop('output', None)
+    current = update_info(current)
+    like = next(iter(current['likelihood'].values()))
+    controls = {}
+    for key in LCDM_START_KEYS:
+        if key not in like:
+            raise KeyError(f'{source}: the resolved likelihood block lacks {key}')
+        controls[key] = like[key]
+    return controls
+
+
+def candidates(info, like, probe, lcdm_path=None):
     """Build the candidate ladder and the finer reference setting.
 
     Each candidate is a pair of dicts: the likelihood options and the CAMB
     extra_args. The ladder starts at the LCDM example setting and raises
     the controls cumulatively, so every candidate is at least as strict as
     the one before it:
-      base            LCDM_START, LCDM_CAMB, lmax by probe;
+      base            the LCDM example's controls (lcdm_start_controls),
+                      LCDM_CAMB, lmax by probe;
       zero_early_exit (3x2pt only) non-Limber early exit off;
       cap400          (3x2pt only) non-Limber multipole cap 400;
       kmax10          CosmoLike kmax_boltzmann 10;
@@ -282,6 +361,7 @@ def candidates(info, like, probe):
       info = Cobaya input from configuration().
       like = likelihood name from configuration().
       probe = 'shear' or '3x2pt'.
+      lcdm_path = the --lcdm-example yaml, or None (lcdm_example()).
 
     Returns:
       (ladder, finer): ladder = list of (name, setting) pairs in the order
@@ -290,7 +370,7 @@ def candidates(info, like, probe):
     """
     base = {'likelihood': deepcopy(info['likelihood'][like]),
             'camb': deepcopy(info['theory']['camb']['extra_args'])}
-    base['likelihood'].update(LCDM_START)
+    base['likelihood'].update(lcdm_start_controls(probe, lcdm_path))
     base['likelihood']['lmax'] = 50000 if 'shear' == probe else 65000
     base['camb'].update(LCDM_CAMB)
     ladder = [('base', deepcopy(base))]
@@ -318,16 +398,81 @@ def candidates(info, like, probe):
     return ladder, finer
 
 
-def verify_lcdm_start(probe):
-    """Check that the LCDM example still holds the first candidate's controls.
-
-    The ladder starts at LCDM_START and LCDM_CAMB, written in this file. When
-    the LCDM example (EXAMPLE_MCMC1 shear, EXAMPLE_MCMC2 3x2pt) changes its
-    settings, the ladder no longer starts where the LCDM examples run, so
-    the script stops.
+def lcdm_example(probe, path=None):
+    """Return the path of the LCDM example of one probe.
 
     Arguments:
       probe = 'shear' or '3x2pt'.
+      path = the --lcdm-example yaml; None selects
+             mcmc/EXAMPLE_MCMC<n>.yaml with n from LCDM_PROBES.
+
+    Returns:
+      Path of the yaml.
+    """
+    if path is not None:
+        return Path(path).resolve()
+    return PROJECT / 'mcmc' / f'EXAMPLE_MCMC{LCDM_PROBES[probe]}.yaml'
+
+
+def lcdm_twin_values(probe, info, path=None):
+    """Return the fixed values that turn a w0wa point into its LCDM twin.
+
+    The LCDM timing rows are the focused w0wa rows with every coordinate
+    that the w0wa example samples and the LCDM example fixes set to the
+    LCDM value (for the lsst_y1 examples w = -1 and w0pwa = -1, that is
+    w0 = -1 and wa = 0). The names come from the two yamls, so another
+    dark-energy model needs only its own LCDM example (--lcdm-example).
+
+    Arguments:
+      probe = 'shear' or '3x2pt'.
+      info = Cobaya input of the w0wa example (configuration()).
+      path = the --lcdm-example yaml, or None (lcdm_example()).
+
+    Returns:
+      {name: value} of the coordinates to fix.
+
+    Raises:
+      ValueError when the LCDM example fixes none of the w0wa sampled names.
+    """
+    (
+        u,
+        np,
+        update_info,
+        load,
+        parameterization,
+        prior,
+    ) = dependencies()
+    source = lcdm_example(probe, path)
+    current = load(str(source))
+    current.pop('sampler', None)
+    current.pop('output', None)
+    current = update_info(current)
+    # Cobaya's sampled names of the w0wa example and fixed values of the
+    # LCDM example (constant_params: {name: value})
+    sampled = parameterization(info['params']).sampled_params()
+    fixed = parameterization(current['params']).constant_params()
+    twin = {}
+    for name in sampled:
+        if name in fixed:
+            twin[name] = float(fixed[name])
+    if not twin:
+        raise ValueError(f'{source} fixes none of the sampled w0wa parameters '
+                         f'{list(sampled)}; pass the LCDM example with --lcdm-example')
+    return twin
+
+
+def verify_lcdm_start(probe, path=None):
+    """Check that the LCDM example still holds the first candidate's controls.
+
+    The ladder starts at the LCDM example's CosmoLike controls
+    (lcdm_start_controls, read from the example) and at LCDM_CAMB, written
+    in this file. When the LCDM example (EXAMPLE_MCMC1 shear, EXAMPLE_MCMC2
+    3x2pt) changes its CAMB settings, the ladder no longer starts where the
+    LCDM examples run, so the script stops.
+
+    Arguments:
+      probe = 'shear' or '3x2pt'.
+      path = the --lcdm-example yaml, or None (lcdm_example()).
 
     Returns:
       {'source': yaml path, 'native': CosmoLike controls with lmax,
@@ -344,14 +489,13 @@ def verify_lcdm_start(probe):
         parameterization,
         prior,
     ) = dependencies()
-    number = 1 if 'shear' == probe else 2
-    source = PROJECT / 'mcmc' / f'EXAMPLE_MCMC{number}.yaml'
+    source = lcdm_example(probe, path)
     current = load(str(source))
     current.pop('sampler', None)
     current.pop('output', None)
     current = update_info(current)
     like = next(iter(current['likelihood'].values()))
-    expected = deepcopy(LCDM_START)
+    expected = lcdm_start_controls(probe, path)
     expected['lmax'] = 50000 if 'shear' == probe else 65000
     for key, value in expected.items():
         if like[key] != value:
@@ -429,10 +573,15 @@ def bank(probe, info):
     if (25 != len(bank_metadata['proposal_indices']) or
         len(set(bank_metadata['proposal_indices'])) != 25):
         raise ValueError('Require 25 distinct accepted proposal indices')
-    for key, value in {'omegam': 0.3, 'As_1e9': 2.1, 'w': -1.,
-                       'w0pwa': -1., 'omegab': 0.04}.items():
-        if value != metadata['center'][names.index(key)]:
-            raise ValueError(f'Fisher center {key} must equal {value}')
+    # the Fisher center must be the fiducial of the matched benchmark, its
+    # evaluate override, at every Fisher name
+    benchmark = load(str(root / 'benchmark.yaml'))
+    override = benchmark['sampler']['evaluate']['override']
+    for index, key in enumerate(names):
+        value = override.get(key)
+        if value != metadata['center'][index]:
+            raise ValueError(f'Fisher center {key} must equal the benchmark value '
+                             f'{value}')
     result = {}
     for label, filename, count in [('focused', 'focused_25_joint.txt', 25),
                                     ('broad', 'prior_25.txt', 25)]:
@@ -455,10 +604,13 @@ def bank(probe, info):
             offsets = table - np.asarray(metadata['center'])
             normalized = np.linalg.solve(root_matrix, offsets.T).T
             radii = np.sum(normalized * normalized, axis=1)
-            if np.any(radii > bank_metadata['joint_95_limit'] * (1 + 1.e-12)):
+            from shared_test_units.common import FOCUSED_RADIUS_TOLERANCE
+            outer = bank_metadata['joint_95_limit'] * (1 + FOCUSED_RADIUS_TOLERANCE)
+            if np.any(radii > outer):
                 raise ValueError('Focused bank contains a row outside joint Fisher 95%')
             # 13 rows inside the joint 68% region, 12 between 68% and 95%
-            inner_rows = int(np.sum(radii <= bank_metadata['inner_limit'] * (1 + 1.e-12)))
+            inner_rows = int(np.sum(
+                radii <= bank_metadata['inner_limit'] * (1 + FOCUSED_RADIUS_TOLERANCE)))
             if (bank_metadata['inner_count'], bank_metadata['shell_count']) != (13, 12) \
                     or 13 != inner_rows:
                 raise ValueError('Focused sample needs 13 inner and 12 shell rows')
@@ -486,19 +638,28 @@ def bank(probe, info):
         expected_broad.append([point[name] for name in names])
     np.testing.assert_array_equal(drawn[:, draw_order], expected_broad)
     # Focused bank replay: redraw the focused points with the same function
-    # and seed that wrote them (mcmc_w0wa_fisher.draw_focused_rows: 13 inside
-    # the joint 68% Fisher region, 12 between 68% and 95%). The rows, their
-    # proposal indices and the rejection counts must all match.
-    from mcmc_w0wa_fisher import draw_focused_rows
+    # and seed that wrote them (shared_test_units.common.draw_focused_rows:
+    # 13 inside the joint 68% Fisher region, 12 between 68% and 95%). The
+    # rows, their proposal indices and the rejection counts must all match.
+    from shared_test_units.common import draw_focused_rows
     covariance = np.loadtxt(root / 'bounded_covariance.txt', ndmin=2)
     root_matrix = np.linalg.cholesky(covariance)
 
-    def prior_values(row):
-        # prior log densities of a row given in the Fisher name order
-        return prior.logps(x=row[prior_order])
+    def check_row(row):
+        # "" when the row (Fisher name order) is inside the MCMC prior
+        if not np.isfinite(prior.logps(x=row[prior_order])).all():
+            return 'prior'
+        return ''
 
-    drawn = draw_focused_rows(metadata['center'], root_matrix, prior_values, seed)
-    np.testing.assert_array_equal(drawn['rows'], bank_metadata['focused_rows'])
+    drawn = draw_focused_rows(
+        proposal={'kind': 'gaussian', 'center': metadata['center'],
+                  'root': root_matrix, 'root_of': 'covariance'},
+        check_row=check_row, seed=seed)
+    # rows to FOCUSED_REPLAY_RTOL (BLAS builds round center + L g by
+    # ~1e-14); the proposal indices and rejection counts stay exact
+    from shared_test_units.common import FOCUSED_REPLAY_RTOL
+    np.testing.assert_allclose(drawn['rows'], bank_metadata['focused_rows'],
+                               rtol=FOCUSED_REPLAY_RTOL, atol=0)
     if (drawn['proposal_indices'] != bank_metadata['proposal_indices']
             or drawn['rejected'] != bank_metadata['rejected']):
         raise ValueError('Fisher proposal indices or rejection accounting differs')
@@ -513,7 +674,7 @@ def provenance(probe, info, ladder, finer):
     project, CosmoLike, Cobaya, CAMB and the lsst_y1 data, build products
     and caches excluded (BUILD_SUFFIXES, .git, build/, __pycache__). The
     project yamls go to a separate 'raw_sources' entry: computation_identity()
-    drops it, so editing a yaml comment does not void the committed times,
+    drops it, so editing a yaml comment does not void the recorded times,
     while 'prior_physics_sha256' still catches a change of priors or
     physics. The candidate hashes and the thread counts complete the record.
 
@@ -600,7 +761,7 @@ def computation_identity(record):
       prior and physics hash, the candidate and finer settings and the
       thread counts. The test scripts, shared_test_units, the point samples
       and the project yaml text are left out: the preflight and the
-      committed times are checked against this part only.
+      recorded times are checked against this part only.
     """
     files = {}
     for path in sorted(record['files']):
@@ -946,16 +1107,41 @@ def validate_production(probe, info, like, record):
       ValueError naming the first control, or the prior/physics hash, that
       differs.
     """
-    current = info['likelihood'][like]
-    selected = record['selected_controls']
-    for key in NATIVE_NUMERICAL:
-        if current[key] != selected['likelihood'][key]:
-            raise ValueError(f'Production native {key} differs from the saved selection')
-    for key in LCDM_CAMB:
-        if info['theory']['camb']['extra_args'][key] != selected['camb'][key]:
-            raise ValueError(f'Production CAMB {key} differs from the saved selection')
+    differences = selection_differences(info, like, record)
+    if differences:
+        block, key, _, _ = differences[0]
+        raise ValueError(f'Production {block} {key} differs from the saved selection')
     if record['provenance']['prior_physics_sha256'] != provenance_support(probe):
         raise ValueError('Production prior or physics differs from the scored model')
+
+
+def selection_differences(info, like, record):
+    """List the controls of the example yaml that differ from a selection.
+
+    Arguments:
+      info = Cobaya input of the example, from configuration().
+      like = likelihood name, from configuration().
+      record = a results.json of --run (its 'selected_controls').
+
+    Returns:
+      a list of (yaml block, key, value in the example, selected value);
+      empty when the example runs the selection. The yaml block is
+      'likelihood: <like>' for a CosmoLike control and
+      'theory: camb: extra_args' for a CAMB one.
+    """
+    current = info['likelihood'][like]
+    selected = record['selected_controls']
+    differences = []
+    for key in NATIVE_NUMERICAL:
+        if current[key] != selected['likelihood'][key]:
+            differences.append(('likelihood: ' + like, key, current[key],
+                                selected['likelihood'][key]))
+    for key in LCDM_CAMB:
+        shipped = info['theory']['camb']['extra_args'][key]
+        if shipped != selected['camb'][key]:
+            differences.append(('theory: camb: extra_args', key, shipped,
+                                selected['camb'][key]))
+    return differences
 
 
 def provenance_support(probe):
@@ -978,9 +1164,11 @@ def provenance_support(probe):
 def committed(path):
     """Check that a file on disk equals its version in the last commit.
 
-    Timings and records are read only when they are committed, so a result
-    always points to a fixed, reviewable file. git show HEAD:<path> prints
-    the committed bytes, which must equal the bytes on disk.
+    --validate-production compares the example with the committed
+    selection only, so the shipped example is checked against a fixed,
+    reviewed record; warn_if_uncommitted uses the same comparison to
+    print a warning. git show HEAD:<path> prints the committed bytes,
+    which must equal the bytes on disk.
 
     Arguments:
       path = file inside the git repository that holds PROJECT.
@@ -997,7 +1185,105 @@ def committed(path):
     relative = path.resolve().relative_to(Path(root))
     saved = subprocess.check_output(['git', 'show', 'HEAD:' + str(relative)], cwd=root)
     if saved != path.read_bytes():
-        raise ValueError('Timing bytes must equal the committed HEAD record')
+        raise ValueError(f'{relative} differs from its version in the last commit (HEAD)')
+
+
+def warn_if_uncommitted(path):
+    """Print a warning when a record differs from its version in the last commit.
+
+    A run reads the records it or an earlier step wrote (timing.json, the
+    LCDM scores, results.json) whether or not they are committed: the
+    identity checks decide whether a record belongs to this computation.
+    The warning reminds the user that the record still needs a review and
+    a commit.
+
+    Arguments:
+      path = file inside the git repository that holds PROJECT.
+
+    Returns:
+      True when the bytes on disk equal the committed ones, else False
+      (the warning names the reason). It never raises.
+    """
+    try:
+        committed(path)
+    except Exception as error:
+        print(f'WARNING: {path} is read as it is on disk, not as committed '
+              f'({type(error).__name__}: {error}); review and commit it.',
+              flush=True)
+        return False
+    return True
+
+
+def receipt_problem(receipt_path, source, ladder, finer):
+    """Return why the runtime preflight receipt does not cover this computation.
+
+    Arguments:
+      receipt_path = preflight/runtime_preflight.json of the probe.
+      source = provenance() of the current computation.
+      ladder = (name, setting) pairs from candidates().
+      finer = the finer reference setting.
+
+    Returns:
+      None when the receipt has the computation identity of source and a
+      passing determinism entry with the same settings for every
+      candidate and for finer; otherwise the reason (text), which names
+      the stage to repeat.
+    """
+    if not receipt_path.is_file():
+        return f'{receipt_path} does not exist; run --preflight'
+    receipt = json.loads(receipt_path.read_text())
+    if computation_identity(receipt['provenance']) != computation_identity(source):
+        return 'Runtime preflight provenance differs; repeat --preflight'
+    for name, setting in ladder + [('finer', finer)]:
+        checked = receipt['runtime'].get(name)
+        if checked is None:
+            return f'{name}: no runtime preflight entry; repeat --preflight'
+        if (checked['settings_sha256'] != canonical(setting)
+                or not checked['repeat_change_revisit_bitwise']
+                or not checked['cross_thread_bitwise']):
+            return f'{name}: matching runtime and determinism preflight required'
+    return None
+
+
+def timing_problem(timing_path, source, ladder):
+    """Return why timing.json does not hold the times of this computation.
+
+    Arguments:
+      timing_path = timing.json of the probe.
+      source = provenance() of the current computation.
+      ladder = (name, setting) pairs from candidates().
+
+    Returns:
+      None when the file has the computation identity of source and ten
+      positive (CosmoLike, CAMB) pairs at w0wa and at the LCDM twins for
+      every candidate, with the same settings; otherwise the reason
+      (text), which names the stage to repeat.
+    """
+    import numpy as np
+    if not timing_path.is_file():
+        return f'{timing_path} does not exist; run --retime'
+    timing = json.loads(timing_path.read_text())
+    if computation_identity(timing['provenance']) != computation_identity(source):
+        return 'Timing provenance differs; use explicit --retime stage'
+    for name, setting in ladder:
+        record = timing['candidates'].get(name)
+        if record is None:
+            return f'{name}: no timing entry; repeat --retime'
+        if canonical(setting) != record['settings_sha256']:
+            return f'Timing settings hash differs: {name}'
+        for component_key in ('paired_seconds', 'lcdm_paired_seconds'):
+            costs = np.asarray(record[component_key])
+            if ((10, 2) != costs.shape or not np.isfinite(costs).all()
+                    or (costs <= 0).any()):
+                return f'{name}: require ten positive component pairs'
+        if record['component_order'] != ['CosmoLike', 'CAMB']:
+            return f'{name}: timing component order differs'
+        # The record names the warm-up and timing rows it was measured on
+        # (warmup_sha256, timing_rows_sha256). They are not checked: a
+        # candidate's cost depends on the code and the settings, and every
+        # candidate was timed on the same rows, so a new focused sample
+        # does not require new timings.
+    return None
 
 
 def affordable(scores, timing, ladder):
@@ -1005,7 +1291,7 @@ def affordable(scores, timing, ladder):
 
     Arguments:
       scores = focused prediction distances of every candidate.
-      timing = committed paired CosmoLike and CAMB seconds of every candidate.
+      timing = recorded paired CosmoLike and CAMB seconds of every candidate.
       ladder = (name, setting) pairs in the fixed order of the script.
 
     The base is the first candidate that passes at every focused row. A later
@@ -1163,15 +1449,16 @@ def lcdm_record():
     first the 50 broad/held points, then the 25 focused points; column 0 is
     Omega_m (checked against the point files) and column 2 the delta chi2.
     The record has the layout of results.json, so plot_records() draws the
-    LCDM and w0wa rows the same way. Every input must be committed.
+    LCDM and w0wa rows the same way. The inputs are read as they are on
+    disk; one that differs from the last commit gets a warning.
 
     Returns:
       dict with 'model_label', 'points', 'broad_label', 'selected',
       'focused_delta_chi2', 'broad' and 'omega_as_contours'.
 
     Raises:
-      ValueError when an input is not committed, the score table is not
-      75 x 4, or the scores and points are in a different order.
+      ValueError when the score table is not 75 x 4, or the scores and
+      points are in a different order.
     """
     import numpy as np
     source = TESTS / 'data_vector/accuracy_nmodels75_example2_seed137.txt'
@@ -1179,7 +1466,7 @@ def lcdm_record():
     focused_path = TESTS / 'nmodels_focused_example2.npz'
     contour_path = TESTS / 'fisher_reference/3x2pt/lcdm_accuracy_contours.json'
     for path in (source, broad_path, focused_path, contour_path):
-        committed(path)
+        warn_if_uncommitted(path)
     scores = np.loadtxt(source, ndmin=2)
     if (75, 4) != scores.shape:
         raise ValueError('LCDM saved scores require 75 rows and four columns')
@@ -1232,33 +1519,112 @@ def control_label(record, label):
             + str(controls) + '\nss/gs/gg/cap/tol_gg/tol_gs=' + str(local))
 
 
-def plot_records(paths, output):
-    """Draw the delta chi2 of each record against Omega_m and in (Omega_m, A_s).
+def figure_helpers():
+    """Import the shared plane helpers of shared_test_units.figures.
+
+    --plot runs without cocoa_test_utils, which otherwise puts the
+    cosmolike_core folder on sys.path; this function puts it there itself
+    (once) before the import.
+
+    Returns:
+      (resolve_pairs, pair_coordinates).
+    """
+    core = str(COCOA / 'external_modules/code/cosmolike_core')
+    if core not in sys.path:
+        sys.path.insert(0, core)
+    from shared_test_units.figures import pair_coordinates, resolve_pairs
+    return resolve_pairs, pair_coordinates
+
+
+def record_planes(records, pairs=None):
+    """Resolve the --pairs planes on the points of every record.
+
+    Arguments:
+      records = list of record dicts (results.json or lcdm_record()).
+      pairs = the --pairs text; None selects the default planes, keeping
+              those every record's points can build.
+
+    Returns:
+      list, one entry per plane: {'tokens': (x, y), 'labels': (x label,
+      y label), 'per_record': [resolve_pairs entry of each record]}.
+
+    Raises:
+      ValueError when a given pairs text does not resolve on a record, or
+      no plane is left.
+    """
+    resolve_pairs, _ = figure_helpers()
+    resolved = []
+    for record in records:
+        names = list(record['points']['focused'][0])
+        resolved.append(resolve_pairs(names=names, spec=pairs, params_info=RECORD_LABELS))
+    planes = []
+    for plane in resolved[0]:
+        per_record = []
+        for record_planes_list in resolved:
+            for candidate in record_planes_list:
+                if candidate['tokens'] == plane['tokens']:
+                    per_record.append(candidate)
+        if len(per_record) == len(records):
+            planes.append({'tokens': plane['tokens'], 'labels': plane['labels'],
+                           'per_record': per_record})
+    if not planes:
+        raise ValueError(f'No --pairs plane resolves on the points of every '
+                         f'record ({pairs})')
+    return planes
+
+
+def record_point_values(points, names):
+    """Return the 2D array (points, names) of a list of {name: value} points."""
+    import numpy as np
+    rows = []
+    for point in points:
+        rows.append([point[name] for name in names])
+    return np.asarray(rows, dtype=np.float64)
+
+
+def saved_record_contours(record):
+    """Return {(x, y): {'68': ..., '95': ...}} of the contours a record holds."""
+    saved = {}
+    if 'omega_as_contours' in record:
+        saved[OMEGA_AS_CONTOURS] = record['omega_as_contours']
+    if 'pair_contours' in record:
+        saved[tuple(record['pair_contours']['tokens'])] = record['pair_contours']
+    return saved
+
+
+def plot_records(paths, output, pairs=None):
+    """Draw the delta chi2 of each record against x and in each parameter plane.
 
     One figure row per record. Left panel: delta chi2 of the broad points
     (circles, MCMC setting; squares, postprocessing setting) and of the
-    focused points (triangles) against Omega_m, log scale, with LIMIT as a
-    dashed line. Right panel: the same points in the (Omega_m, 10^9 A_s)
-    plane, colored by delta chi2, with the 68% and 95% Fisher contours.
-    The legend sits above the left panel; the script fails if it overlaps it.
+    focused points (triangles) against the horizontal coordinate x of the
+    first plane, log scale, with LIMIT as a dashed line. Then one panel
+    per plane of --pairs (record_planes; default (Omega_m, 10^9 A_s), the
+    only default plane the LCDM points carry): the same points colored by
+    delta chi2, with the 68% and 95% Fisher contours when the record holds
+    them for that plane. The legend sits above the left panel; the script
+    fails if it overlaps it.
 
     Arguments:
-      paths = list of committed results.json paths; None = the saved LCDM
-              record (lcdm_record()).
+      paths = list of results.json paths (read as they are on disk; one
+              that differs from the last commit gets a warning); None = the
+              saved LCDM record (lcdm_record()).
       output = figure file to write.
+      pairs = the --pairs text, or None for the default planes.
 
     Returns:
       nothing. Writes output.
 
     Raises:
-      ValueError when a record is not committed, a score is nonfinite or
-      negative, the point counts differ, or the legend covers the data.
+      ValueError when a score is nonfinite or negative, the point counts differ, a plane does not resolve, or the
+      legend covers the data.
     """
     import numpy as np
     import matplotlib
     matplotlib.use('Agg')
     from matplotlib import pyplot as plt
     from matplotlib.colors import LogNorm
+    _, pair_coordinates = figure_helpers()
 
     matplotlib.rcParams['mathtext.fontset'] = 'stix'
     matplotlib.rcParams['font.family'] = 'STIXGeneral'
@@ -1284,7 +1650,7 @@ def plot_records(paths, output):
         if path is None:
             record = lcdm_record()
         else:
-            committed(path)
+            warn_if_uncommitted(path)
             record = json.loads(path.read_text())
         records.append(record)
         for label in record['broad']:
@@ -1293,15 +1659,27 @@ def plot_records(paths, output):
     values = np.asarray(values)
     if not np.isfinite(values).all() or (values < 0).any():
         raise ValueError('Plot scores must be finite and nonnegative')
+    planes = record_planes(records, pairs)
     floor = max(min(float(values.min()), LIMIT) / 3, 1.e-12)
     ceiling = max(float(values.max()), LIMIT) * 3
     norm = LogNorm(vmin=1.e-4, vmax=1.)
-    fig, axes = plt.subplots(len(records), 2, figsize=(11.25, 4.17 * len(records)),
+    # one score column and one column per plane; the width per column is
+    # that of the two-column figure
+    ncols = 1 + len(planes)
+    fig, axes = plt.subplots(len(records), ncols,
+                             figsize=(11.25 * ncols / 2, 4.17 * len(records)),
                              squeeze=False, constrained_layout=True)
     for row, record in enumerate(records):
         points = record['points']
         focused = points['focused']
         broad = points['broad']
+        names = list(focused[0])
+        broad_values = record_point_values(broad, names)
+        focused_values = record_point_values(focused, names)
+        # the horizontal coordinate of the score panel: x of the first plane
+        first = planes[0]['per_record'][row]
+        broad_x, _ = pair_coordinates(pair=first, values=broad_values)
+        focused_x, _ = pair_coordinates(pair=first, values=focused_values)
         focused_scores = record['focused_delta_chi2'][record['selected']]
         for label, marker in [('selected', 'o'), ('post', 's')]:
             if label not in record['broad']:
@@ -1309,77 +1687,119 @@ def plot_records(paths, output):
             scores = np.asarray(record['broad'][label]['delta_chi2'])
             if (len(broad),) != scores.shape or 25 != len(focused):
                 raise ValueError('Score plot requires 25 focused rows and one score per broad row')
-            # Omega_m of every broad point, in row order
-            omega = [point['omegam'] for point in broad]
-            axes[row, 0].scatter(omega, np.maximum(scores, floor), c=scores,
+            axes[row, 0].scatter(broad_x, np.maximum(scores, floor), c=scores,
                                  norm=norm, cmap='viridis', marker=marker,
                                  label=(record.get('broad_label', 'Broad prior') +
                                         (' (MCMC)' if label == 'selected'
                                          else ' (postprocess)')))
-        all_points = broad + focused
-        # one 1-D array in the order of all_points: broad scores, then focused
+        # one 1-D array in the order broad, then focused
         all_scores = np.concatenate([record['broad']['selected']['delta_chi2'],
                                      focused_scores])
-        # the x values are the Omega_m of every focused point
-        axes[row, 0].scatter([point['omegam'] for point in focused],
-                             np.maximum(focused_scores, floor), c=focused_scores,
-                             marker='^', norm=norm, cmap='viridis',
+        axes[row, 0].scatter(focused_x, np.maximum(focused_scores, floor),
+                             c=focused_scores, marker='^', norm=norm, cmap='viridis',
                              label='Fisher-focused (MCMC)')
-        for start, stop, marker in [(0, len(broad), 'o'), (len(broad), len(all_points), '^')]:
-            shown = all_points[start:stop]
-            # x = Omega_m and y = 10^9 A_s of every shown point
-            colored = axes[row, 1].scatter(
-                [point['omegam'] for point in shown],
-                [point['As_1e9'] for point in shown],
-                c=all_scores[start:stop], norm=norm, cmap='viridis', marker=marker)
-        contour = record['omega_as_contours']
-        for probability, style in [('68', '-'), ('95', '--')]:
-            line = np.asarray(contour[probability])
-            axes[row, 1].plot(line[:, 0], line[:, 1], color='black',
-                              linewidth=1.8, linestyle=style)
+        saved = saved_record_contours(record)
+        for column, plane in enumerate(planes, start=1):
+            entry = plane['per_record'][row]
+            end = len(broad) + len(focused)
+            for start, stop, marker, shown in [(0, len(broad), 'o', broad_values),
+                                               (len(broad), end, '^', focused_values)]:
+                # (x, y) of every shown point in the plane
+                x, y = pair_coordinates(pair=entry, values=shown)
+                colored = axes[row, column].scatter(
+                    x, y, c=all_scores[start:stop], norm=norm, cmap='viridis',
+                    marker=marker)
+            contour = saved.get(tuple(plane['tokens']))
+            if contour is not None:
+                for probability, style in [('68', '-'), ('95', '--')]:
+                    line = np.asarray(contour[probability])
+                    axes[row, column].plot(line[:, 0], line[:, 1], color='black',
+                                           linewidth=1.8, linestyle=style)
+            axes[row, column].set_ylabel(plane['labels'][1], fontsize=24)
+            axes[row, column].set_xlabel(plane['labels'][0], fontsize=24)
         axes[row, 0].axhline(LIMIT, color='black', linestyle='--')
         axes[row, 0].set_yscale('log')
         axes[row, 0].set_ylim(floor, ceiling)
         axes[row, 0].set_ylabel(r'$\Delta\chi^2$', fontsize=24)
         axes[row, 0].set_title(record['model_label'], fontsize=19)
-        axes[row, 1].set_ylabel(r'$10^9 A_s$', fontsize=24)
+        axes[row, 0].set_xlabel(planes[0]['labels'][0], fontsize=24)
         for axis in axes[row]:
-            axis.set_xlabel(r'$\Omega_m$', fontsize=24)
             axis.tick_params(axis='both', labelsize=19)
         legend = axes[row, 0].legend(loc='lower center', bbox_to_anchor=(.5, 1.06),
                                      frameon=False, fontsize=12, ncol=3)
         fig.canvas.draw()
         if legend.get_window_extent().overlaps(axes[row, 0].get_window_extent()):
             raise ValueError('Legend overlaps the score panel')
-    fig.colorbar(colored, ax=axes[:, 1], label=r'$\Delta\chi^2$', extend='both')
+    fig.colorbar(colored, ax=axes[:, 1:], label=r'$\Delta\chi^2$', extend='both')
     fig.savefig(output, dpi=180)
     plt.close(fig)
 
 
-def contours(probe, metadata):
-    """Return the 68% and 95% Fisher ellipses in the (Omega_m, 10^9 A_s) plane.
+def record_contours(probe, metadata, pairs=None):
+    """Return the record entry with the Fisher ellipses of the first plane.
 
-    Takes the 2 x 2 block of the bounded Fisher covariance for omegam and
-    As_1e9. With that block C = L L^T (Cholesky), the points center + r L u,
-    u on the unit circle, form the ellipse of squared distance r^2; r^2 is
-    the chi2 quantile with two degrees of freedom (2.28 at 68%, 5.99 at
-    95%).
+    The plane is the first one of --pairs that the Fisher names build
+    (resolve_pairs; default omegam:As_1e9). Its ellipses are saved under
+    'omega_as_contours' for the plane OMEGA_AS_CONTOURS, else under
+    'pair_contours' together with the two names.
 
     Arguments:
       probe = 'shear' or '3x2pt'.
       metadata = reference.json contents (names and center).
+      pairs = the --pairs text, or None for the default planes.
 
     Returns:
-      {'68': 257 [Omega_m, 10^9 A_s] pairs, '95': 257 pairs}; the first and
-      last pair coincide, so the curve is closed.
+      {'omega_as_contours': contours} or {'pair_contours': {'tokens':
+      [x, y], '68': ..., '95': ...}}; {} when no plane resolves.
+    """
+    resolve_pairs, _ = figure_helpers()
+    planes = resolve_pairs(names=metadata['names'], spec=pairs)
+    if not planes:
+        return {}
+    plane = planes[0]
+    ellipses = contours(probe, metadata, plane)
+    if OMEGA_AS_CONTOURS == tuple(plane['tokens']):
+        return {'omega_as_contours': ellipses}
+    ellipses['tokens'] = list(plane['tokens'])
+    return {'pair_contours': ellipses}
+
+
+def contours(probe, metadata, plane=None):
+    """Return the 68% and 95% Fisher ellipses in one parameter plane.
+
+    Takes the 2 x 2 block C of the bounded Fisher covariance for the two
+    columns of the plane, mapped to the plotted coordinates as T C T^T
+    (resolve_pairs; T is the identity for two plain columns, so the block
+    is used as it is). With that matrix = L L^T (Cholesky), the points
+    center + r L u, u on the unit circle, form the ellipse of squared
+    distance r^2; r^2 is the chi2 quantile with two degrees of freedom
+    (2.28 at 68%, 5.99 at 95%).
+
+    Arguments:
+      probe = 'shear' or '3x2pt'.
+      metadata = reference.json contents (names and center).
+      plane = one entry of resolve_pairs on metadata['names']; None
+              selects (omegam, As_1e9).
+
+    Returns:
+      {'68': 257 [x, y] pairs, '95': 257 pairs}; the first and last pair
+      coincide, so the curve is closed.
     """
     import numpy as np
     from scipy.stats import chi2
+    resolve_pairs, _ = figure_helpers()
     names = metadata['names']
+    if plane is None:
+        plane = resolve_pairs(names=names, spec=':'.join(OMEGA_AS_CONTOURS))[0]
     covariance = np.loadtxt(REFERENCE / probe / 'bounded_covariance.txt')
-    indices = [names.index('omegam'), names.index('As_1e9')]
+    indices = list(plane['columns'])
     covariance = covariance[np.ix_(indices, indices)]
     center = np.asarray(metadata['center'])[indices]
+    transform = plane['transform']
+    if not np.array_equal(transform, np.eye(2)):
+        # a plane with an alias: the plotted covariance and center
+        covariance = transform @ covariance @ transform.T
+        center = transform @ center
     angle = np.linspace(0, 2 * np.pi, 257)
     circle = np.array([np.cos(angle), np.sin(angle)])
     root = np.linalg.cholesky(covariance)
@@ -1398,28 +1818,44 @@ def main():
     thread checks; --plot, --points and --validate-production return early;
     otherwise the configuration, the ladder, the LCDM start check, the point
     banks and the provenance are prepared, and --preflight, --retime or
-    --run follows. --run requires the committed preflight receipt and
-    timing.json of the same provenance.
+    --run follows. --run requires the preflight receipt and timing.json of
+    the same computation identity (committed or not; a warning names a
+    file that differs from the last commit). --check-receipts prints
+    whether each receipt matches the current computation and returns.
 
     Returns:
       nothing. With MPI, only rank 0 writes files and prints.
 
     Raises:
       SystemExit (argparse) for an invalid option combination; ValueError
-      when a thread variable, the preflight receipt, the committed timings
+      when a thread variable, the preflight receipt, the recorded timings
       or the reference stability fail their checks.
     """
     parser = argparse.ArgumentParser()
     parser.add_argument('--probe', choices=tuple(PROBES), default='shear')
     modes = parser.add_mutually_exclusive_group(required=True)
-    for option in ('dry-run', 'preflight', 'points', 'retime', 'run', 'plot', 'validate-production'):
+    for option in ('dry-run', 'preflight', 'points', 'retime', 'run', 'plot',
+                   'validate-production', 'apply-selection', 'replay',
+                   'check-receipts'):
         modes.add_argument('--' + option, action='store_true')
     modes.add_argument('--worker', type=Path)
     parser.add_argument('--output', type=Path, default=OUTPUT)
     parser.add_argument('--fisher-input', type=Path)
     parser.add_argument('--lcdm-record', type=Path)
+    parser.add_argument('--lcdm-example', type=Path, default=None,
+                        help='LCDM example yaml (default mcmc/EXAMPLE_MCMC1.yaml shear, '
+                             'EXAMPLE_MCMC2.yaml 3x2pt)')
+    parser.add_argument('--pairs', default=None,
+                        help='Parameter planes x:y,... of the records and the --plot '
+                             'figure (default omegam:As_1e9,w:wa; planes the points '
+                             'lack are left out)')
     parser.add_argument('--mpi', action='store_true',
                         help='Split --preflight and --run evaluations over MPI ranks')
+    parser.add_argument('--yaml', type=Path, default=None,
+                        help='--apply-selection: yaml to write (default the example, '
+                             'mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)')
+    parser.add_argument('--change-log', type=Path, default=None,
+                        help='--apply-selection: tab-separated log of every change')
     args = parser.parse_args()
     # A worker process evaluates one request and never touches MPI; it can
     # inherit the launcher's variables, so it runs before the MPI checks.
@@ -1438,13 +1874,14 @@ def main():
         parser.error('Use --mpi when the script runs under mpirun')
     if args.mpi and not (args.preflight or args.run):
         parser.error('--mpi splits only --preflight and --run; --retime runs in one '
-                     'process so no other rank shares the machine while committed '
+                     'process so no other rank shares the machine while the '
                      'times are measured')
     if args.plot:
         if '3x2pt' != args.probe:
             parser.error('--plot currently compares tracked 3x2pt LCDM and w0wa records')
         plot_records([args.lcdm_record, args.output / args.probe / 'results.json'],
-                     args.output / args.probe / 'lcdm_w0wa_accuracy.png')
+                     args.output / args.probe / 'lcdm_w0wa_accuracy.png',
+                     pairs=args.pairs)
         return
     for key in ('OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS',
                 'NUMEXPR_NUM_THREADS'):
@@ -1461,14 +1898,65 @@ def main():
                    output=REFERENCE / args.probe)
         return
     info, like = configuration(args.probe)
-    ladder, finer = candidates(info, like, args.probe)
+    ladder, finer = candidates(info, like, args.probe, args.lcdm_example)
     if args.validate_production:
         record_path = args.output / args.probe / 'results.json'
         committed(record_path)
         validate_production(args.probe, info, like, json.loads(record_path.read_text()))
         print('Production numerical controls equal the committed selection')
         return
-    lcdm_start = verify_lcdm_start(args.probe)
+    if args.apply_selection:
+        # the record of --output, committed or not (a new --run): its
+        # selected controls are the new defaults of the w0wa example
+        from apply_selected_settings import apply_settings
+        record_path = args.output / args.probe / 'results.json'
+        record = json.loads(record_path.read_text())
+        target = args.yaml
+        if target is None:
+            target = PROJECT / 'mcmc' / f'EXAMPLE_MCMC{PROBES[args.probe]}.yaml'
+        # only the controls whose selected value differs from the value the
+        # example runs with (its own or the class yaml default) are written;
+        # a control left to the class yaml stays there when it is unchanged
+        native = {}
+        camb = {}
+        for block, key, _, selected in selection_differences(info, like, record):
+            if block.startswith('likelihood'):
+                native[key] = selected
+            else:
+                camb[key] = selected
+        selection = f'test_w0wa_accuracy.py --run ({args.probe})'
+        if not native and not camb:
+            print(f'{target} runs the selection of {record_path}')
+        if native:
+            apply_settings(target, ('likelihood', like), native, selection, args.change_log)
+        if camb:
+            apply_settings(target, ('theory', 'camb', 'extra_args'), camb, selection,
+                           args.change_log)
+        return
+    if args.check_receipts:
+        # no model runs: the provenance of the current computation is
+        # compared with the identity recorded in each receipt; the two
+        # lines are read by run_end_to_end.sh ("match" or "repeat")
+        source = provenance(args.probe, info, ladder, finer)
+        out = args.output.resolve() / args.probe
+        checks = [('preflight', receipt_problem(
+                       out / 'preflight' / 'runtime_preflight.json', source, ladder,
+                       finer)),
+                  ('timing', timing_problem(out / 'timing.json', source, ladder))]
+        for label, problem in checks:
+            if problem is None:
+                print(f'w0wa receipts {args.probe}: {label} match')
+            else:
+                print(f'w0wa receipts {args.probe}: {label} repeat: {problem}')
+        return
+    if args.replay:
+        # bank() redraws both banks from the certified reference with the
+        # shared draw and requires the committed rows (no model runs)
+        points = bank(args.probe, info)
+        print(f'{args.probe}: replayed {len(points["focused"])} focused and '
+              f'{len(points["broad"])} broad rows of the committed banks')
+        return
+    lcdm_start = verify_lcdm_start(args.probe, args.lcdm_example)
     if args.dry_run:
         print(json.dumps({'configuration': info, 'candidates': ladder, 'finer': finer,
                           'frozen_lcdm_start': lcdm_start},
@@ -1489,48 +1977,28 @@ def main():
     # --retime writes this file under the same --output folder
     timing_path = out / 'timing.json'
     receipt_path = args.output / args.probe / 'preflight' / 'runtime_preflight.json'
-    receipt = json.loads(receipt_path.read_text())
-    if computation_identity(receipt['provenance']) != computation_identity(source):
-        raise ValueError('Runtime preflight provenance differs; repeat --preflight')
-    for name, setting in ladder + [('finer', finer)]:
-        checked = receipt['runtime'][name]
-        if (checked['settings_sha256'] != canonical(setting)
-                or not checked['repeat_change_revisit_bitwise']
-                or not checked['cross_thread_bitwise']):
-            raise ValueError(f'{name}: matching runtime and determinism preflight required')
+    problem = receipt_problem(receipt_path, source, ladder, finer)
+    if problem is not None:
+        raise ValueError(problem)
     if args.run:
-        committed(timing_path)
+        # the identity check decides; an uncommitted file only warns
+        problem = timing_problem(timing_path, source, ladder)
+        if problem is not None:
+            raise ValueError(problem)
+        warn_if_uncommitted(timing_path)
         timing = json.loads(timing_path.read_text())
-        if computation_identity(timing['provenance']) != computation_identity(source):
-            raise ValueError('Timing provenance differs; use explicit --retime stage')
-        for name, setting in ladder:
-            record = timing['candidates'][name]
-            if canonical(setting) != record['settings_sha256']:
-                raise ValueError(f'Timing settings hash differs: {name}')
-            import numpy as np
-            for component_key in ('paired_seconds', 'lcdm_paired_seconds'):
-                costs = np.asarray(record[component_key])
-                if ((10, 2) != costs.shape or not np.isfinite(costs).all()
-                        or (costs <= 0).any()):
-                    raise ValueError(f'{name}: require ten positive component pairs')
-            if record['component_order'] != ['CosmoLike', 'CAMB']:
-                raise ValueError(f'{name}: timing component order differs')
-            # The record names the warm-up and timing rows it was measured on
-            # (warmup_sha256, timing_rows_sha256). They are not checked: a
-            # candidate's cost depends on the code and the settings, and every
-            # candidate was timed on the same rows, so a new focused sample
-            # does not require new timings.
     out.mkdir(parents=True, exist_ok=True)
     if args.retime:
         timing = {'provenance': source, 'candidates': {}}
-        # The same ten rows at w0wa and at w0 = -1, wa = 0 (LCDM), each after
+        # The same ten rows at w0wa and at their LCDM twins (w0 = -1, wa = 0:
+        # the values the LCDM example fixes, lcdm_twin_values), each after
         # one warm-up; every setting gives two timing jobs.
+        twin = lcdm_twin_values(args.probe, info, args.lcdm_example)
         lcdm = deepcopy(points['focused'][1:11])
         for point in lcdm:
-            point['w'] = -1.0
-            point['w0pwa'] = -1.0
+            point.update(twin)
         lcdm_warmup = deepcopy(points['focused'][0])
-        lcdm_warmup.update(w=-1.0, w0pwa=-1.0)
+        lcdm_warmup.update(twin)
         jobs = []
         for name, setting in ladder:
             jobs.append({'probe': args.probe, 'setting': setting,
@@ -1619,7 +2087,9 @@ def main():
         timing['candidates'][selected]['lcdm_paired_seconds'], axis=0)
     report = {'model_label': 'w0wa ' + args.probe,
               'points': {'focused': points['focused'], 'broad': points['broad']},
-              'omega_as_contours': contours(args.probe, points['metadata']),
+              # the contours of the first --pairs plane, under the key
+              # record_contours chooses ('omega_as_contours' by default)
+              **record_contours(args.probe, points['metadata'], args.pairs),
               'lcdm_selected_over_base_component_cost':
               (lcdm_selected / lcdm_base).tolist(),
               'provenance': source, 'base': base, 'selected': selected,

@@ -12,27 +12,41 @@ nonlimber_tolerance_gg and nonlimber_tolerance_gs set the two tolerances,
 and 0 removes the exit. The Fourier-space data vectors never take the exit,
 so in Fourier space only the cap is scanned.
 
-What the scan decides. The scan reports the error of every setting at the
-broad points (points drawn over the whole prior, far from the fiducial
-cosmology included) and chooses the postprocessing non-Limber setting: the
+Words used below. A setting is one row of the scan: a cap and a pair of
+tolerances. The test sample is the set of points the run evaluates;
+--bank names it:
+  - the focused sample: 25 points near the fiducial cosmology, where the
+    chains spend their time (tests/nmodels_focused_example2.npz: 13
+    inside the joint 68% region of the Fisher approximation of cosmology
+    and nuisance parameters, 12 between its 68% and 95% regions);
+  - the broad sample: 50 points drawn over the whole prior, far from the
+    fiducial cosmology included (tests/nmodels_points_example2.npz).
+
+What the scan decides. On the focused sample it chooses the MCMC
+setting, the default the Lambda-CDM class yamls ship (golden rule 1: the
+cheapest setting accurate enough where the chains spend their time).
+Every row is eligible, the shipped setting included: the selection can
+lower the default as well as raise it. --apply-selection then writes the
+choice into the class yamls of NONLIMBER_DEFAULTS and into every example
+or benchmark yaml that pins the keys. On the broad sample it reports the
+error of every setting and chooses the postprocessing setting: the
 setting used to evaluate chain samples again after an MCMC (for example
-with Cobaya's post), when only the accuracy changes. It does not choose
-the value the examples ship. The shipped MCMC setting comes from the
-focused points (points near the fiducial cosmology, where the chains
-spend their time); the broad points never set it. A postprocessing
-setting must be at least as strict as the MCMC setting it follows, so
-only those rows can be chosen (selection rule, step 1).
+with Cobaya's post), when only the accuracy changes. The broad points
+never set the MCMC setting. A postprocessing setting must be at least as
+strict as the MCMC setting it follows, so only those rows can be chosen
+(selection rule, step 1). Run the focused sample first: the broad
+selection reads the MCMC setting the class yaml ships.
 
 The grid. At cap 225 the two exits are tested independently and together.
 Caps 300 and 400 are evaluated with both exits disabled. The reference is the exit
 off, tolerances (0, 0), at the cap REFERENCE_CAP; it is itself one of the
 scanned settings.
 
-The points. The 50 points of the project's N-random-models check
-(tests/nmodels_points_example2.npz), independent of the reference vectors. In projects that draw part of the
-points with Omega_m, A_s and the lens biases held at the fiducial (the
-archive's "held" flags), the held and the drawn points are reported
-separately.
+The points. The 25 focused or the 50 broad points of the project's
+N-random-models check, independent of the reference vectors. In projects
+that draw part of the broad points with Omega_m, A_s and the lens biases
+held at the fiducial (the archive's "held" flags), the held and the drawn
+points are reported separately; the focused points have no held points.
 
 The statistic. At each point and setting
 
@@ -63,7 +77,7 @@ this shows that the setter path reproduces the likelihood and that no
 setting leaks into the next point.
 
 The time. The cosmolike time per evaluation is the wall time of one
-data-vector computation after the table refresh, averaged over the 50
+data-vector computation after the table refresh, averaged over the
 points. Every setting is timed at the same points, in the same process,
 with the same OpenMP thread count; the order of the settings rotates from
 point to point, and the first point of each process runs one untimed pass
@@ -74,8 +88,9 @@ into cosmolike). The times are reported in the record for information
 only: the selection rule below never reads them, because a timing changes
 with the load of the machine and a rerun must select the same setting.
 
-The selection rule for the postprocessing setting:
-  1. a setting is eligible when it is at least as strict as the setting
+The selection rule, the same on both samples except step 1:
+  1. on the focused sample every setting is eligible. On the broad sample
+     a setting is eligible when it is at least as strict as the setting
      the Lambda-CDM example ships: cap >= the example's cap, gg tolerance
      <= the example's, gs tolerance <= the example's (0, the exit off, is
      the strictest tolerance). Looser settings stay in the table with their
@@ -88,35 +103,56 @@ The selection rule for the postprocessing setting:
      compared before the gs tolerance because the clustering non-Limber
      block costs most;
   3. a setting passes when its delta chi2 is below DELTA_CHI2_LIMIT at
-     every one of the 50 points;
+     every point of the sample;
   4. the selected setting is the first passing setting of the selection
      order;
   5. when no eligible setting passes, the selected setting is the eligible
-     one with the smallest median delta chi2 over the 50 points (a tie goes
+     one with the smallest median delta chi2 over the points (a tie goes
      to the earlier setting of the order), and a warning that lists every
      point at or above DELTA_CHI2_LIMIT for that setting is printed and
      written to the record. The script still selects; it does not fail.
-The reference (cap REFERENCE_CAP, both exits off) is eligible whenever the
-example's cap is at most REFERENCE_CAP, and it has delta chi2 = 0 at every
-point, so step 4 then always finds a setting (at worst the reference);
-step 5 keeps the rule the same as in the other accuracy scans of the
-project. The script stops before the scan when no row is eligible.
+The reference (cap REFERENCE_CAP, both exits off) is eligible on the
+focused sample, and on the broad sample whenever the example's cap is at
+most REFERENCE_CAP; it has delta chi2 = 0 at every point, so step 4 then
+always finds a setting (at worst the reference); step 5 keeps the rule
+the same as in the other accuracy scans of the project. The script stops
+before the scan when no row is eligible.
 
-The verdict (the exit status) is separate from the selection: it requires
-the Lambda-CDM example setting to occur in the scan and its maximum delta
-chi2 to remain below 0.2 against the higher-cap reference.
+The exit status. On the focused sample it is 0 when a setting passes at
+every focused point (the reference always does) and 1 otherwise. On the
+broad sample it is 0 once every point has a result: broad-point failures
+are reported, they do not reject the MCMC setting. Both records also state
+the measured errors of the shipped Lambda-CDM example setting.
 
-Output: a text record, tests/data_vector/nonlimber_settings_scan.txt, with
-the settings of the run, the table and the postprocessing choice; the same
-text is printed.
+Output: a text record with the settings of the run, the table and the
+choice; the same text is printed. The default record of each sample:
+tests/data_vector/nonlimber_settings_scan_focused.txt (focused) and
+tests/data_vector/nonlimber_settings_scan.txt (broad); --record PATH
+writes another file (for example in a run folder).
+
+Publishing without a copy step (no scan, no model):
+  - --apply-selection PATH: the MCMC setting of a focused record becomes
+    the default. It is written into the class yamls of NONLIMBER_DEFAULTS
+    and every example or benchmark yaml that pins the keys
+    (apply_selected_settings.apply_defaults; the w0wa examples and the
+    snapshots of PINNED_EXCLUDED keep their values), each change logged
+    with --change-log FILE, and the record is copied onto the focused
+    record. A changed default prints a line that starts with "CHANGED".
+  - --install-record PATH: copies a broad record onto --record (default
+    the committed broad record) and prints whether the postprocessing
+    choice changed (a line that starts with "CHANGED"). The postprocessing
+    setting is not a yaml default: the installed record is its published
+    place, and the README (the non-Limber early-exit section) quotes it.
 
 Run from the Cocoa/ folder, with the cocoa environment active and
 start_cocoa.sh sourced, either in one process or with the points split over
 MPI processes:
 
-    python projects/<project>/tests/data_vector/nonlimber_settings_scan.py
+    python projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
+        --bank focused
     OMP_NUM_THREADS=5 mpirun -n 2 --bind-to none python -m mpi4py \\
-        projects/<project>/tests/data_vector/nonlimber_settings_scan.py --mpi
+        projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
+        --mpi --bank broad
 """
 
 import os
@@ -151,6 +187,7 @@ import numpy as np
 from shared_test_units.suites import (
     nmodels_current_info,
     nmodels_draw,
+    nmodels_focused_points,
 )
 # _interface imports the project's compiled interface; _masked_vector_fn
 # returns the function that reads the masked theory vector the likelihood
@@ -223,12 +260,171 @@ RECORDED_LIKELIHOOD_KEYS = (
     "nonlimber_tolerance_gg",
 )
 
-# The record, next to this script; rewritten by every complete run.
-RECORD_FILE = os.path.join(
-    TESTS_DIR,
-    "data_vector",
-    "nonlimber_settings_scan.txt",
+# The published record of each test sample, next to this script.
+RECORD_FILES = {
+    "focused": os.path.join(
+        TESTS_DIR,
+        "data_vector",
+        "nonlimber_settings_scan_focused.txt",
+    ),
+    "broad": os.path.join(
+        TESTS_DIR,
+        "data_vector",
+        "nonlimber_settings_scan.txt",
+    ),
+}
+# The record line that names the choice of each test sample.
+SELECTION_PREFIXES = {
+    "focused": "# selected MCMC setting: ",
+    "broad": "# selected postprocessing setting: ",
+}
+# The likelihood classes whose MCMC default the focused selection sets: the
+# classes of the scanned N-models example (combo_3x2pt) and the 2x2pt class,
+# which runs the same non-Limber clustering and lensing blocks. The cosmic
+# shear class has no non-Limber spectrum, so its values are left as they are.
+NONLIMBER_DEFAULTS = (
+    "lsst_y1.combo_3x2pt",
+    "lsst_y1.combo_2x2pt",
 )
+
+
+def install_record(
+    source,  # a record of a broad scan (for example in a run folder)
+    target,  # the record it replaces (by default the committed one)
+):
+    """Copy a broad scan record onto the published one and compare the choices.
+
+    Returns:
+      0; a changed choice (or a replaced record that named none) is
+      printed on a line that starts with "CHANGED".
+
+    Raises:
+      ValueError when source names no selected postprocessing setting.
+    """
+    import shutil
+
+    new = recorded_selection(path=source, bank="broad")
+    if new is None:
+        raise ValueError(f"{source} names no selected postprocessing setting")
+    old = recorded_selection(path=target, bank="broad")
+    if os.path.abspath(source) != os.path.abspath(target):
+        shutil.copyfile(source, target)
+        print(f"Installed {target}", flush=True)
+    if new == old:
+        print(f"Postprocessing setting unchanged: {new}", flush=True)
+        return 0
+    print(f"CHANGED: postprocessing setting {new}; replaced record: {old}. "
+          "The README non-Limber early-exit section quotes it.", flush=True)
+    return 0
+
+
+def recorded_selection(
+    path,  # a record of this script
+    bank="broad",  # the test sample of the record
+):
+    """Return the selected setting of a record, or None.
+
+    Arguments:
+      path = a record of this script.
+      bank = "focused" (the MCMC setting) or "broad" (the postprocessing
+             setting).
+
+    Returns:
+      the text after SELECTION_PREFIXES[bank] (for example
+      "lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001,
+      nonlimber_tolerance_gg 0.0001"), or None when the file is missing
+      or names no selection (a record of an older version of this script).
+    """
+    prefix = SELECTION_PREFIXES[bank]
+    if not os.path.isfile(path):
+        return None
+    with open(path) as handle:
+        for line in handle:
+            if line.startswith(prefix):
+                return line[len(prefix):].strip()
+    return None
+
+
+def parse_selection(text):
+    """Turn the text of a selected setting into likelihood values.
+
+    Arguments:
+      text = "lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001,
+             nonlimber_tolerance_gg 0.0001" (recorded_selection).
+
+    Returns:
+      {key: value} for SHIPPED_KEYS: the cap as int, the tolerances as
+      float.
+
+    Raises:
+      ValueError when a key of SHIPPED_KEYS is missing or repeated.
+    """
+    values = {}
+    for item in text.split(","):
+        # each item is "<key> <value>"; split() drops the spaces around it
+        words = item.split()
+        if 2 != len(words) or words[0] not in SHIPPED_KEYS or words[0] in values:
+            raise ValueError(
+                f"cannot read the setting {text!r}: one '<key> <value>' item "
+                f"per key of {SHIPPED_KEYS} is required")
+        if "lmax_nonlimber" == words[0]:
+            values[words[0]] = int(words[1])
+        else:
+            values[words[0]] = float(words[1])
+    if len(values) != len(SHIPPED_KEYS):
+        raise ValueError(f"the setting {text!r} lacks a key of {SHIPPED_KEYS}")
+    return values
+
+
+def apply_selection(
+    source,  # a focused record (for example in a run folder)
+    target,  # the published focused record
+    project,  # project folder whose yamls are written
+    change_log,  # tab-separated log of every yaml change, or None
+):
+    """Make the MCMC setting of a focused record the default, then publish it.
+
+    Steps:
+      1. read the selected MCMC setting of source;
+      2. write it into the class yamls of NONLIMBER_DEFAULTS and into
+         every example or benchmark yaml that pins one of the keys
+         (apply_selected_settings.apply_defaults);
+      3. copy source onto target.
+
+    Returns:
+      0; a changed default prints a line that starts with "CHANGED".
+
+    Raises:
+      ValueError when source names no selected MCMC setting.
+    """
+    import shutil
+
+    # apply_selected_settings.py sits next to this script (the folder
+    # Python puts first on the import path when it runs a script)
+    from apply_selected_settings import apply_defaults
+
+    text = recorded_selection(path=source, bank="focused")
+    if text is None:
+        raise ValueError(f"{source} names no selected MCMC setting")
+    values = parse_selection(text)
+    made = apply_defaults(
+        project=project,
+        likelihoods=NONLIMBER_DEFAULTS,
+        values=values,
+        selection="nonlimber_settings_scan.py --bank focused",
+        change_log=change_log,
+    )
+    if os.path.abspath(source) != os.path.abspath(target):
+        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+        shutil.copyfile(source, target)
+        print(f"Installed {target}", flush=True)
+    if made:
+        print(f"CHANGED: MCMC non-Limber default is now {text} ({len(made)} yaml "
+              "lines). The README non-Limber early-exit section quotes it.",
+              flush=True)
+    else:
+        print(f"MCMC non-Limber default unchanged: {text}", flush=True)
+    return 0
 
 
 def sha256_of_file(path):
@@ -338,15 +534,23 @@ def vector_reader(model):
     return ci, read_vector, precision, space
 
 
-def load_scan_inputs():
-    """Load the N-models example configuration and its 50 stored points.
+def load_scan_inputs(
+    bank,  # the test sample: "focused" or "broad"
+):
+    """Load the N-models example configuration and the points of one sample.
 
     The configuration is the one the N-random-models check builds its
     ordinary model from: the example yaml as its samplers run it
     (NMODELS_CURRENT_PRIOR projects) or the frozen example configuration.
-    The points come from the registered, checksum-verified AX99 input table;
-    the archive's "held" flags mark the points drawn with Omega_m, A_s and
-    the lens biases at the fiducial (all False when the project has none).
+    The points are the values of a pinned N-models point table: the 25
+    focused points (NMODELS_FOCUSED_POINT_TABLES, read and checked by
+    nmodels_focused_points) or the 50 broad points of the AX99 input
+    table (NMODELS_POINT_TABLES). The broad table's "held" flags mark
+    the points drawn with Omega_m, A_s and the lens biases at the fiducial
+    (all False when the project has none, and for the focused points).
+
+    Arguments:
+      bank = "focused" or "broad", the value of the --bank option.
 
     Returns:
       dict with
@@ -356,13 +560,21 @@ def load_scan_inputs():
         "configuration"  = the configuration file, relative to the project;
         "archive"        = the archive path, relative to the project;
         "archive_sha256" = the archive's SHA-256 digest;
-        "points"         = list of 50 {sampled name: value} dictionaries;
-        "held"           = boolean array (50,), True for a held point.
+        "bank"           = the test sample, "focused" or "broad";
+        "points"         = list of {sampled name: value} dictionaries, 25
+                           (focused) or 50 (broad);
+        "held"           = boolean array (n_points,), True for a held point.
 
     Raises:
+      ValueError when bank is neither "focused" nor "broad";
       FileNotFoundError when the archive is missing;
       ValueError when the archive's arrays have inconsistent shapes.
     """
+    # refuse an unknown sample before the configuration is loaded
+    if bank not in ("focused", "broad"):
+        raise ValueError(
+            f"unknown test sample {bank!r}; --bank takes focused or broad",
+        )
     # NMODELS_EXAMPLES holds (example key, display label) pairs; the
     # N-models check of every project scans one example
     example = u.NMODELS_EXAMPLES[0][0]
@@ -398,8 +610,20 @@ def load_scan_inputs():
     info["theory"]["camb"]["extra_args"].update(u.NATIVE_SCAN_CAMB)
     shipped, _ = read_shipped_values(likelihood_name=likelihood_name)
     info["likelihood"][likelihood_name].update(shipped)
-    points, held = nmodels_draw(u=u, example=example)
-    table_name, _ = u.NMODELS_POINT_TABLES[example]
+    # each table entry is (file name, pin); the point readers verify the
+    # pin, so only the name is needed here
+    if "focused" == bank:
+        points, held = nmodels_focused_points(
+            u=u,
+            example=example,
+        )
+        table_name, _ = u.NMODELS_FOCUSED_POINT_TABLES[example]
+    else:
+        points, held = nmodels_draw(
+            u=u,
+            example=example,
+        )
+        table_name, _ = u.NMODELS_POINT_TABLES[example]
     archive = os.path.join(TESTS_DIR, table_name)
     return {
         "example": example,
@@ -408,6 +632,7 @@ def load_scan_inputs():
         "configuration": configuration,
         "archive": project_relative(archive),
         "archive_sha256": sha256_of_file(archive),
+        "bank": bank,
         "points": points,
         "held": np.asarray(held, dtype=bool),
     }
@@ -692,12 +917,16 @@ def example_setting(shipped):
 def eligible_positions(
     settings,  # the list of build_settings
     example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
+    bank="broad",  # the test sample: "focused" or "broad"
 ):
-    """Return the positions of the settings at least as strict as the example.
+    """Return the positions of the settings the selection may choose.
 
-    The scan chooses the postprocessing setting, which evaluates chain
-    samples again after an MCMC run with the example's setting; a looser
-    postprocessing setting would be less accurate than the run it checks.
+    On the focused sample every setting is eligible: the selection
+    chooses the MCMC setting itself, so it may be looser or stricter than
+    the one the example ships today. On the broad sample the scan chooses
+    the postprocessing setting, which evaluates chain samples again after
+    an MCMC run with the example's setting; a looser postprocessing
+    setting would be less accurate than the run it checks.
     A setting is at least as strict when its cap is not lower and neither
     tolerance is larger. A tolerance of 0 disables the early exit and is
     the strictest value, so the plain numerical comparison is right for it
@@ -706,6 +935,8 @@ def eligible_positions(
     Arguments:
       settings = the list of build_settings.
       example  = the example's setting, from example_setting.
+      bank     = "focused" (every setting) or "broad" (at least as strict
+                 as the example).
 
     Returns:
       list of positions in settings, in scan order.
@@ -714,6 +945,10 @@ def eligible_positions(
       ValueError when no setting is at least as strict as the example.
     """
     eligible = []
+    if "focused" == bank:
+        for index in range(len(settings)):
+            eligible.append(index)
+        return eligible
     for index in range(len(settings)):
         setting = settings[index]
         if (setting["cap"] >= example["cap"]
@@ -807,11 +1042,13 @@ def choose_setting(
     deltas,  # (n_points, n_settings) delta chi2
     held,  # (n_points,) boolean held flags
     example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
+    bank="broad",  # the test sample: "focused" or "broad"
 ):
-    """Choose the postprocessing setting by the rule of the module docstring.
+    """Choose the setting of one test sample by the rule of the module docstring.
 
-    Keeps the settings at least as strict as the example's
-    (eligible_positions), walks them in the cheapest-first order of
+    Keeps the eligible settings (eligible_positions: every setting on the
+    focused sample, those at least as strict as the example's on the
+    broad sample), walks them in the cheapest-first order of
     selection_order and selects the first whose delta chi2 is below
     DELTA_CHI2_LIMIT at every point. When none passes, it still selects:
     the eligible setting with the smallest median delta chi2 over the
@@ -827,15 +1064,16 @@ def choose_setting(
                  A_s and the lens biases held at the fiducial; it only
                  labels the points of the warning.
       example  = the Lambda-CDM example's setting, from example_setting.
+      bank     = "focused" or "broad".
 
     Returns:
       dict with
-        "eligible" = list of the positions at least as strict as the
-                     example, in scan order;
+        "eligible" = list of the eligible positions, in scan order;
         "order"    = the eligible positions, cheapest first;
         "passing"  = list of the positions that pass, in scan order (looser
                      settings included, for the table);
         "chosen"   = the position of the selected setting;
+        "chosen_note" = the table note of the selected row;
         "warning"  = list of warning lines, empty when a setting passes.
 
     Raises:
@@ -845,6 +1083,7 @@ def choose_setting(
     eligible = eligible_positions(
         settings=settings,
         example=example,
+        bank=bank,
     )
     # the cheapest-first order of all settings, then only the eligible ones
     # in that order; looser settings are never walked
@@ -902,11 +1141,15 @@ def choose_setting(
                     f"WARNING:   point {point + 1} of {n_points} ({group}): "
                     f"delta chi2 {value:.4g}",
                 )
+    chosen_note = "selected for postprocessing"
+    if "focused" == bank:
+        chosen_note = "selected for MCMC"
     return {
         "eligible": eligible,
         "order": order,
         "passing": passing,
         "chosen": chosen,
+        "chosen_note": chosen_note,
         "warning": warning,
     }
 
@@ -935,8 +1178,9 @@ def write_record(
     selection,  # the return value of choose_setting
     reference_index,  # position of the reference in settings
     footer,  # list of lines after the table (choice and verdict)
+    record,  # path of the record to write
 ):
-    """Print the table and write it to RECORD_FILE.
+    """Print the table and write it to record.
 
     Arguments:
       header          = list of header lines (settings of the run).
@@ -951,9 +1195,10 @@ def write_record(
                         "chosen" and "passing" fill the last two columns.
       reference_index = position of the reference in settings.
       footer          = list of lines after the table.
+      record          = path of the record (RECORD_FILES[bank] by default).
 
     Returns:
-      nothing. Side effect: RECORD_FILE is rewritten.
+      nothing. Side effect: record is rewritten.
     """
     chosen = selection["chosen"]
     passing = selection["passing"]
@@ -1008,7 +1253,7 @@ def write_record(
         if index not in selection["eligible"]:
             notes.append("looser than the example, not eligible")
         if index == chosen:
-            notes.append("selected for postprocessing")
+            notes.append(selection["chosen_note"])
         passes = "no"
         if index in passing:
             passes = "yes"
@@ -1024,9 +1269,9 @@ def write_record(
     # "\n".join puts one newline between the lines; the last one ends the file
     text = "\n".join(lines) + "\n"
     print(text, flush=True)
-    with open(RECORD_FILE, "w") as f:
+    with open(record, "w") as f:
         f.write(text)
-    print(f"record written: {project_relative(RECORD_FILE)}", flush=True)
+    print(f"record written: {project_relative(record)}", flush=True)
 
 
 def scan_local_points(
@@ -1127,6 +1372,7 @@ def summarize_scan(
     threads,  # OpenMP threads per process
     size,  # number of processes
     camb_physics,  # dict of checked CAMB settings of this process
+    record,  # path of the record to write
 ):
     """Assemble the results, choose the setting, write the record.
 
@@ -1146,13 +1392,16 @@ def summarize_scan(
       threads         = OpenMP threads per process.
       size            = number of processes.
       camb_physics    = dict of checked CAMB settings of this process.
+      record          = path of the record to write.
 
     Returns:
-      0 when the measured Lambda-CDM example setting passes, 1 otherwise.
+      the exit status: on the focused sample 0 when a setting passes at
+      every focused point, 1 otherwise; on the broad sample 0.
 
     Raises:
       RuntimeError when a process failed or a point has no result.
     """
+    bank = inputs["bank"]
     points = inputs["points"]
     held = inputs["held"]
     n_points = len(points)
@@ -1189,6 +1438,7 @@ def summarize_scan(
         deltas=deltas,
         held=held,
         example=shipped_setting,
+        bank=bank,
     )
     chosen = settings[selection["chosen"]]
     n_held = int(np.sum(held))
@@ -1210,13 +1460,32 @@ def summarize_scan(
         order_text.append(
             f"({setting['cap']}, {setting['gg_tol']:g}, {setting['gs_tol']:g})",
         )
-    header = [
-        f"Non-Limber settings scan: {project} {inputs['example']} "
-        f"({space} space): errors at the broad points and the "
-        "postprocessing setting",
-        "the shipped MCMC setting is chosen on the focused points, not here; "
-        "this scan reports broad-point errors and chooses the postprocessing "
-        "setting among the rows at least as strict as the example's",
+    if "focused" == bank:
+        purpose = [
+            f"Non-Limber settings scan: {project} {inputs['example']} "
+            f"({space} space): errors at the focused points and the MCMC "
+            "setting",
+            "this scan chooses the MCMC setting the class yamls ship "
+            "(--apply-selection writes it); every row is eligible",
+        ]
+        eligible_text = "eligible: every row (the MCMC setting itself is chosen)"
+        chosen_label = "selected MCMC setting"
+    else:
+        purpose = [
+            f"Non-Limber settings scan: {project} {inputs['example']} "
+            f"({space} space): errors at the broad points and the "
+            "postprocessing setting",
+            "the MCMC setting is chosen on the focused points (--bank focused), "
+            "not here; this scan reports broad-point errors and chooses the "
+            "postprocessing setting among the rows at least as strict as the "
+            "example's",
+        ]
+        eligible_text = (
+            f"eligible: cap >= {shipped_setting['cap']}, tol gg <= "
+            f"{shipped_setting['gg_tol']:g}, tol gs <= {shipped_setting['gs_tol']:g} "
+            "(at least as strict as the Lambda-CDM example)")
+        chosen_label = "selected postprocessing setting"
+    header = purpose + [
         "script: tests/data_vector/nonlimber_settings_scan.py",
         f"configuration: {inputs['configuration']}, the N-random-models "
         "example as that check evaluates it",
@@ -1232,9 +1501,7 @@ def summarize_scan(
         "time: one cosmolike data-vector computation after a table "
         f"refresh, mean +- standard error over the {n_points} points; "
         "reported only, the selection does not read it",
-        f"eligible: cap >= {shipped_setting['cap']}, tol gg <= "
-        f"{shipped_setting['gg_tol']:g}, tol gs <= {shipped_setting['gs_tol']:g} "
-        "(at least as strict as the Lambda-CDM example)",
+        eligible_text,
         "selection order of the eligible rows, cheapest first, as "
         "(cap, tol gg, tol gs): " + ", ".join(order_text),
     ]
@@ -1244,7 +1511,7 @@ def summarize_scan(
         f"{n_points} points; when none passes, select the eligible row with "
         "the smallest median delta chi2 over the points (a tie goes to the "
         "earlier row of the order) and warn",
-        "selected postprocessing setting: lmax_nonlimber "
+        f"{chosen_label}: lmax_nonlimber "
         f"{chosen['cap']}, nonlimber_tolerance_gs {chosen['gs_tol']:g}, "
         f"nonlimber_tolerance_gg {chosen['gg_tol']:g}",
     ]
@@ -1256,17 +1523,19 @@ def summarize_scan(
         f"Lambda-CDM example, the shipped MCMC setting ({class_yaml}): "
         + ", ".join(shipped_text),
     )
+    # the shipped setting's errors are stated for information; they set
+    # the exit status of neither sample
     if shipped_setting not in settings:
-        footer.append("verdict: FAIL, the Lambda-CDM example setting was not measured")
-        status = 1
+        footer.append("Lambda-CDM example setting: not one of the scanned rows")
     else:
         shipped_index = settings.index(shipped_setting)
         largest = float(deltas[:, shipped_index].max())
-        status = int(largest >= DELTA_CHI2_LIMIT)
-        verdict = "FAIL" if status else "PASS"
-        footer.append(f"verdict: {verdict}, Lambda-CDM example maximum delta chi2 {largest:.4g} "
-                      f"against cap {REFERENCE_CAP} with both exits off "
-                      f"(required < {DELTA_CHI2_LIMIT})")
+        footer.append(f"Lambda-CDM example setting: maximum delta chi2 {largest:.4g} "
+                      f"over the {n_points} {bank} points against cap "
+                      f"{REFERENCE_CAP} with both exits off")
+    if "focused" == bank:
+        # 1 only when the selection fell back to step 5 (no row passes)
+        status = int(selection["chosen"] not in selection["passing"])
     write_record(
         header=header,
         settings=settings,
@@ -1277,16 +1546,18 @@ def summarize_scan(
         selection=selection,
         reference_index=reference_index,
         footer=footer,
+        record=record,
     )
     return status
 
 
 def main():
-    """Run the scan, choose the setting, write the record, check the yaml.
+    """Run the scan, choose the setting and write the record, or publish one.
 
     Returns:
-      the process exit status: 0 when the measured class setting passes the accuracy
-      limit, 1 otherwise.
+      the process exit status: on the focused sample 0 when a setting
+      passes at every focused point, 1 otherwise; 0 on the broad sample
+      and for --apply-selection and --install-record.
     """
     parser = argparse.ArgumentParser(
         description="Scan the non-Limber early exit and cap on the "
@@ -1297,7 +1568,72 @@ def main():
         action="store_true",
         help="split the points over the MPI processes of mpirun",
     )
+    parser.add_argument(
+        "--bank",
+        choices=("broad", "focused"),
+        default="broad",
+        help="the test sample: the 50 broad (postprocessing setting) or the "
+             "25 focused N-models points (MCMC setting)",
+    )
+    parser.add_argument(
+        "--record",
+        default=None,
+        help="record to write (default tests/data_vector/"
+             "nonlimber_settings_scan_focused.txt for --bank focused, "
+             "nonlimber_settings_scan.txt for --bank broad)",
+    )
+    parser.add_argument(
+        "--install-record",
+        metavar="PATH",
+        default=None,
+        help="no scan: copy the broad record PATH onto --record and print "
+             "whether the postprocessing choice changed",
+    )
+    parser.add_argument(
+        "--apply-selection",
+        metavar="PATH",
+        default=None,
+        help="no scan: write the MCMC setting of the focused record PATH into "
+             "the class yamls and every pinning yaml, then copy PATH onto "
+             "--record (default the published focused record)",
+    )
+    parser.add_argument(
+        "--change-log",
+        default=None,
+        help="--apply-selection: tab-separated log of every yaml change",
+    )
+    parser.add_argument(
+        "--project",
+        default=None,
+        help="--apply-selection: project folder to write (default this "
+             "project; a copy in dry runs)",
+    )
     args = parser.parse_args()
+    if args.install_record is not None and args.apply_selection is not None:
+        parser.error("--install-record and --apply-selection are separate steps")
+    if args.install_record is not None:
+        if "broad" != args.bank:
+            parser.error("--install-record publishes a broad record; a focused "
+                         "record is published by --apply-selection")
+        target = args.record
+        if target is None:
+            target = RECORD_FILES["broad"]
+        return install_record(source=args.install_record, target=target)
+    if args.apply_selection is not None:
+        project = args.project
+        if project is None:
+            project = os.path.dirname(TESTS_DIR)
+        target = args.record
+        if target is None:
+            target = os.path.join(project, os.path.relpath(RECORD_FILES["focused"],
+                                                           os.path.dirname(TESTS_DIR)))
+        return apply_selection(source=args.apply_selection, target=target,
+                               project=project, change_log=args.change_log)
+    if args.change_log is not None or args.project is not None:
+        parser.error("--change-log and --project belong to --apply-selection")
+    record = args.record
+    if record is None:
+        record = RECORD_FILES[args.bank]
     communicator = None
     rank = 0
     size = 1
@@ -1321,7 +1657,7 @@ def main():
     # every check below runs before the model is built; it also moves the
     # process to ROOTDIR, the folder the yaml paths are relative to
     prepare_environment()
-    inputs = load_scan_inputs()
+    inputs = load_scan_inputs(bank=args.bank)
     camb_physics = check_camb_physics(
         info=inputs["info"],
         configuration=inputs["configuration"],
@@ -1379,6 +1715,7 @@ def main():
         eligible_positions(
             settings=settings,
             example=example_setting(shipped=shipped),
+            bank=args.bank,
         )
 
         # the tolerances in use (divided by 1 + 2 (accuracyboost - 1) above
@@ -1442,6 +1779,7 @@ def main():
                 threads=threads,
                 size=size,
                 camb_physics=camb_physics,
+                record=os.path.abspath(record),
             )
         except Exception:
             if communicator is None:
