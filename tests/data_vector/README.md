@@ -1798,12 +1798,14 @@ A finer reference, level 7 with local multipliers (4, 4, 4), is
 report-only and measures the stability of the reference. The scan
 keeps the first grid setting with $`\Delta\chi^2 < 0.2`$ at every
 wider-prior point or, when none passes, the setting with the smallest
-median, with a warning. The result shows how much of the wider-prior
+largest $`\Delta\chi^2`$ (ties: smaller median, then the earlier
+setting), with a warning. The result shows how much of the wider-prior
 tail better CosmoLike integration recovers where more accurate CAMB
 settings do not help, as in the intrinsic-alignment tails.
 
 No grid setting passes at every wider-prior point, so the scan keeps
-the smallest median for both probes (Table 16).
+the setting with the smallest largest $`\Delta\chi^2`$ for both probes
+(Table 16).
 
 **Table 16.** The native integration grid at the 25 wider-prior
 points: the largest $`\Delta\chi^2`$, with the number of points at or
