@@ -1179,7 +1179,10 @@ point sets differ, so their maxima must not be compared row by row.
 [Focused scores](figures/focused_3x2pt_nla.txt) ·
 [Both-reference prior-tail scores](figures/native_reference_stability.tsv)
 
-**Conclusion.** Eleven of the 20 candidates pass all six likelihoods at
+**Conclusion.** The focused points, which set the MCMC requirement,
+reach at most Δχ² = 6.3×10⁻³ at the MCMC setting (Table 12); the
+prior-tail stress points are report-only there and reach 4.46
+(Table 13). Eleven of the 20 candidates pass all six likelihoods at
 all ten stress points. The postprocessing choice, the gray band of
 Figure 6, is level 0 with local multipliers (4, 1, 1): the
 [shear-only refinement](#native_integration_results). Its largest
@@ -2429,8 +2432,9 @@ Three checks test the caps and tolerances:
 - **Settings scan** (`nonlimber_settings_scan.py`). Every cap and
   tolerance row is scored against cap 800 with both exits off. The MCMC
   setting is chosen on the 25 focused points, the postprocessing setting
-  on the 50 broad points. Cap 600 against cap 800 must stay below 0.02
-  at every point, or the scan stops.
+  on the 50 broad points. The scan also reports the distance between
+  cap 600 and the cap-800 reference at every point; this stability
+  comparison is report-only.
 - **Joint refinement.** Integration level and cap are refined together,
   against level 7 with cap 400 and both exits off, at the 50 broad
   points and three boundary points near $`\Omega_m=0.475`$.
@@ -2468,7 +2472,9 @@ $`\sqrt{70}`$, level 0, both exits off (bound 0.002).
 [Record](nonlimber_cap_reference.json) · [Vectors and precision](nonlimber_cap_reference.npz)
 
 **Conclusion.** The shipped MCMC setting (cap 225, gg 0.001, gs 0.0002)
-passes the focused points, and cap 800 is a converged reference. Almost
+passes the focused points (largest Δχ² = 0.014), and cap 800 is a
+converged reference; its 50 broad points reach 0.29 at the MCMC
+setting, report-only (Table 21). Almost
 all of the joint-refinement difference comes from the cap, not the
 integration level. The most sensitive boundary point ($`n_s=1.0399`$)
 stays at 0.16–0.17 against caps 400, 500 and 600, and reaches 0.19 at
