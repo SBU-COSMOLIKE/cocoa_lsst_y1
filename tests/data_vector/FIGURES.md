@@ -2,11 +2,10 @@
 
 These are all PNG plots saved under `tests/data_vector`. The figures
 shown in the [data-vector guide](README.md) come first, with the
-guide's figure numbers. The two figures of the ΛCDM and w0wa accuracy
-check follow. Additional saved diagnostics come last; they do not
-change the numerical conclusions of the guide.
+guide's figure numbers. Additional saved diagnostics come last; they
+do not change the numerical conclusions of the guide.
 
-[13 numbered figures and 2 w0wa figures in the guide](README.md) · 5 additional saved plots
+[15 numbered figures in the guide](README.md) · 5 additional saved plots
 
 ## Figures shown in the guide
 
@@ -37,9 +36,9 @@ change the numerical conclusions of the guide.
 <img src="figures/nonlimber_bias250/clustering_windows.png" width="700" alt="High-wavenumber fraction of clustering power and angular correlation with matched non-Limber caps">
 
 
-### Figure 6. The 17 native settings: largest broad-prior errors and runtime relative to level 7 with local multipliers of 2
+### Figure 6. The 20 native settings: largest broad-prior errors and runtime relative to level 7 with local multipliers of 2
 
-<img src="figures/native_integration_candidates.png" width="700" alt="LSST Y1: 17 native settings, worst broad-prior errors, and runtime relative to level 7 with local multipliers of 2">
+<img src="figures/native_integration_candidates.png" width="700" alt="LSST Y1: 20 native settings, worst broad-prior errors, and runtime relative to level 7 with local multipliers of 2">
 
 [PDF version](figures/native_integration_candidates.pdf)
 
@@ -54,47 +53,41 @@ change the numerical conclusions of the guide.
 <img src="accuracy_nmodels75_example2_seed137.png" width="700" alt="Distances for 50 prior and 25 focused LSST Y1 3×2pt predictions">
 
 
-### Figure 9. The Z_LOW and Z_MID readings of the n(z) z column
+### Figure 9. ΛCDM and w0wa Fisher regions
+
+<img src="figures/lcdm_w0wa_space.png" width="700" alt="LSST Y1 ΛCDM and w0wa Fisher regions">
+
+
+### Figure 10. ΛCDM and w0wa 3×2pt accuracy
+
+<img src="w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png" width="700" alt="LSST Y1 ΛCDM and w0wa 3×2pt accuracy">
+
+
+### Figure 11. The Z_LOW and Z_MID readings of the n(z) z column
 
 <img src="photoz_zmid_dxi.png" width="700" alt="The Z_LOW vs Z_MID reading of the n(z) z column">
 
 
-### Figure 10. Linear and Steffen n(z) interpolation against the cubic spline
+### Figure 12. Linear and Steffen n(z) interpolation against the cubic spline
 
 <img src="photoz_interp_dxi.png" width="700" alt="Linear and Steffen n(z) interpolation vs cubic spline">
 
 
-### Figure 11. Clustering-engine distances for five independent quadratic biases
+### Figure 13. Clustering-engine distances for five independent quadratic biases
 
 <img src="figures/nonlimber_bias250/bias_comparison.png" width="700" alt="Clustering-engine distances for five independent quadratic biases">
 
 [PDF version](figures/nonlimber_bias250/bias_comparison.pdf)
 
 
-### Figure 12. Cosmic-shear EMUL2 prediction distances
+### Figure 14. Cosmic-shear EMUL2 prediction distances
 
 <img src="figures/emulator_precision.png" width="700" alt="LSST Y1 cosmic-shear EMUL2 prediction distances">
 
 
-### Figure 13. 3×2pt EMUL2 prediction distances
+### Figure 15. 3×2pt EMUL2 prediction distances
 
 <img src="figures/emulator_precision_3x2pt.png" width="700" alt="LSST Y1 3×2pt EMUL2 prediction distances">
-
-
-## Figures of the ΛCDM and w0wa accuracy check
-
-These two figures are in the guide section
-[Accuracy requirement: ΛCDM vs w0wa](README.md#lcdm_w0wa_accuracy),
-which has no figure numbers.
-
-### ΛCDM and w0wa Fisher regions
-
-<img src="figures/lcdm_w0wa_space.png" width="700" alt="LSST Y1 ΛCDM and w0wa Fisher regions">
-
-
-### ΛCDM and w0wa 3×2pt accuracy
-
-<img src="w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png" width="700" alt="LSST Y1 ΛCDM and w0wa 3×2pt accuracy">
 
 
 ## Additional saved diagnostics
