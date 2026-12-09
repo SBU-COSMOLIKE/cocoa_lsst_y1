@@ -810,20 +810,20 @@
     13,
     14,
     15,
-    16
+    16,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
   ],
   "candidates": [
     {
-      "integration": [
-        0,
-        1.0,
-        1.0,
-        1.0
-      ],
       "max_delta_chi2": 1.0229726481922579,
       "median_delta_chi2": 0.0828360642071195,
       "failures": 10,
-      "cosmolike_seconds": 0.09328537503257393,
+      "cosmolike_seconds": 0.07851358169689775,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -852,19 +852,19 @@
         0.07621069580308851,
         0.6526357745377419,
         0.5930557505724473
-      ]
-    },
-    {
+      ],
       "integration": [
         0,
         1.0,
-        4.0,
-        2.0
-      ],
+        1.0,
+        1.0
+      ]
+    },
+    {
       "max_delta_chi2": 1.0155894460455503,
       "median_delta_chi2": 0.0828723023063806,
       "failures": 10,
-      "cosmolike_seconds": 0.11225566662847995,
+      "cosmolike_seconds": 0.10976335659623146,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -893,19 +893,19 @@
         0.07552834205454,
         0.6595379841423865,
         0.5924043535168628
-      ]
-    },
-    {
+      ],
       "integration": [
         0,
         1.0,
-        2.0,
+        4.0,
         2.0
-      ],
+      ]
+    },
+    {
       "max_delta_chi2": 1.015665990521749,
       "median_delta_chi2": 0.08289220106434664,
       "failures": 10,
-      "cosmolike_seconds": 0.10938584825024009,
+      "cosmolike_seconds": 0.09308534987270832,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -934,19 +934,19 @@
         0.07563953237528308,
         0.6597811358608064,
         0.5926086514661981
-      ]
-    },
-    {
+      ],
       "integration": [
         0,
         1.0,
-        4.0,
-        4.0
-      ],
+        2.0,
+        2.0
+      ]
+    },
+    {
       "max_delta_chi2": 1.0156140971004157,
       "median_delta_chi2": 0.08287436467904102,
       "failures": 10,
-      "cosmolike_seconds": 0.12117279168218374,
+      "cosmolike_seconds": 0.12040824009105563,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -975,19 +975,19 @@
         0.0755182278626263,
         0.6595214997522019,
         0.5923877340775819
+      ],
+      "integration": [
+        0,
+        1.0,
+        4.0,
+        4.0
       ]
     },
     {
-      "integration": [
-        0,
-        2.0,
-        4.0,
-        2.0
-      ],
       "max_delta_chi2": 11.913829495107333,
       "median_delta_chi2": 0.06578181903224434,
       "failures": 8,
-      "cosmolike_seconds": 0.11465862171724439,
+      "cosmolike_seconds": 0.10625952335074544,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1016,19 +1016,19 @@
         0.05128625358250488,
         0.42698719926315654,
         0.3838400326440008
+      ],
+      "integration": [
+        0,
+        2.0,
+        4.0,
+        2.0
       ]
     },
     {
-      "integration": [
-        1,
-        1.0,
-        1.0,
-        1.0
-      ],
       "max_delta_chi2": 29.608257576296683,
       "median_delta_chi2": 0.0771116746959934,
       "failures": 8,
-      "cosmolike_seconds": 0.10318150673061609,
+      "cosmolike_seconds": 0.09431140666827559,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1057,19 +1057,19 @@
         0.0520972091323729,
         1.33834514821146,
         0.562931613839464
-      ]
-    },
-    {
+      ],
       "integration": [
         1,
         1.0,
-        2.0,
-        2.0
-      ],
+        1.0,
+        1.0
+      ]
+    },
+    {
       "max_delta_chi2": 29.608094392535747,
       "median_delta_chi2": 0.07727363871447036,
       "failures": 8,
-      "cosmolike_seconds": 0.11374234825372696,
+      "cosmolike_seconds": 0.12115703662857413,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1098,19 +1098,19 @@
         0.05201466708322744,
         1.338061058253608,
         0.5632590845886816
+      ],
+      "integration": [
+        1,
+        1.0,
+        2.0,
+        2.0
       ]
     },
     {
-      "integration": [
-        2,
-        1.0,
-        1.0,
-        1.0
-      ],
       "max_delta_chi2": 9.753531689792673,
       "median_delta_chi2": 0.06739015221248636,
       "failures": 6,
-      "cosmolike_seconds": 0.12870150493457913,
+      "cosmolike_seconds": 0.12402821170166135,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1139,19 +1139,19 @@
         0.05106285570165842,
         0.6906343758977541,
         0.1292918783677696
-      ]
-    },
-    {
+      ],
       "integration": [
-        3,
+        2,
         1.0,
         1.0,
         1.0
-      ],
+      ]
+    },
+    {
       "max_delta_chi2": 0.25498276185208224,
       "median_delta_chi2": 0.056772912574695994,
       "failures": 2,
-      "cosmolike_seconds": 0.1880195000767708,
+      "cosmolike_seconds": 0.18171603659167887,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1180,19 +1180,19 @@
         0.05106482361636836,
         0.07314820122445637,
         0.08104728396485904
+      ],
+      "integration": [
+        3,
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
-      "integration": [
-        0,
-        4.0,
-        2.0,
-        2.0
-      ],
       "max_delta_chi2": 0.2551969927650474,
       "median_delta_chi2": 0.057285043518218,
       "failures": 2,
-      "cosmolike_seconds": 0.10212007502093912,
+      "cosmolike_seconds": 0.09890071839094162,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1221,19 +1221,19 @@
         0.051234944108520045,
         0.07402999887730047,
         0.0814049426740161
+      ],
+      "integration": [
+        0,
+        4.0,
+        2.0,
+        2.0
       ]
     },
     {
-      "integration": [
-        0,
-        8.0,
-        2.0,
-        2.0
-      ],
       "max_delta_chi2": 0.25514398465506594,
       "median_delta_chi2": 0.056784621174945,
       "failures": 2,
-      "cosmolike_seconds": 0.09180969327688217,
+      "cosmolike_seconds": 0.09367708982899785,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1262,19 +1262,19 @@
         0.05105869167728862,
         0.0731060386400753,
         0.08080633847992745
+      ],
+      "integration": [
+        0,
+        8.0,
+        2.0,
+        2.0
       ]
     },
     {
-      "integration": [
-        0,
-        16.0,
-        2.0,
-        2.0
-      ],
       "max_delta_chi2": 0.2551417610486335,
       "median_delta_chi2": 0.056850141550860475,
       "failures": 2,
-      "cosmolike_seconds": 0.11210022171959282,
+      "cosmolike_seconds": 0.1134871818497777,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1303,19 +1303,19 @@
         0.05109146832122486,
         0.07312904490316494,
         0.08089842494499558
+      ],
+      "integration": [
+        0,
+        16.0,
+        2.0,
+        2.0
       ]
     },
     {
-      "integration": [
-        4,
-        1.0,
-        1.0,
-        1.0
-      ],
       "max_delta_chi2": 0.2549873016293785,
       "median_delta_chi2": 0.056773022975300895,
       "failures": 2,
-      "cosmolike_seconds": 0.21664236159995198,
+      "cosmolike_seconds": 0.2244695534557104,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1344,19 +1344,19 @@
         0.05104937214801805,
         0.07301850512859548,
         0.0809645513071372
-      ]
-    },
-    {
+      ],
       "integration": [
-        5,
+        4,
         1.0,
         1.0,
         1.0
-      ],
+      ]
+    },
+    {
       "max_delta_chi2": 0.2549829396081141,
       "median_delta_chi2": 0.05677332203529798,
       "failures": 2,
-      "cosmolike_seconds": 0.4079577999375761,
+      "cosmolike_seconds": 0.3745207366719842,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1385,19 +1385,19 @@
         0.0510500134754199,
         0.0730129146431835,
         0.08091989584787757
-      ]
-    },
-    {
+      ],
       "integration": [
-        6,
+        5,
         1.0,
         1.0,
         1.0
-      ],
+      ]
+    },
+    {
       "max_delta_chi2": 0.25498174133984663,
       "median_delta_chi2": 0.05677422047538892,
       "failures": 2,
-      "cosmolike_seconds": 0.6392401267215609,
+      "cosmolike_seconds": 0.6409442466683686,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1426,19 +1426,19 @@
         0.05105396487419485,
         0.07301749461975378,
         0.08092868202882685
-      ]
-    },
-    {
+      ],
       "integration": [
-        7,
+        6,
         1.0,
         1.0,
         1.0
-      ],
+      ]
+    },
+    {
       "max_delta_chi2": 0.25497959731147374,
       "median_delta_chi2": 0.056775220564266184,
       "failures": 2,
-      "cosmolike_seconds": 1.2511699917167425,
+      "cosmolike_seconds": 1.2176831883005799,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1467,19 +1467,19 @@
         0.05105272281097228,
         0.07301315693365251,
         0.08093904952416021
+      ],
+      "integration": [
+        7,
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
-      "integration": [
-        7,
-        3.0,
-        3.0,
-        3.0
-      ],
       "max_delta_chi2": 0.2549796412481359,
       "median_delta_chi2": 0.056775024605103544,
       "failures": 2,
-      "cosmolike_seconds": 3.5515530615858735,
+      "cosmolike_seconds": 3.4553320550359787,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1508,19 +1508,19 @@
         0.051052319345390916,
         0.07301271619345209,
         0.08093909150720933
+      ],
+      "integration": [
+        7,
+        3.0,
+        3.0,
+        3.0
       ]
     },
     {
-      "integration": [
-        0,
-        2.0,
-        1.0,
-        1.0
-      ],
       "max_delta_chi2": 11.916765397922616,
       "median_delta_chi2": 0.06563309452619125,
       "failures": 8,
-      "cosmolike_seconds": 0.07560450658202171,
+      "cosmolike_seconds": 0.09332653015851974,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1549,19 +1549,19 @@
         0.05204501623415665,
         0.42129023088820805,
         0.38350338384805777
+      ],
+      "integration": [
+        0,
+        2.0,
+        1.0,
+        1.0
       ]
     },
     {
-      "integration": [
-        0,
-        4.0,
-        1.0,
-        1.0
-      ],
       "max_delta_chi2": 0.25515700830353194,
       "median_delta_chi2": 0.05714376441779231,
       "failures": 2,
-      "cosmolike_seconds": 0.09121191835030913,
+      "cosmolike_seconds": 0.09026351837441325,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1590,19 +1590,19 @@
         0.051857996904723265,
         0.071055960573623,
         0.08160223314490556
+      ],
+      "integration": [
+        0,
+        4.0,
+        1.0,
+        1.0
       ]
     },
     {
-      "integration": [
-        0,
-        8.0,
-        1.0,
-        1.0
-      ],
       "max_delta_chi2": 0.2551026519922305,
       "median_delta_chi2": 0.056616251501531684,
       "failures": 2,
-      "cosmolike_seconds": 0.0743145934306085,
+      "cosmolike_seconds": 0.09586348852142691,
       "eligible": true,
       "passes": false,
       "delta_chi2": [
@@ -1631,10 +1631,273 @@
         0.051694926211502984,
         0.0701686709004442,
         0.08100120851252833
+      ],
+      "integration": [
+        0,
+        8.0,
+        1.0,
+        1.0
       ]
     }
   ],
-  "post": 19,
+  "rungs": [
+    {
+      "max_delta_chi2": 1.0133572702316782,
+      "median_delta_chi2": 0.06966630134762006,
+      "failures": 9,
+      "cosmolike_seconds": 0.14551905171945692,
+      "eligible": true,
+      "passes": false,
+      "delta_chi2": [
+        0.03804208268008452,
+        0.05049091323581834,
+        0.008104533750253459,
+        0.2062123490428553,
+        0.020192689296569234,
+        0.5348262448362655,
+        0.4229324508628986,
+        0.07750654311528289,
+        0.009554520066618881,
+        0.17778585507154102,
+        0.6289810853615484,
+        0.06966630134762006,
+        0.08830851811844156,
+        0.06565564806413347,
+        0.00443867593610928,
+        0.7580418204217858,
+        1.0133572702316782,
+        0.03813766619169475,
+        0.05090462696283319,
+        0.41444740263357516,
+        0.027287545359864013,
+        0.010882447763257825,
+        0.06718632016712182,
+        0.619812853659593,
+        0.5431372423422064
+      ],
+      "control": "accuracyboost=2",
+      "integration": [
+        0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "max_delta_chi2": 1.0067895899726143,
+      "median_delta_chi2": 0.06568672223255934,
+      "failures": 9,
+      "cosmolike_seconds": 0.2548719401098788,
+      "eligible": true,
+      "passes": false,
+      "delta_chi2": [
+        0.03749487486970596,
+        0.05000142089429287,
+        0.001427246919073149,
+        0.2027861694053821,
+        0.019182126911806638,
+        0.5279394761304106,
+        0.4184862800928276,
+        0.07538966347399945,
+        0.006517984999820323,
+        0.16626046835614428,
+        0.6231106794655551,
+        0.06568672223255934,
+        0.08459395451398302,
+        0.04983262996070294,
+        0.004471015651158451,
+        0.7143115952103686,
+        1.0067895899726143,
+        0.012377149455370353,
+        0.018317118462755973,
+        0.3989753703004776,
+        0.025801853821376557,
+        0.010548758170697874,
+        0.06338460216105825,
+        0.6113123426830406,
+        0.5298308964115751
+      ],
+      "control": "accuracyboost=3",
+      "integration": [
+        0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "max_delta_chi2": 1.0229726481922579,
+      "median_delta_chi2": 0.0828360642071195,
+      "failures": 10,
+      "cosmolike_seconds": 0.07007297003641724,
+      "eligible": true,
+      "passes": false,
+      "delta_chi2": [
+        0.07099132023657546,
+        0.0776962718653568,
+        0.0153238951190515,
+        0.2589347200754932,
+        0.03614993607636026,
+        0.5371859992678446,
+        0.4453008405444107,
+        0.0828360642071195,
+        0.017134128798102947,
+        0.2411941653523229,
+        0.6723636356066536,
+        0.11493212198384964,
+        0.1133185386376888,
+        0.08167509585936154,
+        0.007104947623093514,
+        0.9134003522055176,
+        1.0229726481922579,
+        0.0717135197486258,
+        0.06065980439286411,
+        0.4085611805669336,
+        0.04634227958478272,
+        0.03800039414204672,
+        0.07621069580308851,
+        0.6526357745377419,
+        0.5930557505724473
+      ],
+      "control": "internal_accuracyboost=2",
+      "integration": [
+        0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "max_delta_chi2": 1.0061125748365838,
+      "median_delta_chi2": 0.0830402810904199,
+      "failures": 10,
+      "cosmolike_seconds": 0.10117116164416075,
+      "eligible": true,
+      "passes": false,
+      "delta_chi2": [
+        0.07249332183178393,
+        0.07170994587029574,
+        0.015762782571346893,
+        0.2628175292563675,
+        0.03487936625045243,
+        0.5408436734936104,
+        0.4393625897614991,
+        0.0830402810904199,
+        0.017166905359847842,
+        0.22698004216900278,
+        0.6662829117225344,
+        0.10496074066522164,
+        0.10187614317729142,
+        0.07297712331964759,
+        0.006166600275357069,
+        0.9124325794793247,
+        1.0061125748365838,
+        0.07285389790512255,
+        0.06103991859575223,
+        0.4054569224686652,
+        0.046945214744081,
+        0.038291457940070446,
+        0.07672051255505943,
+        0.6593162722178734,
+        0.5854616514133895
+      ],
+      "control": "lmax=200000",
+      "integration": [
+        0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "max_delta_chi2": 0.988213288522531,
+      "median_delta_chi2": 0.0620840377178308,
+      "failures": 9,
+      "cosmolike_seconds": 0.2321009667031467,
+      "eligible": true,
+      "passes": false,
+      "delta_chi2": [
+        0.03755839209332734,
+        0.0434530943951482,
+        0.0014286564753095087,
+        0.20309060542795263,
+        0.017023196845923308,
+        0.5282683756380507,
+        0.4105588063475212,
+        0.07489519204852028,
+        0.006377587493364449,
+        0.14765200451748628,
+        0.614321414753929,
+        0.05440124818304926,
+        0.07134937313118175,
+        0.03914438870599113,
+        0.0033970185541960583,
+        0.706097267497527,
+        0.988213288522531,
+        0.012392466802827991,
+        0.01814363134589831,
+        0.39199483647099037,
+        0.02576606395237049,
+        0.010522035508133755,
+        0.0620840377178308,
+        0.6140864757282738,
+        0.5208800219205098
+      ],
+      "control": "accuracyboost=3+internal_accuracyboost=2+lmax=200000",
+      "integration": [
+        0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "max_delta_chi2": 0.2048458624934863,
+      "median_delta_chi2": 0.020019384236713775,
+      "failures": 1,
+      "cosmolike_seconds": 0.24391511673107744,
+      "eligible": true,
+      "passes": false,
+      "delta_chi2": [
+        0.029840869207866154,
+        0.020019384236713775,
+        0.0014284899666056185,
+        0.19904450796759598,
+        0.015771455206802187,
+        0.2048458624934863,
+        0.011594601213662436,
+        0.0017885693789083943,
+        0.0009680920257517443,
+        0.041074039111287666,
+        0.01699779411732775,
+        0.03703522203845467,
+        0.031163602718649562,
+        0.027510855974842242,
+        0.0033050217320998777,
+        0.015208243654589627,
+        0.04358708925114693,
+        0.012379668029521304,
+        0.005402904187150749,
+        0.02264298533175925,
+        0.006406668756094832,
+        0.0033433921229827942,
+        0.04064220628013537,
+        0.03492275882216426,
+        0.02560055493466565
+      ],
+      "control": "accuracyboost=3+internal_accuracyboost=2+lmax=200000+grid_best=(0,8,1,1)",
+      "integration": [
+        0,
+        8.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "grid_choice": 19,
+  "grid_choice_passes": false,
+  "post": 25,
+  "post_label": "accuracyboost=3+internal_accuracyboost=2+lmax=200000+grid_best=(0,8,1,1)",
   "post_integration": [
     0,
     8.0,
@@ -1645,8 +1908,8 @@
     "likelihood": {
       "path": "./external_modules/data/lsst_y1",
       "data_file": "lsst_y1_M1_GGL0.05.dataset",
-      "accuracyboost": 1.0,
-      "internal_accuracyboost": 1.0,
+      "accuracyboost": 3,
+      "internal_accuracyboost": 2,
       "nonlimber_accuracyboost": 1.0,
       "nonlimber_zmax": 4.5,
       "pk_z_refinement": 1,
@@ -1668,8 +1931,8 @@
       "nonlimber_lowrank_gg": 0,
       "nonlimber_lowrank_rank": 5,
       "nonlimber_lowrank_lmax": 200,
-      "lmax": 65000,
-      "kmax_boltzmann": 5.0,
+      "lmax": 200000,
+      "kmax_boltzmann": 1.6666666666666667,
       "growth_k": 0.05,
       "speed": 1,
       "use_emulator": 0,
@@ -2201,7 +2464,7 @@
       "lens_k_eta_reference": 18000.0
     }
   },
-  "post_warning": "WARNING: no integration setting brings every broad row below 0.2; postprocessing uses (0,8,1,1) (smallest median), which still fails at broad rows (counted from 0, with delta chi2) 3: 0.255, 5: 0.22; a control outside the integration grid limits them",
+  "post_warning": "WARNING: no row tried (the 20 integration settings of the grid and the rungs accuracyboost=2, accuracyboost=3, internal_accuracyboost=2, lmax=200000, accuracyboost=3+internal_accuracyboost=2+lmax=200000, accuracyboost=3+internal_accuracyboost=2+lmax=200000+grid_best=(0,8,1,1)) brings every broad row below 0.2; postprocessing uses accuracyboost=3+internal_accuracyboost=2+lmax=200000+grid_best=(0,8,1,1) (smallest median), which still fails at broad rows (counted from 0, with delta chi2) 5: 0.205; a control outside the rows tried limits them",
   "mcmc_controls": {
     "likelihood": {
       "path": "./external_modules/data/lsst_y1",
@@ -3930,8 +4193,8 @@
       "setting_sha256": "79398b9fd17267d90fc2b77dcab949dbce85f2dd87818df6aafe84c6695d9b8c",
       "points_sha256": "8e9589cf05b46e0f9988b18c75f9e5025d4e1440140c7157a1c2fc84b31102cc",
       "identity_sha256": "c885223309cb29dc818ce00947f617fcb9b30e53fe7fb0a117c670befe3e0af6",
-      "status": "recomputed",
-      "reason": "no stored entry with this key"
+      "status": "reused",
+      "reason": "the key, the file and the manifest digest match"
     },
     {
       "file": "projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_3x2pt_lsst_y1.combo_3x2pt_post_finer-e7808c1915616d45.npz",
@@ -3940,8 +4203,8 @@
       "setting_sha256": "42ec1c84757a3913c4c30d5c80d23454141a652ea193cffaf3515f265af19016",
       "points_sha256": "8e9589cf05b46e0f9988b18c75f9e5025d4e1440140c7157a1c2fc84b31102cc",
       "identity_sha256": "c885223309cb29dc818ce00947f617fcb9b30e53fe7fb0a117c670befe3e0af6",
-      "status": "recomputed",
-      "reason": "no stored entry with this key"
+      "status": "reused",
+      "reason": "the key, the file and the manifest digest match"
     }
   ],
   "provenance": {
@@ -3969,7 +4232,7 @@
       "projects/lsst_y1/tests/fisher_reference/mcmc_w0wa/3x2pt/source.yaml": "3979630a060e78f4e2c32dbb29285baa54ae247760343922b0ee3f03b6b32d3b"
     },
     "files": {
-      "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py": "1b843e28b71b98885201f0cabb151074f92d4c8a2c1345b2635970de38903f3d",
+      "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py": "50a5539cc470939b3dc64f815e1177290d71b32b654402556764c26c403c19d5",
       "projects/lsst_y1/tests/cocoa_test_utils.py": "a516393337d0b27507ff1c54e9591b4784e24e9b62eda785c7998a9a75af6001",
       "projects/lsst_y1/tests/mcmc_w0wa_fisher.py": "549166ae6bb449e7e2dfc977188d5ad66fe0e84ced365c0f8eabb911ab83c3d1",
       "projects/lsst_y1/likelihood/.gitignore": "547bcdfbebb3aacfd59a831c1a87f7806e1bc693e9a794b77f03b3980256db5d",
