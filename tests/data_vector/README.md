@@ -437,7 +437,7 @@ $`\Omega_m`$, $`A_s`$ and the five lens biases at the fiducial.
 **Table 10.** Stress points named in this guide. Seeds name the rows of
 the saved point table.
 [All coordinates and seeds](../nmodels_points_example2.npz) ·
-[Amplitude ratios](accuracy_nmodels75_example2_seed137.txt)
+[Amplitude ratios](figures/accuracy_nmodels75_example2_seed137.txt)
 
 | Point | Seed | Draw | $`\Omega_m`$ | $`10^9A_s`$ | Amplitude ratio | $`A_1`$ | `LSST_A1_2` |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -950,7 +950,7 @@ redshift slope $`A_1^2`$ (`LSST_A1_2`). The $`\Delta\chi^2`$ color
 scale runs from $`10^{-3}`$ to 10, with arrows for values outside.
 [Conditional ΛCDM contours](../fisher_reference/3x2pt/lcdm_accuracy_contours.json)
 
-![Distances for 50 prior and 25 focused LSST Y1 3×2pt predictions](accuracy_nmodels75_example2_seed137.png)
+![Distances for 50 prior and 25 focused LSST Y1 3×2pt predictions](figures/accuracy_nmodels75_example2_seed137.png)
 
 **Figure 8.** Distances of the 3×2pt MCMC predictions from the refined
 predictions at the 50 broad and held points and the 25 focused points,
@@ -966,7 +966,7 @@ python projects/lsst_y1/tests/generate_frozen_reference.py \
   --plot-nmodels example2 --output /tmp/lsst_nmodels75.png
 ```
 
-The command reads the [75 scores](accuracy_nmodels75_example2_seed137.txt),
+The command reads the [75 scores](figures/accuracy_nmodels75_example2_seed137.txt),
 the two point tables, the frozen fiducial and the conditional ΛCDM
 contour. It does not run CAMB or CosmoLike. To measure other numerical
 settings, run the [prediction comparison](#nmodels_running).
@@ -982,8 +982,8 @@ the held point with $`A_1=+4.23`$ (seed 174). Table 10 lists both
 points. These distances combine every numerical difference. The
 [focused native test](#native_integration_points) isolates the
 integration error at fixed CAMB.
-[All 75 distances](accuracy_nmodels75_example2_seed137.txt) ·
-[Focused vectors at MCMC settings](accuracy_nmodels75_example2_seed137_ordinary.npz) ·
+[All 75 distances](figures/accuracy_nmodels75_example2_seed137.txt) ·
+[Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
 [Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
 
 # Accuracy requirement: ΛCDM vs w0wa <a name="lcdm_w0wa_accuracy"></a>
@@ -1586,8 +1586,8 @@ $`\sqrt{70}`$, level 0, both exits off (bound 0.002).
 | Cap 600, both exits off (stability) | 50 broad | 0.012 |
 
 **Table 22.** Settings scan against cap 800 with both exits off.
-[Focused selection](nonlimber_settings_scan_focused.txt) ·
-[Broad comparison](nonlimber_settings_scan.txt)
+[Focused selection](figures/nonlimber_settings_scan_focused.txt) ·
+[Broad comparison](figures/nonlimber_settings_scan.txt)
 
 | Setting, against level 7 at cap 400 | 50 broad | 3 boundary |
 | --- | ---: | ---: |
@@ -1595,7 +1595,7 @@ $`\sqrt{70}`$, level 0, both exits off (bound 0.002).
 | Level raised only (cap 225, exits 0.0001) | $`5.4\times10^{-4}`$ | $`3.2\times10^{-3}`$ |
 
 **Table 23.** Joint refinement: maximum $`\Delta\chi^2`$.
-[Record](nonlimber_cap_reference.json) · [Vectors and precision](nonlimber_cap_reference.npz)
+[Record](figures/nonlimber_cap_reference.json) · [Vectors and precision](figures/nonlimber_cap_reference.npz)
 
 **Conclusion.** The shipped MCMC setting (cap 225, gg 0.001, gs 0.0002)
 passes the focused points (largest Δχ² = 0.014), and cap 800 is a
@@ -2518,8 +2518,8 @@ python projects/lsst_y1/tests/data_vector/generate_photoz_convention_figure.py \
 
 - The command writes `/tmp/lsst_photoz/photoz_zmid_dxi.png` and
   `/tmp/lsst_photoz/photoz_interp_dxi.png`.
-- Without `--output-dir`, it overwrites the two published PNGs next to
-  the script in `tests/data_vector/`.
+- Without `--output-dir`, it overwrites the two published PNGs in
+  `tests/data_vector/figures/`.
 
 The command builds four NLA cosmic-shear models at the same frozen
 fiducial: the default cubic spline with left bin edges, the
@@ -2528,13 +2528,13 @@ interpolation. Each panel compares one pair of source bins with the
 default prediction. The command does not save the prediction vectors.
 Each figure run therefore evaluates the models again.
 
-![The Z_LOW vs Z_MID reading of the n(z) z column](photoz_zmid_dxi.png)
+![The Z_LOW vs Z_MID reading of the n(z) z column](figures/photoz_zmid_dxi.png)
 
 **Figure 11.** Change of the cosmic-shear prediction when the code
 reads the z column of the n(z) files as sample points (`Z_MID`) instead
 of left bin edges (`Z_LOW`).
 
-![Linear and Steffen n(z) interpolation vs cubic spline](photoz_interp_dxi.png)
+![Linear and Steffen n(z) interpolation vs cubic spline](figures/photoz_interp_dxi.png)
 
 **Figure 12.** Change of the cosmic-shear prediction with linear and
 Steffen interpolation of n(z), against the cubic spline.
