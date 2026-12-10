@@ -246,8 +246,10 @@ the w0wa scan, which raises CAMB together with CosmoLike
 shear has no galaxy clustering, so the non-Limber keys do not apply
 (n/a). The last two rows divide the time of one evaluation at the
 postprocessing settings by its time at the MCMC settings: CosmoLike
-from the CosmoLike postprocessing scan, at fixed CAMB, and CAMB from
-the `high` candidate (median over the 25 broad points). The larger
+from the CosmoLike postprocessing scan, at fixed CAMB (its mean time
+over the 25 broad points), and CAMB from the paired timings of the
+`high` candidate in `results.json` (the median, over the 25 broad
+points, of the ratio at each point). The larger
 `kmax_boltzmann` also slows CosmoLike, which the first ratio leaves
 out: at the `high` candidate, CosmoLike took 11 (cosmic shear) and
 38 (3×2pt) times longer. CAMB dominates the time of one evaluation,
@@ -3117,7 +3119,6 @@ TEST 9: example1 (cosmic shear, TATT+FASTPT) chi2 vs frozen reference
     ...
 PASSED
 ...
-================= 5 passed in 77.91s (0:01:17) ==================
 ```
 
 **Step :two:**: Repeat the comparison with the higher accuracy settings.
