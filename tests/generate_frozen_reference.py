@@ -40,6 +40,19 @@ state against the manifest, then re-pins it):
     inner and 12 shell rows without running a cosmological model.
   --nmodels-focused example2 [--mpi] adds the 25 pushed vectors for
     the joint Fisher-region check, preserving the original 50 rows.
+
+The baseline yamls of the tests (tests/baseline_yamls/, listed in
+cocoa_test_utils.BASELINE_YAMLS; shared_test_units/baseline_yamls.py).
+These modes never touch frozen/:
+  --write-baseline-yamls creates the first copies, once: each
+    likelihood block with every option of its class yaml. It refuses to
+    run when a copy exists (later changes are reviewed developer edits)
+    and refuses a copy that would compute differently from its example.
+  --check-baseline-yamls [--report-output FILE] fails on a missing
+    copy, a class option a copy leaves out or a CAMB block without the
+    pinned keys, then prints the settings in which each example differs
+    from its copy (report only).
+  --report-baseline-yamls [--report-output FILE] prints that report only.
 """
 
 import os
@@ -74,7 +87,19 @@ TATT_MASK_VARIANTS = {
 }
 
 
+# the modes of the baseline yamls run before freeze_main, so they
+# never reach its --overwrite path
+BASELINE_MODES = (
+    "--write-baseline-yamls",
+    "--check-baseline-yamls",
+    "--report-baseline-yamls",
+)
+
+
 if "__main__" == __name__:
+    for mode in BASELINE_MODES:
+        if mode in sys.argv:
+            sys.exit(u.baseline_main(u=u, argv=sys.argv[1:]))
     sys.exit(
         u.freeze_main(
             u,
