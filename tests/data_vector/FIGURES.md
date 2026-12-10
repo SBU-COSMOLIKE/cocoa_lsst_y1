@@ -5,7 +5,7 @@ shown in the [data-vector guide](README.md) come first, with the
 guide's figure numbers. Additional saved diagnostics come last; they
 do not change the numerical conclusions of the guide.
 
-[15 numbered figures in the guide](README.md) · 6 additional saved plots
+[15 numbered figures in the guide](README.md) · 7 additional saved plots
 
 ## Figures shown in the guide
 
@@ -117,6 +117,11 @@ do not change the numerical conclusions of the guide.
 <img src="halofit_vs_ee2_points.png" width="700" alt="halofit_vs_ee2_points.png">
 
 
-### w0wa_accuracy/cosmolike_postprocessing.png
+### w0wa_accuracy/cosmolike_postprocessing_shear.png
 
-<img src="w0wa_accuracy/cosmolike_postprocessing.png" width="700" alt="w0wa_accuracy/cosmolike_postprocessing.png">
+<img src="w0wa_accuracy/cosmolike_postprocessing_shear.png" width="700" alt="w0wa_accuracy/cosmolike_postprocessing_shear.png">
+
+
+### w0wa_accuracy/cosmolike_postprocessing_3x2pt.png
+
+<img src="w0wa_accuracy/cosmolike_postprocessing_3x2pt.png" width="700" alt="w0wa_accuracy/cosmolike_postprocessing_3x2pt.png">
