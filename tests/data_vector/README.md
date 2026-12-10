@@ -105,20 +105,39 @@ flowchart TD
   B --> D["Numerical: accuracy, power-model and emulator comparisons"]
 ```
 
-Each test file groups related calculations. Table 2 gives the
-configurations and test numbers; the appendix
+Each test file groups related calculations; the appendix
 [What each test file does](#test_files) describes each file.
 
-**Table 2.** Configurations and test numbers of each test file.
+Most checks pass or fail. A failed check shows as FAILED in pytest,
+with the condition it broke and the measured value. The end-to-end run
+records the failure, goes on with the other tests, and skips every step
+that would write a yaml or a record from the failed result. A few
+checks, the accuracy and emulator comparisons, are advisory: they
+report their distances and never fail.
 
-| File | Data | Configuration | Test numbers |
-|---|---|---|---|
-| `test_examples.py` | LSST Y1 | cosmic shear | 1-4 |
-| `test_examples.py` | LSST Y1 | 3×2pt | 5-8 |
-| `test_examples.py` | LSST Y1 | 2×2pt | 11-14 |
-| `test_matter_power.py` | LSST Y1 | frozen FAST-PT reference | 9-10 |
-| `test_matter_power.py` | LSST Y1 | CFASTPT versus FASTPT sweep | 15-17 |
-| `test_matter_power.py` | LSST Y1 | EE2 comparison and race condition | 18-19 |
+Many checks are shared: the same test code runs in several CosmoLike
+projects, and only the project's examples, data and settings change. The
+CosmoLike core README explains how each shared check works, in its
+section [The shared data-vector checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_checks).
+This guide records what LSST Y1 runs and what it measured.
+
+A test run writes only into its own folder under `chains/`, which the
+repository does not track, so it never changes a file of the project.
+After the run, a user can apply its recommended settings to the project
+yamls, and a developer can publish its records into `tests/`; the
+appendix section [Cluster run details](#hpc_details) gives both
+commands.
+
+A user can also run the checks on their own examples. The pytest option
+`--yamls FOLDER` makes the checks that load an example while they run,
+such as the hybrid-emulator checks of `test_emul2.py`, read another
+folder with the same layout; with `--yamls projects/lsst_y1`, they test the
+user's own examples. The frozen-snapshot checks keep the baseline
+copies. Likewise, `test_w0wa_accuracy.py --validate-production`
+checks that the baseline copies of the w0wa MCMC examples use the
+selected settings, and `--yaml PATH` checks a user's example instead.
+
+## How accurate is accurate enough <a name="accuracy_rule"></a>
 
 The tests measure numerical accuracy with the prediction distance:
 
@@ -173,35 +192,6 @@ which would need points the chain never drew. The chain rarely visits
 the far regions where the MCMC settings fail, so such a shift is not
 expected; a user who is unsure can run the whole MCMC at the
 postprocessing settings.
-
-Most checks pass or fail. A failed check shows as FAILED in pytest,
-with the condition it broke and the measured value. The end-to-end run
-records the failure, goes on with the other tests, and skips every step
-that would write a yaml or a record from the failed result. A few
-checks, the accuracy and emulator comparisons, are advisory: they
-report their distances and never fail.
-
-Many checks are shared: the same test code runs in several CosmoLike
-projects, and only the project's examples, data and settings change. The
-CosmoLike core README explains how each shared check works, in its
-section [The shared data-vector checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_checks).
-This guide records what LSST Y1 runs and what it measured.
-
-A test run writes only into its own folder under `chains/`, which the
-repository does not track, so it never changes a file of the project.
-After the run, a user can apply its recommended settings to the project
-yamls, and a developer can publish its records into `tests/`; the
-appendix section [Cluster run details](#hpc_details) gives both
-commands.
-
-A user can also run the checks on their own examples. The pytest option
-`--yamls FOLDER` makes the checks that load an example while they run,
-such as the hybrid-emulator checks of `test_emul2.py`, read another
-folder with the same layout; with `--yamls projects/lsst_y1`, they test the
-user's own examples. The frozen-snapshot checks keep the baseline
-copies. Likewise, `test_w0wa_accuracy.py --validate-production`
-checks that the baseline copies of the w0wa MCMC examples use the
-selected settings, and `--yaml PATH` checks a user's example instead.
 
 ## Recommended settings: MCMC and postprocessing <a name="recommended_settings"></a>
 
@@ -559,6 +549,12 @@ point sets differ, so their maxima must not be compared row by row.
 | 3×2pt, NLA | 6.2×10⁻³ | 6.2×10⁻³ | 8.1×10⁻¹² |
 | 3×2pt, TATT | 6.3×10⁻³ | 6.3×10⁻³ | 9.4×10⁻¹² |
 
+The two selection records hold the distances of Table 12 and the
+candidate walk that keeps the MCMC setting at level 0 with unit
+multipliers.
+[Cosmic shear focused selection](figures/focused_native_selection_shear.txt) ·
+[3×2pt focused selection](figures/focused_native_selection_3x2pt.txt)
+
 **Table 13.** Maximum Δχ² at the ten prior-tail points.
 
 | Likelihood | MCMC vs<br>reference | MCMC vs<br>finer reference | Reference vs<br>finer reference |
@@ -571,6 +567,10 @@ point sets differ, so their maxima must not be compared row by row.
 | 3×2pt, TATT | 4.46 | 4.46 | 8.5×10⁻⁹ |
 
 [Focused scores](figures/focused_3x2pt_nla.txt) ·
+[Cosmic shear NLA broad scan](figures/native_integration_shear_nla.txt) ·
+[Cosmic shear TATT broad scan](figures/native_integration_shear_tatt.txt) ·
+[2×2pt NLA broad scan](figures/native_integration_2x2pt_nla.txt) ·
+[2×2pt TATT broad scan](figures/native_integration_2x2pt_tatt.txt) ·
 [Both-reference prior-tail scores](figures/native_reference_stability.tsv)
 
 **Conclusion.** The focused points, which set the MCMC requirement,
@@ -970,7 +970,9 @@ settings, run the [prediction comparison](#nmodels_running).
 ## Measured N-random-models results <a name="nmodels_results"></a>
 
 At the MCMC integration level 0, the focused predictions give a median $`\Delta\chi^2`$ of $`9.2\times10^{-3}`$ and a maximum of $`1.8\times10^{-2}`$. Among the first 50 points, eight broad draws and
-two held draws exceed 0.2; the saved record keeps all their distances.
+two held draws exceed 0.2; the
+[50-point record](figures/accuracy_nmodels_example2_seed137.txt) keeps
+all their distances.
 
 The largest broad distance is Δχ² = 5.81, at the prior-tail point with
 $`A_1=-4.26`$ (seed 175). The largest held distance is Δχ² = 0.44, at
@@ -2997,14 +2999,13 @@ Figure 1 draws values recorded as zero at $`5\times10^{-7}`$.
 CosmoLike settings.
 
 ```bash
-python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_matter_power.py \
-  -k "TestCfastptVsFastptSweep or TestFastptTatt"
+python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_fastpt.py
 ```
 
 The output (excerpt):
 
 ```text
-test_matter_power.py::TestFastptTatt::test_9_fastpt_example1_tatt
+test_fastpt.py::TestFastptTatt::test_9_fastpt_example1_tatt
   evaluating the fiducial point ...
 ------------------------------------------------------------------
 TEST 9: example1 (cosmic shear, TATT+FASTPT) chi2 vs frozen reference
@@ -3012,14 +3013,13 @@ TEST 9: example1 (cosmic shear, TATT+FASTPT) chi2 vs frozen reference
     ...
 PASSED
 ...
-================= 5 passed, 20 deselected in 77.91s (0:01:17) ==================
+================= 5 passed in 77.91s (0:01:17) ==================
 ```
 
 **Step :two:**: Repeat the comparison with the higher accuracy settings.
 
 ```bash
-python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_matter_power.py \
-  -k "TestCfastptVsFastptSweep or TestFastptTatt" --high=1
+python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_fastpt.py --high=1
 ```
 
 **Step :three:**: Redraw the saved comparison.
@@ -3313,7 +3313,7 @@ its receipt differs from the current state, or with
 | [test_accuracy.py](test_accuracy.py) | Compare the default numerical settings with refined settings at focused and broad points; score each difference with $`\Delta\chi^2`$ and check the accepted range of `integration_accuracy`. |
 | [test_w0wa_accuracy.py](test_w0wa_accuracy.py) | Score the full MCMC settings against a stable refined calculation at 25 posterior-region and 25 wider-prior w0wa draws for shear and 3×2pt. |
 | [score_w0wa_broad_baseline.py](score_w0wa_broad_baseline.py) | Score the ΛCDM MCMC settings on the same 25 wider-prior w0wa draws and compare them with the selected w0wa settings. |
-| [test_matter_power.py](test_matter_power.py) | Compare the C and Python perturbation (FAST-PT) calculations. |
+| [test_fastpt.py](test_fastpt.py) | Compare the C and Python perturbation (FAST-PT) calculations. |
 | [test_matter_power.py](test_matter_power.py) | Compare HMCode2020 with EuclidEmulator2 and the Cocoa EE2 build with the unmodified EE2 code. |
 | [test_matter_power.py](test_matter_power.py) | Compare the baryonic-feedback routes with refined settings and with their frozen predictions. |
 | [test_scale_cut_diagnostics.py](test_scale_cut_diagnostics.py) | Compute the response of the shear spectra to each matter-power scale and check its cumulative fraction. |
