@@ -1316,7 +1316,7 @@ cap 250, the largest change of any engine is 0.09 (SVD at cap 600).
 | 800 | 4.5×10⁻³ | 0.24 (1) | 9.4×10⁻⁵ | 0.056 |
 
 At every cap the focused points stay below $`5\times10^{-3}`$, and one
-broad point reaches 0.24–0.27, report-only. Doubling the radial
+broad point reaches 0.24–0.27. Doubling the radial
 sampling at that worst broad point left the engine difference at
 Δχ² = 0.25. Agreement between the engines measures their consistency,
 not their absolute accuracy.
