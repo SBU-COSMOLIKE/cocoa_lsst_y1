@@ -1054,8 +1054,8 @@ early exits at 10⁻⁴.
 
 | Setting | What it controls | MCMC | Postprocessing | Tested in |
 | --- | --- | ---: | ---: | --- |
-| `adopt_limber_gs` | galaxy–galaxy lensing: Limber (1) or FKEM below the cap (0) | `0` | `0` | [Transition](#nonlimber_projection) |
-| `adopt_limber_gg` | clustering: Limber (1) or FKEM below the cap (0) | `0` | `0` | [Transition](#nonlimber_projection) |
+| `adopt_limber_gs` | galaxy–galaxy lensing: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Transition](#nonlimber_projection) |
+| `adopt_limber_gg` | clustering: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Transition](#nonlimber_projection) |
 | `lmax_nonlimber` | the cap: highest multipole of the non-Limber calculation | `225` | `225` | [Cap and early exits](#nonlimber_tolerance) |
 | `nonlimber_tolerance_gg` | early exit of clustering | `0.001` | `0.0002` | [Cap and early exits](#nonlimber_tolerance) |
 | `nonlimber_tolerance_gs` | early exit of galaxy–galaxy lensing | `0.0002` | `0.0002` | [Cap and early exits](#nonlimber_tolerance) |
@@ -1094,8 +1094,8 @@ selected probe may change, and restoring the default must recover the
 original prediction bit for bit.
 
 For either switch of Table 5 (`adopt_limber_gs`, `adopt_limber_gg`),
-`1` uses Limber at every multipole and `0` uses FKEM below the cap
-`lmax_nonlimber`.
+`1` uses Limber at every multipole and `0` uses FKEM until the switch
+set by the cap and the early exits.
 
 Both switches are `0` in this project. Table 6 gives the error
 Limber would make: at the 3×2pt fiducial, FKEM is replaced with
