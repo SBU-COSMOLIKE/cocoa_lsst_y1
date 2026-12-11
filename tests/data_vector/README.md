@@ -1015,15 +1015,23 @@ FKEM method: it projects the linear power exactly with spherical Bessel
 functions and adds the remaining nonlinear correction in Limber.
 
 These checks do not ask whether the non-Limber calculation is needed:
-at low multipoles it is (Table 6 shows the size of the Limber error).
-They test two concrete choices:
+at low multipoles it is. They test the cap and the calculation below
+it, in three tests:
 
-- where the calculation switches from non-Limber to Limber: the cap
-  `lmax_nonlimber` and the early exits (the section
-  [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance));
-- the numerical approximation of the non-Limber calculation: FKEM
-  against its faster low-rank variant, and the radial grid both use
-  (this section).
+1. **The cap** ([Limber against FKEM](#nonlimber_projection)): at the
+   frozen 3×2pt fiducial, Limber at every multipole would change the
+   prediction by Δχ² = 1.89 (galaxy–galaxy lensing) and 144
+   (clustering), far above 0.2 (Table 6). The value of the cap and the
+   early exits is chosen on the N-random-models points in the section
+   [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance).
+2. **FKEM** ([Low-rank clustering](#nonlimber_lowrank)): FKEM against
+   its faster low-rank variant, at 50 points with free quadratic bias
+   and at the MCMC and reference caps. The two agree to Δχ² < 5×10⁻³ at
+   every focused point (Table 7); the agreement measures their
+   consistency, not their absolute accuracy.
+3. **The radial endpoint** ([Radial endpoint](#nonlimber_endpoint)):
+   moving the maximum redshift of the non-Limber radial grid changes its
+   range, not its number of nodes, and invalid values stop the run.
 
 The CosmoLike core README explains the shared mechanism in its section
 [Non-Limber checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber).
