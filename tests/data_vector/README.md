@@ -5,22 +5,21 @@
 1. [Overview of the tests](#the_tests)
 2. [Running the tests](#run_tests)
 3. [Numerical accuracy](#numerical_accuracy)
-4. [Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)
-5. [The non-Limber checks](#nonlimber_checks)
-6. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
-7. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-8. [FoM convergence](#fom-convergence)
-9. [Frozen regression and likelihood checks](#frozen_regression)
-10. [The sector-ladder cache check](#cache_ladder)
-11. [Setting sequences](#setting_sequences)
-12. [The photo-z convention checks](#photoz_conventions)
-13. [Baryonic feedback checks](#baryon_checks)
-14. [Frozen emulator checks](#advisory_checks)
-15. [Scale-cut diagnostics](#scale_cut_diagnostics)
-16. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
-17. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-18. [The EE2 modification tests](#ee2_tests)
-19. [Appendix](#appendix)
+4. [The non-Limber checks](#nonlimber_checks)
+5. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+6. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+7. [FoM convergence](#fom-convergence)
+8. [Frozen regression and likelihood checks](#frozen_regression)
+9. [The sector-ladder cache check](#cache_ladder)
+10. [Setting sequences](#setting_sequences)
+11. [The photo-z convention checks](#photoz_conventions)
+12. [Baryonic feedback checks](#baryon_checks)
+13. [Frozen emulator checks](#advisory_checks)
+14. [Scale-cut diagnostics](#scale_cut_diagnostics)
+15. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
+16. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
+17. [The EE2 modification tests](#ee2_tests)
+18. [Appendix](#appendix)
 
 # Overview of the tests <a name="the_tests"></a>
 
@@ -73,7 +72,7 @@ from one machine and only indicate the cost; no check selects a
 setting by a time measured during its run, and only the
 affordable-upgrade rule of the w0wa scan reads the committed timing
 records (the section
-[Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)).
+[The N-random-models check: w0waCDM](#lcdm_w0wa_accuracy)).
 
 Many checks are shared: the same test code runs in several CosmoLike
 projects, and only the project's examples, data and settings change. The
@@ -118,7 +117,7 @@ read (data vectors, covariance, redshift distributions, masks, and the
 generated TATT and feedback vectors); the reference $`\chi^2`$ of
 every configuration and variant; and the refined vectors of the
 points of the section
-[The N-random-models check](#nmodels_check). The appendix section
+[The N-random-models check: ΛCDM](#nmodels_check). The appendix section
 [FAQ: What does this project's snapshot hold?](#frozen_copy) lists the
 files. Throughout this guide, "native" refers to the CosmoLike C
 library, as opposed to CAMB and the Python wrappers.
@@ -241,7 +240,7 @@ The CAMB keys and `kmax_boltzmann` come from the `high` candidate of
 the w0wa scan, which raises CAMB together with CosmoLike
 ([cosmic shear record](w0wa_accuracy/shear/results.json),
 [3×2pt record](w0wa_accuracy/3x2pt/results.json); the section
-[Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)). Cosmic
+[The N-random-models check: w0waCDM](#lcdm_w0wa_accuracy)). Cosmic
 shear has no galaxy clustering, so the non-Limber keys do not apply
 (n/a). The CosmoLike time ratio comes from the CosmoLike
 postprocessing scan, at fixed CAMB (its mean time over the 25 broad
@@ -341,7 +340,7 @@ difference as $`\Delta\chi^2`$ (the section
    focused points of cosmology and nuisance parameters, in the section
    [Native integration accuracy](#native_integration_accuracy).
 2. Test the accepted settings at 75 points, in the section
-   [The N-random-models check](#nmodels_check): 25 focused points, 25
+   [The N-random-models check: ΛCDM](#nmodels_check): 25 focused points, 25
    [broad points](#the_tests) and 25 broad points with some parameters
    held at their fiducial values. This measures the combined error
    away from the fiducial point. The same section finds the
@@ -654,7 +653,7 @@ the quadrature changes. It then checks that:
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadrature.py
 ```
 
-## The N-random-models check <a name="nmodels_check"></a>
+## The N-random-models check: ΛCDM <a name="nmodels_check"></a>
 
 The N-random-models check compares the MCMC prediction with a refined
 prediction at 75 saved points in parameter space, not only at the
@@ -826,7 +825,7 @@ against both references.
 
 The accuracy of the MCMC settings for w0wa dark energy has its own
 scripted test, in the section
-[Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)
+[The N-random-models check: w0waCDM](#lcdm_w0wa_accuracy)
 (`test_w0wa_accuracy.py`, first `--preflight`, then `--run`).
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
@@ -983,9 +982,9 @@ it with `--output <new folder>`. Check that the refined reference of that model 
 the frozen ΛCDM scores and the emulator training range apply only to
 the physics and parameters they were made for.
 
-# Accuracy requirement: ΛCDM vs w0wa <a name="lcdm_w0wa_accuracy"></a>
+## The N-random-models check: w0waCDM <a name="lcdm_w0wa_accuracy"></a>
 
-The section [The N-random-models check](#nmodels_check) measures the
+The section [The N-random-models check: ΛCDM](#nmodels_check) measures the
 full MCMC setting at 50 broad and 25 focused points of ΛCDM: its example 2 fixes
 $`w_0=-1`$ and $`w_a=0`$. The section
 [Native integration accuracy](#native_integration_accuracy)
@@ -1111,7 +1110,7 @@ show the w0wa broad points at the postprocessing setting.
 The planes and the $`\Delta\chi^2`$ color scale follow Figure 4 (the
 section [Results](#nmodels_results)).
 
-## CosmoLike integration for postprocessing <a name="cosmolike_postprocessing"></a>
+### CosmoLike integration for postprocessing <a name="cosmolike_postprocessing"></a>
 
 The scan of Table 4 raises CosmoLike and CAMB controls together. The
 scan here isolates CosmoLike: it scores the native integration grid of the section
@@ -1162,7 +1161,7 @@ tail: the largest distance falls from $`\Delta\chi^2`$ = 26.90 to 6.00
 in shear and from 1.02 to 0.26 in 3×2pt. The two points per probe that
 stay at or above 0.2 need a control outside the integration grid.
 
-## Running the ΛCDM vs w0wa checks <a name="lcdm_w0wa_running"></a>
+### Running the ΛCDM vs w0wa checks <a name="lcdm_w0wa_running"></a>
 
 **Redraw Figure 6 and the focused coordinates from saved inputs.** From the activated `Cocoa/`
 directory, run:
@@ -3433,7 +3432,7 @@ to the examples' pinned set and listed in Table 25.
 
 The refined side of the accuracy and N-random-models checks raises
 them to the CAMB values of Table 3 (the section
-[The N-random-models check](#nmodels_check)).
+[The N-random-models check: ΛCDM](#nmodels_check)).
 The refined likelihood requests matter power up to
 `accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
 sets the effective CAMB transfer cutoff.
@@ -3585,7 +3584,7 @@ examples. Table 26 lists the saved files.
 | `frozen_config_emul2_example1.py`, `frozen_config_emul2_example2.py` | Hybrid-emulator shear and 3×2pt regressions |
 | `data/` | Observed vectors, covariance, redshift distributions, masks and generated TATT and feedback vectors |
 | `reference_chi2.json` | Reference fit χ² by model and variant |
-| `nmodels_example2.npz`, `nmodels_focused_example2.npz` | Refined vectors and precision for the 50 broad and held points and the 25 focused points of the section [The N-random-models check](#nmodels_check) |
+| `nmodels_example2.npz`, `nmodels_focused_example2.npz` | Refined vectors and precision for the 50 broad and held points and the 25 focused points of the section [The N-random-models check: ΛCDM](#nmodels_check) |
 | `EXAMPLE_EVALUATE{1,2}.yaml`, `EXAMPLE_EMUL2_EVALUATE{1,2}.yaml` | Copies of the four example YAMLs |
 
 All TATT variants evaluate against `frozen/data/tatt_lsst_y1.dataset`,
@@ -3614,7 +3613,7 @@ values) and rewrites the manifest. It does not write the
 baryonic-feedback vectors of `test_matter_power.py`.
 
 The command keeps the stored vectors of the section
-[The N-random-models check](#nmodels_check). Regenerate the
+[The N-random-models check: ΛCDM](#nmodels_check). Regenerate the
 two reference archives (the section
 [Running the N-random-models check](#nmodels_running)) when their
 refined settings
