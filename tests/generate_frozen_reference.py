@@ -29,7 +29,8 @@ state against the manifest, then re-pins it):
     values (the data vectors and the other examples stay);
   --nmodels [example ...] computes the stored high-accuracy
     vectors of the N-random-models check (all of its examples
-    when none is listed).
+    when none is listed); with --changed-rows only the rows whose
+    point differs from the stored archive.
   --write-focused-draws example2 draws the 25 complete coordinate rows
     from the committed Fisher summary (NMODELS_FOCUSED_FISHER; --summary
     PATH for another one): 13 inside the joint 68% Fisher region and 12
@@ -43,6 +44,9 @@ state against the manifest, then re-pins it):
     inner and 12 shell rows without running a cosmological model.
   --nmodels-focused example2 [--mpi] adds the 25 pushed vectors for
     the joint Fisher-region check, preserving the original 50 rows.
+  --replace-nmodels-rows example2 replaces the broad N-models rows whose
+    CAMB sigma8 lies outside SIGMA8_WINDOW with the next fresh seeds
+    inside it and pins the new table; only CAMB runs.
 
 The baseline yamls of the tests (tests/baseline_yamls/, listed in
 cocoa_test_utils.BASELINE_YAMLS; shared_test_units/baseline_yamls.py).

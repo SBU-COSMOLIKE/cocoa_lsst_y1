@@ -143,7 +143,12 @@ def triangle(params, labels, center, covariance, sets, handles, output, bounds=N
             ax.set_ylim(limits[y])
     for legend in list(g.fig.legends):
         legend.remove()
-    g.fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.98, 0.98),
+    # anchored at the top edge of the first drawn panel row (row 0 is the
+    # hidden diagonal) and the right edge of the last column, so it hangs
+    # into the empty upper triangle instead of making the figure taller
+    top = g.subplots[1, 0].get_position().y1
+    right = g.subplots[-1, -1].get_position().x1
+    g.fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(right, top),
                  frameon=False, fontsize=11)
     g.fig.savefig(output, dpi=150, bbox_inches="tight")
     print(f"wrote {output}", flush=True)
@@ -169,8 +174,8 @@ def bias_points():
     sets = [(values["prior" == group][:, columns], BROAD),
             (values["focused" == group][:, columns], FOCUSED)]
     handles = [Patch(color="gray", alpha=0.6, label="study Fisher 68% and 95%"),
-               Line2D([], [], ls="none", label="25 focused draws", **_legend(FOCUSED)),
-               Line2D([], [], ls="none", label="25 broad draws", **_legend(BROAD)),
+               Line2D([], [], ls="none", label="focused draws", **_legend(FOCUSED)),
+               Line2D([], [], ls="none", label="broad draws", **_legend(BROAD)),
                Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior"),
                *sigma8_handles()]
     triangle(params, labels, center_all[index], covariance, sets, handles,
@@ -199,10 +204,10 @@ def tolerance_points():
     sets = [(values[~held][:, columns], BROAD), (values[held][:, columns], HELD),
             (focused_values[:, index], FOCUSED), (boundary, BOUNDARY)]
     handles = [Patch(color="gray", alpha=0.6, label="ΛCDM Fisher 68% and 95%"),
-               Line2D([], [], ls="none", label="25 focused draws", **_legend(FOCUSED)),
-               Line2D([], [], ls="none", label="25 broad draws", **_legend(BROAD)),
-               Line2D([], [], ls="none", label="25 held draws", **_legend(HELD)),
-               Line2D([], [], ls="none", label=f"{len(boundary)} boundary points",
+               Line2D([], [], ls="none", label="focused draws", **_legend(FOCUSED)),
+               Line2D([], [], ls="none", label="broad draws", **_legend(BROAD)),
+               Line2D([], [], ls="none", label="held draws", **_legend(HELD)),
+               Line2D([], [], ls="none", label="boundary points",
                       **_legend(BOUNDARY)),
                Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior"),
                *sigma8_handles()]

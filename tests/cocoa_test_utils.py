@@ -345,6 +345,23 @@ NMODELS_POINT_TABLES = {
         focused_pin("nmodels_points_example2.npz"),
     ),
 }
+# The domain replacements of that table (seeds 187-204) drew Omega_m and
+# n_s from these boxes; None keeps the bound of the frozen box.
+# generate_frozen_reference.py --replace-nmodels-rows draws its sigma8
+# replacements the same way.
+NMODELS_REPLACEMENT_BOX = {"omegam": (None, 0.475), "ns": (0.89, 1.04)}
+
+# ---- the sigma8 window of the broad samples --------------------------------
+
+# Every broad test sample keeps only points with CAMB sigma8 inside this
+# window (the N-models table, the bias-study points, the w0wa banks and
+# the E5 draws). sigma8 comes from the CAMB block of the sample's yaml;
+# the parameters with this prefix (the survey nuisances) are left out.
+SIGMA8_WINDOW = (0.6, 1.0)
+SIGMA8_NUISANCE_PREFIX = "LSST_"
+# The quadratic-bias engine study (data_vector/nonlimber_bias.py) takes
+# sigma8 from the CAMB block of this example's yaml.
+BIAS_STUDY_SIGMA8_EXAMPLE = "example2"
 # The native integration check is a check in LCDM. Its focused half
 # evaluates each frozen example at 25 points (13 inside the joint 68%
 # region, 12 between 68% and 95%) drawn from the example's conditional

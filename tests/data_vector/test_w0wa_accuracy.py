@@ -744,16 +744,46 @@ def bank(probe, info):
     # Broad bank replay: draw 25 prior points with the N-models generator and
     # compare them, in the Fisher name order, with the stored rows.
     from shared_test_units.common import draw_nmodels_prior_rows
-    drawn_names, drawn = draw_nmodels_prior_rows(
-        info=info, n_models=25, seed=seed + 10000)
-    draw_order = []
-    for name in names:
-        draw_order.append(list(drawn_names).index(name))
     expected_broad = []
     for point in result['broad']:
         # the values of one point, listed in the Fisher name order
         expected_broad.append([point[name] for name in names])
-    np.testing.assert_array_equal(drawn[:, draw_order], expected_broad)
+    if 'broad_seeds' in bank_metadata:
+        # A bank with the sigma8 window (mcmc_w0wa_fisher.bank): row i keeps
+        # seed broad_seed + i, or its replacement took the next seed from
+        # broad_seed + 25 on. Each row is drawn again from its own seed (no
+        # CAMB runs); the replacement and skipped seeds must form one
+        # contiguous run in row order, and every recorded sigma8 must lie
+        # inside the window.
+        seeds = bank_metadata['broad_seeds']
+        replaced = {entry['row']: entry for entry in bank_metadata['broad_replacement']}
+        run = [entry['seed'] for entry in bank_metadata['broad_rejected_seeds']]
+        low, high = bank_metadata['sigma8_window']
+        for index in range(25):
+            if index in replaced:
+                run.append(seeds[index])
+                if replaced[index]['new_seed'] != seeds[index]:
+                    raise ValueError(f'Broad row {index}: replacement seed record differs')
+            elif seeds[index] != seed + 10000 + index:
+                raise ValueError(f'Broad row {index} must keep seed {seed + 10000 + index}')
+            sigma8 = bank_metadata['broad_sigma8'][index]
+            if np.isfinite(sigma8) and not low <= sigma8 <= high:
+                raise ValueError(f'Broad row {index}: sigma8 {sigma8} outside the window')
+            drawn_names, drawn = draw_nmodels_prior_rows(
+                info=info, n_models=1, seed=seeds[index])
+            row = [drawn[0, list(drawn_names).index(name)] for name in names]
+            np.testing.assert_array_equal(row, expected_broad[index])
+        new_seeds = [seeds[index] for index in sorted(replaced)]
+        if (sorted(run) != list(range(seed + 10025, seed + 10025 + len(run)))
+                or new_seeds != sorted(new_seeds)):
+            raise ValueError('Broad replacement seeds do not form one contiguous run')
+    else:
+        drawn_names, drawn = draw_nmodels_prior_rows(
+            info=info, n_models=25, seed=seed + 10000)
+        draw_order = []
+        for name in names:
+            draw_order.append(list(drawn_names).index(name))
+        np.testing.assert_array_equal(drawn[:, draw_order], expected_broad)
     # Focused bank replay: redraw the focused points with the same function
     # and seed that wrote them (shared_test_units.common.draw_focused_rows:
     # 13 inside the joint 68% Fisher region, 12 between 68% and 95%). The
@@ -865,6 +895,8 @@ COMPUTATION_ROOTS = ('projects/lsst_y1/likelihood/',
                      'cobaya/cobaya/',
                      'external_modules/code/CAMB/',
                      'external_modules/data/lsst_y1/')
+# The 3PCF sources inside the CosmoLike folder, left out of the identity.
+THREE_POINT_ROOT = 'external_modules/code/cosmolike_core/cosmolike/3pcf/'
 
 
 def computation_identity(record):
@@ -876,13 +908,15 @@ def computation_identity(record):
     Returns:
       a new dict with the digests of the files under COMPUTATION_ROOTS, the
       prior and physics hash, the candidate and finer settings and the
-      thread counts. The test scripts, shared_test_units, the point samples
-      and the project yaml text are left out: the preflight and the
+      thread counts. The test scripts, shared_test_units, the 3PCF sources,
+      the point samples and the project yaml text are left out: the preflight and the
       recorded times are checked against this part only.
     """
     files = {}
     for path in sorted(record['files']):
-        if path.startswith(COMPUTATION_ROOTS):
+        # the three-point (3PCF) module computes no two-point data vector,
+        # so its sources are left out (as in common.computation_sources_digest)
+        if path.startswith(COMPUTATION_ROOTS) and not path.startswith(THREE_POINT_ROOT):
             files[path] = record['files'][path]
     return {'files': files,
             'prior_physics_sha256': record['prior_physics_sha256'],
@@ -1175,6 +1209,98 @@ def stored_references(probe, like, ladder, finer, points, store):
         references[label] = {'key': key, 'entry': entry, 'setting': settings[label],
                              'rows': rows}
     return references
+
+
+def reused_reference(probe, like, label, setting, rows, old_rows, store, work,
+                     mpi_comm=None, root=True):
+    """Return a broad reference from the rows an older bank shares, plus the new rows.
+
+    After rows of a broad bank were replaced (--reuse-rows-from OLD_TABLE),
+    the store entry of the old bank still holds the reference vector of
+    every kept row. The new rows are evaluated first, split over the MPI
+    ranks; they give the precision. reference_store.reuse_rows then returns
+    the kept rows, after the row check of an entry computed with older
+    sources (one old row evaluated again). When the old bank has no usable
+    entry, the kept rows are evaluated too. reference_result saves the
+    merged result under the key of the new bank.
+
+    Arguments:
+      probe, like = as in stored_references.
+      label = the reference label ('broad_finer', 'post_reference', ...).
+      setting = the reference setting.
+      rows = the broad points of this run.
+      old_rows = the broad points of the old bank (reference_store.read_point_table).
+      store = the store context.
+      work = folder of the evaluation files.
+      mpi_comm, root = as in evaluate_all.
+
+    Returns:
+      {'vectors', 'precision', 'mask'} as evaluate() returns them.
+
+    Raises:
+      ValueError when the new rows give another precision or mask than the
+      stored entry.
+    """
+    import numpy as np
+    from shared_test_units import reference_store
+    rank = 0 if mpi_comm is None else mpi_comm.Get_rank()
+    size = 1 if mpi_comm is None else mpi_comm.Get_size()
+
+    def evaluate_rows(indices, tag):
+        # the rows split over the ranks; returns {row index: vector} and
+        # the first result (its precision and mask)
+        jobs = []
+        chunks = []
+        for part in range(size):
+            chunk = indices[part::size]
+            if chunk:
+                chunks.append(chunk)
+                jobs.append({'probe': probe, 'setting': setting,
+                             'rows': [rows[index] for index in chunk],
+                             'target': work / f'{label}_{tag}_{part}.npz'})
+        measured = evaluate_all(jobs, mpi_comm)
+        vectors = {}
+        for chunk, result in zip(chunks, measured):
+            for position, index in enumerate(chunk):
+                vectors[index] = result['vectors'][position]
+        return vectors, measured[0]
+
+    missing = []
+    for index, point in enumerate(rows):
+        if dict(point) not in [dict(old) for old in old_rows]:
+            missing.append(index)
+    vectors, first = evaluate_rows(missing, 'new_rows')
+
+    def evaluate_old_row(row):
+        # the reference at one old point, each rank in its own file
+        result = evaluate(probe, setting, [old_rows[row]],
+                          work / f'{label}_check_rank{rank}.npz')
+        return result['vectors'][0]
+
+    old_key = reference_store.reference_key(
+        context=store, name=f'test_w0wa_accuracy/{probe}/{like}/{label}',
+        setting=setting, points=old_rows, physics_sha256=provenance_support(probe))
+    reused = reference_store.reuse_rows(
+        context=store, old_key=old_key, old_points=old_rows, new_points=rows,
+        precision=first['precision'], evaluate_row=evaluate_old_row, write=root)
+    if root:
+        count = 0 if reused is None else len(reused['rows'])
+        print(f'reference {label}: {len(missing)} new rows evaluated, {count} rows '
+              f'reused from the old bank ({old_key["reason"]})', flush=True)
+    if reused is None:
+        kept = [index for index in range(len(rows)) if index not in vectors]
+        if kept:
+            more, _ = evaluate_rows(kept, 'kept_rows')
+            vectors.update(more)
+    else:
+        if (reference_store.precision_digest(precision=first['precision'])
+                != reused['precision_sha256']
+                or not np.array_equal(np.asarray(first['mask']).astype('int8'),
+                                      reused['mask'])):
+            raise ValueError(f'{label}: {reused["file"]} belongs to other data')
+        vectors.update(reused['rows'])
+    merged = np.array([vectors[index] for index in range(len(rows))])
+    return {'vectors': merged, 'precision': first['precision'], 'mask': first['mask']}
 
 
 def reference_result(reference, measured, anchor, store, root):
@@ -2014,7 +2140,8 @@ def cosmolike_post_choice(scores, grid, floor, groups=()):
     return order, eligible, passes, chosen, warning
 
 
-def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, root=True):
+def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, root=True,
+                        old_rows=None):
     """Evaluate the CosmoLike postprocessing scan at the broad rows.
 
     The two references come from the project's reference store when an
@@ -2033,6 +2160,9 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
       work = folder of the evaluation files.
       mpi_comm = MPI communicator, or None for serial execution.
       root = True on MPI rank 0 (the only rank that prints and writes).
+      old_rows = the broad points of an older bank (--reuse-rows-from), or
+                 None: a missing reference then reuses the stored rows of
+                 the old bank and evaluates only the new rows.
 
     Returns:
       the record (see main): per row the distances, their maximum,
@@ -2057,10 +2187,13 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
             physics_sha256=physics,
         )
         entry = reference_store.lookup(context=store, key=key)
-        references[label] = {'key': key, 'entry': entry}
+        references[label] = {'key': key, 'entry': entry, 'measured': None}
         if root:
             print(f'reference {label} (broad rows): {key["reason"]}', flush=True)
-        if entry is None:
+        if entry is None and old_rows is not None:
+            references[label]['measured'] = reused_reference(
+                probe, like, label, setting, rows, old_rows, store, work, mpi_comm, root)
+        if entry is None and references[label]['measured'] is None:
             jobs.append({'probe': probe, 'setting': setting, 'rows': rows,
                          'target': work / (label + '.npz')})
     # the grid rows, then the groups after the grid in the walk order:
@@ -2109,10 +2242,14 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
         results[jobs[index]['target'].name] = measured[index]
     # the first grid row lends a stored reference its precision and mask
     anchor = results[names[0]]
+    for label in ('post_reference', 'post_finer'):
+        if references[label]['measured'] is None:
+            references[label]['measured'] = results.get(label + '.npz')
     reference = reference_result(references['post_reference'],
-                                 results.get('post_reference.npz'), anchor, store, root)
+                                 references['post_reference']['measured'], anchor, store,
+                                 root)
     refined = reference_result(references['post_finer'],
-                               results.get('post_finer.npz'), anchor, store, root)
+                               references['post_finer']['measured'], anchor, store, root)
     stability = distances(reference, refined)
     scores = []
     seconds = []
@@ -2884,6 +3021,10 @@ def main():
     parser.add_argument('--write-yamls', action='store_true',
                         help='--apply-selection: write the yaml (default: report '
                              'the changes only)')
+    parser.add_argument('--reuse-rows-from', type=Path, default=None,
+                        help='--run and --cosmolike-postprocessing: the previous broad '
+                             'bank (prior_25.txt); a missing broad reference reuses the '
+                             'stored rows of that bank and evaluates only the new rows')
     parser.add_argument('--recompute-references', action='store_true',
                         help='--run and --cosmolike-postprocessing: compute their '
                              'references again and rewrite their entries of the '
@@ -3025,9 +3166,13 @@ def main():
                                            recompute=args.recompute_references)
         work = args.work.resolve() / args.probe / 'cosmolike_postprocessing'
         work.mkdir(parents=True, exist_ok=True)
+        old_rows = None
+        if args.reuse_rows_from is not None:
+            old_rows = reference_store.read_point_table(args.reuse_rows_from)
         record = cosmolike_post_scan(args.probe, like,
                                      cosmolike_post_settings(info, like, args.probe, finer),
-                                     points['broad'], store, work, mpi_comm, root)
+                                     points['broad'], store, work, mpi_comm, root,
+                                     old_rows)
         record['provenance'] = source
         if root:
             out = args.output.resolve() / args.probe
@@ -3157,8 +3302,14 @@ def main():
     # dict() of (name, setting) pairs gives the lookup table {name: setting}
     settings = dict(ladder)
     broad_names = [base] + cheap
+    broad_measured = None
+    if references['broad_finer']['entry'] is None and args.reuse_rows_from is not None:
+        broad_measured = reused_reference(
+            args.probe, like, 'broad_finer', finer, points['broad'],
+            reference_store.read_point_table(args.reuse_rows_from), store, work,
+            mpi_comm, root)
     jobs = []
-    if references['broad_finer']['entry'] is None:
+    if references['broad_finer']['entry'] is None and broad_measured is None:
         jobs.append({'probe': args.probe, 'setting': finer, 'rows': points['broad'],
                      'target': work / 'broad_finer.npz'})
     for name in broad_names:
@@ -3168,8 +3319,10 @@ def main():
     broad_results = {}
     for index in range(len(jobs)):
         broad_results[jobs[index]['target'].name] = measured[index]
+    if broad_measured is None:
+        broad_measured = broad_results.get('broad_finer.npz')
     broad_reference = reference_result(
-        references['broad_finer'], broad_results.get('broad_finer.npz'),
+        references['broad_finer'], broad_measured,
         broad_results[base + '_broad.npz'], store, root)
     broad_scores = {}
     broad_costs = {}

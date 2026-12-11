@@ -5,37 +5,41 @@
 # setting, CAMB: AccuracyBoost 2, k_per_logint 50, kmax 50
 # setting sha256 (canonical JSON): 9de3a74eb8e8b78917b5455b57454690218a3222ef60eedb9a590f0ec7b1e1da
 # finer reference setting sha256 (canonical JSON): 3137fce387a28e7ab79f715d13282f5997b1a2c4c26bd59c14aebe383b3d8b9a
-# broad points: prior_25.txt sha256 8d6f27d75f4c8088ce93fa01d282d1ac83eb8f4fa2404b769eee63ad2f87b570, rows sha256 cb34d5a5935e48591e15d28277789b6dd154f0ce4fe3a0e17a0b1ccec7d3ec14
+# broad points: prior_25.txt sha256 712f170c48f5578eae12f52fdf459662b399a9463f4b53cb0e9536bd7f5c9202, rows sha256 e9451f66730c437c33540532c175bae1da9a0075ef864444374abe976a920d29
 # focused points: focused_25_joint.txt sha256 aec8bbfae116a569bfa7bd9e7c5e1dead824631d910e5c309141c8972b98bddb, rows sha256 5d56912a5eaf9adf879f61aa21717246233add8df7505ac92634e7e30aca0d83
-# reference store: projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_broad_finer-1bca10aa79addab1.npz reused key f25dcb7a6df85c40aad8b74664d3ecef4907327314d23bc78e8382d94ac99da2 (setting 3137fce387a28e7a, points 957f800df4cf0f5f, identity f5a0e01f25f1ddc9; row 6 of test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_broad_finer-1bca10aa79addab1.npz computed again with today's sources: delta chi2 0 < 0.0001)
-# reference store: projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_finer-c5e41b440944112a.npz reused key 1d5004c988dd3ef183832ef30cca65c84695fc433c6784021c883cb70d72642a (setting 3137fce387a28e7a, points e6db52d4270b3d33, identity f5a0e01f25f1ddc9; row 10 of test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_finer-c5e41b440944112a.npz computed again with today's sources: delta chi2 0 < 0.0001)
+# reference store: projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_high-179a3317d54c2b68.npz reused key 179a3317d54c2b687a9e725ea28b1d7d8a1eb3be74af1addf67a89bc3ae61987 (setting f9e4a0686676beea, points e6db52d4270b3d33, identity f5a0e01f25f1ddc9; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_finer-c5e41b440944112a.npz reused key 1d5004c988dd3ef183832ef30cca65c84695fc433c6784021c883cb70d72642a (setting 3137fce387a28e7a, points e6db52d4270b3d33, identity f5a0e01f25f1ddc9; the key, the file and the manifest digest match; row 10 passed its check with today's sources)
+# reference store: projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_broad_finer-9f960ba6db619fd1.npz reused key 9f960ba6db619fd17c037a7734b9a25031a5cb23f34354bfe2ef2283261148cc (setting 3137fce387a28e7a, points 150fb5dcbf43110a, identity f5a0e01f25f1ddc9; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_broad_finer-9f960ba6db619fd1.npz reused key 9f960ba6db619fd17c037a7734b9a25031a5cb23f34354bfe2ef2283261148cc (setting 3137fce387a28e7a, points 150fb5dcbf43110a, identity f5a0e01f25f1ddc9; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/test_w0wa_accuracy_shear_lsst_y1.cosmic_shear_finer-c5e41b440944112a.npz reused key 1d5004c988dd3ef183832ef30cca65c84695fc433c6784021c883cb70d72642a (setting 3137fce387a28e7a, points e6db52d4270b3d33, identity f5a0e01f25f1ddc9; the key, the file and the manifest digest match; row 10 passed its check with today's sources)
 # limit: delta chi2 < 0.2 at every point
-# broad: largest delta chi2 0.106119, median 1.27182e-05, points >= 0.2: 0 of 25
+# broad: largest delta chi2 0.00537826, median 7.0104e-06, points >= 0.2: 0 of 25
 # focused: largest delta chi2 3.87319e-06, median 1.78085e-06, points >= 0.2: 0 of 25
-# time over the MCMC setting at the broad points (report only, 5 OpenMP threads): CosmoLike 4.68 (ratio of the means), CAMB 12.9 (median of the per-point ratios), CosmoLike + CAMB 12.7 (median of the per-point ratios)
+# time over the MCMC setting at the broad points (report only, 5 OpenMP threads): CosmoLike 5.06 (ratio of the means), CAMB 13.2 (median of the per-point ratios), CosmoLike + CAMB 13 (median of the per-point ratios)
+# rows kept from the previous record (same setting, finer reference and focused points): every focused row and the broad rows not in [1, 4, 5, 6, 9, 12, 13, 16, 19, 21]; their times come from that run
 # bank row delta_chi2 cosmolike_s camb_s
 broad 0 3.1238909588072235e-06 0.124569 19.7366
-broad 1 1.2365433202205002e-06 0.122358 20.9575
+broad 1 8.2023939104564116e-06 0.119589 18.8885
 broad 2 0.00026589162611526709 0.120997 19.6405
 broad 3 1.4995704359387088e-05 0.125161 15.2157
-broad 4 0.00012899443075888535 0.122947 16.299
-broad 5 0.00011350593745310769 0.118526 20.6083
-broad 6 0.10611878955284441 0.121894 16.4767
+broad 4 0.0045270312590493279 0.120789 17.073
+broad 5 0.00013617125851616047 0.121961 17.2969
+broad 6 3.0657712833929679e-06 0.119748 18.9994
 broad 7 5.5470861676689978e-06 0.118192 19.0043
 broad 8 3.7195135763224255e-06 0.12049 21.7894
-broad 9 0.00037160539598867295 0.121728 18.5545
+broad 9 1.3882527582509207e-06 0.121593 20.0794
 broad 10 7.0103979291744721e-06 0.124245 16.8064
 broad 11 1.0020622130833055e-05 0.122645 21.7121
-broad 12 2.1779706322752378e-05 0.125146 14.8255
-broad 13 6.6193141446120436e-05 0.123575 15.1033
+broad 12 4.7040591232988498e-06 0.1248 18.9264
+broad 13 2.8781089238947199e-06 0.119525 16.551
 broad 14 8.7027162273137201e-07 0.121967 18.9962
 broad 15 7.8030369231036462e-06 0.121575 17.1545
-broad 16 3.3642135414530328e-06 0.123818 19.8946
+broad 16 1.300162224817447e-06 0.123931 21.1524
 broad 17 7.0077893021562975e-06 0.12308 17.0507
 broad 18 2.1738962339560268e-05 0.123974 16.6437
-broad 19 1.6142611068498543e-06 0.121796 22.1008
+broad 19 0.0053782587880612451 0.116536 20.5255
 broad 20 0.00012029717352295896 0.121936 21.4948
-broad 21 0.00071945913501095466 0.118308 17.7028
+broad 21 3.5442438770201667e-06 0.114862 17.8876
 broad 22 6.1239157387425576e-05 0.120577 15.1788
 broad 23 1.1037341359857424e-06 0.12491 20.514
 broad 24 1.2718176818754866e-05 0.121345 17.7358

@@ -160,14 +160,20 @@ def main():
         legend.remove()
     handles = [Patch(color="gray", alpha=0.6, label="ΛCDM Fisher 68% and 95%"),
                Line2D([], [], ls="none", marker="o", color=FOCUSED_COLOR,
-                      label="25 focused draws"),
+                      label="focused draws"),
                Line2D([], [], ls="none", marker="s", color=BROAD_COLOR,
-                      label="25 broad draws"),
+                      label="broad draws"),
                Line2D([], [], ls="none", marker="^", color=HELD_COLOR,
-                      label="25 held draws"),
+                      label="held draws"),
                Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior"),
                *sigma8_handles()]
-    g.fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.98, 0.98),
+    # anchored at the top edge of the first drawn panel row (row 0 is the
+    # hidden diagonal), at the right edge of
+    # the last column, so it hangs into the empty upper triangle instead of
+    # sitting above the panels (which would make the saved figure taller)
+    top = g.subplots[1, 0].get_position().y1
+    right = g.subplots[-1, -1].get_position().x1
+    g.fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(right, top),
                  frameon=False, fontsize=11)
     output = os.path.join(HERE, "figures", "nmodels_points.png")
     g.fig.savefig(output, dpi=150, bbox_inches="tight")

@@ -340,9 +340,9 @@ def draw(shear_folder, joint_folder, output, broad_table="prior_25_joint.txt",
         legend.remove()
     handles = [Patch(color="gray", alpha=0.6, label="Fisher 68% and 95%"),
                Line2D([], [], ls="none", marker="o", color=FOCUSED_COLOR,
-                      label="25 focused points"),
+                      label="focused points"),
                Line2D([], [], ls="none", marker="s", color=BROAD_COLOR,
-                      label="25 broad points"),
+                      label="broad points"),
                Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior"),
                *sigma8_handles()]
     legend = g.fig.legend(handles=handles, loc="lower center",

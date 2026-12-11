@@ -1,9 +1,9 @@
 # non-Limber reference convergence: lsst_y1 example2 (real space): cap and radial grid of the settings-scan reference
 # script: tests/data_vector/nonlimber_reference_convergence.py
 # configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml, the N-random-models example
-# points: tests/nmodels_points_example2.npz (sha256 71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c), 50 broad points; rows counted from 0
-# rule: the 6 rows with the largest cap-600-against-cap-800 delta chi2 of tests/data_vector/figures/nonlimber_settings_scan.txt (sha256 44db349a2c421c6614acab6cfeddb0994dd65558b0dbbe735fb7f942ec561866, per-point reference-stability line); a tie goes to the earlier row
-# selected rows (record value): row 46 (0.01159), row 42 (0.01036), row 32 (0.004737), row 34 (0.003521), row 6 (0.00146), row 30 (0.000934)
+# points: tests/nmodels_points_example2.npz (sha256 5e0c0a14334c597c5b255fca764239a7bfbca6affba14b86f3ff4db151c1732b), 50 broad points; rows counted from 0
+# rule: the 6 rows with the largest cap-600-against-cap-800 delta chi2 of tests/data_vector/figures/nonlimber_settings_scan.txt (sha256 d05a052e27457326aff2079f20e8b355de37b9a01d21b925ccb80b902280a2fc, per-point reference-stability line); a tie goes to the earlier row
+# selected rows (record value): row 34 (0.003521), row 6 (0.001299), row 24 (0.001038), row 30 (0.000934), row 44 (0.0005091), row 20 (0.0004374)
 # CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0, N_eff applied 3.046
 # likelihood (the MCMC settings every cell shares, read back; each cell replaces the cap, the boost and the tolerances): accuracyboost 1, integration_accuracy 0, nonlimber_accuracyboost 1.0, nonlimber_lowrank_gg 0, adopt_limber_gg 0, adopt_limber_gs 0, lmax_nonlimber 225, nonlimber_tolerance_gg 0.001, nonlimber_tolerance_gs 0.0002, nonlimber_zmax 4.5, lmax 65000
 # early-exit tolerances in use (gg, gs) = (0, 0) at every cell, read back
@@ -14,36 +14,36 @@
 # delta chi2 (a, b) = (d_a - d_b)^T C^-1 (d_a - d_b), C^-1 the masked inverse covariance; values with 4 significant digits
 # A/B/A at the first point: cap 800, boost 4, then cap 1600, boost 16, then cap 800, boost 4: the two vectors of the smallest cell are identical bit for bit; the corner differs
 
-| cap | boost | against the corner: max | median | row 46 | row 42 | row 32 | row 34 | row 6 | row 30 |
+| cap | boost | against the corner: max | median | row 34 | row 6 | row 24 | row 30 | row 44 | row 20 |
 |---|---|---|---|---|---|---|---|---|---|
-| 800 | 4 | 1.153e-05 | 4.845e-06 | 5.742e-06 | 1.006e-05 | 1.153e-05 | 3.949e-06 | 3.462e-06 | 2.127e-06 |
-| 800 | 8 | 1.155e-05 | 4.852e-06 | 5.796e-06 | 9.89e-06 | 1.155e-05 | 3.909e-06 | 3.43e-06 | 2.053e-06 |
-| 800 | 16 | 1.15e-05 | 4.874e-06 | 5.815e-06 | 9.959e-06 | 1.15e-05 | 3.933e-06 | 3.452e-06 | 2.051e-06 |
-| 1200 | 4 | 7.604e-07 | 4.219e-07 | 4.9e-07 | 5.263e-07 | 7.604e-07 | 3.022e-07 | 3.538e-07 | 1.19e-07 |
-| 1200 | 8 | 7.432e-07 | 3.867e-07 | 4.668e-07 | 5.434e-07 | 7.432e-07 | 2.996e-07 | 3.066e-07 | 1.062e-07 |
-| 1200 | 16 | 7.44e-07 | 3.819e-07 | 4.624e-07 | 5.278e-07 | 7.44e-07 | 2.972e-07 | 3.015e-07 | 1.065e-07 |
-| 1600 | 4 | 4.563e-08 | 1.792e-08 | 1.544e-08 | 8.342e-09 | 2.721e-08 | 5.013e-09 | 4.563e-08 | 2.04e-08 |
-| 1600 | 8 | 3.617e-09 | 1.205e-09 | 1.171e-09 | 3.617e-09 | 1.45e-09 | 9.776e-10 | 1.238e-09 | 6.051e-10 |
-| 800 | 1 | 0.004075 | 0.001982 | 0.004051 | 0.004075 | 0.003071 | 0.0008943 | 0.0005055 | 0.0005466 |
+| 800 | 4 | 1.019e-05 | 3.81e-06 | 3.949e-06 | 3.672e-06 | 9.914e-06 | 2.127e-06 | 1.019e-05 | 1.506e-06 |
+| 800 | 8 | 9.887e-06 | 3.752e-06 | 3.909e-06 | 3.596e-06 | 9.592e-06 | 2.053e-06 | 9.887e-06 | 1.55e-06 |
+| 800 | 16 | 9.861e-06 | 3.767e-06 | 3.933e-06 | 3.601e-06 | 9.662e-06 | 2.051e-06 | 9.861e-06 | 1.573e-06 |
+| 1200 | 4 | 4.857e-07 | 2.936e-07 | 3.022e-07 | 2.85e-07 | 3.584e-07 | 1.19e-07 | 4.857e-07 | 1.05e-07 |
+| 1200 | 8 | 4.957e-07 | 2.675e-07 | 2.996e-07 | 2.353e-07 | 3.671e-07 | 1.062e-07 | 4.957e-07 | 8.475e-08 |
+| 1200 | 16 | 4.991e-07 | 2.652e-07 | 2.972e-07 | 2.332e-07 | 3.555e-07 | 1.065e-07 | 4.991e-07 | 8.001e-08 |
+| 1600 | 4 | 4.412e-08 | 2.279e-08 | 5.013e-09 | 4.412e-08 | 2.725e-08 | 2.04e-08 | 2.518e-08 | 1.462e-08 |
+| 1600 | 8 | 4.699e-09 | 1.239e-09 | 9.776e-10 | 8.703e-10 | 4.699e-09 | 6.051e-10 | 1.961e-09 | 1.5e-09 |
+| 800 | 1 | 0.00333 | 0.0006829 | 0.0008943 | 0.0008192 | 0.00333 | 0.0005466 | 0.0003916 | 0.0003326 |
 
-| axis | at | step | max | median | row 46 | row 42 | row 32 | row 34 | row 6 | row 30 |
+| axis | at | step | max | median | row 34 | row 6 | row 24 | row 30 | row 44 | row 20 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| cap | boost 4 | 800 -> 1200 | 1.705e-05 | 7.573e-06 | 9.035e-06 | 1.443e-05 | 1.705e-05 | 6.112e-06 | 5.082e-06 | 2.994e-06 |
-| cap | boost 4 | 1200 -> 1600 | 7.433e-07 | 3.817e-07 | 4.615e-07 | 5.298e-07 | 7.433e-07 | 2.978e-07 | 3.02e-07 | 1.063e-07 |
-| cap | boost 8 | 800 -> 1200 | 1.709e-05 | 7.567e-06 | 9.052e-06 | 1.436e-05 | 1.709e-05 | 6.083e-06 | 5.08e-06 | 2.994e-06 |
-| cap | boost 8 | 1200 -> 1600 | 7.449e-07 | 3.82e-07 | 4.622e-07 | 5.272e-07 | 7.449e-07 | 2.965e-07 | 3.018e-07 | 1.063e-07 |
-| cap | boost 16 | 800 -> 1200 | 1.707e-05 | 7.578e-06 | 9.059e-06 | 1.437e-05 | 1.707e-05 | 6.098e-06 | 5.075e-06 | 2.999e-06 |
-| cap | boost 16 | 1200 -> 1600 | 7.44e-07 | 3.819e-07 | 4.624e-07 | 5.278e-07 | 7.44e-07 | 2.972e-07 | 3.015e-07 | 1.065e-07 |
-| boost | cap 800 | 4 -> 8 | 3.875e-08 | 1.418e-08 | 1.022e-08 | 9.798e-09 | 2.026e-08 | 4.67e-09 | 3.875e-08 | 1.813e-08 |
-| boost | cap 800 | 8 -> 16 | 3.638e-09 | 1.208e-09 | 1.171e-09 | 3.638e-09 | 1.469e-09 | 9.743e-10 | 1.245e-09 | 6.091e-10 |
-| boost | cap 1200 | 4 -> 8 | 3.86e-08 | 1.422e-08 | 1.009e-08 | 9.266e-09 | 1.987e-08 | 4.495e-09 | 3.86e-08 | 1.835e-08 |
-| boost | cap 1200 | 8 -> 16 | 3.603e-09 | 1.203e-09 | 1.167e-09 | 3.603e-09 | 1.444e-09 | 9.786e-10 | 1.238e-09 | 6.039e-10 |
-| boost | cap 1600 | 4 -> 8 | 3.88e-08 | 1.424e-08 | 1.013e-08 | 9.359e-09 | 1.997e-08 | 4.531e-09 | 3.88e-08 | 1.834e-08 |
-| boost | cap 1600 | 8 -> 16 | 3.617e-09 | 1.205e-09 | 1.171e-09 | 3.617e-09 | 1.45e-09 | 9.776e-10 | 1.238e-09 | 6.051e-10 |
+| cap | boost 4 | 800 -> 1200 | 1.42e-05 | 5.755e-06 | 6.112e-06 | 5.399e-06 | 1.332e-05 | 2.994e-06 | 1.42e-05 | 2.284e-06 |
+| cap | boost 4 | 1200 -> 1600 | 4.969e-07 | 2.655e-07 | 2.978e-07 | 2.332e-07 | 3.552e-07 | 1.063e-07 | 4.969e-07 | 7.974e-08 |
+| cap | boost 8 | 800 -> 1200 | 1.425e-05 | 5.742e-06 | 6.083e-06 | 5.402e-06 | 1.334e-05 | 2.994e-06 | 1.425e-05 | 2.29e-06 |
+| cap | boost 8 | 1200 -> 1600 | 4.988e-07 | 2.649e-07 | 2.965e-07 | 2.333e-07 | 3.557e-07 | 1.063e-07 | 4.988e-07 | 7.992e-08 |
+| cap | boost 16 | 800 -> 1200 | 1.426e-05 | 5.749e-06 | 6.098e-06 | 5.401e-06 | 1.333e-05 | 2.999e-06 | 1.426e-05 | 2.292e-06 |
+| cap | boost 16 | 1200 -> 1600 | 4.991e-07 | 2.652e-07 | 2.972e-07 | 2.332e-07 | 3.555e-07 | 1.065e-07 | 4.991e-07 | 8.001e-08 |
+| boost | cap 800 | 4 -> 8 | 4.422e-08 | 2.02e-08 | 4.67e-09 | 4.077e-08 | 4.422e-08 | 1.813e-08 | 2.227e-08 | 7.672e-09 |
+| boost | cap 800 | 8 -> 16 | 4.651e-09 | 1.23e-09 | 9.743e-10 | 8.762e-10 | 4.651e-09 | 6.091e-10 | 1.952e-09 | 1.486e-09 |
+| boost | cap 1200 | 4 -> 8 | 4.466e-08 | 2.067e-08 | 4.495e-09 | 4.095e-08 | 4.466e-08 | 1.835e-08 | 2.3e-08 | 7.607e-09 |
+| boost | cap 1200 | 8 -> 16 | 4.704e-09 | 1.24e-09 | 9.786e-10 | 8.662e-10 | 4.704e-09 | 6.039e-10 | 1.951e-09 | 1.501e-09 |
+| boost | cap 1600 | 4 -> 8 | 4.461e-08 | 2.063e-08 | 4.531e-09 | 4.1e-08 | 4.461e-08 | 1.834e-08 | 2.292e-08 | 7.62e-09 |
+| boost | cap 1600 | 8 -> 16 | 4.699e-09 | 1.239e-09 | 9.776e-10 | 8.703e-10 | 4.699e-09 | 6.051e-10 | 1.961e-09 | 1.5e-09 |
 
-# settings-scan reference (cap 800, boost 1, the example's boost) against the corner: max 0.004075, median 0.001982
-# converged? cap axis, last step 1200 -> 1600: boost 4: max 7.433e-07, median 3.817e-07; boost 8: max 7.449e-07, median 3.82e-07; boost 16: max 7.44e-07, median 3.819e-07; reported, no limit applied
-# converged? boost axis, last step 8 -> 16: cap 800: max 3.638e-09, median 1.208e-09; cap 1200: max 3.603e-09, median 1.203e-09; cap 1600: max 3.617e-09, median 1.205e-09; reported, no limit applied
-# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-7af3ef4b4aa939a3.npz recomputed key 7af3ef4b4aa939a35cc8106e60eedd5f1cd3fbb3690065589a9d75591e27bee7 (setting 85fe3634041ef811, points b5ec99645760885f, identity 0d520a9da76568e9; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-bf524dfd272b65e5.npz recomputed key bf524dfd272b65e5d36c4e99e4894f6c78e45a5062140abb301268a366ffe84e (setting 942b7c4ecfb8aa5b, points b5ec99645760885f, identity 0d520a9da76568e9; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-e87f6b93c50e1b9b.npz recomputed key e87f6b93c50e1b9b2a2bd2a4cb513ce2f47dfe1c9030769b7ed476e7ab918a97 (setting dd1966ac8f43ab8c, points b5ec99645760885f, identity 0d520a9da76568e9; no stored entry with this key)
+# settings-scan reference (cap 800, boost 1, the example's boost) against the corner: max 0.00333, median 0.0006829
+# converged? cap axis, last step 1200 -> 1600: boost 4: max 4.969e-07, median 2.655e-07; boost 8: max 4.988e-07, median 2.649e-07; boost 16: max 4.991e-07, median 2.652e-07; reported, no limit applied
+# converged? boost axis, last step 8 -> 16: cap 800: max 4.651e-09, median 1.23e-09; cap 1200: max 4.704e-09, median 1.24e-09; cap 1600: max 4.699e-09, median 1.239e-09; reported, no limit applied
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-1fa728de7d8b211b.npz recomputed key 1fa728de7d8b211b13a671bd0c8cf0b944a460a3aa73e77946207eaae2080cc7 (setting 85fe3634041ef811, points 1c1ad8b8098ba981, identity 0d520a9da76568e9; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-dea74b0bac8c2655.npz recomputed key dea74b0bac8c26559e58a7acc158e1bb7396e4c8f0b1f6ff669ccf0fe3b752b7 (setting 942b7c4ecfb8aa5b, points 1c1ad8b8098ba981, identity 0d520a9da76568e9; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-bf1951e06213220a.npz recomputed key bf1951e06213220af957a3f923771e394aa80e149778d58b0655a8b1c48b995b (setting dd1966ac8f43ab8c, points 1c1ad8b8098ba981, identity 0d520a9da76568e9; no stored entry with this key)

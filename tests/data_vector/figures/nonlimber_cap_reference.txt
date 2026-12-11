@@ -2,33 +2,35 @@
 # producer: tests/data_vector/nonlimber_joint_refinement.py
 # candidate (MCMC setting): {'level': 0, 'cap': 225, 'gg_tol': 0.001, 'gs_tol': 0.0002, 'boost': 1.0}
 # reference: {'level': 7, 'cap': 400, 'gg_tol': 0.0, 'gs_tol': 0.0, 'boost': 1.0}
-# points: tests/nmodels_points_example2.npz (sha256 71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c), 50 broad points (25 drawn, 25 held) + 3 boundary points (BOUNDARY_POINTS)
+# points: tests/nmodels_points_example2.npz (sha256 5e0c0a14334c597c5b255fca764239a7bfbca6affba14b86f3ff4db151c1732b), 50 broad points (25 drawn, 25 held) + 3 boundary points (BOUNDARY_POINTS)
 # configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml; CAMB halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0, N_eff applied 3.046
 # threads: 5 OpenMP per process, 2 process(es)
 # initialization at the first point: the likelihood's own vector and the setter path at the MCMC setting are identical bit for bit
 # A/B/A at the first point: candidate, reference, candidate; the two candidate vectors are identical bit for bit
-# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-f511eba4fd738a5f.npz recomputed key f511eba4fd738a5f4715e2494df39eece4488aa8d304633be56b2257dd57097f (setting 0aa53691cc1c7805, points e4c675a141a59633, identity 0d520a9da76568e9; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-83097fb93efff568.npz recomputed key 83097fb93efff568d7184d079e8aa0dae247d13bdb5dc48b4ab5dd948313532c (setting 76f02da76f5878be, points e4c675a141a59633, identity 0d520a9da76568e9; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-f511eba4fd738a5f.npz reused key f511eba4fd738a5f4715e2494df39eece4488aa8d304633be56b2257dd57097f (setting 0aa53691cc1c7805, points e4c675a141a59633, identity 0d520a9da76568e9; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-83097fb93efff568.npz reused key 83097fb93efff568d7184d079e8aa0dae247d13bdb5dc48b4ab5dd948313532c (setting 76f02da76f5878be, points e4c675a141a59633, identity 0d520a9da76568e9; the key, the file and the manifest digest match)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-8e72671ac41717c0.npz recomputed key 8e72671ac41717c0b13c4fe28b9dc30e6f2ba9e764e3eb6d9e55c9c07c632931 (setting 0aa53691cc1c7805, points 69fc6a155bd5da24, identity 0d520a9da76568e9; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-dc6405b56ca6873f.npz recomputed key dc6405b56ca6873fa2bf21e060f1be6129347eb6e0fbba698d9176b783c28240 (setting 76f02da76f5878be, points 69fc6a155bd5da24, identity 0d520a9da76568e9; no stored entry with this key)
 
 | row | 50 broad and held: max (row) / median | 3 boundary: max (row) |
 |---|---|---|
-| joint | 6.12 (39) / 0.0599 | 1.34 (53) |
-| cap_only_at_level7 | 0.29 (23) / 0.0222 | 0.209 (53) |
-| level_only_at_mcmc_cap | 6.08 (39) / 0.0141 | 1.16 (52) |
-| level_only_at_reference_cap | 6.08 (39) / 0.0137 | 1.16 (52) |
+| joint | 0.664 (1) / 0.073 | 1.34 (53) |
+| cap_only_at_level7 | 0.305 (13) / 0.0214 | 0.209 (53) |
+| level_only_at_mcmc_cap | 0.627 (1) / 0.0286 | 1.16 (52) |
+| level_only_at_reference_cap | 0.627 (1) / 0.0277 | 1.16 (52) |
 
 | detail row | pair | full | gs | gg | cross |
 |---|---|---|---|---|---|
-| 39 | b1_c225__b1_c400 | 0.0479 | 0.0214 | 0.0329 | -0.00641 |
-| 39 | b1_c225__b1_c500 | 0.0458 | 0.0208 | 0.0313 | -0.00621 |
-| 39 | b1_c225__b1_c600 | 0.0489 | 0.0218 | 0.0334 | -0.00624 |
-| 39 | b1_c400__b1_c500 | 0.00278 | 0.00116 | 0.00167 | -4.68e-05 |
-| 39 | b1_c500__b1_c600 | 0.00109 | 0.000303 | 0.000792 | -6.14e-06 |
-| 39 | b1_c400__b1_c600 | 0.000742 | 0.000389 | 0.000361 | -8.52e-06 |
-| 39 | b1_c225__b2_c600 | 0.0484 | 0.0218 | 0.0329 | -0.00625 |
-| 39 | b1_c400__b2_c400 | 0.000172 | 4.08e-05 | 0.000165 | -3.43e-05 |
-| 39 | b1_c600__b2_c600 | 0.000123 | 5.85e-05 | 6.95e-05 | -5.16e-06 |
-| 39 | b2_c400__b2_c600 | 0.000637 | 0.00039 | 0.000253 | -6.65e-06 |
+| 1 | b1_c225__b1_c400 | 0.0348 | 0.0278 | 0.012 | -0.00497 |
+| 1 | b1_c225__b1_c500 | 0.036 | 0.0282 | 0.0132 | -0.0054 |
+| 1 | b1_c225__b1_c600 | 0.0355 | 0.0283 | 0.0123 | -0.00507 |
+| 1 | b1_c400__b1_c500 | 0.000744 | 0.000384 | 0.000495 | -0.000135 |
+| 1 | b1_c500__b1_c600 | 0.000448 | 0.000212 | 0.000331 | -9.49e-05 |
+| 1 | b1_c400__b1_c600 | 0.000241 | 0.000158 | 0.000113 | -3.04e-05 |
+| 1 | b1_c225__b2_c600 | 0.0358 | 0.0282 | 0.0127 | -0.00512 |
+| 1 | b1_c400__b2_c400 | 0.000292 | 0.000212 | 0.000172 | -9.19e-05 |
+| 1 | b1_c600__b2_c600 | 0.000292 | 0.000256 | 6.79e-05 | -3.16e-05 |
+| 1 | b2_c400__b2_c600 | 0.000182 | 0.000111 | 8e-05 | -9.02e-06 |
 | 51 | b1_c225__b1_c400 | 0.0431 | 0.0228 | 0.0203 | -2.21e-05 |
 | 51 | b1_c225__b1_c500 | 0.0391 | 0.0195 | 0.0183 | 0.00124 |
 | 51 | b1_c225__b1_c600 | 0.0405 | 0.0235 | 0.0174 | -0.000443 |

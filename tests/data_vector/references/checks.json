@@ -6,12 +6,26 @@
     "producer": "projects/lsst_y1/tests/data_vector/score_w0wa_table1_post.py",
     "row": 6
   },
+  "59cc3030f23303a99f0e45cff156a72e70c04f3c58e4bbcfb681c9baa5eff8c4": {
+    "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
+    "delta_chi2": 0.0,
+    "payload_sha256": "babbc936d9c9fc4ab0ee9aea61328ab0bda737a75fa3747221eed91e56eb42e0",
+    "producer": "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py",
+    "row": 6
+  },
   "79c96bc35e54ba46689fd5382c2fae96ab16b8952235819c8ef9f8b081d516aa": {
     "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
     "delta_chi2": 0.0,
     "payload_sha256": "f2d1a0c68d7534330155de9ee2c26db28862f848fbfb21934f09f0a24a782906",
     "producer": "projects/lsst_y1/tests/data_vector/score_w0wa_table1_post.py",
     "row": 24
+  },
+  "a6202d1b774e1c94820212f07498a5f4f84da8af4fd6869b58f7ef7698d5b11a": {
+    "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
+    "delta_chi2": 0.0,
+    "payload_sha256": "3f2917c812844189a5001422091ff5336bc532dab05df976244d1e22109fcce7",
+    "producer": "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py",
+    "row": 13
   },
   "c5e41b440944112ad27e8c9c9656286f0e5281135cdf723331568e31043e75f7": {
     "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
@@ -27,11 +41,25 @@
     "producer": "projects/lsst_y1/tests/data_vector/test_accuracy.py",
     "row": 0
   },
+  "e333429b960c39279d093e9aa1d5a13e56a3bd4f5e5a8dfa2760bea716bef0cc": {
+    "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
+    "delta_chi2": 0.0,
+    "payload_sha256": "99c163010a3d8f4fc1ef839b86b17eecb523d275e2f4002dfe81e276f04dc7d8",
+    "producer": "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py",
+    "row": 6
+  },
   "e6cac54f995b9b0b35c099206142d2fd182e30535745db32d7a1365a486589fd": {
     "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
     "delta_chi2": 0.0,
     "payload_sha256": "d0fc0837cdab6ed997dbb1c93af716149a9e77d3b6ea1011ed4786e6b835aa19",
     "producer": "projects/lsst_y1/tests/data_vector/score_w0wa_table1_post.py",
+    "row": 13
+  },
+  "e9912a185b84a8610181a8a19634462f4096ea1fdffefbfa8eb8c721f987f20a": {
+    "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
+    "delta_chi2": 0.0,
+    "payload_sha256": "39f5e9a96333866532acf958e653597af9c2133da5215d3a20673d8ef6d51739",
+    "producer": "projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py",
     "row": 13
   }
 }

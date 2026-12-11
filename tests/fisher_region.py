@@ -170,10 +170,12 @@ LCDM_EXAMPLES = {
     "shear": "example1",
     "3x2pt": "example2",
 }
-SIGMA8_WINDOW = (0.6, 1.0)
 
 sys.path.insert(0, str(TESTS))
 import cocoa_test_utils as u  # noqa: E402  (puts cosmolike_core on the path)
+
+# the sigma8 window of every broad test sample (one definition)
+SIGMA8_WINDOW = u.SIGMA8_WINDOW
 
 # The saved Fisher references: in a run of run_end_to_end.sh its copy in
 # RUN/tests/ (u.test_output), which the draws and publish write; else the

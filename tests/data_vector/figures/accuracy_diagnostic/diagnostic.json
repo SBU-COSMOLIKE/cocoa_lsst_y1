@@ -1,15 +1,15 @@
 {
-  "point_label": "LSST Y1 - 3x2pt, seed 175",
+  "point_label": "LSST Y1 - 3x2pt, seed 205",
   "target": {
-    "As_1e9": 2.4082000245979147,
-    "H0": 70.79038026304983,
-    "LSST_A1_1": -4.256163920089712,
-    "LSST_A1_2": -4.567527703281206,
-    "LSST_B1_1": 1.04565520076908,
-    "LSST_B1_2": 1.4928541234637829,
-    "LSST_B1_3": 2.571417966783392,
-    "LSST_B1_4": 1.2984785294702677,
-    "LSST_B1_5": 1.35166710170549,
+    "As_1e9": 3.2704640377424097,
+    "H0": 61.84180882198539,
+    "LSST_A1_1": 3.230848762711645,
+    "LSST_A1_2": -3.096093014165846,
+    "LSST_B1_1": 1.7213736526546342,
+    "LSST_B1_2": 1.0974797452029867,
+    "LSST_B1_3": 1.8176983133988087,
+    "LSST_B1_4": 1.0071687718611866,
+    "LSST_B1_5": 1.6469862345277202,
     "LSST_DZ_L1": 0.00457604,
     "LSST_DZ_L2": 0.000309875,
     "LSST_DZ_L3": 0.00855907,
@@ -25,9 +25,9 @@
     "LSST_M3": -0.034961,
     "LSST_M4": -0.0158096,
     "LSST_M5": -0.0158096,
-    "ns": 0.9349480026394048,
-    "omegab": 0.058530550432964804,
-    "omegam": 0.4323396335339914
+    "ns": 1.035126155543738,
+    "omegab": 0.06591925896827791,
+    "omegam": 0.3671164480603334
   },
   "timing_points": [
     {
@@ -62,9 +62,9 @@
   ],
   "input_sha256": {
     "tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml": "25af45d99814f162391dc8e5856a73f3aa171588e06ef5564e5a4f1320574e2b",
-    "tests/nmodels_points_example2.npz": "71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c",
+    "tests/nmodels_points_example2.npz": "5e0c0a14334c597c5b255fca764239a7bfbca6affba14b86f3ff4db151c1732b",
     "tests/nmodels_focused_example2.npz": "3e10dcee1bbe6ee8b4e607475396297e342efce060607ff77a7c3af7cf87f5e7",
-    "tests/data_vector/figures/accuracy_nmodels_example2_seed137.txt": "aa9edb78f309053077f47ca4860ee16369b02ba838df30ad1298abacd2050fdc",
+    "tests/data_vector/figures/accuracy_nmodels_example2_seed137.txt": "50f45de0828a8b396e6f6abc120788e5aff90d2728f6b1ed84b3489caf002786",
     "tests/data_vector/figures/native_integration_selection.txt": "88ca9a20d16fa0d04847c48fdf97e27de2687c444274f81c30b254aaeda80130"
   },
   "computation_identity": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
@@ -1443,7 +1443,7 @@
   "blas_threads": 1,
   "results": {
     "ordinary": {
-      "delta_chi2": 5.803894637439168,
+      "delta_chi2": 0.5961857185976438,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1467,17 +1467,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        1.531950708013028
+        1.589629250112921
       ],
       "likelihood_seconds": [
-        0.08041204093024135
+        0.08072350034490228
       ],
-      "mean_wall_seconds": 1.531950708013028,
-      "mean_likelihood_seconds": 0.08041204093024135,
-      "delta_chi2_finer": 5.80381262280965
+      "mean_wall_seconds": 1.589629250112921,
+      "mean_likelihood_seconds": 0.08072350034490228,
+      "delta_chi2_finer": 0.5961882391068469
     },
     "native L0(4,1,1)": {
-      "delta_chi2": 0.05274123331077915,
+      "delta_chi2": 0.010431521881695386,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1501,17 +1501,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        1.5004070405848324
+        1.492351416964084
       ],
       "likelihood_seconds": [
-        0.07872004201635718
+        0.07858837489038706
       ],
-      "mean_wall_seconds": 1.5004070405848324,
-      "mean_likelihood_seconds": 0.07872004201635718,
-      "delta_chi2_finer": 0.05274341893473811
+      "mean_wall_seconds": 1.492351416964084,
+      "mean_likelihood_seconds": 0.07858837489038706,
+      "delta_chi2_finer": 0.010431430905968635
     },
     "native L0(4,1,1) + likelihood.accuracyboost=1.5": {
-      "delta_chi2": 0.05454468214241362,
+      "delta_chi2": 0.005335595064506273,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1535,17 +1535,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        1.5846133339218795
+        1.6102306670509279
       ],
       "likelihood_seconds": [
-        0.1329115000553429
+        0.1420533750206232
       ],
-      "mean_wall_seconds": 1.5846133339218795,
-      "mean_likelihood_seconds": 0.1329115000553429,
-      "delta_chi2_finer": 0.05454924360876834
+      "mean_wall_seconds": 1.6102306670509279,
+      "mean_likelihood_seconds": 0.1420533750206232,
+      "delta_chi2_finer": 0.005335553889351642
     },
     "native L0(4,1,1) + likelihood.accuracyboost=2": {
-      "delta_chi2": 0.05485158956121283,
+      "delta_chi2": 0.00384899559586903,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1569,17 +1569,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        1.5575976660475135
+        1.553907624911517
       ],
       "likelihood_seconds": [
-        0.13925249967724085
+        0.13620587484911084
       ],
-      "mean_wall_seconds": 1.5575976660475135,
-      "mean_likelihood_seconds": 0.13925249967724085,
-      "delta_chi2_finer": 0.05485632609242699
+      "mean_wall_seconds": 1.553907624911517,
+      "mean_likelihood_seconds": 0.13620587484911084,
+      "delta_chi2_finer": 0.003848947959576761
     },
     "native L0(4,1,1) + likelihood.accuracyboost=3": {
-      "delta_chi2": 0.05667548009698328,
+      "delta_chi2": 0.0034667170357435247,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1603,17 +1603,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        1.82413816684857
+        1.9926414168439806
       ],
       "likelihood_seconds": [
-        0.26807504100725055
+        0.2874454581178725
       ],
-      "mean_wall_seconds": 1.82413816684857,
-      "mean_likelihood_seconds": 0.26807504100725055,
-      "delta_chi2_finer": 0.05668080060296359
+      "mean_wall_seconds": 1.9926414168439806,
+      "mean_likelihood_seconds": 0.2874454581178725,
+      "delta_chi2_finer": 0.0034666865015120516
     },
     "native L0(4,1,1) + likelihood.internal_accuracyboost=2": {
-      "delta_chi2": 0.05274123331077915,
+      "delta_chi2": 0.010431521881695386,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1637,17 +1637,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        1.4839904173277318
+        1.490092041902244
       ],
       "likelihood_seconds": [
-        0.07745983358472586
+        0.078060292173177
       ],
-      "mean_wall_seconds": 1.4839904173277318,
-      "mean_likelihood_seconds": 0.07745983358472586,
-      "delta_chi2_finer": 0.05274341893473811
+      "mean_wall_seconds": 1.490092041902244,
+      "mean_likelihood_seconds": 0.078060292173177,
+      "delta_chi2_finer": 0.010431430905968635
     },
     "native L0(4,1,1) + likelihood.lmax=200000": {
-      "delta_chi2": 0.035787016432012486,
+      "delta_chi2": 0.008719863280380928,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1671,17 +1671,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        1.5401605418883264
+        1.5447507919743657
       ],
       "likelihood_seconds": [
-        0.10236612521111965
+        0.11070729233324528
       ],
-      "mean_wall_seconds": 1.5401605418883264,
-      "mean_likelihood_seconds": 0.10236612521111965,
-      "delta_chi2_finer": 0.035788771187962296
+      "mean_wall_seconds": 1.5447507919743657,
+      "mean_likelihood_seconds": 0.11070729233324528,
+      "delta_chi2_finer": 0.008719766873154492
     },
     "native L0(4,1,1) + likelihood.kmax_boltzmann=40": {
-      "delta_chi2": 0.04336122516632522,
+      "delta_chi2": 0.009758554953184884,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1705,17 +1705,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        2.112226542085409
+        2.088665333110839
       ],
       "likelihood_seconds": [
-        0.08360274974256754
+        0.0806967499665916
       ],
-      "mean_wall_seconds": 2.112226542085409,
-      "mean_likelihood_seconds": 0.08360274974256754,
-      "delta_chi2_finer": 0.04336337194631329
+      "mean_wall_seconds": 2.088665333110839,
+      "mean_likelihood_seconds": 0.0806967499665916,
+      "delta_chi2_finer": 0.00975846302189334
     },
     "native L0(4,1,1) + camb.AccuracyBoost=2": {
-      "delta_chi2": 0.042661715512784235,
+      "delta_chi2": 0.009172370280450832,
       "actual_controls": {
         "AccuracyBoost": 2.0,
         "k_per_logint": 10,
@@ -1739,17 +1739,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        3.6047805421985686
+        3.72969829197973
       ],
       "likelihood_seconds": [
-        0.09106641681864858
+        0.135969374794513
       ],
-      "mean_wall_seconds": 3.6047805421985686,
-      "mean_likelihood_seconds": 0.09106641681864858,
-      "delta_chi2_finer": 0.042658690775040864
+      "mean_wall_seconds": 3.72969829197973,
+      "mean_likelihood_seconds": 0.135969374794513,
+      "delta_chi2_finer": 0.009172307803068177
     },
     "native L0(4,1,1) + camb.k_per_logint=50": {
-      "delta_chi2": 0.0534427668751228,
+      "delta_chi2": 0.010499907870515392,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 50,
@@ -1773,17 +1773,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        2.424194375053048
+        2.41722400020808
       ],
       "likelihood_seconds": [
-        0.08334770891815424
+        0.07791183376684785
       ],
-      "mean_wall_seconds": 2.424194375053048,
-      "mean_likelihood_seconds": 0.08334770891815424,
-      "delta_chi2_finer": 0.05344490472571681
+      "mean_wall_seconds": 2.41722400020808,
+      "mean_likelihood_seconds": 0.07791183376684785,
+      "delta_chi2_finer": 0.010499817063814
     },
     "native L0(4,1,1) + camb.kmax=50": {
-      "delta_chi2": 0.043300764504795225,
+      "delta_chi2": 0.009747141192665041,
       "actual_controls": {
         "AccuracyBoost": 1.05,
         "k_per_logint": 10,
@@ -1807,17 +1807,17 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        2.3181780842132866
+        2.320962875150144
       ],
       "likelihood_seconds": [
-        0.08010525023564696
+        0.07999304076656699
       ],
-      "mean_wall_seconds": 2.3181780842132866,
-      "mean_likelihood_seconds": 0.08010525023564696,
-      "delta_chi2_finer": 0.043302908297327206
+      "mean_wall_seconds": 2.320962875150144,
+      "mean_likelihood_seconds": 0.07999304076656699,
+      "delta_chi2_finer": 0.009747049225583157
     },
     "native L0(4,1,1) + raised other controls": {
-      "delta_chi2": 0.0013555136961544733,
+      "delta_chi2": 0.0006585099607254207,
       "actual_controls": {
         "AccuracyBoost": 2.0,
         "k_per_logint": 50,
@@ -1841,14 +1841,14 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        17.550599292386323
+        17.542491583619267
       ],
       "likelihood_seconds": [
-        0.2790830419398844
+        0.27815487468615174
       ],
-      "mean_wall_seconds": 17.550599292386323,
-      "mean_likelihood_seconds": 0.2790830419398844,
-      "delta_chi2_finer": 0.0013554672673236681
+      "mean_wall_seconds": 17.542491583619267,
+      "mean_likelihood_seconds": 0.27815487468615174,
+      "delta_chi2_finer": 0.0006585077559493268
     },
     "reference": {
       "delta_chi2": 0.0,
@@ -1875,14 +1875,14 @@
         "nonlimber_lowrank_lmax": 200
       },
       "wall_seconds": [
-        29.080114000011235
+        29.166974583175033
       ],
       "likelihood_seconds": [
-        11.519578875042498
+        11.542604125104845
       ],
-      "mean_wall_seconds": 29.080114000011235,
-      "mean_likelihood_seconds": 11.519578875042498,
-      "delta_chi2_finer": 3.855376881471166e-10
+      "mean_wall_seconds": 29.166974583175033,
+      "mean_likelihood_seconds": 11.542604125104845,
+      "delta_chi2_finer": 2.0372190669903435e-11
     }
   },
   "mpi_ranks": 2,
@@ -1901,20 +1901,20 @@
     "native L0(4,1,1) + raised other controls"
   ],
   "qualified_by_likelihood_time": [
+    "native L0(4,1,1) + camb.k_per_logint=50",
     "native L0(4,1,1) + likelihood.internal_accuracyboost=2",
     "native L0(4,1,1)",
     "native L0(4,1,1) + camb.kmax=50",
-    "native L0(4,1,1) + camb.k_per_logint=50",
     "native L0(4,1,1) + likelihood.kmax_boltzmann=40",
-    "native L0(4,1,1) + camb.AccuracyBoost=2",
     "native L0(4,1,1) + likelihood.lmax=200000",
-    "native L0(4,1,1) + likelihood.accuracyboost=1.5",
+    "native L0(4,1,1) + camb.AccuracyBoost=2",
     "native L0(4,1,1) + likelihood.accuracyboost=2",
-    "native L0(4,1,1) + likelihood.accuracyboost=3",
-    "native L0(4,1,1) + raised other controls"
+    "native L0(4,1,1) + likelihood.accuracyboost=1.5",
+    "native L0(4,1,1) + raised other controls",
+    "native L0(4,1,1) + likelihood.accuracyboost=3"
   ],
   "refinement_mpi_ranks": 2,
-  "archived_ordinary_distance_original_reference": 5.805346273977493,
+  "archived_ordinary_distance_original_reference": 0.5961385478398749,
   "reference_status": "validated",
   "reference_note": "high controls, level 10, local \u00d74; finer local \u00d78 check",
   "reference_refinement": {
@@ -1922,8 +1922,8 @@
     "second_local_factor": 8.0,
     "local_factor": 4.0,
     "finer_local_factor": 8.0,
-    "delta_chi2": 3.855376881471166e-10,
-    "first_to_second_delta_chi2": 3.855376881471166e-10,
+    "delta_chi2": 2.0372190669903435e-11,
+    "first_to_second_delta_chi2": 2.0372190669903435e-11,
     "finer_readback": {
       "AccuracyBoost": 2.0,
       "k_per_logint": 50,
@@ -1951,22 +1951,22 @@
     "finer_omp_threads": 4,
     "finer_timing_measured": true,
     "cross_thread_anchor_delta_chi2": null,
-    "previous_local1_to_local4_delta_chi2": 1.2074945605681895e-07,
+    "previous_local1_to_local4_delta_chi2": 6.446848439497509e-09,
     "converged": true
   },
   "reprocessing_sha256": {
     "computation_identity": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
-    "original_record_sha256": "1465fef02350721df4dd3e844620482f02aa142b24c556f0126a76700c1d5e22",
-    "original_vectors_sha256": "30b7512e36866d195981f55bb585c723c493d383bb523e360f0d7283e40114e1",
+    "original_record_sha256": "e58da49a610f65b7703c0d21bd4d282a70f5c270d96b1ef1a5d5415264b79383",
+    "original_vectors_sha256": "9c916ca0bd90e6d2b9bd81baecbb10647fc61344fe4f5b9978a5f061b3e6c7a9",
     "native_selection_sha256": "88ca9a20d16fa0d04847c48fdf97e27de2687c444274f81c30b254aaeda80130"
   },
   "reference_store": [
     {
-      "file": "projects/lsst_y1/tests/data_vector/references/accuracy_diagnostic_lsst_y1.combo_3x2pt_reference_local8-a3221bc770bd04ac.npz",
+      "file": "projects/lsst_y1/tests/data_vector/references/accuracy_diagnostic_lsst_y1.combo_3x2pt_reference_local8-1358fa49708b62b8.npz",
       "name": "accuracy_diagnostic/lsst_y1.combo_3x2pt/reference_local8",
-      "key_sha256": "a3221bc770bd04acbf9b925071679be49569f337164bbd8dc19982c23b63df0e",
+      "key_sha256": "1358fa49708b62b8f9b55073686b1b09885efb3f151eff214c88f7061ae44f13",
       "setting_sha256": "ff076a14dc723dfccfcaa885e7603358bb8ac608f3e65be08a1fade32bb50a1c",
-      "points_sha256": "8433203a1c67802d6d588f31f1282b035f21c179059cd7e4b94f7e8972a570a1",
+      "points_sha256": "85686b439ed88893d555eee55356c170516433dbf3a6f406bdafcc7115e56378",
       "identity_sha256": "0d520a9da76568e9dfbc1c734df68cb3e8567871b741e418e27f3b52f9b1198d",
       "status": "recomputed",
       "reason": "no stored entry with this key"

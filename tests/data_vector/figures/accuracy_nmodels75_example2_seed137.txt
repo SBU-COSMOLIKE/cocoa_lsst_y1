@@ -1,51 +1,223 @@
+# ordinary setting likelihood lsst_y1.combo_3x2pt path = './external_modules/data/lsst_y1'
+# ordinary setting likelihood lsst_y1.combo_3x2pt data_file = 'lsst_y1_M1_GGL0.05.dataset'
+# ordinary setting likelihood lsst_y1.combo_3x2pt accuracyboost = 1
+# ordinary setting likelihood lsst_y1.combo_3x2pt internal_accuracyboost = 1.0
+# ordinary setting likelihood lsst_y1.combo_3x2pt nonlimber_accuracyboost = 1.0
+# ordinary setting likelihood lsst_y1.combo_3x2pt nonlimber_zmax = 4.5
+# ordinary setting likelihood lsst_y1.combo_3x2pt pk_z_refinement = 1
+# ordinary setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gg = 0.001
+# ordinary setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gs = 0.0002
+# ordinary setting likelihood lsst_y1.combo_3x2pt lmax_nonlimber = 225
+# ordinary setting likelihood lsst_y1.combo_3x2pt integration_accuracy = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt integration_accuracy_ss = 1.0
+# ordinary setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gs = 1.0
+# ordinary setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gg = 1.0
+# ordinary setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima_factor = 3
+# ordinary setting likelihood lsst_y1.combo_3x2pt photoz_interpolation_type = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt photoz_zmid_convention = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt adopt_limber_gs = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt adopt_limber_gg = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt include_HOD_GX = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt include_halo_IA = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_gg = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_rank = 5
+# ordinary setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_lmax = 200
+# ordinary setting likelihood lsst_y1.combo_3x2pt lmax = 65000
+# ordinary setting likelihood lsst_y1.combo_3x2pt kmax_boltzmann = 5.0
+# ordinary setting likelihood lsst_y1.combo_3x2pt growth_k = 0.05
+# ordinary setting likelihood lsst_y1.combo_3x2pt speed = 1
+# ordinary setting likelihood lsst_y1.combo_3x2pt use_emulator = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt debug = False
+# ordinary setting likelihood lsst_y1.combo_3x2pt non_linear_emul = 2
+# ordinary setting likelihood lsst_y1.combo_3x2pt external_nz_modeling = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt IA_redshift_evolution = 3
+# ordinary setting likelihood lsst_y1.combo_3x2pt IA_model = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt IA_code = 0
+# ordinary setting likelihood lsst_y1.combo_3x2pt bias_model = [0, 0, 0, 1, 0, 0]
+# ordinary setting likelihood lsst_y1.combo_3x2pt use_baryon_pca = False
+# ordinary setting likelihood lsst_y1.combo_3x2pt add_baryons_on_dv = False
+# ordinary setting likelihood lsst_y1.combo_3x2pt which_bsims_add_on_dv = 'antilles-2'
+# ordinary setting likelihood lsst_y1.combo_3x2pt create_baryon_pca = False
+# ordinary setting likelihood lsst_y1.combo_3x2pt baryon_pca_select_sims = 'antilles-2-99/antilles-101-378/antilles-380-400'
+# ordinary setting likelihood lsst_y1.combo_3x2pt filename_baryon_pca = './projects/lsst_y1/chains/pca.txt'
+# ordinary setting likelihood lsst_y1.combo_3x2pt external_baryon_suppression = False
+# ordinary setting likelihood lsst_y1.combo_3x2pt print_datavector = False
+# ordinary setting likelihood lsst_y1.combo_3x2pt print_datavector_file = './projects/lsst_y1/chains/theory.modelvector'
+# ordinary setting likelihood lsst_y1.combo_3x2pt params = {'LSST_DZ_L1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^1'}, 'LSST_DZ_L2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^2'}, 'LSST_DZ_L3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^3'}, 'LSST_DZ_L4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^4'}, 'LSST_DZ_L5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^5'}, 'LSST_B1_1': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.24, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^1'}, 'LSST_B1_2': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.36, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^2'}, 'LSST_B1_3': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.47, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^3'}, 'LSST_B1_4': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.6, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^4'}, 'LSST_B1_5': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.76, 'scale': 0.1}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^5'}, 'LSST_B2_1': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^1'}, 'LSST_B2_2': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^2'}, 'LSST_B2_3': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^3'}, 'LSST_B2_4': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^4'}, 'LSST_B2_5': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^5'}, 'LSST_BMAG_1': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^1'}, 'LSST_BMAG_2': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^2'}, 'LSST_BMAG_3': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^3'}, 'LSST_BMAG_4': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^4'}, 'LSST_BMAG_5': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^5'}, 'LSST_B3NL_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_B3NL_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_B3NL_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_B3NL_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_B3NL_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_BK_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_BK_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_BK_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_BK_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_BK_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_PM1': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^1'}, 'LSST_PM2': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^2'}, 'LSST_PM3': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^3'}, 'LSST_PM4': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^4'}, 'LSST_PM5': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^5'}, 'LSST_DZ_S1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^1'}, 'LSST_DZ_S2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^2'}, 'LSST_DZ_S3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^3'}, 'LSST_DZ_S4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^4'}, 'LSST_DZ_S5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^5'}, 'LSST_A1_1': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': 0.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^1'}, 'LSST_A1_2': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': -1.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^2'}, 'LSST_A1_3': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^3'}, 'LSST_A1_4': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^4'}, 'LSST_A1_5': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^5'}, 'LSST_A2_1': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^1'}, 'LSST_A2_2': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^2'}, 'LSST_A2_3': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^3'}, 'LSST_A2_4': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^4'}, 'LSST_A2_5': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^5'}, 'LSST_BTA_1': {'value': 0.0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^1'}, 'LSST_BTA_2': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^2'}, 'LSST_BTA_3': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^3'}, 'LSST_BTA_4': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^4'}, 'LSST_BTA_5': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^5'}, 'LSST_M1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^1'}, 'LSST_M2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^2'}, 'LSST_M3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^3'}, 'LSST_M4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^4'}, 'LSST_M5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^5'}, 'LSST_BARYON_Q1': {'value': 0.0, 'latex': 'Q1_\\mathrm{LSST}^1'}, 'LSST_BARYON_Q2': {'value': 0.0, 'latex': 'Q2_\\mathrm{LSST}^2'}, 'LSST_BARYON_Q3': {'value': 0.0, 'latex': 'Q3_\\mathrm{LSST}^3'}, 'LSST_BARYON_Q4': {'value': 0.0, 'latex': 'Q4_\\mathrm{LSST}^4'}}
+# ordinary setting likelihood lsst_y1.combo_3x2pt type = []
+# ordinary setting likelihood lsst_y1.combo_3x2pt stop_at_error = False
+# ordinary setting likelihood lsst_y1.combo_3x2pt version = None
+# ordinary setting theory camb version = None
+# ordinary setting theory camb path = './external_modules/code/CAMB'
+# ordinary setting theory camb speed = 0.3
+# ordinary setting theory camb stop_at_error = True
+# ordinary setting theory camb ignore_obsolete = False
+# ordinary setting theory camb use_renames = True
+# ordinary setting theory camb external_primordial_pk = False
+# ordinary setting theory camb use_non_linear_ratio = False
+# ordinary setting theory camb renames = {'omegabh2': 'ombh2', 'omegach2': 'omch2', 'omegal': 'omega_de', 'omegak': 'omk', 'yhe': 'YHe', 'yheused': 'YHe', 'YpBBN': 'Y_p', 'omegan2': 'omnuh2'}
+# ordinary setting theory camb extra_args halofit_version = 'mead2020'
+# ordinary setting theory camb extra_args AccuracyBoost = 1.05
+# ordinary setting theory camb extra_args lens_potential_accuracy = 1.0
+# ordinary setting theory camb extra_args kmax = 10
+# ordinary setting theory camb extra_args k_per_logint = 10
+# ordinary setting theory camb extra_args nnu = 3.046
+# ordinary setting theory camb extra_args standard_neutrino_neff = 3.046
+# ordinary setting theory camb extra_args num_massive_neutrinos = 1
+# ordinary setting theory camb extra_args dark_energy_model = 'ppf'
+# ordinary setting theory camb extra_args accurate_massive_neutrino_transfers = False
+# ordinary setting theory camb extra_args neutrino_hierarchy = 'degenerate'
+# ordinary setting theory camb extra_args MassiveNuMethod = 'Nu_best'
+# ordinary setting theory camb extra_args meffsterile = 0.0
+# ordinary setting theory camb extra_args TCMB = 2.7255
+# ordinary setting theory camb extra_args bbn_predictor = 'PRIMAT_Yp_DH_ErrorMC_2021.dat'
+# ordinary setting theory camb extra_args Alens = 1.0
+# ordinary setting theory camb extra_args omk = 0.0
+# ordinary setting theory camb extra_args recombination_model = 'Recfast'
+# ordinary setting theory camb extra_args reionization_model = 'TanhReionization'
+# ordinary setting theory camb extra_args non_linear_model = 'Halofit'
+# ordinary setting theory camb extra_args initial_power_model = 'InitialPowerLaw'
+# ordinary setting theory camb extra_args lSampleBoost = 1.0
+# ordinary setting theory camb extra_args lAccuracyBoost = 1.0
+# ordinary setting theory camb extra_args DoLateRadTruncation = True
+# ordinary setting theory camb extra_args lens_margin = 150
+# ordinary setting theory camb extra_args k_eta_fac = 2.5
+# ordinary setting theory camb extra_args lens_k_eta_reference = 18000.0
+# pushed setting likelihood lsst_y1.combo_3x2pt path = './external_modules/data/lsst_y1'
+# pushed setting likelihood lsst_y1.combo_3x2pt data_file = 'lsst_y1_M1_GGL0.05.dataset'
+# pushed setting likelihood lsst_y1.combo_3x2pt accuracyboost = 3.0
+# pushed setting likelihood lsst_y1.combo_3x2pt internal_accuracyboost = 2.0
+# pushed setting likelihood lsst_y1.combo_3x2pt nonlimber_accuracyboost = 1.0
+# pushed setting likelihood lsst_y1.combo_3x2pt nonlimber_zmax = 4.5
+# pushed setting likelihood lsst_y1.combo_3x2pt pk_z_refinement = 1
+# pushed setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gg = 0.001
+# pushed setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gs = 0.0002
+# pushed setting likelihood lsst_y1.combo_3x2pt lmax_nonlimber = 225
+# pushed setting likelihood lsst_y1.combo_3x2pt integration_accuracy = 10
+# pushed setting likelihood lsst_y1.combo_3x2pt integration_accuracy_ss = 1.0
+# pushed setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gs = 1.0
+# pushed setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gg = 1.0
+# pushed setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima_factor = 3
+# pushed setting likelihood lsst_y1.combo_3x2pt photoz_interpolation_type = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt photoz_zmid_convention = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt adopt_limber_gs = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt adopt_limber_gg = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt include_HOD_GX = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt include_halo_IA = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_gg = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_rank = 5
+# pushed setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_lmax = 200
+# pushed setting likelihood lsst_y1.combo_3x2pt lmax = 200000
+# pushed setting likelihood lsst_y1.combo_3x2pt kmax_boltzmann = 40.0
+# pushed setting likelihood lsst_y1.combo_3x2pt growth_k = 0.05
+# pushed setting likelihood lsst_y1.combo_3x2pt speed = 1
+# pushed setting likelihood lsst_y1.combo_3x2pt use_emulator = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt debug = False
+# pushed setting likelihood lsst_y1.combo_3x2pt non_linear_emul = 2
+# pushed setting likelihood lsst_y1.combo_3x2pt external_nz_modeling = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt IA_redshift_evolution = 3
+# pushed setting likelihood lsst_y1.combo_3x2pt IA_model = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt IA_code = 0
+# pushed setting likelihood lsst_y1.combo_3x2pt bias_model = [0, 0, 0, 1, 0, 0]
+# pushed setting likelihood lsst_y1.combo_3x2pt use_baryon_pca = False
+# pushed setting likelihood lsst_y1.combo_3x2pt add_baryons_on_dv = False
+# pushed setting likelihood lsst_y1.combo_3x2pt which_bsims_add_on_dv = 'antilles-2'
+# pushed setting likelihood lsst_y1.combo_3x2pt create_baryon_pca = False
+# pushed setting likelihood lsst_y1.combo_3x2pt baryon_pca_select_sims = 'antilles-2-99/antilles-101-378/antilles-380-400'
+# pushed setting likelihood lsst_y1.combo_3x2pt filename_baryon_pca = './projects/lsst_y1/chains/pca.txt'
+# pushed setting likelihood lsst_y1.combo_3x2pt external_baryon_suppression = False
+# pushed setting likelihood lsst_y1.combo_3x2pt print_datavector = False
+# pushed setting likelihood lsst_y1.combo_3x2pt print_datavector_file = './projects/lsst_y1/chains/theory.modelvector'
+# pushed setting likelihood lsst_y1.combo_3x2pt params = {'LSST_DZ_L1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^1'}, 'LSST_DZ_L2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^2'}, 'LSST_DZ_L3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^3'}, 'LSST_DZ_L4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^4'}, 'LSST_DZ_L5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^5'}, 'LSST_B1_1': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.24, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^1'}, 'LSST_B1_2': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.36, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^2'}, 'LSST_B1_3': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.47, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^3'}, 'LSST_B1_4': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.6, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^4'}, 'LSST_B1_5': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.76, 'scale': 0.1}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^5'}, 'LSST_B2_1': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^1'}, 'LSST_B2_2': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^2'}, 'LSST_B2_3': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^3'}, 'LSST_B2_4': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^4'}, 'LSST_B2_5': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^5'}, 'LSST_BMAG_1': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^1'}, 'LSST_BMAG_2': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^2'}, 'LSST_BMAG_3': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^3'}, 'LSST_BMAG_4': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^4'}, 'LSST_BMAG_5': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^5'}, 'LSST_B3NL_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_B3NL_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_B3NL_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_B3NL_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_B3NL_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_BK_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_BK_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_BK_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_BK_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_BK_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_PM1': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^1'}, 'LSST_PM2': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^2'}, 'LSST_PM3': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^3'}, 'LSST_PM4': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^4'}, 'LSST_PM5': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^5'}, 'LSST_DZ_S1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^1'}, 'LSST_DZ_S2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^2'}, 'LSST_DZ_S3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^3'}, 'LSST_DZ_S4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^4'}, 'LSST_DZ_S5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^5'}, 'LSST_A1_1': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': 0.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^1'}, 'LSST_A1_2': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': -1.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^2'}, 'LSST_A1_3': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^3'}, 'LSST_A1_4': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^4'}, 'LSST_A1_5': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^5'}, 'LSST_A2_1': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^1'}, 'LSST_A2_2': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^2'}, 'LSST_A2_3': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^3'}, 'LSST_A2_4': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^4'}, 'LSST_A2_5': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^5'}, 'LSST_BTA_1': {'value': 0.0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^1'}, 'LSST_BTA_2': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^2'}, 'LSST_BTA_3': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^3'}, 'LSST_BTA_4': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^4'}, 'LSST_BTA_5': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^5'}, 'LSST_M1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^1'}, 'LSST_M2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^2'}, 'LSST_M3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^3'}, 'LSST_M4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^4'}, 'LSST_M5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^5'}, 'LSST_BARYON_Q1': {'value': 0.0, 'latex': 'Q1_\\mathrm{LSST}^1'}, 'LSST_BARYON_Q2': {'value': 0.0, 'latex': 'Q2_\\mathrm{LSST}^2'}, 'LSST_BARYON_Q3': {'value': 0.0, 'latex': 'Q3_\\mathrm{LSST}^3'}, 'LSST_BARYON_Q4': {'value': 0.0, 'latex': 'Q4_\\mathrm{LSST}^4'}}
+# pushed setting likelihood lsst_y1.combo_3x2pt type = []
+# pushed setting likelihood lsst_y1.combo_3x2pt stop_at_error = False
+# pushed setting likelihood lsst_y1.combo_3x2pt version = None
+# pushed setting theory camb version = None
+# pushed setting theory camb path = './external_modules/code/CAMB'
+# pushed setting theory camb speed = 0.3
+# pushed setting theory camb stop_at_error = True
+# pushed setting theory camb ignore_obsolete = False
+# pushed setting theory camb use_renames = True
+# pushed setting theory camb external_primordial_pk = False
+# pushed setting theory camb use_non_linear_ratio = False
+# pushed setting theory camb renames = {'omegabh2': 'ombh2', 'omegach2': 'omch2', 'omegal': 'omega_de', 'omegak': 'omk', 'yhe': 'YHe', 'yheused': 'YHe', 'YpBBN': 'Y_p', 'omegan2': 'omnuh2'}
+# pushed setting theory camb extra_args halofit_version = 'mead2020'
+# pushed setting theory camb extra_args AccuracyBoost = 2.0
+# pushed setting theory camb extra_args lens_potential_accuracy = 1.0
+# pushed setting theory camb extra_args kmax = 50.0
+# pushed setting theory camb extra_args k_per_logint = 50
+# pushed setting theory camb extra_args nnu = 3.046
+# pushed setting theory camb extra_args standard_neutrino_neff = 3.046
+# pushed setting theory camb extra_args num_massive_neutrinos = 1
+# pushed setting theory camb extra_args dark_energy_model = 'ppf'
+# pushed setting theory camb extra_args accurate_massive_neutrino_transfers = False
+# pushed setting theory camb extra_args neutrino_hierarchy = 'degenerate'
+# pushed setting theory camb extra_args MassiveNuMethod = 'Nu_best'
+# pushed setting theory camb extra_args meffsterile = 0.0
+# pushed setting theory camb extra_args TCMB = 2.7255
+# pushed setting theory camb extra_args bbn_predictor = 'PRIMAT_Yp_DH_ErrorMC_2021.dat'
+# pushed setting theory camb extra_args Alens = 1.0
+# pushed setting theory camb extra_args omk = 0.0
+# pushed setting theory camb extra_args recombination_model = 'Recfast'
+# pushed setting theory camb extra_args reionization_model = 'TanhReionization'
+# pushed setting theory camb extra_args non_linear_model = 'Halofit'
+# pushed setting theory camb extra_args initial_power_model = 'InitialPowerLaw'
+# pushed setting theory camb extra_args lSampleBoost = 1.0
+# pushed setting theory camb extra_args lAccuracyBoost = 1.0
+# pushed setting theory camb extra_args DoLateRadTruncation = True
+# pushed setting theory camb extra_args lens_margin = 150
+# pushed setting theory camb extra_args k_eta_fac = 2.5
+# pushed setting theory camb extra_args lens_k_eta_reference = 18000.0
 # omegam max_As_b2_ratio delta_chi2 group
-0.44028231766525616 2.417867720017592 0.039821530333262287 0
+0.36711644806033339 1.9747078978896728 0.59613854783987485 0
 0.29999999999999999 1 0.014038419667781682 1
 0.23761317627644185 2.7214633670508537 0.087079151768867297 0
 0.29999999999999999 1 0.021463383086253448 1
 0.24862482899747995 1.2012124469592018 0.013334891822254835 0
 0.29999999999999999 1 0.023199548197817905 1
-0.43579018424910565 2.6655096967986283 0.071470900898615353 0
+0.36119987273650028 2.1729741013193116 0.18124882534723608 0
 0.29999999999999999 1 0.017718491293986342 1
 0.33137524321315193 0.6025395324638857 0.0074772121708147968 0
 0.29999999999999999 1 0.073176668902735359 1
-0.41562791958515721 3.2022577411663669 3.5183520513754294 0
+0.45961129765584241 1.9083074309308643 0.40414821413728458 0
 0.29999999999999999 1 0.02247620230100679 1
-0.24254035854476347 1.3731497558234653 0.009650831151347506 0
+0.24313345138403378 3.3020839605895356 0.27322031338307717 0
 0.29999999999999999 1 0.068910987524415865 1
 0.26275787162053743 3.6031843549150628 0.47783342700085546 0
 0.29999999999999999 1 0.053144590343088313 1
 0.32023130978816094 1.6517481114104631 0.014263837589012979 0
 0.29999999999999999 1 0.10470287237007952 1
-0.43325917595981356 1.7792784608206524 0.089387001995652582 0
+0.26314033913669482 2.5914088310130574 0.1223457963038716 0
 0.29999999999999999 1 0.05109326241202268 1
 0.21979929264484613 2.2460843128630041 0.029943422957632804 0
 0.29999999999999999 1 0.039196772875735419 1
 0.22572152342348625 4.9738109175110079 0.18882137204985755 0
 0.29999999999999999 1 0.019826078640595223 1
-0.20074866125574126 0.78906705610614447 0.0028642721526771276 0
+0.27271609854534234 3.5900724660880372 0.1553992223566906 0
 0.29999999999999999 1 0.014556166587947856 1
-0.42820171373541249 1.0631988230818552 0.30297443787110706 0
+0.22382120153716706 2.3802016796168215 0.040388043284127109 0
 0.29999999999999999 1 0.024451665216306318 1
-0.38822322933319364 1.1848401099129429 0.023817842325195824 0
-0.29999999999999999 1 0.40562302513003862 1
+0.2158011207322704 3.4126290792042906 0.095648214472848353 0
+0.29999999999999999 1 0.14873423253311641 1
 0.35190318143154986 1.3403534718092185 0.018232383266214257 0
-0.29999999999999999 1 0.018897901190560965 1
-0.4454200282683875 3.4938244295160286 0.24965963100647245 0
+0.29999999999999999 1 0.065498707404776368 1
+0.30897273365509414 2.8910488871669702 0.16141951048052267 0
 0.29999999999999999 1 0.012860889712436183 1
 0.43867390213822965 1.363052118298812 0.034590314829003918 0
-0.29999999999999999 1 0.041745284367708906 1
+0.29999999999999999 1 0.34679768580043585 1
 0.26642818726648354 1.8503113322144231 0.41871549339063097 0
-0.29999999999999999 1 0.44041058450831649 1
-0.43233963353399141 2.9099651058133462 5.8053462739774933 0
+0.29999999999999999 1 0.12387171780992504 1
+0.42568450672946567 1.2504387577109568 0.19614316720910485 0
 0.29999999999999999 1 0.062205870341197372 1
 0.33251890819234087 2.6013843780509531 0.016114395983077595 0
-0.29999999999999999 1 0.077896182327880523 1
-0.35370496607549023 2.9486751478871467 0.062006591865327275 0
+0.29999999999999999 1 0.021943538394006042 1
+0.351154532628282 2.8638003973555444 0.47880199622417652 0
 0.29999999999999999 1 0.0081619948869942165 1
 0.41402062258512629 1.6653473930688429 0.21279619667199751 0
 0.29999999999999999 1 0.1899140907635421 1
-0.41546102481713587 2.2241302763380952 0.20917834765972362 0
+0.29483184158655495 2.3940256302699749 0.1341723614921404 0
 0.29999999999999999 1 0.058836879694886129 1
 0.24378944179318479 0.91145116365499035 0.005288669860244931 0
 0.29999999999999999 1 0.026301839091348405 1

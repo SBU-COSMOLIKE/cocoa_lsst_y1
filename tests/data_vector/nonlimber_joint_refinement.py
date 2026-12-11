@@ -52,7 +52,11 @@ in every process:
 
 The level-7 vectors (the reference and the cap-only setting) go to the
 project's reference store, one entry per setting, so a rerun reuses
-them; --recompute-references computes them again.
+them; --recompute-references computes them again. After rows of the
+broad table were replaced, --reuse-rows-from OLD_TABLE (the previous
+nmodels_points_example2.npz) takes the level-7 vectors of the kept rows
+from the entries of the old points (reference_store.reuse_rows) and
+computes them only at the new rows.
 
 Output, in --output-dir (default tests/data_vector/figures/):
 nonlimber_cap_reference.json (the record plot_nonlimber_points.py reads),
@@ -920,6 +924,7 @@ def look_up_references(
     settings,  # the resolve_settings dictionary
     precision,  # (n_data, n_data) masked inverse covariance
     recompute,  # True: --recompute-references
+    old_points=None,  # the 53 points of an older table, or None
 ):
     """Open the store and look up the STORED settings (rank 0 only).
 
@@ -928,9 +933,14 @@ def look_up_references(
       precision = the masked inverse covariance of the model.
       recompute = True turns every lookup into a miss.
 
+      old_points = with --reuse-rows-from, the 53 points of the old table;
+                   a missing entry then takes the stored vectors of the
+                   rows both tables share (reference_store.reuse_rows).
+
     Returns:
-      (store, keys, stored): the store context, {name: key} and
-      {name: entry or None}.
+      (store, keys, stored, partial): the store context, {name: key},
+      {name: entry or None} and {name: {row index: vector}} of the rows
+      reused from the old entries (empty without old_points).
 
     Raises:
       ValueError from reference_store.check_entry when a stored entry
@@ -945,6 +955,7 @@ def look_up_references(
     )
     keys = {}
     stored = {}
+    partial = {}
     for name in STORED:
         keys[name] = reference_key(
             store=store,
@@ -965,7 +976,31 @@ def look_up_references(
                 mask=reference_store.mask_from_precision(precision=precision),
                 count=len(points),
             )
-    return store, keys, stored
+        elif old_points is not None:
+            old_key = reference_key(
+                store=store,
+                inputs=inputs,
+                points=old_points,
+                setting=settings[name],
+                name=name,
+            )
+            reused = reference_store.reuse_rows(
+                context=store,
+                old_key=old_key,
+                old_points=old_points,
+                new_points=points,
+            )
+            if reused is not None:
+                if (reused["precision_sha256"]
+                        != reference_store.precision_digest(precision=precision)
+                        or not np.array_equal(
+                            reused["mask"],
+                            reference_store.mask_from_precision(precision=precision))):
+                    raise ValueError(f"{reused['file']} belongs to other data")
+                partial[name] = reused["rows"]
+            print(f"reference store, {name}: {len(partial.get(name, {}))} rows "
+                  f"reused from the old points ({old_key['reason']})", flush=True)
+    return store, keys, stored, partial
 
 
 def dry_run(
@@ -1076,6 +1111,9 @@ def main():
                              "write nothing")
     parser.add_argument("--mpi", action="store_true",
                         help="split the points over the MPI processes of mpirun")
+    parser.add_argument("--reuse-rows-from", default=None,
+                        help="previous broad point table: reuse the stored level-7 "
+                             "vectors of the rows it shares with the current one")
     args = parser.parse_args()
     if args.dry_run and args.mpi:
         parser.error("--dry-run runs in one process; drop --mpi")
@@ -1154,8 +1192,16 @@ def main():
         store = None
         keys = {}
         stored = {}
+        partial = {}
         for name in STORED:
             stored[name] = None
+        old_points = None
+        if args.reuse_rows_from is not None:
+            from shared_test_units.reference_store import read_point_table
+
+            old_points = read_point_table(args.reuse_rows_from)
+            for boundary in BOUNDARY_POINTS:
+                old_points.append(dict(boundary))
         failure = None
         if 0 == rank:
             try:
@@ -1163,12 +1209,14 @@ def main():
                     store,
                     keys,
                     stored,
+                    partial,
                 ) = look_up_references(
                     inputs=inputs,
                     points=points,
                     settings=settings,
                     precision=precision,
                     recompute=args.recompute_references,
+                    old_points=old_points,
                 )
             except Exception as error:
                 if communicator is None:
@@ -1176,7 +1224,8 @@ def main():
                 traceback.print_exc()
                 failure = f"rank 0: {type(error).__name__}: {error}"
         if communicator is not None:
-            stored, failure = communicator.bcast((stored, failure), root=0)
+            stored, partial, failure = communicator.bcast((stored, partial, failure),
+                                                          root=0)
         if failure is not None:
             raise RuntimeError(f"the reference lookup failed: {failure}")
         print(f"plan: {len(points)} points (50 broad of {inputs['archive']} + 3 "
@@ -1214,6 +1263,8 @@ def main():
                 for name in STORED:
                     if stored[name] is not None:
                         row[name] = stored[name]["vectors"][index]
+                    elif index in partial.get(name, {}):
+                        row[name] = partial[name][index]
                 if not local:
                     checks.append(check_initialization(
                         model=model,

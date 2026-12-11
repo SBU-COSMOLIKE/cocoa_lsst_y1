@@ -102,7 +102,7 @@
  "sources": {
   "point_table": {
    "path": "tests/nmodels_points_example2.npz",
-   "sha256": "71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c"
+   "sha256": "5e0c0a14334c597c5b255fca764239a7bfbca6affba14b86f3ff4db151c1732b"
   },
   "boundary_points": "BOUNDARY_POINTS of the producer",
   "configuration": "tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml",
@@ -112,31 +112,33 @@
    1560
   ],
   "reference_store": [
-   "reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-f511eba4fd738a5f.npz recomputed key f511eba4fd738a5f4715e2494df39eece4488aa8d304633be56b2257dd57097f (setting 0aa53691cc1c7805, points e4c675a141a59633, identity 0d520a9da76568e9; no stored entry with this key)",
-   "reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-83097fb93efff568.npz recomputed key 83097fb93efff568d7184d079e8aa0dae247d13bdb5dc48b4ab5dd948313532c (setting 76f02da76f5878be, points e4c675a141a59633, identity 0d520a9da76568e9; no stored entry with this key)"
+   "reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-f511eba4fd738a5f.npz reused key f511eba4fd738a5f4715e2494df39eece4488aa8d304633be56b2257dd57097f (setting 0aa53691cc1c7805, points e4c675a141a59633, identity 0d520a9da76568e9; the key, the file and the manifest digest match)",
+   "reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-83097fb93efff568.npz reused key 83097fb93efff568d7184d079e8aa0dae247d13bdb5dc48b4ab5dd948313532c (setting 76f02da76f5878be, points e4c675a141a59633, identity 0d520a9da76568e9; the key, the file and the manifest digest match)",
+   "reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-8e72671ac41717c0.npz recomputed key 8e72671ac41717c0b13c4fe28b9dc30e6f2ba9e764e3eb6d9e55c9c07c632931 (setting 0aa53691cc1c7805, points 69fc6a155bd5da24, identity 0d520a9da76568e9; no stored entry with this key)",
+   "reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_joint_refinement_example2_lsst_y1.combo_3x2pt_l7_b-dc6405b56ca6873f.npz recomputed key dc6405b56ca6873fa2bf21e060f1be6129347eb6e0fbba698d9176b783c28240 (setting 76f02da76f5878be, points 69fc6a155bd5da24, identity 0d520a9da76568e9; no stored entry with this key)"
   ]
  },
  "score_vectors": {
   "path": "nonlimber_cap_reference.npz",
-  "sha256": "4365dd9369a94239e59586439d6e53233b35ea4284c04213d8f875e003c077cd",
+  "sha256": "c001f42e3a41a5a3b4d23631bc331a8248336dfdaeb0cc05ab34b5febbe52dbc",
   "stored_coordinates": 959,
   "usage": "Use row<N>_<setting> vectors and precision. For two keys a, b, d = vectors[a] - vectors[b]; delta chi2 = d @ precision @ d. full_vector_indices maps the stored coordinates to the masked vector; every omitted coordinate is identical in every setting at each detail row."
  },
  "points": [
   {
-   "one_based_row": 39,
+   "one_based_row": 1,
    "kind": "sample",
    "group": "drawn",
    "point": {
-    "As_1e9": 2.4082000245979147,
-    "H0": 70.79038026304983,
-    "LSST_A1_1": -4.256163920089712,
-    "LSST_A1_2": -4.567527703281206,
-    "LSST_B1_1": 1.04565520076908,
-    "LSST_B1_2": 1.4928541234637829,
-    "LSST_B1_3": 2.571417966783392,
-    "LSST_B1_4": 1.2984785294702677,
-    "LSST_B1_5": 1.35166710170549,
+    "As_1e9": 3.2704640377424097,
+    "H0": 61.84180882198539,
+    "LSST_A1_1": 3.230848762711645,
+    "LSST_A1_2": -3.096093014165846,
+    "LSST_B1_1": 1.7213736526546342,
+    "LSST_B1_2": 1.0974797452029867,
+    "LSST_B1_3": 1.8176983133988087,
+    "LSST_B1_4": 1.0071687718611866,
+    "LSST_B1_5": 1.6469862345277202,
     "LSST_DZ_L1": 0.00457604,
     "LSST_DZ_L2": 0.000309875,
     "LSST_DZ_L3": 0.00855907,
@@ -152,70 +154,70 @@
     "LSST_M3": -0.034961,
     "LSST_M4": -0.0158096,
     "LSST_M5": -0.0158096,
-    "ns": 0.9349480026394048,
-    "omegab": 0.058530550432964804,
-    "omegam": 0.4323396335339914
+    "ns": 1.035126155543738,
+    "omegab": 0.06591925896827791,
+    "omegam": 0.3671164480603334
    },
    "scores": {
     "b1_c225__b1_c400": {
-     "full": 0.047875843708135475,
-     "gs": 0.02141140532017429,
-     "gg": 0.03287697486969931,
-     "cross": -0.006412536481738137
+     "full": 0.034813465319200584,
+     "gs": 0.0277692328034901,
+     "gg": 0.012018860417949842,
+     "cross": -0.004974627902239341
     },
     "b1_c225__b1_c500": {
-     "full": 0.04582267805246365,
-     "gs": 0.020762600277360634,
-     "gg": 0.03127111798377531,
-     "cross": -0.006211040208672282
+     "full": 0.035986257484238865,
+     "gs": 0.028163341740434826,
+     "gg": 0.013218096676400075,
+     "cross": -0.00539518093259604
     },
     "b1_c225__b1_c600": {
-     "full": 0.04891845013533462,
-     "gs": 0.021786833171244767,
-     "gg": 0.033372192295936964,
-     "cross": -0.006240575331847114
+     "full": 0.03550719752401091,
+     "gs": 0.028322496301213154,
+     "gg": 0.012252124982267076,
+     "cross": -0.005067423759469327
     },
     "b1_c400__b1_c500": {
-     "full": 0.0027822740810770226,
-     "gs": 0.0011570974710949813,
-     "gg": 0.0016719790722259007,
-     "cross": -4.680246224385923e-05
+     "full": 0.0007435965163871691,
+     "gs": 0.0003836766005717316,
+     "gg": 0.0004949571196251568,
+     "cross": -0.00013503720380971925
     },
     "b1_c500__b1_c600": {
-     "full": 0.0010886275574369878,
-     "gs": 0.00030298063108007297,
-     "gg": 0.0007917881151372803,
-     "cross": -6.14118878036518e-06
+     "full": 0.00044833881014587904,
+     "gs": 0.00021226538343550768,
+     "gg": 0.0003309291685308486,
+     "cross": -9.485574182047725e-05
     },
     "b1_c400__b1_c600": {
-     "full": 0.0007416547583017116,
-     "gs": 0.00038938799586121233,
-     "gg": 0.000360791096336807,
-     "cross": -8.52433389630757e-06
+     "full": 0.00024082739680510116,
+     "gs": 0.0001578910741474874,
+     "gg": 0.00011331591537818752,
+     "cross": -3.037959272057373e-05
     },
     "b1_c225__b2_c600": {
-     "full": 0.04838635269385666,
-     "gs": 0.02175936857996786,
-     "gg": 0.03287418219623188,
-     "cross": -0.006247198082343072
+     "full": 0.03581133793806411,
+     "gs": 0.028186005514168184,
+     "gg": 0.012743005492965073,
+     "cross": -0.0051176730690691615
     },
     "b1_c400__b2_c400": {
-     "full": 0.00017198748332857998,
-     "gs": 4.084241415842216e-05,
-     "gg": 0.00016544038532735755,
-     "cross": -3.4295316157199836e-05
+     "full": 0.00029228822713647784,
+     "gs": 0.00021215310874694686,
+     "gg": 0.00017205795068600722,
+     "cross": -9.192283229647621e-05
     },
     "b1_c600__b2_c600": {
-     "full": 0.0001228719400254558,
-     "gs": 5.848956444094445e-05,
-     "gg": 6.954130143425358e-05,
-     "cross": -5.158925849742244e-06
+     "full": 0.00029232552274601815,
+     "gs": 0.00025600311741228414,
+     "gg": 6.787334045097991e-05,
+     "cross": -3.155093511724567e-05
     },
     "b2_c400__b2_c600": {
-     "full": 0.0006371797312252436,
-     "gs": 0.0003903335550805514,
-     "gg": 0.00025349909317463513,
-     "cross": -6.652917029943211e-06
+     "full": 0.00018217589163530918,
+     "gs": 0.00011119385123975026,
+     "gg": 8.00063075877831e-05,
+     "cross": -9.024267192224147e-06
     }
    }
   },
@@ -512,24 +514,24 @@
   "method": "initialization at the first point: the likelihood's own vector and the setter path at the MCMC setting are identical bit for bit A/B/A at the first point: candidate, reference, candidate; the two candidate vectors are identical bit for bit",
   "sample": {
    "joint": {
-    "max": 6.124275050718403,
-    "row": 39,
-    "median": 0.059948673601395136
+    "max": 0.6636999118701357,
+    "row": 1,
+    "median": 0.07295952996828467
    },
    "cap_only_at_level7": {
-    "max": 0.2898343996422688,
-    "row": 23,
-    "median": 0.022181511481078796
+    "max": 0.30485221009931635,
+    "row": 13,
+    "median": 0.021447229074681017
    },
    "level_only_at_mcmc_cap": {
-    "max": 6.0773801041021684,
-    "row": 39,
-    "median": 0.014145575561379955
+    "max": 0.6274264711621198,
+    "row": 1,
+    "median": 0.028623233770388848
    },
    "level_only_at_reference_cap": {
-    "max": 6.077040110831234,
-    "row": 39,
-    "median": 0.013701846792238931
+    "max": 0.6273300005316026,
+    "row": 1,
+    "median": 0.02772952099772442
    }
   },
   "boundary": {
@@ -559,10 +561,10 @@
     "row": 1,
     "group": "drawn",
     "scores": {
-     "joint": 0.04125098960691413,
-     "cap_only_at_level7": 0.025327775634932433,
-     "level_only_at_mcmc_cap": 0.014023857477376996,
-     "level_only_at_reference_cap": 0.01398256742619513
+     "joint": 0.6636999118701357,
+     "cap_only_at_level7": 0.034539287752273086,
+     "level_only_at_mcmc_cap": 0.6274264711621198,
+     "level_only_at_reference_cap": 0.6273300005316026
     }
    },
    {
@@ -619,10 +621,10 @@
     "row": 7,
     "group": "drawn",
     "scores": {
-     "joint": 0.06600415224627951,
-     "cap_only_at_level7": 0.06523742945246822,
-     "level_only_at_mcmc_cap": 0.000789769157137938,
-     "level_only_at_reference_cap": 0.00036420088371550145
+     "joint": 0.19835399630318923,
+     "cap_only_at_level7": 0.044735479853215084,
+     "level_only_at_mcmc_cap": 0.1501496003712514,
+     "level_only_at_reference_cap": 0.1501505949033371
     }
    },
    {
@@ -659,10 +661,10 @@
     "row": 11,
     "group": "drawn",
     "scores": {
-     "joint": 3.531260422994972,
-     "cap_only_at_level7": 0.08466757526929239,
-     "level_only_at_mcmc_cap": 3.4374155318646764,
-     "level_only_at_reference_cap": 3.4357910117445005
+     "joint": 0.4558269884620392,
+     "cap_only_at_level7": 0.02060607222849089,
+     "level_only_at_mcmc_cap": 0.43673186828733657,
+     "level_only_at_reference_cap": 0.4361983736089483
     }
    },
    {
@@ -679,10 +681,10 @@
     "row": 13,
     "group": "drawn",
     "scores": {
-     "joint": 0.07155079322322094,
-     "cap_only_at_level7": 0.0706565568306532,
-     "level_only_at_mcmc_cap": 0.0013067624400543462,
-     "level_only_at_reference_cap": 0.0012668224024548393
+     "joint": 0.3118013105861279,
+     "cap_only_at_level7": 0.30485221009931635,
+     "level_only_at_mcmc_cap": 0.004640514779062966,
+     "level_only_at_reference_cap": 0.004524213731124326
     }
    },
    {
@@ -739,10 +741,10 @@
     "row": 19,
     "group": "drawn",
     "scores": {
-     "joint": 0.07537806984119708,
-     "cap_only_at_level7": 0.023790638003156037,
-     "level_only_at_mcmc_cap": 0.052781622975078324,
-     "level_only_at_reference_cap": 0.05189118885174353
+     "joint": 0.15322181701464666,
+     "cap_only_at_level7": 0.06923425245726897,
+     "level_only_at_mcmc_cap": 0.08061109413318612,
+     "level_only_at_reference_cap": 0.08039137640831424
     }
    },
    {
@@ -799,10 +801,10 @@
     "row": 25,
     "group": "drawn",
     "scores": {
-     "joint": 0.005010012607778185,
-     "cap_only_at_level7": 0.004297348400982993,
-     "level_only_at_mcmc_cap": 0.0007329886154265535,
-     "level_only_at_reference_cap": 0.0007326450349556849
+     "joint": 0.2740729193062493,
+     "cap_only_at_level7": 0.174339597551198,
+     "level_only_at_mcmc_cap": 0.09509439227760011,
+     "level_only_at_reference_cap": 0.09519306014551329
     }
    },
    {
@@ -819,10 +821,10 @@
     "row": 27,
     "group": "drawn",
     "scores": {
-     "joint": 0.31705883611672836,
-     "cap_only_at_level7": 0.03299896800302318,
-     "level_only_at_mcmc_cap": 0.281104542372789,
-     "level_only_at_reference_cap": 0.28124683312634413
+     "joint": 0.0399685914047105,
+     "cap_only_at_level7": 0.034397827688073056,
+     "level_only_at_mcmc_cap": 0.003428556614776602,
+     "level_only_at_reference_cap": 0.0034133179660451314
     }
    },
    {
@@ -839,20 +841,20 @@
     "row": 29,
     "group": "drawn",
     "scores": {
-     "joint": 0.023693632394490887,
-     "cap_only_at_level7": 0.014831763826344336,
-     "level_only_at_mcmc_cap": 0.008961856609619333,
-     "level_only_at_reference_cap": 0.008943047810494304
+     "joint": 0.17943028950022005,
+     "cap_only_at_level7": 0.10361027881522625,
+     "level_only_at_mcmc_cap": 0.07417974452453105,
+     "level_only_at_reference_cap": 0.07358275761384744
     }
    },
    {
     "row": 30,
     "group": "held",
     "scores": {
-     "joint": 0.4370459348550676,
-     "cap_only_at_level7": 0.04130594585421314,
-     "level_only_at_mcmc_cap": 0.4089653380582436,
-     "level_only_at_reference_cap": 0.408948919212038
+     "joint": 0.1742097149338877,
+     "cap_only_at_level7": 0.03768647930265638,
+     "level_only_at_mcmc_cap": 0.14415213556241718,
+     "level_only_at_reference_cap": 0.14374260366856795
     }
    },
    {
@@ -869,20 +871,20 @@
     "row": 32,
     "group": "held",
     "scores": {
-     "joint": 0.028758604660343856,
-     "cap_only_at_level7": 0.01791236058600518,
-     "level_only_at_mcmc_cap": 0.012702789545201633,
-     "level_only_at_reference_cap": 0.011252625503953277
+     "joint": 0.06880843572726483,
+     "cap_only_at_level7": 0.014359047553762876,
+     "level_only_at_mcmc_cap": 0.05240925479852052,
+     "level_only_at_reference_cap": 0.05236305463186419
     }
    },
    {
     "row": 33,
     "group": "drawn",
     "scores": {
-     "joint": 0.2727924260093355,
-     "cap_only_at_level7": 0.08350458604586408,
-     "level_only_at_mcmc_cap": 0.17395483416850552,
-     "level_only_at_reference_cap": 0.1735568039758762
+     "joint": 0.15885109216226911,
+     "cap_only_at_level7": 0.15789709201487512,
+     "level_only_at_mcmc_cap": 7.597228845910855e-05,
+     "level_only_at_reference_cap": 2.9169731440819186e-05
     }
    },
    {
@@ -909,10 +911,10 @@
     "row": 36,
     "group": "held",
     "scores": {
-     "joint": 0.04051473532262047,
-     "cap_only_at_level7": 0.028306207142625453,
-     "level_only_at_mcmc_cap": 0.01306536127849511,
-     "level_only_at_reference_cap": 0.013022267102911364
+     "joint": 0.542510220448607,
+     "cap_only_at_level7": 0.034470181008223785,
+     "level_only_at_mcmc_cap": 0.5237755032787417,
+     "level_only_at_reference_cap": 0.5243004143410585
     }
    },
    {
@@ -929,20 +931,20 @@
     "row": 38,
     "group": "held",
     "scores": {
-     "joint": 0.4905571367834686,
-     "cap_only_at_level7": 0.04897628858689536,
-     "level_only_at_mcmc_cap": 0.43969844049619644,
-     "level_only_at_reference_cap": 0.43973575928611586
+     "joint": 0.12460008348101109,
+     "cap_only_at_level7": 0.014761385751504633,
+     "level_only_at_mcmc_cap": 0.10674199319311725,
+     "level_only_at_reference_cap": 0.10622519616388734
     }
    },
    {
     "row": 39,
     "group": "drawn",
     "scores": {
-     "joint": 6.124275050718403,
-     "cap_only_at_level7": 0.0478836340063867,
-     "level_only_at_mcmc_cap": 6.0773801041021684,
-     "level_only_at_reference_cap": 6.077040110831234
+     "joint": 0.19528615164870788,
+     "cap_only_at_level7": 0.006411933416643683,
+     "level_only_at_mcmc_cap": 0.1888607442653119,
+     "level_only_at_reference_cap": 0.18867646689937806
     }
    },
    {
@@ -969,20 +971,20 @@
     "row": 42,
     "group": "held",
     "scores": {
-     "joint": 0.08756340062105047,
-     "cap_only_at_level7": 0.01926115652702494,
-     "level_only_at_mcmc_cap": 0.06273578926908269,
-     "level_only_at_reference_cap": 0.06240642099744434
+     "joint": 0.035845650521731276,
+     "cap_only_at_level7": 0.024159990481589087,
+     "level_only_at_mcmc_cap": 0.01051396858260894,
+     "level_only_at_reference_cap": 0.01041270093245077
     }
    },
    {
     "row": 43,
     "group": "drawn",
     "scores": {
-     "joint": 0.07787632465184588,
-     "cap_only_at_level7": 0.07361110479048272,
-     "level_only_at_mcmc_cap": 0.003806596642000039,
-     "level_only_at_reference_cap": 0.00025713122906199383
+     "joint": 0.4990272631757706,
+     "cap_only_at_level7": 0.06266165897114491,
+     "level_only_at_mcmc_cap": 0.43831986226082187,
+     "level_only_at_reference_cap": 0.43602107700133597
     }
    },
    {
@@ -1019,10 +1021,10 @@
     "row": 47,
     "group": "drawn",
     "scores": {
-     "joint": 0.1754935378953823,
-     "cap_only_at_level7": 0.0549341301183162,
-     "level_only_at_mcmc_cap": 0.1182972845560934,
-     "level_only_at_reference_cap": 0.11705858650760945
+     "joint": 0.15231202808086003,
+     "cap_only_at_level7": 0.02228838592087114,
+     "level_only_at_mcmc_cap": 0.13056104746383174,
+     "level_only_at_reference_cap": 0.12838117980666697
     }
    },
    {
