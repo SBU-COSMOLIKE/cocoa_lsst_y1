@@ -28,10 +28,18 @@ These tests recommend the numerical settings to use with this project, and look 
   the data vector in three regions of parameter space:
     - *Fiducial point*;
     - *Focused points*: 25 Gaussian draws from the covariance of a Fisher
-    forecast with the additional requirement that 13 of them lies inside the joint 68% region
-    and 12 between the 68% and 95% contours. The draw is kept only when it respects
-    the analysis and emulator priors (range in which the emulators were trained);
-    - *Broad points*, which cover the whole prior.
+    forecast with the additional requirement that 13 of them lie inside the joint 68% region
+    and 12 between the 68% and 95% contours. A draw is kept only when it respects
+    the analysis and emulator priors (range in which the emulators were trained). The focused points select the
+so-called MCMC settings;
+    - *Broad points*, which cover the prior. The broad points select the so-called postprocessing settings. Every broad point
+      is also within the bounds $`\Omega_b h^2 < 0.035`$, $`0.6 \le \sigma_8 \le 1`$, and $`\big(10^9 A_s/2.1\big) \,\max_{i=1,\dots,5}\big(b_1^{(i)}/b_{1,\rm fid}^{(i)}\big)^2 \le 8`$.
+
+Any numerical accuracy scan goes through candidate settings in a fixed
+order, generally from the "cheapest" to the most "expensive". The MCMC setting is the first candidate that passes 
+the accuracy criteria at every focused point. The postprocessing setting is the first candidate that passes at every 
+broad point of every likelihood, among the candidates at least as strict as the MCMC setting in every key.
+
 2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
   output while CosmoLike still computes the projections.
@@ -111,7 +119,7 @@ example. The configurations are
 
 Each of these configurations has four tests (two categories): 
 
-1. The frozen-reference check computes $`\chi^2`$ at the frozen point and requires it to stay within 0.2 of the value saved in the snapshot.
+1. The frozen-reference check computes $`\Delta\chi^2`$ at the frozen point and requires it to stay within 0.2 of the value saved in the snapshot.
 2. The race check evaluates the fiducial point after nine other cosmologies and requires the same $`\chi^2`$ as a fresh evaluation.
 
 Each categort run with the two intrinsic-alignment models, NLA and TATT.
@@ -125,6 +133,11 @@ The TATT variants of all tests set these parameters:
     LSST_A2_1: 0.05
     LSST_BTA_1: 0.05
     LSST_A2_2: -1.51541
+
+TATT reuses the NLA draws of each probe and fixes its three extra
+coefficients at the TATT values of the section
+[Test snapshots](#test_snapshots). The TATT evaluations
+therefore test the TATT response on the NLA draws.
 
 ## How accurate is accurate enough <a name="accuracy_rule"></a>
 
@@ -364,8 +377,7 @@ points per configuration**. Each draw varies the cosmology and the
 nuisance parameters together. The points are drawn once, from a fixed
 seed that the test saves, and every candidate integration setting is
 evaluated at these same points, so a difference between two
-candidates comes from the setting alone. The focused points select the
-MCMC setting and the broad points the postprocessing setting.
+candidates comes from the setting alone. 
 
 **Figure 1.** The 25 focused and 25 broad points of the native check
 in ΛCDM, in the cosmological parameters and the NLA alignment
@@ -374,10 +386,7 @@ parameters $`A_1^1`$ and $`A_1^2`$: cosmic shear in the lower triangle,
 probe's ΛCDM Fisher forecast, from which the focused points are drawn.
 Orange: the 3×2pt broad points, which every likelihood of the check
 evaluates, so both triangles show the same broad points. Shaded: what
-the prior excludes inside the axis ranges (here the cap
-$`\Omega_b h^2 < 0.035`$); the 3×2pt amplitude-bias cut on
-$`A_s b_i^2`$ is not drawn, because the biases are not panels here.
-[Generator](plot_test_points.py)
+the prior excludes inside the axis ranges.
 
 <img src="figures/test_points.png" width="900" alt="LSST Y1: focused and broad test points over the Fisher 68% and 95% regions, cosmic shear below and 3x2pt above the diagonal">
 
@@ -386,20 +395,7 @@ For cosmic shear and 3×2pt, the focused points of each probe are the
 [tests/fisher_reference/lcdm_forecast/focused_native_shear.npz](../fisher_reference/lcdm_forecast/focused_native_shear.npz)
 (cosmic shear) and
 [tests/fisher_reference/lcdm_forecast/focused_native_3x2pt.npz](../fisher_reference/lcdm_forecast/focused_native_3x2pt.npz)
-(3×2pt). They are drawn, with a fixed seed, from the ΛCDM Fisher
-forecast of the probe: the w0wa Fisher matrix with $`w_0 = -1`$ and
-$`w_a = 0`$ held fixed, which keeps only the rows and columns of the
-other parameters. Each row varies every sampled cosmological and
-nuisance parameter together, so the correlations with the alignment
-amplitudes, photo-z shifts, shear calibration and, for 3×2pt, lens
-biases are kept.
-
-TATT reuses the NLA draws of each
-probe and fixes its three extra
-coefficients at the TATT values of the section
-[Test snapshots](#test_snapshots). The TATT evaluations
-therefore test the TATT response on the NLA draws. Each record row
-keeps its index in the Fisher sample.
+(3×2pt). The records give the Δχ² at each of these points.
 [Shear NLA](figures/focused_shear_nla.txt) ·
 [Shear TATT](figures/focused_shear_tatt.txt) ·
 [3×2pt NLA](figures/focused_3x2pt_nla.txt) ·
@@ -407,21 +403,11 @@ keeps its index in the Fisher sample.
 [Cosmic shear focused selection](figures/focused_native_selection_shear.txt) ·
 [3×2pt focused selection](figures/focused_native_selection_3x2pt.txt)
 
-The broad points are the 25 rows of
-[tests/fisher_reference/3x2pt/prior_25_joint.txt](../fisher_reference/3x2pt/prior_25_joint.txt),
-the 3×2pt broad points of Figure 1. Each row is a draw from the
-benchmark prior from a fixed sequence of seeds; a draw is kept only if
-it passes the prior, the cap $`\Omega_b h^2 < 0.035`$, the emulator's
-range and $`0.6 \le \sigma_8 \le 1`$
-([draw record](../fisher_reference/3x2pt/joint_points.json)). Every
-likelihood (cosmic shear, 2×2pt and 3×2pt, with NLA and with TATT) is
-evaluated at these points and keeps only the parameters it samples.
-
-Both halves of the check are evaluated with the example
-configurations, which are ΛCDM: every point runs at $`w_0 = -1`$ and
-$`w_a = 0`$. Points farther out, such as the largest
-clustering amplitudes, are the subject of the
-[N-random-models check](#nmodels_check).
+The broad points are the 25 saved in
+[tests/fisher_reference/3x2pt/prior_25_joint.txt](../fisher_reference/3x2pt/prior_25_joint.txt)
+(Figure 1). Every likelihood (cosmic shear, 2×2pt and 3×2pt, with NLA
+and with TATT) is evaluated at these points, in ΛCDM
+($`w_0 = -1`$, $`w_a = 0`$). The records give the Δχ² at each point.
 [Selection record](figures/native_integration_selection.txt) ·
 [Cosmic shear NLA](figures/native_integration_shear_nla.txt) ·
 [Cosmic shear TATT](figures/native_integration_shear_tatt.txt) ·
