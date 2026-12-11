@@ -1018,7 +1018,7 @@ These checks do not ask whether the non-Limber calculation is needed:
 at low multipoles it is. They test the cap and the calculation below
 it, in three tests:
 
-1. **The cap** ([Limber against FKEM](#nonlimber_projection)): at the
+1. **The cap** ([The non-Limber to Limber transition](#nonlimber_projection)): at the
    frozen 3×2pt fiducial, Limber at every multipole would change the
    prediction by Δχ² = 1.89 (galaxy–galaxy lensing) and 144
    (clustering), far above 0.2 (Table 6). The value of the cap and the
@@ -1036,7 +1036,27 @@ it, in three tests:
 The CosmoLike core README explains the shared mechanism in its section
 [Non-Limber checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber).
 
-### Limber against FKEM <a name="nonlimber_projection"></a>
+### Summary of recommended settings <a name="nonlimber_recommended"></a>
+
+**Table 5.** Recommended non-Limber settings for MCMC and for
+postprocessing, and the subsection that tests each. In every non-Limber
+check, the other settings (integration, CAMB, k-range, `lmax` and
+accuracy-boost) stay at their MCMC values; the one exception is the
+joint refinement, which raises the integration level together with the
+cap.
+
+| Setting | What it controls | MCMC | Postprocessing | Tested in |
+| --- | --- | ---: | ---: | --- |
+| `adopt_limber_gs` | galaxy–galaxy lensing: Limber (1) or FKEM below the cap (0) | `0` | `0` | [Transition](#nonlimber_projection) |
+| `adopt_limber_gg` | clustering: Limber (1) or FKEM below the cap (0) | `0` | `0` | [Transition](#nonlimber_projection) |
+| `lmax_nonlimber` | the cap: highest multipole of the non-Limber calculation | `225` | `225` | [Tolerance checks](#nonlimber_tolerance) |
+| `nonlimber_tolerance_gg` | early exit of clustering | `0.001` | `0.0002` | [Tolerance checks](#nonlimber_tolerance) |
+| `nonlimber_tolerance_gs` | early exit of galaxy–galaxy lensing | `0.0002` | `0.0002` | [Tolerance checks](#nonlimber_tolerance) |
+| `nonlimber_lowrank_gg` | clustering engine: FKEM (0) or low-rank SVD (1) | `0` | `0` | [Low-rank clustering](#nonlimber_lowrank) |
+| `nonlimber_accuracyboost` | radial grid density | `1` | `1` | – |
+| `nonlimber_zmax` | radial grid end (redshift) | `4.5` | `4.5` | [Radial endpoint](#nonlimber_endpoint) |
+
+### The non-Limber to Limber transition <a name="nonlimber_projection"></a>
 
 This test runs at one point, the frozen 3×2pt fiducial. It keeps the
 cosmology, nuisance parameters and CAMB spectra fixed. It changes one projection and measures the change as
@@ -1044,23 +1064,9 @@ $`\Delta\chi^2`$. Only the
 selected probe may change, and restoring the default must recover the
 original prediction bit for bit.
 
-For either switch of Table 5, `1` uses Limber at every multipole and
-`0` uses FKEM below the cap `lmax_nonlimber`.
-
-**Table 5.** Non-Limber settings and their LSST Y1 defaults. In every
-non-Limber check, the other settings (integration, CAMB, k-range,
-`lmax` and accuracy-boost) stay at their MCMC values; the one exception
-is the joint refinement, which raises the integration level together
-with the cap.
-
-| Observable | Setting | LSST Y1 default |
-| --- | --- | --- |
-| Galaxy–galaxy lensing | `adopt_limber_gs` | `0` |
-| Galaxy clustering | `adopt_limber_gg` | `0` |
-| FKEM cap | `lmax_nonlimber` | `225` |
-| Clustering engine | `nonlimber_lowrank_gg` | `0` (FKEM) |
-| Radial grid boost | `nonlimber_accuracyboost` | `1` |
-| Radial grid end (redshift) | `nonlimber_zmax` | `4.5` |
+For either switch of Table 5 (`adopt_limber_gs`, `adopt_limber_gg`),
+`1` uses Limber at every multipole and `0` uses FKEM below the cap
+`lmax_nonlimber`.
 
 Both switches are `0` in this project. Table 6 gives the error
 Limber would make: at the frozen 3×2pt fiducial, FKEM is replaced with
