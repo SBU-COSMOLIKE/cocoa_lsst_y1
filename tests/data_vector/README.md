@@ -1253,11 +1253,25 @@ settings of Table 5.
 | Level only: level 3, at cap 225 | 5.4×10⁻⁴ | 3.2×10⁻³ |
 | Level only: level 3, at cap 400 | 5.4×10⁻⁴ | 3.2×10⁻³ |
 
+**Table 9.** The most sensitive of the three boundary points
+($`n_s = 1.0399`$, $`\Omega_m = 0.475`$, row 53 of the record): Δχ² of
+cap 225 (early exits 10⁻⁴) against four references with both early
+exits off, all at integration level 3, the setting of this record.
+[Record](figures/nonlimber_cap_reference.json)
+
+| Reference | Δχ² of cap 225 |
+| --- | ---: |
+| cap 400 | 0.17 |
+| cap 500 | 0.16 |
+| cap 600 | 0.17 |
+| cap 600, `nonlimber_accuracyboost` 2 | 0.19 |
+
 **Conclusion.** Almost all of the joint-refinement difference comes
-from the cap, not the integration level. The most sensitive boundary point ($`n_s=1.0399`$)
-stays at 0.16–0.17 against caps 400, 500 and 600, and reaches 0.19 at
-cap 600 with doubled radial sampling: close to the 0.2 limit, so a tail
-inference there may need postprocessing.
+from the cap, not the integration level (Table 8). At the most
+sensitive boundary point the distance of cap 225 stays near 0.17 for
+every reference cap and reaches 0.19 with a denser radial grid (Table
+9): close to the 0.2 limit, so a tail inference there may need the
+postprocessing setting.
 
 ### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
@@ -1302,7 +1316,7 @@ $`-3<b_2<3`$, and keeps the linear-bias priors and amplitude cuts. At
 integration level 0, it compares FKEM with SVD ranks 5 (the rank the
 likelihood yamls ship) and 16 (the largest they accept), all with cap
 250 and both early exits off, so that the distance measures the engines
-and not where the early exits switch (the MCMC cap is 225; Table 9 adds
+and not where the early exits switch (the MCMC cap is 225; Table 10 adds
 the MCMC and reference caps). Only clustering changes, and the distance
 uses the full survey precision.
 
@@ -1364,7 +1378,7 @@ against the same engine at cap 250. The stage's receipt
 records the caps, so a change of the MCMC cap makes the end-to-end run
 repeat the study.
 
-**Table 9.** FKEM against SVD at each cap, at the 25 focused and 25
+**Table 10.** FKEM against SVD at each cap, at the 25 focused and 25
 broad points with free $`b_2`$: the largest Δχ² (broad: with the number
 of points at or above 0.2), the largest rank-5 against rank-16
 distance, and FKEM against FKEM at cap 250. Against the same engine at
@@ -1407,7 +1421,7 @@ exits off, the switch to Limber cannot move between two evaluations. In one runn
 moves the endpoint from 4 to 5, then 4.5, then back to 4, and compares
 every prediction with one from a new process.
 
-**Table 10.** The nine checks of the endpoint test and their result
+**Table 11.** The nine checks of the endpoint test and their result
 (`test_nonlimber_endpoint.py`). "Bit for bit" means exact equality of
 every data-vector entry, with no numerical tolerance.
 
@@ -1447,7 +1461,7 @@ point. Before scoring, the script evaluates boost 1, then 8, then 1
 again at the first point: the two boost-1 predictions must be identical,
 so no table of one grid is reused on another.
 
-**Table 11.** Largest Δχ² against boost 8 for each `nonlimber_accuracyboost`,
+**Table 12.** Largest Δχ² against boost 8 for each `nonlimber_accuracyboost`,
 with the number of points at or above 0.2 in parentheses, and the
 mean time of one CosmoLike data-vector computation. The boost-16 row
 compares the finer reference with boost 8. Every other setting is at
@@ -1764,7 +1778,7 @@ every candidate requests the same k range from CAMB (the product
 `kmax_boltzmann` × `accuracyboost` is kept equal), so a difference
 comes from CosmoLike alone.
 
-**Table 12.** The largest Δχ² at the 25 broad w0wa points, with the
+**Table 13.** The largest Δχ² at the 25 broad w0wa points, with the
 number of points at or above 0.2 in parentheses, for four settings: the
 MCMC settings; the best candidate that raises only the integration;
 `accuracyboost`, `internal_accuracyboost` and `lmax` raised together,
@@ -1836,7 +1850,7 @@ $`\Delta\chi^2`$, with a warning.
 
 **Conclusion.** In w0waCDM neither the integration settings nor the
 other CosmoLike settings bring every broad point below 0.2 on their
-own (Table 12). Together they do: `accuracyboost` 3,
+own (Table 13). Together they do: `accuracyboost` 3,
 `internal_accuracyboost` 2, `lmax` 200000 and integration (0, 4, 1, 1),
 the same integration setting as in ΛCDM, give a largest Δχ² of 0.088
 in shear; 3×2pt also needs the non-Limber cap at 400 (largest 0.0088).
@@ -1889,7 +1903,7 @@ folder `DIR`.
 ## Limited N-random-models check in w0waCDM <a name="lcdm_w0wa_accuracy"></a>
 
 This check compares the MCMC prediction in w0waCDM with a refined
-prediction, with every numerical setting raised (Table 13), the
+prediction, with every numerical setting raised (Table 14), the
 non-Limber cap and early exits included. The check is limited in two
 ways:
 
@@ -1906,7 +1920,7 @@ candidate `high` differs from `finer` by at most $`3.3\times10^{-6}`$
 (shear) and $`2.8\times10^{-5}`$ (3×2pt) at the 25 focused points, so
 `finer` is converged at the scale of the 0.2 limit.
 
-**Table 13.** Controls of the w0wa scan: the ΛCDM numerical setting
+**Table 14.** Controls of the w0wa scan: the ΛCDM numerical setting
 (`base`), the stricter candidates in ladder order, the stability
 reference `high` and the scoring reference `finer`. The last two
 columns apply to 3×2pt only (cosmic shear has no non-Limber terms), and
@@ -1944,9 +1958,9 @@ Fisher ellipses.
 The MCMC setting must keep $`\Delta\chi^2 < 0.2`$ at every focused
 point; the broad points show where a finished chain may need more
 accurate postprocessing. For both probes the ΛCDM numerical setting
-already passes at the focused points, so it is kept (Table 14).
+already passes at the focused points, so it is kept (Table 15).
 
-**Table 14.** The selected w0wa settings at the 25 focused and 25 broad
+**Table 15.** The selected w0wa settings at the 25 focused and 25 broad
 points. The broad column gives the largest $`\Delta\chi^2`$ and, in
 parentheses, the number of the 25 broad points at or above 0.2.
 
@@ -1962,7 +1976,7 @@ lowers the median $`\Delta\chi^2`$ of the focused or the broad rows by
 at least 0.1. No candidate qualified for either probe. The timings
 cover CosmoLike and CAMB, not the whole Cobaya step.
 
-The postprocessing setting, `high` of Table 13, brings the largest broad
+The postprocessing setting, `high` of Table 14, brings the largest broad
 $`\Delta\chi^2`$ to 0.0024 in shear and $`3.3\times10^{-4}`$ in 3×2pt:
 raising the other settings together with the integration closes the
 broad tail that integration alone leaves open (the section
@@ -2066,11 +2080,11 @@ it.
 ## Analysis and emulator bounds <a name="emulator_training_range"></a>
 
 Each comparison keeps only points that satisfy the sampled priors, the
-analysis limits of Table 15 and the emulator support cuts (the
+analysis limits of Table 16 and the emulator support cuts (the
 parameter range in which the emulators were trained). Saved points and
 plots keep the ranges recorded when they were made.
 
-**Table 15.** Analysis limits of the comparison points, with the EMUL2
+**Table 16.** Analysis limits of the comparison points, with the EMUL2
 caps on the dark-energy parameters.
 
 | Parameter | Range |
@@ -2115,10 +2129,10 @@ tolerances of each example.
 All 100 pairs of predictions at matched coordinates were finite and
 inside the support cuts.
 
-Each row of Table 16 contains 25 draws: broad from the whole prior,
+Each row of Table 17 contains 25 draws: broad from the whole prior,
 focused from the bounded Fisher sample near the fiducial.
 
-**Table 16.** Distance between the EMUL2 and CAMB predictions at the
+**Table 17.** Distance between the EMUL2 and CAMB predictions at the
 same MCMC settings.
 
 | Probe and draws | Median Δχ² | Maximum Δχ² | Draws with Δχ² < 0.2 | Draws with Δχ² < 1 |
@@ -2338,12 +2352,12 @@ remaining, more accurate rungs of the ladder change every estimated
 FoM by less than 1%.
 
 **Result: which setting Fisher forecasts use.** Every Fisher forecast
-of this project uses the bold row of Table 18. The ladder of Table 18
+of this project uses the bold row of Table 19. The ladder of Table 19
 is a sequence of increasingly accurate settings, one per table row,
-starting from the ΛCDM example settings. Table 17 compares the bold row
+starting from the ΛCDM example settings. Table 18 compares the bold row
 with the examples.
 
-**Table 17.** Controls of the ΛCDM examples (MCMC) and of the Fisher
+**Table 18.** Controls of the ΛCDM examples (MCMC) and of the Fisher
 forecasts.
 
 | Control | ΛCDM examples (MCMC) | Fisher |
@@ -2356,7 +2370,7 @@ forecasts.
 | Non-Limber early exit (`nonlimber_tolerance_gg`, `_gs`) | 3×2pt 0.001, 0.0002; shear 0.0001, 0.0001 | off (0, 0) |
 
 **How the Fisher setting differs from the examples.** The Fisher
-setting raises the CosmoLike and CAMB settings together (Table 17). It
+setting raises the CosmoLike and CAMB settings together (Table 18). It
 also turns the non-Limber early exit off for every derivative: a switch
 multipole that moves with the parameters puts steps into the
 finite-difference derivatives
@@ -2378,14 +2392,14 @@ The larger request wins, so the effective limits are 10, 10, 15 and
 
 ## FoM changes along the ladder <a name="fom_ladder_results"></a>
 
-Each probe checks the three FoM targets of Table 19 separately (the
+Each probe checks the three FoM targets of Table 20 separately (the
 section [What the FoM measures](#fom_definition)).
 
-In Table 18, the CAMB column gives `AccuracyBoost` / `k_per_logint`.
+In Table 19, the CAMB column gives `AccuracyBoost` / `k_per_logint`.
 The last two columns give the largest absolute estimated FoM change
 relative to the previous row, over the three targets.
 
-**Table 18.** The FoM ladder. The bold row is the Fisher setting.
+**Table 19.** The FoM ladder. The bold row is the Fisher setting.
 
 | Native global boost | Integration level | CAMB | Shear, largest FoM change | 3×2pt, largest FoM change |
 | ---: | ---: | ---: | ---: | ---: |
@@ -2426,9 +2440,9 @@ vary. It is the inverse area scale
 $`1/\sqrt{\det C_{\mathrm{pair}}}`$. Here $`C_{\mathrm{pair}}`$ is the
 $`2\times2`$ block of the inverse Fisher matrix for that pair, with
 nuisance parameters marginalized in the Gaussian approximation. Each
-run reports the three targets of Table 19 from the same Fisher matrix.
+run reports the three targets of Table 20 from the same Fisher matrix.
 
-**Table 19.** The three FoM targets.
+**Table 20.** The three FoM targets.
 
 | Target | Pair | Other dark-energy parameters |
 | --- | --- | --- |
@@ -2519,7 +2533,7 @@ An early-exit switch inside the stencil shows up there. Pass: the
 norm divided by $`\sqrt{70}`$ stays below 0.002, and rank-five SVD
 stays within 15% (plus $`10^{-6}`$) of FKEM at the same cap.
 
-**Table 20.** Stencil check: fourth-difference norm divided by
+**Table 21.** Stencil check: fourth-difference norm divided by
 $`\sqrt{70}`$, level 0, both exits off (bound 0.002).
 [Record](figures/nonlimber_stencil_level0.json)
 
@@ -2731,7 +2745,7 @@ Here $`m_i`$ and $`m_j`$ are the multiplicative shear calibrations of
 source bins $`i`$ and $`j`$. Setting the parameters to the values they
 already have must keep the vector the same bit for bit.
 
-**Table 21.** The two 3×2pt models of the sector ladder.
+**Table 22.** The two 3×2pt models of the sector ladder.
 
 | 3×2pt model | Configuration |
 | --- | --- |
@@ -2895,9 +2909,9 @@ The test changes one convention for reading the source and lens
 redshift distributions and compares the prediction with the default
 using $`\Delta\chi^2`$. The cosmology and nuisance parameters stay
 fixed. Restoring the default must recover the original vector bit for
-bit in the same process. Table 22 lists the conventions.
+bit in the same process. Table 23 lists the conventions.
 
-**Table 22.** Redshift-distribution conventions: the default and the
+**Table 23.** Redshift-distribution conventions: the default and the
 tested alternatives.
 
 | Setting | LSST Y1 default | Alternative tested |
@@ -2912,9 +2926,9 @@ bin. The sample-point alternative places each value at the listed
 redshift, half a bin width lower.
 
 The check evaluates the frozen cosmic-shear fiducial under the default,
-each alternative and the default again (Table 23).
+each alternative and the default again (Table 24).
 
-**Table 23.** Fit χ² of the default convention and distance of each
+**Table 24.** Fit χ² of the default convention and distance of each
 alternative from it, at the frozen cosmic-shear fiducial.
 
 | Convention | Result |
@@ -3326,9 +3340,9 @@ must change the prediction.
 full 3×2pt data vector, at the same ten cosmologies. At each point,
 three calculations of the nonlinear matter power use the same linear
 CAMB power, intrinsic alignments, redshift distributions and scale
-cuts. Table 24 lists the three calculations.
+cuts. Table 25 lists the three calculations.
 
-**Table 24.** The three nonlinear prescriptions.
+**Table 25.** The three nonlinear prescriptions.
 
 | Nonlinear prescription | Matter power used in the prediction |
 | --- | --- |
@@ -3343,10 +3357,10 @@ mask. The feedback
 comparison includes two effects: the change of gravity-only
 prescription and the response to feedback.
 
-The medians and ranges of Table 25 run over the ten cosmologies, with
+The medians and ranges of Table 26 run over the ten cosmologies, with
 the frozen survey mask.
 
-**Table 25.** Distance of each HMCode2020 prediction from EE2 over ten
+**Table 26.** Distance of each HMCode2020 prediction from EE2 over ten
 cosmologies.
 
 | Probe | Gravity-only HMCode2020 Δχ², median (range) | HMCode2020 with feedback Δχ², median (range) |
@@ -3434,12 +3448,12 @@ the files `data/lsst_y1_M1_GGLOLAP0.05.mask` to
 
 The saved comparison keeps the projection settings fixed and varies
 the TATT parameters over 30 points shared by both implementations. Each
-entry of Table 26 is the largest prediction distance from CFASTPT over
+entry of Table 27 is the largest prediction distance from CFASTPT over
 those points, with the frozen mask. The refined calculation doubles
 both FAST-PT grid boosts, the factors that multiply the sizes of the
 FAST-PT FFT grids.
 
-**Table 26.** Largest distance from CFASTPT over 30 TATT points, with the
+**Table 27.** Largest distance from CFASTPT over 30 TATT points, with the
 default and the refined FAST-PT grids.
 
 | Probe | Default FAST-PT grids, max Δχ² | Refined FAST-PT grids, max Δχ² |
@@ -3522,10 +3536,10 @@ The timing covers only the boost that the likelihood receives, on the
 same grid of 111 redshifts by 1,500 wavenumbers. CAMB and the survey
 projection are outside the timer. Each implementation runs one warm-up
 evaluation and then ten different cosmologies, with one BLAS thread.
-Table 27 gives the change in mean boost time relative to the serial
+Table 28 gives the change in mean boost time relative to the serial
 unmodified code; negative values mean faster execution.
 
-**Table 27.** Change in mean EE2 boost time relative to the serial
+**Table 28.** Change in mean EE2 boost time relative to the serial
 unmodified code.
 
 | EE2 implementation | OpenMP threads | Change in mean boost time |
@@ -3744,9 +3758,9 @@ of the run folder), and `publish --kind run` copies them into the
 committed store.
 
 **Any change the key cannot see is the user's responsibility.**
-Table 28 sorts the usual changes.
+Table 29 sorts the usual changes.
 
-**Table 28.** What a change does to the stored references.
+**Table 29.** What a change does to the stored references.
 
 | Recomputed automatically (the key changes) | Needs `RECOMPUTE_REFERENCES=1` (the key cannot see it) | No recompute needed |
 | --- | --- | --- |
@@ -3775,7 +3789,7 @@ its receipt differs from the current state, or with
 
 ## :interrobang: FAQ: What does each test file do? <a name="test_files"></a>
 
-**Table 29.** What each test file does.
+**Table 30.** What each test file does.
 
 | File | What it does |
 | --- | --- |
@@ -3807,7 +3821,7 @@ its receipt differs from the current state, or with
 The MCMC settings are the CAMB settings of the baseline copies of the
 examples (`tests/baseline_yamls/EXAMPLE_EVALUATE1.yaml` for cosmic
 shear, `tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml` for 3×2pt), equal
-to the examples' pinned set and listed in Table 30.
+to the examples' pinned set and listed in Table 31.
 
 The refined side of the accuracy and N-random-models checks raises
 them to the CAMB values of Table 3 (the section
@@ -3816,7 +3830,7 @@ The refined likelihood requests matter power up to
 `accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
 sets the effective CAMB transfer cutoff.
 
-**Table 30.** CAMB settings of the baseline copies of the examples (the MCMC settings).
+**Table 31.** CAMB settings of the baseline copies of the examples (the MCMC settings).
 
 | Setting | MCMC setting |
 | --- | ---: |
@@ -3953,9 +3967,9 @@ What to check in the output:
 describe how the snapshot is protected. Each `frozen_config_*.py`
 stores a complete resolved Cobaya configuration and its evaluation
 point. The YAML copies let users compare the snapshot with the live
-examples. Table 31 lists the saved files.
+examples. Table 32 lists the saved files.
 
-**Table 31.** Saved files of the snapshot.
+**Table 32.** Saved files of the snapshot.
 
 | Saved files under `frozen/` | Purpose |
 | --- | --- |
