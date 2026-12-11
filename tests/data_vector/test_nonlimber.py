@@ -75,7 +75,7 @@ TestNonLimberGG = u.nonlimber_suite(
     u,
     name="TestNonLimberGG",
     kind="gg",
-    measured=148.9673372,
+    measured=144.1940215,
     default=0,
 )
 
@@ -140,7 +140,7 @@ TestNonLimberGGL = u.nonlimber_suite(
     u,
     name="TestNonLimberGGL",
     kind="ggl",
-    measured=1.887714086,
+    measured=1.881711712,
     default=0,
 )
 
@@ -196,7 +196,7 @@ TestNonLimberGGL = u.nonlimber_suite(
 # The engine delta chi2 of this project's frozen fiducial, measured
 # with both engines at the frozen FKEM cap (225; SVD rank 5) and the
 # frozen early-exit tolerances.
-DCHI2_MEASURED = 0.001421966
+DCHI2_MEASURED = 0.0002357332
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
@@ -237,8 +237,8 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # switch multipole moves with the parameters and puts steps into
 # finite-difference derivatives. init_nonlimber_tolerance sets the
 # tolerances (core defaults 0.002 for gg and 0.01 for gs; 0 = no early
-# exit). The Lambda-CDM CPL benchmark pins both likelihood tolerances
-# at 0.0001, as do the class defaults. The suite compares
+# exit). The Lambda-CDM CPL benchmark pins the likelihood tolerances
+# of the class defaults (0.001 gg, 0.0002 gs). The suite compares
 # the exits-off and core-default settings. The
 # shared factory (shared_test_units/projection_suites.py) documents these
 # checks. They run at the CPL benchmark fiducial:

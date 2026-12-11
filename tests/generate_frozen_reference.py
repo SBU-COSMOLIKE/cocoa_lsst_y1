@@ -24,6 +24,9 @@ Incremental modes on an existing frozen state (each verifies the
 state against the manifest, then re-pins it):
   --tatt-masks rewrites the per-mask descriptors;
   --baryons regenerates the feedback vectors;
+  --refreeze example writes one example's frozen configuration again
+    from its baseline yaml and re-evaluates only its reference chi2
+    values (the data vectors and the other examples stay);
   --nmodels [example ...] computes the stored high-accuracy
     vectors of the N-random-models check (all of its examples
     when none is listed).
