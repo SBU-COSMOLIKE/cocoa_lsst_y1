@@ -1454,19 +1454,22 @@ The output (excerpt):
 
 ```text
 test_nonlimber.py::TestNonLimberLowrankGG::test_nonlimber_lowrank_gg
-    chi2 = 0.007090  (steady-state evaluation 1.42 s)
-    chi2 = 0.006532  (steady-state evaluation 1.42 s)
-    chi2 = 0.007090  (steady-state evaluation 1.42 s)
-  engine report (example2, NLA):
-    FKEM (default): chi2 = 0.007090 (frozen reference 0.007090), 1.42 s
-    low-rank SVD: chi2 = 0.006532, 1.42 s
-    delta^T C^-1 delta = 0.00188420133668 (pinned 0.001881201)
+    chi2 = 0.007090  (steady-state evaluation 1.21 s)
+  building model (example2, NLA, low-rank SVD) ...
+    chi2 = 0.007024  (steady-state evaluation 1.24 s)
+  building model (example2, NLA, FKEM again (round trip)) ...
+    chi2 = 0.007090  (steady-state evaluation 1.28 s)
+
+  engine report (example2, NLA, {'nonlimber_lowrank_lmax': 225}):
+    FKEM (default): chi2 = 0.007090 (frozen reference 0.007090), 1.21 s
+    low-rank SVD: chi2 = 0.007024, 1.24 s
+    delta^T C^-1 delta = 0.00142196622259 (pinned 0.001421966)
 PASSED
-============================== 1 passed in 13.80s ==============================
+============================== 1 passed in 13.33s ==============================
 ```
 
 The printed `delta^T C^-1 delta` line gives the difference between the
-engines: $`1.9\times10^{-3}`$ at integration level 0. To pass, the
+engines, both at cap 225: $`1.4\times10^{-3}`$ at integration level 0. To pass, the
 difference must agree with the project reference within 10%, only
 clustering entries may change, and switching back must recover the
 FKEM vector bit for bit.
