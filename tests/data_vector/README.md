@@ -1192,17 +1192,10 @@ inference there may need postprocessing.
 
 The low-rank SVD engine computes the non-Limber clustering projection
 from a singular-value decomposition truncated at a chosen rank. The
-test switches the frozen 3×2pt NLA point from FKEM (cap 225) to rank-5
-SVD (clustering cap 200), then back to FKEM, and checks that:
-
-- the switch changes the prediction, so the flag reaches the C code and
-  the clustering cache notices it;
-- only the clustering entries change; every other block stays identical
-  bit for bit;
-- switching back to FKEM gives the first prediction bit for bit, so no
-  cache keeps the SVD result;
-- the FKEM–SVD distance matches the value measured for this project
-  within 10%, and FKEM reproduces the frozen reference χ².
+test computes the frozen 3×2pt NLA point with FKEM (cap 225) and with
+rank-5 SVD (clustering cap 200) and measures the distance between the
+two engines. Only the clustering entries may differ, and the distance
+must match the value measured for this project within 10%.
 
 #### Cosmologies and nuisance parameters <a name="nonlimber_points"></a>
 
