@@ -1402,13 +1402,13 @@ every data-vector entry, with no numerical tolerance.
 
 | Check | Engines | What it verifies | Result |
 | --- | --- | --- | --- |
-| Endpoint sequence, NLA | FKEM; SVD rank 5 | at 5, 4.5 and back at 4, the running process equals a new process bit for bit | pass, 3 of 3 steps per engine |
-| Endpoint sequence, TATT | FKEM; SVD rank 5 | the same, with TATT alignments | pass, 3 of 3 steps per engine |
-| The endpoint changes the prediction | FKEM | 4 and 5 give different finite predictions; back at 4 restores the first bit for bit | pass |
-| Default and boosts | – | a reset gives 4.0; raising `accuracyboost`, `integration_accuracy` and `nonlimber_accuracyboost` keeps an endpoint of 5.0 | pass |
-| Project yaml | – | the 3×2pt example without its own endpoint key reads 4.5 from the likelihood yaml | pass |
-| Invalid values, native code | – | 3.999, 3, 0, −1, NaN, ±∞ each stop a new process with `must be finite and >= 4.0` | pass, 7 of 7 |
-| Invalid values, notebook wrapper | – | the wrapper rejects the same seven values and keeps the previous endpoint | pass, 7 of 7 |
+| Endpoint sequence, NLA | FKEM; SVD rank 5 | In one running process the endpoint moves from 4 to 5, then to 4.5, then back to 4. After each move the prediction must equal, entry by entry, the prediction of a new process started directly at that endpoint. So no table computed for an earlier endpoint is reused by mistake. | pass: 3 of 3 moves, each engine |
+| Endpoint sequence, TATT | FKEM; SVD rank 5 | The same sequence and comparison, with TATT intrinsic alignments. | pass: 3 of 3 moves, each engine |
+| The endpoint changes the prediction | FKEM | The predictions at endpoints 4 and 5 must both be finite and must differ, so the setting reaches the calculation. Moving back to 4 must give the first prediction again, entry by entry. | pass |
+| Default and accuracy boosts | – | After a reset of the native state the endpoint is the library default, 4.0. An endpoint set to 5.0 must stay 5.0 when `accuracyboost`, `integration_accuracy` and `nonlimber_accuracyboost` are raised: those settings refine the grid but never move its end. | pass |
+| Project yaml | – | When the 3×2pt example does not set the endpoint itself, the value must come from the likelihood yaml: 4.5, this project's choice. | pass |
+| Invalid values, compiled code | – | Each of 3.999, 3, 0, −1, NaN, +∞ and −∞ is sent to the compiled code in a new process. Each process must stop with an error containing `must be finite and >= 4.0`. | pass: 7 of 7 |
+| Invalid values, notebook wrapper | – | The notebook wrapper must refuse the same seven values with an error before they reach the compiled code, and keep the endpoint it had before (5.0). | pass: 7 of 7 |
 
 ### Running the non-Limber checks <a name="nonlimber_running"></a>
 
