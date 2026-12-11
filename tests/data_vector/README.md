@@ -1271,16 +1271,13 @@ The contours in Figure 7 apply the priors and marginalize the other
 parameters.
 
 <a name="nonlimber_caps"></a>
-The quadratic-bias engine stage of the end-to-end run (stage 7 of
-[run_end_to_end.sh](run_end_to_end.sh)) repeats the comparison, made at
-cap 250, at the same 50 points at three more caps:
-
-- the MCMC cap: `lmax_nonlimber` of the baseline copy of
-  `EXAMPLE_EVALUATE2.yaml` (`tests/baseline_yamls/`; in a test run, the
-  run's working copy, where the focused non-Limber selection writes it);
-- cap 600 and cap 800, the stability cap and the reference cap of the
-  section
-  [The cap and the early exits](#nonlimber_tolerance).
+The study runs at cap 250. To check that the two engines also agree at
+the caps this project actually uses, it is repeated at three more caps:
+225, the MCMC cap, and 600 and 800, the caps the settings scan uses for
+its stability check and its reference (the section
+[The cap and the early exits](#nonlimber_tolerance)). Stage 7 of
+[run_end_to_end.sh](run_end_to_end.sh) runs this repetition and reads
+the MCMC cap from the project's baseline settings.
 
 The pass rule is $`\Delta\chi^2<0.2`$ at all 25 focused points; the
 broad points are reported. The run also scores each engine at each cap
