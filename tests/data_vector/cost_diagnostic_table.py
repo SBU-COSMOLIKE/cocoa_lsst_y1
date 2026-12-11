@@ -8,9 +8,9 @@ refined reference (local multipliers x4) and against the finer check
 script prints those rows as the README's Markdown table, so the table is
 regenerated from the record and never typed by hand.
 
-Rows: the MCMC settings; the postprocessing integration setting with each
-non-integration setting raised alone, then with all of them raised; the
-postprocessing integration setting alone; the reference last. Integration-only
+Rows: the MCMC settings; the postprocessing integration setting alone;
+that setting with each non-integration setting raised alone, then with
+all of them raised; the reference last. Integration-only
 configurations of older records are left out: the native integration
 check covers them.
 
@@ -64,16 +64,12 @@ def main():
     print("| Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 check "
           "| Full time | CosmoLike time |")
     print("| --- | ---: | ---: | ---: | ---: |")
-    # the order of the table: the setting alone and the reference go last
-    rows = []
+    # the rows in the record's order: MCMC settings, the postprocessing
+    # integration setting alone, the single raises, all raised, reference
     for name, entry in results.items():
         text = label(name)
-        if text is not None:
-            rows.append((text, entry))
-    last = ("postprocessing integration setting", "reference (all raised, level 10, ×4)")
-    rows = ([row for row in rows if row[0] not in last]
-            + [row for text in last for row in rows if row[0] == text])
-    for text, entry in rows:
+        if text is None:
+            continue
         # times as a percentage of the reference's
         print(f"| {text} | {entry['delta_chi2']:.3g} | {entry['delta_chi2_finer']:.3g} "
               f"| {100 * entry['mean_wall_seconds'] / wall:.0f}% "

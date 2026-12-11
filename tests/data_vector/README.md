@@ -797,12 +797,10 @@ read from its [selection record](figures/native_integration_selection.txt)).
 The configurations:
 
 - the MCMC settings, for comparison;
-- the postprocessing integration setting with one of the settings above
-  raised to its value in Table 3, one at a time (`accuracyboost` also at
-  1.5 and 2);
-- the postprocessing integration setting with all of them raised
-  together;
 - the postprocessing integration setting alone;
+- that setting with one of the settings above raised to its value in
+  Table 3, one at a time (`accuracyboost` also at 1.5 and 2);
+- that setting with all of them raised together;
 - the reference.
 
 Each configuration is evaluated twice, with four OpenMP threads and one
@@ -828,6 +826,7 @@ the 0.2 limit against both.
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 check | Full time | CosmoLike time |
 | --- | ---: | ---: | ---: | ---: |
 | MCMC settings | 3.52 | 3.52 | 5% | 1% |
+| postprocessing integration setting | 0.125 | 0.125 | 5% | 1% |
 | postprocessing integration setting + `accuracyboost=1.5` | 0.108 | 0.108 | 5% | 1% |
 | postprocessing integration setting + `accuracyboost=2` | 0.103 | 0.103 | 5% | 1% |
 | postprocessing integration setting + `accuracyboost=3` | 0.0853 | 0.0853 | 6% | 3% |
@@ -838,7 +837,6 @@ the 0.2 limit against both.
 | postprocessing integration setting + `k_per_logint=50` | 0.126 | 0.126 | 8% | 1% |
 | postprocessing integration setting + `kmax=50` | 0.0905 | 0.0905 | 8% | 1% |
 | postprocessing integration setting + every other setting raised | 0.000417 | 0.000417 | 61% | 2% |
-| postprocessing integration setting | 0.125 | 0.125 | 5% | 1% |
 | reference (all raised, level 10, ×4) | 0 | 5.09e-11 | 100% | 100% |
 
 **Conclusion.** At seed 191 the MCMC settings give
