@@ -16,9 +16,9 @@ settings are defined by HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_AR
 
 AX99 compares ordinary predictions with the saved pushed calculation on its
 historical bank of 50 named points. It reports distances throughout that bank.
-The native stress study retains ten named extreme points from the bank and
-compares level seven to a set of local and global quadrature settings.
-These broad-prior results give postprocessing guidance.
+The native integration check compares level seven with a set of local
+and global quadrature settings at the 25 broad points of the 3x2pt Fisher
+folder; these broad-prior results select the postprocessing setting.
 
 The ordinary accuracy check uses 25 complete Fisher-focused draws per probe.
 The same draws select the MCMC native setting (the integration_accuracy
@@ -107,9 +107,7 @@ import cocoa_test_utils as u
 # cocoa_test_utils put the core folder on the import path, so the
 # shared package (largest_amplitude_ratio) resolves here
 from shared_test_units import reference_store
-from shared_test_units.suites import nmodels_draw
 from shared_test_units import projection_suites
-import shared_test_units as cct
 import numpy as np
 import pytest
 
@@ -287,41 +285,40 @@ NATIVE_FAMILIES = {
 
 
 def _native_points():
-    """Return the ten N-random-models points of the native check.
+    """Return the 25 broad points of the native check.
 
-    The named AX99 input fixes the 50 cosmologies and their actual seeds.
-    Rank each group by its physical stress variable. Equal scores retain
-    the order of the named input table.
+    The points are the rows of fisher_reference/3x2pt/prior_25_joint.txt,
+    the broad table of the hybrid-emulator check and Figure 1 of the
+    README, checked against the SHA-256 that joint_points.json records.
+    Their ids are 1000 + the row number (1001 to 1025). Each likelihood
+    keeps only the parameters it samples (projection_suites._family_point):
+    the native models are LCDM, so the rows' w and w0pwa are not used.
 
     Returns:
-      Ten (seed, point) pairs, drawn first and held second.
+      25 (id, point) pairs in table order.
     """
-    points, held = nmodels_draw(u=u, example="example2")
-    table, _ = u.NMODELS_POINT_TABLES["example2"]
-    with np.load(os.path.join(u.TESTS_DIR, table), allow_pickle=False) as data:
-        seeds = data["seeds"].copy()
-    fiducial = u.load_frozen_point("example2")
+    import json
+
+    folder = os.path.join(u.test_input("fisher_reference"), "3x2pt")
+    table = os.path.join(folder, "prior_25_joint.txt")
+    with open(os.path.join(folder, "joint_points.json")) as stream:
+        expected = json.load(stream)["sha256"]["prior_25_joint.txt"]
+    if expected != u.sha256_of(table):
+        raise ValueError(f"{table} differs from the digest of joint_points.json.")
+    with open(table) as stream:
+        names = stream.readline().removeprefix("#").split()
+    rows = np.loadtxt(table, ndmin=2)
+    if rows.shape != (25, len(names)):
+        raise ValueError(f"{table} must hold 25 rows of {len(names)} columns.")
     selected = []
-    print("\n  Native integration points from the AX99 input table:", flush=True)
-    for group in (False, True):
-        scores = []
-        for index, point in enumerate(points):
-            if held[index] == group:
-                if group:
-                    score = point["LSST_A1_2"]
-                else:
-                    score = cct.largest_amplitude_ratio(point=point, fiducial=fiducial)
-                scores.append((score, index))
-        assert len(scores) == 25
-        for score, index in sorted(scores, key=lambda row: -row[0])[:5]:
-            seed = int(seeds[index])
-            point = points[index]
-            print(
-                f"    seed {seed}: held {group}, Omega_m {point['omegam']:.4f}, "
-                f"n_s {point['ns']:.4f}, stress score {score:.3f}",
-                flush=True,
-            )
-            selected.append((seed, point))
+    print("\n  Native integration points: the 25 broad points", flush=True)
+    for row, values in enumerate(rows, start=1):
+        point = {}
+        for name, value in zip(names, values, strict=True):
+            point[name] = float(value)
+        print(f"    broad row {row} (id {1000 + row}): Omega_m "
+              f"{point['omegam']:.4f}, n_s {point['ns']:.4f}", flush=True)
+        selected.append((1000 + row, point))
     return selected
 
 
