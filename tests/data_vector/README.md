@@ -219,7 +219,10 @@ postprocessing settings.
 
 Table 1 lists the settings that change between the MCMC and the
 postprocessing runs; every other setting is the same in both, as the
-baseline copies (`tests/baseline_yamls/`) state.
+baseline copies (`tests/baseline_yamls/`) state. The postprocessing column comes
+from the w0waCDM checks. It is at least as strict, key by key, as the
+ΛCDM postprocessing settings of Table 2 (integration) and Table 5
+(non-Limber), so it serves ΛCDM chains too.
 
 **Table 1.** Recommended MCMC and postprocessing settings. Post.
 stands for postprocessing; the last two rows give the time of one
