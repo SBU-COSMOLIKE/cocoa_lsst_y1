@@ -427,10 +427,10 @@ yet print that distance.
 | `integration_accuracy_gs` | 1 | 1 | 2 | 4 |
 | `integration_accuracy_gg` | 1 | 1 | 2 | 4 |
 | **Largest Δχ², 25 focused points** | | | | |
-| Cosmic shear, NLA | 1.4×10⁻³ | – | | 7.8×10⁻¹² |
-| Cosmic shear, TATT | 1.6×10⁻³ | – | | 9.0×10⁻¹² |
-| 3×2pt, NLA | 6.2×10⁻³ | – | | 8.1×10⁻¹² |
-| 3×2pt, TATT | 6.3×10⁻³ | – | | 9.4×10⁻¹² |
+| Cosmic shear, NLA | 1.5×10⁻³ | – | | 9.1×10⁻¹² |
+| Cosmic shear, TATT | 1.7×10⁻³ | – | | 1.1×10⁻¹¹ |
+| 3×2pt, NLA | 2.1×10⁻³ | – | | 1.2×10⁻¹¹ |
+| 3×2pt, TATT | 2.2×10⁻³ | – | | 1.4×10⁻¹¹ |
 | **Largest Δχ², 25 broad points** | | | | |
 | Cosmic shear, NLA | 3.17 | 1.2×10⁻² | | – |
 | Cosmic shear, TATT | 3.27 | 1.2×10⁻² | | – |
@@ -449,31 +449,32 @@ evaluated at these same points, so a difference between two
 candidates comes from the setting alone. The focused points select the
 MCMC setting and the broad points the postprocessing setting.
 
-**Figure 1.** The 25 focused and 25 broad points of the native and
-hybrid-emulator checks, in the cosmological parameters and the NLA
-alignment parameters $`A_1^1`$ and $`A_1^2`$: cosmic shear in the lower
-triangle, 3×2pt in the upper triangle. Gray: the 68% and 95% regions
-of each probe's Fisher forecast, from which the focused points are
-drawn. Shaded: what the prior excludes inside the axis ranges, which
-stop at the parameter box (the emulator caps on $`w_0`$ and
-$`w_0+w_a`$ and the cap $`\Omega_b h^2 < 0.035`$); the 3×2pt
-amplitude-bias cut on $`A_s b_i^2`$ is not drawn, because the biases
-are not panels here. The native check evaluates every likelihood at
-the 3×2pt broad points (upper triangle); the hybrid-emulator check uses
-each probe's own. The N-random-models and ΛCDM vs w0wa checks use
-their own point sets. [Generator](plot_test_points.py)
+**Figure 1.** The 25 focused and 25 broad points of the native check
+in ΛCDM, in the cosmological parameters and the NLA alignment
+parameters $`A_1^1`$ and $`A_1^2`$: cosmic shear in the lower triangle,
+3×2pt in the upper triangle. Gray: the 68% and 95% regions of each
+probe's ΛCDM Fisher forecast, from which the focused points are drawn.
+Orange: the 3×2pt broad points, which every likelihood of the check
+evaluates, so both triangles show the same broad points. Shaded: what
+the prior excludes inside the axis ranges (here the cap
+$`\Omega_b h^2 < 0.035`$); the 3×2pt amplitude-bias cut on
+$`A_s b_i^2`$ is not drawn, because the biases are not panels here.
+[Generator](plot_test_points.py)
 
 <img src="figures/test_points.png" width="900" alt="LSST Y1: focused and broad test points over the Fisher 68% and 95% regions, cosmic shear below and 3x2pt above the diagonal">
 
 For cosmic shear and 3×2pt, the focused points of each probe are the
 25 saved in
-[tests/fisher_reference/focused_nuisance_25.npz](../fisher_reference/focused_nuisance_25.npz)
+[tests/fisher_reference/lcdm_forecast/focused_native_shear.npz](../fisher_reference/lcdm_forecast/focused_native_shear.npz)
 (cosmic shear) and
-[tests/fisher_reference/3x2pt/focused_nuisance_25.npz](../fisher_reference/3x2pt/focused_nuisance_25.npz)
-(3×2pt), drawn from that probe's Fisher forecast. The points keep
-the complete rows of the bounded NLA Fisher draws that produced them,
-so the correlations with the alignment amplitudes, photo-z shifts,
-shear calibration and, for 3×2pt, lens biases survive.
+[tests/fisher_reference/lcdm_forecast/focused_native_3x2pt.npz](../fisher_reference/lcdm_forecast/focused_native_3x2pt.npz)
+(3×2pt). They are drawn, with a fixed seed, from the ΛCDM Fisher
+forecast of the probe: the w0wa Fisher matrix with $`w_0 = -1`$ and
+$`w_a = 0`$ held fixed, which keeps only the rows and columns of the
+other parameters. Each row varies every sampled cosmological and
+nuisance parameter together, so the correlations with the alignment
+amplitudes, photo-z shifts, shear calibration and, for 3×2pt, lens
+biases are kept.
 
 TATT reuses the NLA draws of each
 probe and fixes its three extra
@@ -498,11 +499,9 @@ range and $`0.6 \le \sigma_8 \le 1`$
 likelihood (cosmic shear, 2×2pt and 3×2pt, with NLA and with TATT) is
 evaluated at these points and keeps only the parameters it samples.
 
-The two halves of the check use different dark-energy models. The
-focused points are evaluated with the Fisher benchmark, in w0waCDM
-($`w_0`$ and $`w_a`$ vary with the point). The broad points are
-evaluated with the frozen example configurations, which are ΛCDM: every
-broad point runs at $`w_0 = -1`$ and $`w_a = 0`$. Points farther out, such as the largest
+Both halves of the check are evaluated with the example
+configurations, which are ΛCDM: every point runs at $`w_0 = -1`$ and
+$`w_a = 0`$. Points farther out, such as the largest
 clustering amplitudes, are the subject of the
 [N-random-models check](#nmodels_check).
 [Selection record](figures/native_integration_selection.txt) ·

@@ -1,21 +1,25 @@
-"""Draw the test points of the native and hybrid-emulator checks.
+"""Draw the test points of the native integration checks.
 
 For each probe (cosmic shear and 3x2pt) one triangle of the figure shows the 25 focused
-points and the 25 broad points that both checks evaluate, over the 68%
+points and the 25 broad points that the check evaluates, over the 68%
 and 95% regions of the Fisher forecast the focused points are drawn
 from. The panels are the cosmological parameters and the two NLA
 intrinsic-alignment parameters (amplitude and redshift slope).
 
-Inputs (read only, under tests/fisher_reference/ and its 3x2pt/
-subfolder): reference.json (Fisher center and parameter names),
-bounded_covariance.txt (Fisher covariance), focused_25_joint.txt and
-prior_25_joint.txt (the point tables the checks read). A second figure,
-figures/test_points_w0wa.png, draws the same way the points of the w0wa
-checks, from tests/fisher_reference/mcmc_w0wa/ (broad table
-prior_25.txt).
+Figure 1, figures/test_points.png (Lambda-CDM): the focused points and
+the Fisher regions come from the focused tables
+tests/fisher_reference/lcdm_forecast/focused_native_<probe>.npz (rows,
+Fisher center and the conditional Lambda-CDM Fisher precision, whose
+inverse is the drawn covariance); the broad points of both triangles
+are the 3x2pt broad table tests/fisher_reference/3x2pt/prior_25_joint.txt,
+which every likelihood of the check evaluates at w0 = -1, wa = 0.
 
-Output: tests/data_vector/figures/test_points.png, cosmic shear in the
-lower triangle and 3x2pt in the upper triangle.
+Second figure, figures/test_points_w0wa.png: the points of the w0wa
+checks over the w0wa Fisher regions, from tests/fisher_reference/mcmc_w0wa/
+(reference.json, bounded_covariance.txt, focused_25_joint.txt and the
+broad table prior_25.txt).
+
+Cosmic shear is in the lower triangle and 3x2pt in the upper triangle.
 
 To run (from the Cocoa/ folder, cocoa environment active):
 
@@ -115,14 +119,26 @@ def allowed_region(folder):
     return raw, box, omegabh2
 
 
-def probe_inputs(folder, broad_table="prior_25_joint.txt"):
-    """Return the panel parameters, labels, Fisher Gaussian and point sets of one probe."""
-    # Step 1: the Fisher center, names and covariance of the benchmark.
-    with open(os.path.join(folder, "reference.json")) as stream:
-        reference = json.load(stream)
-    names = reference["names"]
-    center = np.asarray(reference["center"], dtype=float)
-    covariance = np.loadtxt(os.path.join(folder, "bounded_covariance.txt"))
+def probe_inputs(folder, broad_table="prior_25_joint.txt", focused_npz=None):
+    """Return the panel parameters, labels, Fisher Gaussian and point sets of one probe.
+
+    With focused_npz (a focused table of the Lambda-CDM native check), the
+    Fisher center, names, covariance and focused rows come from that
+    table, and only the broad rows from folder/broad_table.
+    """
+    # Step 1: the Fisher center, names and covariance: of the benchmark,
+    # or of the focused table (the inverse of its Fisher precision).
+    if focused_npz is None:
+        with open(os.path.join(folder, "reference.json")) as stream:
+            reference = json.load(stream)
+        names = reference["names"]
+        center = np.asarray(reference["center"], dtype=float)
+        covariance = np.loadtxt(os.path.join(folder, "bounded_covariance.txt"))
+    else:
+        table = np.load(focused_npz, allow_pickle=False)
+        names = [str(name) for name in table["names"]]
+        center = np.asarray(table["center"], dtype=float)
+        covariance = np.linalg.inv(np.asarray(table["fisher_precision"], dtype=float))
 
     # Step 2: the panel parameters, cosmology first, then the NLA pair.
     params = [name for name, _ in COSMOLOGY if name in names]
@@ -139,7 +155,10 @@ def probe_inputs(folder, broad_table="prior_25_joint.txt"):
                        names=params, labels=labels)
 
     # Step 4: the two point sets, columns in panel order.
-    focused_names, focused = read_table(os.path.join(folder, "focused_25_joint.txt"))
+    if focused_npz is None:
+        focused_names, focused = read_table(os.path.join(folder, "focused_25_joint.txt"))
+    else:
+        focused_names, focused = names, np.asarray(table["values"], dtype=float)
     broad_names, broad = read_table(os.path.join(folder, broad_table))
     focused = focused[:, [focused_names.index(p) for p in params]]
     broad = broad[:, [broad_names.index(p) for p in params]]
@@ -147,10 +166,15 @@ def probe_inputs(folder, broad_table="prior_25_joint.txt"):
     return params, labels, gauss, focused, broad, center[index], sigma
 
 
-def draw(shear_folder, joint_folder, output, broad_table="prior_25_joint.txt"):
-    """Draw cosmic shear (lower triangle) and 3x2pt (upper triangle) into output."""
-    lower = probe_inputs(shear_folder, broad_table)
-    upper = probe_inputs(joint_folder, broad_table)
+def draw(shear_folder, joint_folder, output, broad_table="prior_25_joint.txt",
+         focused_tables=(None, None)):
+    """Draw cosmic shear (lower triangle) and 3x2pt (upper triangle) into output.
+
+    focused_tables: the (shear, 3x2pt) focused tables of the Lambda-CDM
+    native check, or (None, None) for the benchmark folders' own tables.
+    """
+    lower = probe_inputs(shear_folder, broad_table, focused_tables[0])
+    upper = probe_inputs(joint_folder, broad_table, focused_tables[1])
     if lower[0] != upper[0]:
         raise ValueError(f"The probes have different panel parameters: {lower[0]} {upper[0]}")
     params = lower[0]
@@ -267,9 +291,14 @@ def draw(shear_folder, joint_folder, output, broad_table="prior_25_joint.txt"):
 
 if "__main__" == __name__:
     os.makedirs(os.path.join(HERE, "figures"), exist_ok=True)
+    # Figure 1: the Lambda-CDM native check; both triangles take the 3x2pt
+    # broad points, which every likelihood of the check evaluates
+    lcdm = os.path.join(TESTS, "fisher_reference", "lcdm_forecast")
     draw(shear_folder=os.path.join(TESTS, "fisher_reference"),
          joint_folder=os.path.join(TESTS, "fisher_reference", "3x2pt"),
-         output=os.path.join(HERE, "figures", "test_points.png"))
+         output=os.path.join(HERE, "figures", "test_points.png"),
+         focused_tables=(os.path.join(lcdm, "focused_native_shear.npz"),
+                         os.path.join(lcdm, "focused_native_3x2pt.npz")))
     # the w0waCDM checks: the points of the w0wa examples over the w0wa
     # Fisher regions (fisher_reference/mcmc_w0wa/; broad table prior_25.txt)
     draw(shear_folder=os.path.join(TESTS, "fisher_reference", "mcmc_w0wa", "shear"),

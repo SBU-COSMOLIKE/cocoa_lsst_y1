@@ -1,16 +1,194 @@
 # focused native selection: shear; keys integration_accuracy, integration_accuracy_ss, integration_accuracy_gs, integration_accuracy_gg
 # rule: walk the candidates in the node-count order (_native_selection_order) and select the first with delta chi2 < 0.2 at every focused point of every family, against the reference and against the finer reference
 # reference (7,2,2,2); finer (7,4,4,4)
-# focused_nuisance_25.npz pin 4b97bc5c392e0ec93aa671b7a3ff67bb82de41cccd6e3ca5a9372e7e62e8e2d7
+# projects/lsst_y1/tests/fisher_reference/lcdm_forecast/focused_native_shear.npz pin 686adae91bba90b57673f56a5fc612587be16d537a4a91daa74f18a57c6fab2c
 # MCMC setting before the selection: (0,1,1,1)
 # node-count order: (0,1,1,1) (0,2,1,1) (0,4,1,1) (0,8,1,1) (0,1,2,2) (1,1,1,1) (0,4,2,2) (0,8,2,2) (0,16,2,2) (0,1,4,2) (0,2,4,2) (0,1,4,4) (1,1,2,2) (2,1,1,1) (3,1,1,1) (4,1,1,1) (5,1,1,1) (6,1,1,1) (7,1,1,1) (7,3,3,3)
-# reference to finer, largest delta chi2: shear_nla 7.75794e-12
-# reference to finer, largest delta chi2: shear_tatt 9.04455e-12
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_2_2_2_-9bb5a1aa458b46bd.npz reused key 9bb5a1aa458b46bdd3c868d38baf268e08f952f4975ea520a390c0a9c17c57bb (setting b97e18a826fa6074, points 97ec2fef3b52e067, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_4_4_4_-bf66832a80151a94.npz reused key bf66832a80151a94022ff9be87c49f53b1f5fafae88b8a5ae5a5c42cf3a27b67 (setting da4728aa7f74a4e9, points 97ec2fef3b52e067, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_2_2_2_-e67b4de274920e02.npz reused key e67b4de274920e02fc7923a7d963bfa6e22fbdeb398bcab19084ba2a8375fd59 (setting 657c0a056a30a829, points 6744b4eea90736ee, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_4_4_4_-2e842e5fce4a4ae4.npz reused key 2e842e5fce4a4ae4e7ec94a893d0041b855888c6d81aab7bb2aa66e08d6d2e66 (setting 2c98adaeba6a3087, points 6744b4eea90736ee, identity 08a5ac19e120e1eb; the key, the file and the manifest digest match)
+# reference to finer, largest delta chi2: shear_nla 9.09901e-12
+# reference to finer, largest delta chi2: shear_tatt 1.05789e-11
+# shear_nla setting likelihood lsst_y1.cosmic_shear path = '$ROOTDIR/projects/lsst_y1/tests/frozen/data'
+# shear_nla setting likelihood lsst_y1.cosmic_shear data_file = 'lsst_y1_M1_GGL0.05.dataset'
+# shear_nla setting likelihood lsst_y1.cosmic_shear accuracyboost = 1.0
+# shear_nla setting likelihood lsst_y1.cosmic_shear internal_accuracyboost = 1.0
+# shear_nla setting likelihood lsst_y1.cosmic_shear nonlimber_accuracyboost = 1.0
+# shear_nla setting likelihood lsst_y1.cosmic_shear nonlimber_zmax = 4.5
+# shear_nla setting likelihood lsst_y1.cosmic_shear pk_z_refinement = 1
+# shear_nla setting likelihood lsst_y1.cosmic_shear nonlimber_tolerance_gg = 0.0001
+# shear_nla setting likelihood lsst_y1.cosmic_shear nonlimber_tolerance_gs = 0.0001
+# shear_nla setting likelihood lsst_y1.cosmic_shear lmax_nonlimber = 225
+# shear_nla setting likelihood lsst_y1.cosmic_shear integration_accuracy = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear integration_accuracy_ss = 1.0
+# shear_nla setting likelihood lsst_y1.cosmic_shear integration_accuracy_gs = 1.0
+# shear_nla setting likelihood lsst_y1.cosmic_shear integration_accuracy_gg = 1.0
+# shear_nla setting likelihood lsst_y1.cosmic_shear photoz_histogram_akima = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear photoz_histogram_akima_factor = 3
+# shear_nla setting likelihood lsst_y1.cosmic_shear photoz_interpolation_type = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear photoz_zmid_convention = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear adopt_limber_gs = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear adopt_limber_gg = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear include_HOD_GX = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear include_halo_IA = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear nonlimber_lowrank_gg = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear nonlimber_lowrank_rank = 5
+# shear_nla setting likelihood lsst_y1.cosmic_shear nonlimber_lowrank_lmax = 150
+# shear_nla setting likelihood lsst_y1.cosmic_shear lmax = 50000
+# shear_nla setting likelihood lsst_y1.cosmic_shear kmax_boltzmann = 5.0
+# shear_nla setting likelihood lsst_y1.cosmic_shear growth_k = 0.05
+# shear_nla setting likelihood lsst_y1.cosmic_shear speed = 1
+# shear_nla setting likelihood lsst_y1.cosmic_shear use_emulator = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear debug = False
+# shear_nla setting likelihood lsst_y1.cosmic_shear non_linear_emul = 2
+# shear_nla setting likelihood lsst_y1.cosmic_shear external_nz_modeling = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear IA_redshift_evolution = 3
+# shear_nla setting likelihood lsst_y1.cosmic_shear IA_model = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear IA_code = 0
+# shear_nla setting likelihood lsst_y1.cosmic_shear use_baryon_pca = False
+# shear_nla setting likelihood lsst_y1.cosmic_shear add_baryons_on_dv = False
+# shear_nla setting likelihood lsst_y1.cosmic_shear which_bsims_add_on_dv = 'antilles-2'
+# shear_nla setting likelihood lsst_y1.cosmic_shear create_baryon_pca = False
+# shear_nla setting likelihood lsst_y1.cosmic_shear baryon_pca_select_sims = 'antilles-2-99/antilles-101-378/antilles-380-400'
+# shear_nla setting likelihood lsst_y1.cosmic_shear filename_baryon_pca = './projects/lsst_y1/chains/pca.txt'
+# shear_nla setting likelihood lsst_y1.cosmic_shear external_baryon_suppression = False
+# shear_nla setting likelihood lsst_y1.cosmic_shear print_datavector = False
+# shear_nla setting likelihood lsst_y1.cosmic_shear print_datavector_file = './projects/lsst_y1/chains/theory.modelvector'
+# shear_nla setting likelihood lsst_y1.cosmic_shear params = {'LSST_DZ_S1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^1'}, 'LSST_DZ_S2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^2'}, 'LSST_DZ_S3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^3'}, 'LSST_DZ_S4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^4'}, 'LSST_DZ_S5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^5'}, 'LSST_A1_1': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': 0.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^1'}, 'LSST_A1_2': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': -1.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^2'}, 'LSST_A1_3': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^3'}, 'LSST_A1_4': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^4'}, 'LSST_A1_5': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^5'}, 'LSST_A2_1': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^1'}, 'LSST_A2_2': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^2'}, 'LSST_A2_3': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^3'}, 'LSST_A2_4': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^4'}, 'LSST_A2_5': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^5'}, 'LSST_BTA_1': {'value': 0.0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^1'}, 'LSST_BTA_2': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^2'}, 'LSST_BTA_3': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^3'}, 'LSST_BTA_4': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^4'}, 'LSST_BTA_5': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^5'}, 'LSST_M1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^1'}, 'LSST_M2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^2'}, 'LSST_M3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^3'}, 'LSST_M4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^4'}, 'LSST_M5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^5'}, 'LSST_BARYON_Q1': {'value': 0.0, 'latex': 'Q1_\\mathrm{LSST}^1'}, 'LSST_BARYON_Q2': {'value': 0.0, 'latex': 'Q2_\\mathrm{LSST}^2'}, 'LSST_BARYON_Q3': {'value': 0.0, 'latex': 'Q3_\\mathrm{LSST}^3'}, 'LSST_BARYON_Q4': {'value': 0.0, 'latex': 'Q4_\\mathrm{LSST}^4'}}
+# shear_nla setting likelihood lsst_y1.cosmic_shear type = []
+# shear_nla setting likelihood lsst_y1.cosmic_shear stop_at_error = False
+# shear_nla setting likelihood lsst_y1.cosmic_shear version = None
+# shear_nla setting likelihood lsst_y1.cosmic_shear input_params = ['H0', 'w', 'wa', 'mnu', 'As', 'LSST_DZ_S1', 'LSST_DZ_S2', 'LSST_DZ_S3', 'LSST_DZ_S4', 'LSST_DZ_S5', 'LSST_M1', 'LSST_M2', 'LSST_M3', 'LSST_M4', 'LSST_M5', 'LSST_A2_1', 'LSST_A2_2', 'LSST_BTA_1', 'LSST_A1_1', 'LSST_A1_2', 'LSST_A1_3', 'LSST_A1_4', 'LSST_A1_5', 'LSST_A2_3', 'LSST_A2_4', 'LSST_A2_5', 'LSST_BTA_2', 'LSST_BTA_3', 'LSST_BTA_4', 'LSST_BTA_5', 'LSST_BARYON_Q1', 'LSST_BARYON_Q2', 'LSST_BARYON_Q3', 'LSST_BARYON_Q4']
+# shear_nla setting likelihood lsst_y1.cosmic_shear output_params = []
+# shear_nla setting theory camb version = '1.6.7'
+# shear_nla setting theory camb path = './external_modules/code/CAMB'
+# shear_nla setting theory camb speed = 0.3
+# shear_nla setting theory camb stop_at_error = False
+# shear_nla setting theory camb ignore_obsolete = False
+# shear_nla setting theory camb use_renames = True
+# shear_nla setting theory camb external_primordial_pk = False
+# shear_nla setting theory camb use_non_linear_ratio = False
+# shear_nla setting theory camb renames = {'omegabh2': 'ombh2', 'omegach2': 'omch2', 'omegal': 'omega_de', 'omegak': 'omk', 'yhe': 'YHe', 'yheused': 'YHe', 'YpBBN': 'Y_p', 'omegan2': 'omnuh2'}
+# shear_nla setting theory camb input_params = ['ns', 'As', 'H0', 'w', 'wa', 'mnu', 'tau', 'omegabh2', 'omegach2']
+# shear_nla setting theory camb output_params = ['omegal', 'sigma8', 'age', 'rdrag', 'yheused', 'omegan2']
+# shear_nla setting theory camb extra_args halofit_version = 'mead2020'
+# shear_nla setting theory camb extra_args AccuracyBoost = 1.05
+# shear_nla setting theory camb extra_args lens_potential_accuracy = 1.0
+# shear_nla setting theory camb extra_args kmax = 10
+# shear_nla setting theory camb extra_args k_per_logint = 10
+# shear_nla setting theory camb extra_args nnu = 3.046
+# shear_nla setting theory camb extra_args standard_neutrino_neff = 3.046
+# shear_nla setting theory camb extra_args num_massive_neutrinos = 1
+# shear_nla setting theory camb extra_args dark_energy_model = 'ppf'
+# shear_nla setting theory camb extra_args accurate_massive_neutrino_transfers = False
+# shear_nla setting theory camb extra_args neutrino_hierarchy = 'degenerate'
+# shear_nla setting theory camb extra_args MassiveNuMethod = 'Nu_best'
+# shear_nla setting theory camb extra_args meffsterile = 0.0
+# shear_nla setting theory camb extra_args TCMB = 2.7255
+# shear_nla setting theory camb extra_args bbn_predictor = 'PRIMAT_Yp_DH_ErrorMC_2021.dat'
+# shear_nla setting theory camb extra_args Alens = 1.0
+# shear_nla setting theory camb extra_args omk = 0.0
+# shear_nla setting theory camb extra_args recombination_model = 'Recfast'
+# shear_nla setting theory camb extra_args reionization_model = 'TanhReionization'
+# shear_nla setting theory camb extra_args non_linear_model = 'Halofit'
+# shear_nla setting theory camb extra_args initial_power_model = 'InitialPowerLaw'
+# shear_nla setting theory camb extra_args lSampleBoost = 1.0
+# shear_nla setting theory camb extra_args lAccuracyBoost = 1.0
+# shear_nla setting theory camb extra_args DoLateRadTruncation = True
+# shear_nla setting theory camb extra_args lens_margin = 150
+# shear_nla setting theory camb extra_args k_eta_fac = 2.5
+# shear_nla setting theory camb extra_args lens_k_eta_reference = 18000.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear path = '$ROOTDIR/projects/lsst_y1/tests/frozen/data'
+# shear_tatt setting likelihood lsst_y1.cosmic_shear data_file = 'tatt_lsst_y1.dataset'
+# shear_tatt setting likelihood lsst_y1.cosmic_shear accuracyboost = 1.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear internal_accuracyboost = 1.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear nonlimber_accuracyboost = 1.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear nonlimber_zmax = 4.5
+# shear_tatt setting likelihood lsst_y1.cosmic_shear pk_z_refinement = 1
+# shear_tatt setting likelihood lsst_y1.cosmic_shear nonlimber_tolerance_gg = 0.0001
+# shear_tatt setting likelihood lsst_y1.cosmic_shear nonlimber_tolerance_gs = 0.0001
+# shear_tatt setting likelihood lsst_y1.cosmic_shear lmax_nonlimber = 225
+# shear_tatt setting likelihood lsst_y1.cosmic_shear integration_accuracy = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear integration_accuracy_ss = 1.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear integration_accuracy_gs = 1.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear integration_accuracy_gg = 1.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear photoz_histogram_akima = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear photoz_histogram_akima_factor = 3
+# shear_tatt setting likelihood lsst_y1.cosmic_shear photoz_interpolation_type = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear photoz_zmid_convention = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear adopt_limber_gs = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear adopt_limber_gg = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear include_HOD_GX = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear include_halo_IA = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear nonlimber_lowrank_gg = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear nonlimber_lowrank_rank = 5
+# shear_tatt setting likelihood lsst_y1.cosmic_shear nonlimber_lowrank_lmax = 150
+# shear_tatt setting likelihood lsst_y1.cosmic_shear lmax = 50000
+# shear_tatt setting likelihood lsst_y1.cosmic_shear kmax_boltzmann = 5.0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear growth_k = 0.05
+# shear_tatt setting likelihood lsst_y1.cosmic_shear speed = 1
+# shear_tatt setting likelihood lsst_y1.cosmic_shear use_emulator = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear debug = False
+# shear_tatt setting likelihood lsst_y1.cosmic_shear non_linear_emul = 2
+# shear_tatt setting likelihood lsst_y1.cosmic_shear external_nz_modeling = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear IA_redshift_evolution = 3
+# shear_tatt setting likelihood lsst_y1.cosmic_shear IA_model = 1
+# shear_tatt setting likelihood lsst_y1.cosmic_shear IA_code = 0
+# shear_tatt setting likelihood lsst_y1.cosmic_shear use_baryon_pca = False
+# shear_tatt setting likelihood lsst_y1.cosmic_shear add_baryons_on_dv = False
+# shear_tatt setting likelihood lsst_y1.cosmic_shear which_bsims_add_on_dv = 'antilles-2'
+# shear_tatt setting likelihood lsst_y1.cosmic_shear create_baryon_pca = False
+# shear_tatt setting likelihood lsst_y1.cosmic_shear baryon_pca_select_sims = 'antilles-2-99/antilles-101-378/antilles-380-400'
+# shear_tatt setting likelihood lsst_y1.cosmic_shear filename_baryon_pca = './projects/lsst_y1/chains/pca.txt'
+# shear_tatt setting likelihood lsst_y1.cosmic_shear external_baryon_suppression = False
+# shear_tatt setting likelihood lsst_y1.cosmic_shear print_datavector = False
+# shear_tatt setting likelihood lsst_y1.cosmic_shear print_datavector_file = './projects/lsst_y1/chains/theory.modelvector'
+# shear_tatt setting likelihood lsst_y1.cosmic_shear params = {'LSST_DZ_S1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^1'}, 'LSST_DZ_S2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^2'}, 'LSST_DZ_S3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^3'}, 'LSST_DZ_S4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^4'}, 'LSST_DZ_S5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^5'}, 'LSST_A1_1': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': 0.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^1'}, 'LSST_A1_2': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': -1.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^2'}, 'LSST_A1_3': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^3'}, 'LSST_A1_4': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^4'}, 'LSST_A1_5': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^5'}, 'LSST_A2_1': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^1'}, 'LSST_A2_2': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^2'}, 'LSST_A2_3': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^3'}, 'LSST_A2_4': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^4'}, 'LSST_A2_5': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^5'}, 'LSST_BTA_1': {'value': 0.0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^1'}, 'LSST_BTA_2': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^2'}, 'LSST_BTA_3': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^3'}, 'LSST_BTA_4': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^4'}, 'LSST_BTA_5': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^5'}, 'LSST_M1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^1'}, 'LSST_M2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^2'}, 'LSST_M3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^3'}, 'LSST_M4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^4'}, 'LSST_M5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^5'}, 'LSST_BARYON_Q1': {'value': 0.0, 'latex': 'Q1_\\mathrm{LSST}^1'}, 'LSST_BARYON_Q2': {'value': 0.0, 'latex': 'Q2_\\mathrm{LSST}^2'}, 'LSST_BARYON_Q3': {'value': 0.0, 'latex': 'Q3_\\mathrm{LSST}^3'}, 'LSST_BARYON_Q4': {'value': 0.0, 'latex': 'Q4_\\mathrm{LSST}^4'}}
+# shear_tatt setting likelihood lsst_y1.cosmic_shear type = []
+# shear_tatt setting likelihood lsst_y1.cosmic_shear stop_at_error = False
+# shear_tatt setting likelihood lsst_y1.cosmic_shear version = None
+# shear_tatt setting likelihood lsst_y1.cosmic_shear input_params = ['H0', 'w', 'wa', 'mnu', 'As', 'LSST_DZ_S1', 'LSST_DZ_S2', 'LSST_DZ_S3', 'LSST_DZ_S4', 'LSST_DZ_S5', 'LSST_M1', 'LSST_M2', 'LSST_M3', 'LSST_M4', 'LSST_M5', 'LSST_A2_1', 'LSST_A2_2', 'LSST_BTA_1', 'LSST_A1_1', 'LSST_A1_2', 'LSST_A1_3', 'LSST_A1_4', 'LSST_A1_5', 'LSST_A2_3', 'LSST_A2_4', 'LSST_A2_5', 'LSST_BTA_2', 'LSST_BTA_3', 'LSST_BTA_4', 'LSST_BTA_5', 'LSST_BARYON_Q1', 'LSST_BARYON_Q2', 'LSST_BARYON_Q3', 'LSST_BARYON_Q4']
+# shear_tatt setting likelihood lsst_y1.cosmic_shear output_params = []
+# shear_tatt setting theory camb version = '1.6.7'
+# shear_tatt setting theory camb path = './external_modules/code/CAMB'
+# shear_tatt setting theory camb speed = 0.3
+# shear_tatt setting theory camb stop_at_error = False
+# shear_tatt setting theory camb ignore_obsolete = False
+# shear_tatt setting theory camb use_renames = True
+# shear_tatt setting theory camb external_primordial_pk = False
+# shear_tatt setting theory camb use_non_linear_ratio = False
+# shear_tatt setting theory camb renames = {'omegabh2': 'ombh2', 'omegach2': 'omch2', 'omegal': 'omega_de', 'omegak': 'omk', 'yhe': 'YHe', 'yheused': 'YHe', 'YpBBN': 'Y_p', 'omegan2': 'omnuh2'}
+# shear_tatt setting theory camb input_params = ['ns', 'As', 'H0', 'w', 'wa', 'mnu', 'tau', 'omegabh2', 'omegach2']
+# shear_tatt setting theory camb output_params = ['omegal', 'sigma8', 'age', 'rdrag', 'yheused', 'omegan2']
+# shear_tatt setting theory camb extra_args halofit_version = 'mead2020'
+# shear_tatt setting theory camb extra_args AccuracyBoost = 1.05
+# shear_tatt setting theory camb extra_args lens_potential_accuracy = 1.0
+# shear_tatt setting theory camb extra_args kmax = 10
+# shear_tatt setting theory camb extra_args k_per_logint = 10
+# shear_tatt setting theory camb extra_args nnu = 3.046
+# shear_tatt setting theory camb extra_args standard_neutrino_neff = 3.046
+# shear_tatt setting theory camb extra_args num_massive_neutrinos = 1
+# shear_tatt setting theory camb extra_args dark_energy_model = 'ppf'
+# shear_tatt setting theory camb extra_args accurate_massive_neutrino_transfers = False
+# shear_tatt setting theory camb extra_args neutrino_hierarchy = 'degenerate'
+# shear_tatt setting theory camb extra_args MassiveNuMethod = 'Nu_best'
+# shear_tatt setting theory camb extra_args meffsterile = 0.0
+# shear_tatt setting theory camb extra_args TCMB = 2.7255
+# shear_tatt setting theory camb extra_args bbn_predictor = 'PRIMAT_Yp_DH_ErrorMC_2021.dat'
+# shear_tatt setting theory camb extra_args Alens = 1.0
+# shear_tatt setting theory camb extra_args omk = 0.0
+# shear_tatt setting theory camb extra_args recombination_model = 'Recfast'
+# shear_tatt setting theory camb extra_args reionization_model = 'TanhReionization'
+# shear_tatt setting theory camb extra_args non_linear_model = 'Halofit'
+# shear_tatt setting theory camb extra_args initial_power_model = 'InitialPowerLaw'
+# shear_tatt setting theory camb extra_args lSampleBoost = 1.0
+# shear_tatt setting theory camb extra_args lAccuracyBoost = 1.0
+# shear_tatt setting theory camb extra_args DoLateRadTruncation = True
+# shear_tatt setting theory camb extra_args lens_margin = 150
+# shear_tatt setting theory camb extra_args k_eta_fac = 2.5
+# shear_tatt setting theory camb extra_args lens_k_eta_reference = 18000.0
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_2_2_2_-c266ddcf1e649351.npz recomputed key c266ddcf1e64935143e26ab6f94777e09788effed2c53a0c87ed37257b40d341 (setting c4437b928f79ab5e, points 210ca71f82368004, identity 4ec3a7578cbe6858; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_4_4_4_-4f73b4657597dd0c.npz recomputed key 4f73b4657597dd0c47fbc01260ccbcda55b5fcb29401ba2dba184fb9e0ac5af2 (setting 0e21d433240e0554, points 210ca71f82368004, identity 4ec3a7578cbe6858; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_2_2_2_-bb5d334e46d25af1.npz recomputed key bb5d334e46d25af1ece04e2c56add016941e51eeb32ee605b3a263f94019d717 (setting 715daf324ac1c485, points 210ca71f82368004, identity 66fcd291b7b80b88; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_4_4_4_-e9ff69ffa17274be.npz recomputed key e9ff69ffa17274be4dcfbb3eafc8f1ced104d03b5e665da923c22cde90f96738 (setting 0be4321aa9bd0312, points 210ca71f82368004, identity 66fcd291b7b80b88; no stored entry with this key)
 # level m_ss m_gs m_gg family max_to_reference max_to_finer worst_fisher_row passes
-0 1 1 1 shear_nla 0.00137644 0.00137644 35 yes
-0 1 1 1 shear_tatt 0.00155178 0.00155178 35 yes
+0 1 1 1 shear_nla 0.00148978 0.00148978 29 yes
+0 1 1 1 shear_tatt 0.00170953 0.00170953 29 yes
 # selected MCMC setting: (0,1,1,1)

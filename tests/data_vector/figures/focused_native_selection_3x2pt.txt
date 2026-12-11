@@ -1,16 +1,196 @@
 # focused native selection: 3x2pt; keys integration_accuracy, integration_accuracy_ss, integration_accuracy_gs, integration_accuracy_gg
 # rule: walk the candidates in the node-count order (_native_selection_order) and select the first with delta chi2 < 0.2 at every focused point of every family, against the reference and against the finer reference
 # reference (7,2,2,2); finer (7,4,4,4)
-# focused_nuisance_25.npz pin aeef5f7141fa1728b60e43ea420ba25c3c5b3c74d2246e95ca1bb6372751f178
+# projects/lsst_y1/tests/fisher_reference/lcdm_forecast/focused_native_3x2pt.npz pin 52e537d2567a6ea549dcb4500c8829c7a0327177902ed5966aef35cad51b1ee9
 # MCMC setting before the selection: (0,1,1,1)
 # node-count order: (0,1,1,1) (0,2,1,1) (0,4,1,1) (0,8,1,1) (0,1,2,2) (1,1,1,1) (0,4,2,2) (0,8,2,2) (0,16,2,2) (0,1,4,2) (0,2,4,2) (0,1,4,4) (1,1,2,2) (2,1,1,1) (3,1,1,1) (4,1,1,1) (5,1,1,1) (6,1,1,1) (7,1,1,1) (7,3,3,3)
-# reference to finer, largest delta chi2: 3x2pt_nla 8.06398e-12
-# reference to finer, largest delta chi2: 3x2pt_tatt 9.44717e-12
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_2_2_2_-ee3025a698befb15.npz reused key ee3025a698befb15a9322c24de8d533d0516477953dbdead1fcb93bf0bf3ba10 (setting 977762a0ae97e51a, points 6ec623d4336cad4b, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_4_4_4_-6bcd7ca582a18325.npz reused key 6bcd7ca582a1832574f709942f0e48fb5eb1b121ab38e784e39fa2af1f14611c (setting 7d9d7995870c9159, points 6ec623d4336cad4b, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_2_2_2_-538576a9537f6de0.npz reused key 538576a9537f6de09a8f998331706fe67ebfbf206c9f20949d8ff081c2502e53 (setting fe82bd13e7fefe1c, points 0127683a51855710, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_4_4_4_-aef14bcce8ec72fa.npz reused key aef14bcce8ec72fa9de73ddcc579bfaa90c2d86e07ffcf005eb995a1c7e616df (setting a58460da213177c0, points 0127683a51855710, identity c703d260fd4bd23b; the key, the file and the manifest digest match)
+# reference to finer, largest delta chi2: 3x2pt_nla 1.19802e-11
+# reference to finer, largest delta chi2: 3x2pt_tatt 1.41325e-11
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt path = '$ROOTDIR/projects/lsst_y1/tests/frozen/data'
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt data_file = 'lsst_y1_M1_GGL0.05.dataset'
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt accuracyboost = 1
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt internal_accuracyboost = 1.0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt nonlimber_accuracyboost = 1.0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt nonlimber_zmax = 4.5
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt pk_z_refinement = 1
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gg = 0.001
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gs = 0.0002
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt lmax_nonlimber = 225
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt integration_accuracy = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt integration_accuracy_ss = 1.0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gs = 1.0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gg = 1.0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima_factor = 3
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt photoz_interpolation_type = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt photoz_zmid_convention = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt adopt_limber_gs = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt adopt_limber_gg = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt include_HOD_GX = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt include_halo_IA = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_gg = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_rank = 5
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_lmax = 200
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt lmax = 65000
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt kmax_boltzmann = 5.0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt growth_k = 0.05
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt speed = 1
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt use_emulator = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt debug = False
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt non_linear_emul = 2
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt external_nz_modeling = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt IA_redshift_evolution = 3
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt IA_model = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt IA_code = 0
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt bias_model = [0, 0, 0, 1, 0, 0]
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt use_baryon_pca = False
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt add_baryons_on_dv = False
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt which_bsims_add_on_dv = 'antilles-2'
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt create_baryon_pca = False
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt baryon_pca_select_sims = 'antilles-2-99/antilles-101-378/antilles-380-400'
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt filename_baryon_pca = './projects/lsst_y1/chains/pca.txt'
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt external_baryon_suppression = False
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt print_datavector = False
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt print_datavector_file = './projects/lsst_y1/chains/theory.modelvector'
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt params = {'LSST_DZ_L1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^1'}, 'LSST_DZ_L2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^2'}, 'LSST_DZ_L3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^3'}, 'LSST_DZ_L4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^4'}, 'LSST_DZ_L5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^5'}, 'LSST_B1_1': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.24, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^1'}, 'LSST_B1_2': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.36, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^2'}, 'LSST_B1_3': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.47, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^3'}, 'LSST_B1_4': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.6, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^4'}, 'LSST_B1_5': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.76, 'scale': 0.1}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^5'}, 'LSST_B2_1': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^1'}, 'LSST_B2_2': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^2'}, 'LSST_B2_3': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^3'}, 'LSST_B2_4': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^4'}, 'LSST_B2_5': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^5'}, 'LSST_BMAG_1': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^1'}, 'LSST_BMAG_2': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^2'}, 'LSST_BMAG_3': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^3'}, 'LSST_BMAG_4': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^4'}, 'LSST_BMAG_5': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^5'}, 'LSST_B3NL_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_B3NL_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_B3NL_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_B3NL_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_B3NL_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_BK_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_BK_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_BK_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_BK_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_BK_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_PM1': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^1'}, 'LSST_PM2': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^2'}, 'LSST_PM3': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^3'}, 'LSST_PM4': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^4'}, 'LSST_PM5': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^5'}, 'LSST_DZ_S1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^1'}, 'LSST_DZ_S2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^2'}, 'LSST_DZ_S3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^3'}, 'LSST_DZ_S4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^4'}, 'LSST_DZ_S5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^5'}, 'LSST_A1_1': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': 0.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^1'}, 'LSST_A1_2': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': -1.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^2'}, 'LSST_A1_3': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^3'}, 'LSST_A1_4': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^4'}, 'LSST_A1_5': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^5'}, 'LSST_A2_1': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^1'}, 'LSST_A2_2': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^2'}, 'LSST_A2_3': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^3'}, 'LSST_A2_4': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^4'}, 'LSST_A2_5': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^5'}, 'LSST_BTA_1': {'value': 0.0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^1'}, 'LSST_BTA_2': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^2'}, 'LSST_BTA_3': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^3'}, 'LSST_BTA_4': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^4'}, 'LSST_BTA_5': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^5'}, 'LSST_M1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^1'}, 'LSST_M2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^2'}, 'LSST_M3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^3'}, 'LSST_M4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^4'}, 'LSST_M5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^5'}, 'LSST_BARYON_Q1': {'value': 0.0, 'latex': 'Q1_\\mathrm{LSST}^1'}, 'LSST_BARYON_Q2': {'value': 0.0, 'latex': 'Q2_\\mathrm{LSST}^2'}, 'LSST_BARYON_Q3': {'value': 0.0, 'latex': 'Q3_\\mathrm{LSST}^3'}, 'LSST_BARYON_Q4': {'value': 0.0, 'latex': 'Q4_\\mathrm{LSST}^4'}}
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt type = []
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt stop_at_error = False
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt version = None
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt input_params = ['H0', 'w', 'wa', 'mnu', 'As', 'LSST_DZ_S1', 'LSST_DZ_S2', 'LSST_DZ_S3', 'LSST_DZ_S4', 'LSST_DZ_S5', 'LSST_M1', 'LSST_M2', 'LSST_M3', 'LSST_M4', 'LSST_M5', 'LSST_DZ_L1', 'LSST_DZ_L2', 'LSST_DZ_L3', 'LSST_DZ_L4', 'LSST_DZ_L5', 'LSST_A2_1', 'LSST_A2_2', 'LSST_BTA_1', 'LSST_B1_1', 'LSST_B1_2', 'LSST_B1_3', 'LSST_B1_4', 'LSST_B1_5', 'LSST_B2_1', 'LSST_B2_2', 'LSST_B2_3', 'LSST_B2_4', 'LSST_B2_5', 'LSST_BMAG_1', 'LSST_BMAG_2', 'LSST_BMAG_3', 'LSST_BMAG_4', 'LSST_BMAG_5', 'LSST_B3NL_1', 'LSST_B3NL_2', 'LSST_B3NL_3', 'LSST_B3NL_4', 'LSST_B3NL_5', 'LSST_BK_1', 'LSST_BK_2', 'LSST_BK_3', 'LSST_BK_4', 'LSST_BK_5', 'LSST_PM1', 'LSST_PM2', 'LSST_PM3', 'LSST_PM4', 'LSST_PM5', 'LSST_A1_1', 'LSST_A1_2', 'LSST_A1_3', 'LSST_A1_4', 'LSST_A1_5', 'LSST_A2_3', 'LSST_A2_4', 'LSST_A2_5', 'LSST_BTA_2', 'LSST_BTA_3', 'LSST_BTA_4', 'LSST_BTA_5', 'LSST_BARYON_Q1', 'LSST_BARYON_Q2', 'LSST_BARYON_Q3', 'LSST_BARYON_Q4']
+# 3x2pt_nla setting likelihood lsst_y1.combo_3x2pt output_params = []
+# 3x2pt_nla setting theory camb version = '1.6.7'
+# 3x2pt_nla setting theory camb path = './external_modules/code/CAMB'
+# 3x2pt_nla setting theory camb speed = 0.3
+# 3x2pt_nla setting theory camb stop_at_error = False
+# 3x2pt_nla setting theory camb ignore_obsolete = False
+# 3x2pt_nla setting theory camb use_renames = True
+# 3x2pt_nla setting theory camb external_primordial_pk = False
+# 3x2pt_nla setting theory camb use_non_linear_ratio = False
+# 3x2pt_nla setting theory camb renames = {'omegabh2': 'ombh2', 'omegach2': 'omch2', 'omegal': 'omega_de', 'omegak': 'omk', 'yhe': 'YHe', 'yheused': 'YHe', 'YpBBN': 'Y_p', 'omegan2': 'omnuh2'}
+# 3x2pt_nla setting theory camb input_params = ['ns', 'As', 'H0', 'w', 'wa', 'mnu', 'tau', 'omegabh2', 'omegach2']
+# 3x2pt_nla setting theory camb output_params = ['omegal', 'sigma8', 'age', 'rdrag', 'yheused', 'omegan2']
+# 3x2pt_nla setting theory camb extra_args halofit_version = 'mead2020'
+# 3x2pt_nla setting theory camb extra_args AccuracyBoost = 1.05
+# 3x2pt_nla setting theory camb extra_args lens_potential_accuracy = 1.0
+# 3x2pt_nla setting theory camb extra_args kmax = 10
+# 3x2pt_nla setting theory camb extra_args k_per_logint = 10
+# 3x2pt_nla setting theory camb extra_args nnu = 3.046
+# 3x2pt_nla setting theory camb extra_args standard_neutrino_neff = 3.046
+# 3x2pt_nla setting theory camb extra_args num_massive_neutrinos = 1
+# 3x2pt_nla setting theory camb extra_args dark_energy_model = 'ppf'
+# 3x2pt_nla setting theory camb extra_args accurate_massive_neutrino_transfers = False
+# 3x2pt_nla setting theory camb extra_args neutrino_hierarchy = 'degenerate'
+# 3x2pt_nla setting theory camb extra_args MassiveNuMethod = 'Nu_best'
+# 3x2pt_nla setting theory camb extra_args meffsterile = 0.0
+# 3x2pt_nla setting theory camb extra_args TCMB = 2.7255
+# 3x2pt_nla setting theory camb extra_args bbn_predictor = 'PRIMAT_Yp_DH_ErrorMC_2021.dat'
+# 3x2pt_nla setting theory camb extra_args Alens = 1.0
+# 3x2pt_nla setting theory camb extra_args omk = 0.0
+# 3x2pt_nla setting theory camb extra_args recombination_model = 'Recfast'
+# 3x2pt_nla setting theory camb extra_args reionization_model = 'TanhReionization'
+# 3x2pt_nla setting theory camb extra_args non_linear_model = 'Halofit'
+# 3x2pt_nla setting theory camb extra_args initial_power_model = 'InitialPowerLaw'
+# 3x2pt_nla setting theory camb extra_args lSampleBoost = 1.0
+# 3x2pt_nla setting theory camb extra_args lAccuracyBoost = 1.0
+# 3x2pt_nla setting theory camb extra_args DoLateRadTruncation = True
+# 3x2pt_nla setting theory camb extra_args lens_margin = 150
+# 3x2pt_nla setting theory camb extra_args k_eta_fac = 2.5
+# 3x2pt_nla setting theory camb extra_args lens_k_eta_reference = 18000.0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt path = '$ROOTDIR/projects/lsst_y1/tests/frozen/data'
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt data_file = 'tatt_lsst_y1.dataset'
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt accuracyboost = 1
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt internal_accuracyboost = 1.0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt nonlimber_accuracyboost = 1.0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt nonlimber_zmax = 4.5
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt pk_z_refinement = 1
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gg = 0.001
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gs = 0.0002
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt lmax_nonlimber = 225
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt integration_accuracy = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt integration_accuracy_ss = 1.0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gs = 1.0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gg = 1.0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima_factor = 3
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt photoz_interpolation_type = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt photoz_zmid_convention = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt adopt_limber_gs = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt adopt_limber_gg = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt include_HOD_GX = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt include_halo_IA = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_gg = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_rank = 5
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_lmax = 200
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt lmax = 65000
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt kmax_boltzmann = 5.0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt growth_k = 0.05
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt speed = 1
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt use_emulator = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt debug = False
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt non_linear_emul = 2
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt external_nz_modeling = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt IA_redshift_evolution = 3
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt IA_model = 1
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt IA_code = 0
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt bias_model = [0, 0, 0, 1, 0, 0]
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt use_baryon_pca = False
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt add_baryons_on_dv = False
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt which_bsims_add_on_dv = 'antilles-2'
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt create_baryon_pca = False
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt baryon_pca_select_sims = 'antilles-2-99/antilles-101-378/antilles-380-400'
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt filename_baryon_pca = './projects/lsst_y1/chains/pca.txt'
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt external_baryon_suppression = False
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt print_datavector = False
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt print_datavector_file = './projects/lsst_y1/chains/theory.modelvector'
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt params = {'LSST_DZ_L1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^1'}, 'LSST_DZ_L2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^2'}, 'LSST_DZ_L3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^3'}, 'LSST_DZ_L4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^4'}, 'LSST_DZ_L5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^5'}, 'LSST_B1_1': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.24, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^1'}, 'LSST_B1_2': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.36, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^2'}, 'LSST_B1_3': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.47, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^3'}, 'LSST_B1_4': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.6, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^4'}, 'LSST_B1_5': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.76, 'scale': 0.1}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^5'}, 'LSST_B2_1': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^1'}, 'LSST_B2_2': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^2'}, 'LSST_B2_3': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^3'}, 'LSST_B2_4': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^4'}, 'LSST_B2_5': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^5'}, 'LSST_BMAG_1': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^1'}, 'LSST_BMAG_2': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^2'}, 'LSST_BMAG_3': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^3'}, 'LSST_BMAG_4': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^4'}, 'LSST_BMAG_5': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^5'}, 'LSST_B3NL_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_B3NL_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_B3NL_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_B3NL_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_B3NL_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_BK_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_BK_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_BK_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_BK_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_BK_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_PM1': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^1'}, 'LSST_PM2': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^2'}, 'LSST_PM3': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^3'}, 'LSST_PM4': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^4'}, 'LSST_PM5': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^5'}, 'LSST_DZ_S1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^1'}, 'LSST_DZ_S2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^2'}, 'LSST_DZ_S3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^3'}, 'LSST_DZ_S4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^4'}, 'LSST_DZ_S5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^5'}, 'LSST_A1_1': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': 0.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^1'}, 'LSST_A1_2': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': -1.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^2'}, 'LSST_A1_3': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^3'}, 'LSST_A1_4': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^4'}, 'LSST_A1_5': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^5'}, 'LSST_A2_1': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^1'}, 'LSST_A2_2': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^2'}, 'LSST_A2_3': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^3'}, 'LSST_A2_4': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^4'}, 'LSST_A2_5': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^5'}, 'LSST_BTA_1': {'value': 0.0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^1'}, 'LSST_BTA_2': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^2'}, 'LSST_BTA_3': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^3'}, 'LSST_BTA_4': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^4'}, 'LSST_BTA_5': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^5'}, 'LSST_M1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^1'}, 'LSST_M2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^2'}, 'LSST_M3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^3'}, 'LSST_M4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^4'}, 'LSST_M5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^5'}, 'LSST_BARYON_Q1': {'value': 0.0, 'latex': 'Q1_\\mathrm{LSST}^1'}, 'LSST_BARYON_Q2': {'value': 0.0, 'latex': 'Q2_\\mathrm{LSST}^2'}, 'LSST_BARYON_Q3': {'value': 0.0, 'latex': 'Q3_\\mathrm{LSST}^3'}, 'LSST_BARYON_Q4': {'value': 0.0, 'latex': 'Q4_\\mathrm{LSST}^4'}}
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt type = []
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt stop_at_error = False
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt version = None
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt input_params = ['H0', 'w', 'wa', 'mnu', 'As', 'LSST_DZ_S1', 'LSST_DZ_S2', 'LSST_DZ_S3', 'LSST_DZ_S4', 'LSST_DZ_S5', 'LSST_M1', 'LSST_M2', 'LSST_M3', 'LSST_M4', 'LSST_M5', 'LSST_DZ_L1', 'LSST_DZ_L2', 'LSST_DZ_L3', 'LSST_DZ_L4', 'LSST_DZ_L5', 'LSST_A2_1', 'LSST_A2_2', 'LSST_BTA_1', 'LSST_B1_1', 'LSST_B1_2', 'LSST_B1_3', 'LSST_B1_4', 'LSST_B1_5', 'LSST_B2_1', 'LSST_B2_2', 'LSST_B2_3', 'LSST_B2_4', 'LSST_B2_5', 'LSST_BMAG_1', 'LSST_BMAG_2', 'LSST_BMAG_3', 'LSST_BMAG_4', 'LSST_BMAG_5', 'LSST_B3NL_1', 'LSST_B3NL_2', 'LSST_B3NL_3', 'LSST_B3NL_4', 'LSST_B3NL_5', 'LSST_BK_1', 'LSST_BK_2', 'LSST_BK_3', 'LSST_BK_4', 'LSST_BK_5', 'LSST_PM1', 'LSST_PM2', 'LSST_PM3', 'LSST_PM4', 'LSST_PM5', 'LSST_A1_1', 'LSST_A1_2', 'LSST_A1_3', 'LSST_A1_4', 'LSST_A1_5', 'LSST_A2_3', 'LSST_A2_4', 'LSST_A2_5', 'LSST_BTA_2', 'LSST_BTA_3', 'LSST_BTA_4', 'LSST_BTA_5', 'LSST_BARYON_Q1', 'LSST_BARYON_Q2', 'LSST_BARYON_Q3', 'LSST_BARYON_Q4']
+# 3x2pt_tatt setting likelihood lsst_y1.combo_3x2pt output_params = []
+# 3x2pt_tatt setting theory camb version = '1.6.7'
+# 3x2pt_tatt setting theory camb path = './external_modules/code/CAMB'
+# 3x2pt_tatt setting theory camb speed = 0.3
+# 3x2pt_tatt setting theory camb stop_at_error = False
+# 3x2pt_tatt setting theory camb ignore_obsolete = False
+# 3x2pt_tatt setting theory camb use_renames = True
+# 3x2pt_tatt setting theory camb external_primordial_pk = False
+# 3x2pt_tatt setting theory camb use_non_linear_ratio = False
+# 3x2pt_tatt setting theory camb renames = {'omegabh2': 'ombh2', 'omegach2': 'omch2', 'omegal': 'omega_de', 'omegak': 'omk', 'yhe': 'YHe', 'yheused': 'YHe', 'YpBBN': 'Y_p', 'omegan2': 'omnuh2'}
+# 3x2pt_tatt setting theory camb input_params = ['ns', 'As', 'H0', 'w', 'wa', 'mnu', 'tau', 'omegabh2', 'omegach2']
+# 3x2pt_tatt setting theory camb output_params = ['omegal', 'sigma8', 'age', 'rdrag', 'yheused', 'omegan2']
+# 3x2pt_tatt setting theory camb extra_args halofit_version = 'mead2020'
+# 3x2pt_tatt setting theory camb extra_args AccuracyBoost = 1.05
+# 3x2pt_tatt setting theory camb extra_args lens_potential_accuracy = 1.0
+# 3x2pt_tatt setting theory camb extra_args kmax = 10
+# 3x2pt_tatt setting theory camb extra_args k_per_logint = 10
+# 3x2pt_tatt setting theory camb extra_args nnu = 3.046
+# 3x2pt_tatt setting theory camb extra_args standard_neutrino_neff = 3.046
+# 3x2pt_tatt setting theory camb extra_args num_massive_neutrinos = 1
+# 3x2pt_tatt setting theory camb extra_args dark_energy_model = 'ppf'
+# 3x2pt_tatt setting theory camb extra_args accurate_massive_neutrino_transfers = False
+# 3x2pt_tatt setting theory camb extra_args neutrino_hierarchy = 'degenerate'
+# 3x2pt_tatt setting theory camb extra_args MassiveNuMethod = 'Nu_best'
+# 3x2pt_tatt setting theory camb extra_args meffsterile = 0.0
+# 3x2pt_tatt setting theory camb extra_args TCMB = 2.7255
+# 3x2pt_tatt setting theory camb extra_args bbn_predictor = 'PRIMAT_Yp_DH_ErrorMC_2021.dat'
+# 3x2pt_tatt setting theory camb extra_args Alens = 1.0
+# 3x2pt_tatt setting theory camb extra_args omk = 0.0
+# 3x2pt_tatt setting theory camb extra_args recombination_model = 'Recfast'
+# 3x2pt_tatt setting theory camb extra_args reionization_model = 'TanhReionization'
+# 3x2pt_tatt setting theory camb extra_args non_linear_model = 'Halofit'
+# 3x2pt_tatt setting theory camb extra_args initial_power_model = 'InitialPowerLaw'
+# 3x2pt_tatt setting theory camb extra_args lSampleBoost = 1.0
+# 3x2pt_tatt setting theory camb extra_args lAccuracyBoost = 1.0
+# 3x2pt_tatt setting theory camb extra_args DoLateRadTruncation = True
+# 3x2pt_tatt setting theory camb extra_args lens_margin = 150
+# 3x2pt_tatt setting theory camb extra_args k_eta_fac = 2.5
+# 3x2pt_tatt setting theory camb extra_args lens_k_eta_reference = 18000.0
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_2_2_2_-3fac8d9fdaab4dec.npz recomputed key 3fac8d9fdaab4dec76098ecdb9ce6d70ef2c4a276f80b85733a29dc4c633a572 (setting ca454e7af3d1468c, points 0e65e9a9fcf2f541, identity 47b47417695fe31f; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_4_4_4_-ed83dd728a808fa2.npz recomputed key ed83dd728a808fa29e99681deeecca7e969087ddf01f18ce2c09f9d917b5e4c0 (setting 0c6b8cf51b433bfc, points 0e65e9a9fcf2f541, identity 47b47417695fe31f; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_2_2_2_-a22c3a81310ddc79.npz recomputed key a22c3a81310ddc79374b401bd8811b374fadda458a5b08dc555a680a7f6dcd0e (setting b5b1921daf5342d6, points 0e65e9a9fcf2f541, identity 19c58e0797fac13d; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_4_4_4_-b095ae5a1cdf6975.npz recomputed key b095ae5a1cdf69757e7d5af28c7472950e1ac226b1cb9967e606e8b83cf63700 (setting 8e43ca6eb14216d1, points 0e65e9a9fcf2f541, identity 19c58e0797fac13d; no stored entry with this key)
 # level m_ss m_gs m_gg family max_to_reference max_to_finer worst_fisher_row passes
-0 1 1 1 3x2pt_nla 0.00619604 0.006196 34 yes
-0 1 1 1 3x2pt_tatt 0.00627963 0.00627959 34 yes
+0 1 1 1 3x2pt_nla 0.00207577 0.00207575 3 yes
+0 1 1 1 3x2pt_tatt 0.00223717 0.00223715 3 yes
 # selected MCMC setting: (0,1,1,1)
