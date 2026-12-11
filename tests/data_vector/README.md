@@ -1027,7 +1027,11 @@ uses the non-Limber calculation below the multipole cap
 spherical Bessel functions. It adds the remaining nonlinear correction
 in Limber. This calculation is the FKEM method.
 
-**Table 5.** Non-Limber settings and their LSST Y1 defaults.
+**Table 5.** Non-Limber settings and their LSST Y1 defaults. In every
+non-Limber check, the other settings (integration, CAMB, k-range,
+`lmax` and accuracy-boost) stay at their MCMC values; the one exception
+is the joint refinement, which raises the integration level together
+with the cap.
 
 | Observable | Setting | LSST Y1 default |
 | --- | --- | --- |
