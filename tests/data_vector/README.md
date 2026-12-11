@@ -728,7 +728,9 @@ Figure 3:
   lens bin.
 - **25 held draws**: broad draws that keep $`\Omega_m`$, $`A_s`$ and
   the five biases at the fiducial and vary $`H_0`$, $`\Omega_b`$,
-  $`n_s`$ and the two NLA parameters.
+  $`n_s`$ and the two NLA parameters. With the clustering amplitude
+  $`A_s b_i^2`$ at its fiducial value, their Δχ² shows what the other
+  parameters do to the accuracy.
 - **25 focused draws** from the ΛCDM 3×2pt Fisher matrix at the
   fiducial ([forecast summary](../fisher_reference/lcdm_forecast/3x2pt.json)),
   varying its 27 cosmology, alignment, lens-bias, photo-z and
