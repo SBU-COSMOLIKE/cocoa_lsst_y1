@@ -1271,7 +1271,8 @@ hand-off below its cap. With linear bias only, the two engines differ
 by FKEM's Limber treatment of the nonlinear matter power. A second-order
 bias $`b_2`$ adds terms such as $`b_1 b_2 P_{\delta,\delta^2}(k,z)`$,
 which grow as $`D^4`$ and do not separate: FKEM computes them only in
-Limber, the low-rank engine exactly.
+Limber, the low-rank engine with the exact projection, up to its rank
+truncation.
 
 The quadratic-bias study tests whether that difference matters. It
 frees $`b_2`$ independently in the five lens bins, with
