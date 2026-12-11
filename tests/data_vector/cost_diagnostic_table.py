@@ -1,7 +1,7 @@
-"""Print the table of the complete postprocessing search from its record.
+"""Print the table of the postprocessing search at seed 191 from its record.
 
-The search (README section "Finding the complete postprocessing
-settings") saves every configuration in
+The search (README section "Finding the postprocessing CAMB, k-range,
+`lmax` and accuracy-boost settings") saves every configuration in
 figures/accuracy_diagnostic/diagnostic.json: its delta chi2 against the
 refined reference (local multipliers x4) and against the finer check
 (x8), and the mean wall and CosmoLike time of its timed evaluation. This
@@ -61,7 +61,7 @@ def main():
         results = json.load(stream)["results"]
     wall = results["reference"]["mean_wall_seconds"]
     native = results["reference"]["mean_likelihood_seconds"]
-    print("| Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 check "
+    print("| Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference "
           "| Full time | CosmoLike time |")
     print("| --- | ---: | ---: | ---: | ---: |")
     # the rows in the record's order: MCMC settings, the postprocessing
