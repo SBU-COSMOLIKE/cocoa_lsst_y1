@@ -4,20 +4,21 @@
 
 1. [Overview of the tests](#the_tests)
 2. [Running the tests](#run_tests)
-3. [Numerical accuracy](#numerical_accuracy)
-4. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-5. [FoM convergence](#fom-convergence)
-6. [Frozen regression and likelihood checks](#frozen_regression)
-7. [The sector-ladder cache check](#cache_ladder)
-8. [Setting sequences](#setting_sequences)
-9. [The photo-z convention checks](#photoz_conventions)
-10. [Baryonic feedback checks](#baryon_checks)
-11. [Frozen emulator checks](#advisory_checks)
-12. [Scale-cut diagnostics](#scale_cut_diagnostics)
-13. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
-14. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-15. [The EE2 modification tests](#ee2_tests)
-16. [Appendix](#appendix)
+3. [Numerical accuracy in ΛCDM](#numerical_accuracy)
+4. [Numerical accuracy in w0waCDM](#numerical_accuracy_w0wa)
+5. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+6. [FoM convergence](#fom-convergence)
+7. [Frozen regression and likelihood checks](#frozen_regression)
+8. [The sector-ladder cache check](#cache_ladder)
+9. [Setting sequences](#setting_sequences)
+10. [The photo-z convention checks](#photoz_conventions)
+11. [Baryonic feedback checks](#baryon_checks)
+12. [Frozen emulator checks](#advisory_checks)
+13. [Scale-cut diagnostics](#scale_cut_diagnostics)
+14. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
+15. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
+16. [The EE2 modification tests](#ee2_tests)
+17. [Appendix](#appendix)
 
 # Overview of the tests <a name="the_tests"></a>
 
@@ -324,7 +325,7 @@ assertions. An error message printed by the C library does not by itself mean
 that a check failed: the parent's exit-status and assertion checks
 decide.
 
-# Numerical accuracy <a name="numerical_accuracy"></a>
+# Numerical accuracy in ΛCDM <a name="numerical_accuracy"></a>
 
 The checks of this group measure the numerical accuracy of the
 project's settings: each compares a prediction at candidate settings
@@ -345,12 +346,10 @@ difference as $`\Delta\chi^2`$ (the section
    galaxy–galaxy lensing in ΛCDM, in the sections
    [The non-Limber checks in ΛCDM](#nonlimber_checks) and
    [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance).
-4. Score the integration candidates in w0waCDM at the 25 broad w0wa
-   points, in the section
-   [Native integration accuracy in w0waCDM](#cosmolike_postprocessing).
-5. Test the MCMC settings, non-Limber cap and early exits included, in
-   w0waCDM, in the section
-   [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
+
+The section [Numerical accuracy in w0waCDM](#numerical_accuracy_w0wa)
+repeats the integration and N-random-models checks with $`w_0`$ and
+$`w_a`$ free.
 
 ## Native integration accuracy in ΛCDM <a name="native_integration_accuracy"></a>
 
@@ -1434,6 +1433,21 @@ PASSED
 ...
 ```
 
+# Numerical accuracy in w0waCDM <a name="numerical_accuracy_w0wa"></a>
+
+The checks of this group repeat two checks of the section
+[Numerical accuracy in ΛCDM](#numerical_accuracy) with $`w_0`$ and
+$`w_a`$ free. The w0wa Fisher region extends farther in $`\Omega_m`$
+than the ΛCDM region, so settings that are accurate in ΛCDM need not
+be accurate in w0waCDM.
+
+1. Score the integration candidates at the 25 broad w0wa points, in the
+   section
+   [Native integration accuracy in w0waCDM](#cosmolike_postprocessing).
+2. Test the MCMC settings with every other setting raised, the
+   non-Limber cap and early exits included, in the section
+   [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
+
 ## Native integration accuracy in w0waCDM <a name="cosmolike_postprocessing"></a>
 
 This check scores the native integration candidates of the section
@@ -1530,10 +1544,8 @@ folder `DIR`.
 
 This check compares the MCMC prediction in w0waCDM with a refined
 prediction, with every numerical setting raised (Table 9), the
-non-Limber cap and early exits included. The w0wa Fisher region extends
-farther in $`\Omega_m`$ than the ΛCDM region, so settings that are
-accurate in ΛCDM are not accurate throughout w0waCDM by default. The
-check is limited in two ways:
+non-Limber cap and early exits included. The check is limited in two
+ways:
 
 - it runs on cosmic shear and 3×2pt with NLA only: 2×2pt and TATT have
   no case here;
