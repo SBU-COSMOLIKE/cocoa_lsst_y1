@@ -1320,15 +1320,19 @@ change in either engine shows up even when it stays far below 0.2.
 
 ### Radial endpoint <a name="nonlimber_endpoint"></a>
 
-The endpoint check tests that moving the maximum redshift of the
-non-Limber radial grid changes the radial range and not the number of
-nodes.
+Both non-Limber engines, FKEM and the low-rank SVD, integrate over
+comoving distance on a grid that ends at a maximum redshift,
+`nonlimber_zmax`. The endpoint check tests that moving this endpoint
+changes the radial range of the grid, not its number of nodes, in both
+engines.
 
-The project sets $`z_{\max}=4.5`$; a reset of the native state restores the library default, 4.0. The test
-changes the endpoint in a running process. It compares each prediction
-with one from a new process, for both alignment models and both
-clustering engines. Endpoints must be finite and at least 4.0: each
-invalid value must make the native code exit with an error and print
+The project sets $`z_{\max}=4.5`$; a reset of the native state restores
+the library default, 4.0. The test runs FKEM and rank-5 SVD, both at
+cap 200 with both early exits off, with NLA and with TATT. In one
+running process it moves the endpoint from 4 to 5, then 4.5, then back
+to 4, and compares every prediction with one from a new process, bit
+for bit. Endpoints must be finite and at least 4.0: each invalid value
+must make the native code exit with an error and print
 `must be finite and >= 4.0`. The notebook wrapper rejects invalid
 values itself before applying the change.
 
