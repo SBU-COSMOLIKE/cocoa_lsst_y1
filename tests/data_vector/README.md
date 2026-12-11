@@ -1061,11 +1061,25 @@ early exits at 10⁻⁴.
 
 ### The non-Limber to Limber transition <a name="nonlimber_projection"></a>
 
-These tests measure how the exact criteria of the switch from
-non-Limber to Limber, the cap and the early exits, affect the fit. At
-the frozen fiducial, the first gives the error of using Limber at every
-multipole; at the N-random-models points, the second measures how each
-cap and early-exit setting changes Δχ², which chooses them.
+The non-Limber calculation is exact but slow, and Limber is accurate
+only at high multipoles. Each angular spectrum therefore switches from
+non-Limber to Limber at some multipole, and two criteria decide where:
+
+- **The cap**, `lmax_nonlimber`: the largest multipole at which the
+  non-Limber calculation is ever used. Every multipole above it uses
+  Limber.
+- **The early exits**, `nonlimber_tolerance_gg` (clustering) and
+  `nonlimber_tolerance_gs` (galaxy–galaxy lensing): below the cap, the
+  code computes the multipoles in blocks of 16 and compares each block
+  with Limber. Once a lens bin, or a lens–source pair, agrees with
+  Limber within the tolerance, its remaining blocks use Limber, even
+  below the cap. A tolerance of 0 turns the early exit off.
+
+A higher cap and smaller tolerances are more accurate and slower. These
+tests measure how the two criteria affect the fit: at the frozen
+fiducial, the error of using Limber at every multipole; at the
+N-random-models points, how each cap and early-exit setting changes
+Δχ², which chooses them.
 
 #### At the frozen fiducial <a name="nonlimber_fiducial"></a>
 
@@ -1101,16 +1115,13 @@ up to the total.
 
 #### The cap and the early exits <a name="nonlimber_tolerance"></a>
 
-The non-Limber clustering and galaxy–galaxy lensing engines compare
-their result with Limber after each block of 16 multipoles. Once a bin
-or bin pair agrees within its tolerance, the remaining blocks use
-Limber; this switch is the early exit. A parameter change can move it
-by one block, which puts a small step into the prediction (the section
-[FoM convergence](#fom-convergence) tests what that step does to a
-Fisher derivative). At native boosts
-above one, the code divides each nonzero tolerance by
-$`1+2(\mathrm{boost}-1)`$. Fourier data vectors always compute their
-full multipole range.
+Two details of the early exits matter for these checks. A parameter
+change can move the switch by one block, which puts a small step into
+the prediction (the section [FoM convergence](#fom-convergence) tests
+what that step does to a Fisher derivative). And when CosmoLike's
+`accuracyboost` is above one, the code divides each nonzero tolerance
+by $`1+2(\texttt{accuracyboost}-1)`$. Fourier data vectors always
+compute their full multipole range.
 
 Two checks choose the cap and the early exits:
 
