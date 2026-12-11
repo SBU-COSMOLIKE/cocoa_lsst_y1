@@ -1017,7 +1017,7 @@ $`\ell`$ and for broad redshift kernels. Below a multipole cap,
 FKEM method: it projects the linear power exactly with spherical Bessel
 functions and adds the remaining nonlinear correction in Limber.
 
-These checks do not ask whether the non-Limber calculation is needed:
+These checks do not test whether the non-Limber calculation is needed:
 at low multipoles it is. They test the cap and the calculation below
 it, in three tests:
 
@@ -1061,10 +1061,11 @@ early exits at 10⁻⁴.
 
 ### The non-Limber to Limber transition <a name="nonlimber_projection"></a>
 
-This subsection asks where the calculation switches from non-Limber to
-Limber, in two steps: at the frozen fiducial, how large the Limber
-error would be; then, at the N-random-models points, which cap and
-early exits keep the prediction accurate.
+These tests measure how the exact criteria of the switch from
+non-Limber to Limber, the cap and the early exits, affect the fit. At
+the frozen fiducial, the first gives the error of using Limber at every
+multipole; at the N-random-models points, the second measures how each
+cap and early-exit setting changes Δχ², which chooses them.
 
 #### At the frozen fiducial <a name="nonlimber_fiducial"></a>
 
@@ -1598,7 +1599,7 @@ w0waCDM and their largest Δχ² at the 25 broad w0wa points, with the
 number of points at or above 0.2 in parentheses. The reference also
 raises `accuracyboost` to 3, `internal_accuracyboost` to 2, `lmax` to
 200000 and, for 3×2pt, the non-Limber cap to 400 with both early exits
-off; every candidate asks CAMB for the same k range (the product
+off; every candidate requests the same k range from CAMB (the product
 `kmax_boltzmann` × `accuracyboost` is kept equal). The finer-reference
 column scores the reference against the finer reference. The MCMC
 setting is chosen on the focused points of the section
