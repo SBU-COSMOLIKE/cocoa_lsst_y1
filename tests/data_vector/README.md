@@ -790,18 +790,19 @@ Every configuration is scored against the same refined prediction,
 with the same mask and covariance, so the search shows whether a change
 moves the prediction toward it. It tests nothing beyond this point.
 
-The baseline of the search is the MCMC settings with the
-postprocessing integration setting of the native check (the gray band
-of Figure 2, read from its
-[selection record](figures/native_integration_selection.txt)). The
-configurations, in a fixed order:
+The search starts from the MCMC settings with the postprocessing
+integration setting of the native check (the gray band of Figure 2,
+read from its [selection record](figures/native_integration_selection.txt)).
+The configurations:
 
 - the MCMC settings, for comparison;
-- the baseline;
-- the baseline with one of the settings above raised to its value in
-  Table 3, one at a time (`accuracyboost` also at 1.5 and 2);
-- the baseline with all of them raised together;
-- the refined prediction.
+- the postprocessing integration setting with one of the settings above
+  raised to its value in Table 3, one at a time (`accuracyboost` also at
+  1.5 and 2);
+- the postprocessing integration setting with all of them raised
+  together;
+- the postprocessing integration setting alone;
+- the reference.
 
 Each configuration is evaluated twice, with four OpenMP threads and one
 BLAS thread. The first evaluation, at seed 191, gives its
@@ -816,9 +817,7 @@ computed at the timed point.
 scored against the reference (local multipliers ×4) and the finer check
 (×8), with the full and CosmoLike times of their timed evaluation as a
 percentage of the reference's. A configuration passes only when it meets
-the 0.2 limit against both. In this record the single settings were
-raised from the MCMC settings, not from the baseline; the next run of
-the search replaces these rows.
+the 0.2 limit against both.
 [Generator](cost_diagnostic_table.py) ·
 [Record](figures/accuracy_diagnostic/diagnostic.json) ·
 [Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
@@ -827,24 +826,27 @@ the search replaces these rows.
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 check | Full time | CosmoLike time |
 | --- | ---: | ---: | ---: | ---: |
 | MCMC settings | 3.52 | 3.52 | 5% | 1% |
-| baseline (postprocessing integration) | 0.125 | 0.125 | 5% | 1% |
-| + `accuracyboost=1.5` | 3.41 | 3.41 | 5% | 1% |
-| + `accuracyboost=2` | 3.4 | 3.4 | 5% | 1% |
-| + `accuracyboost=3` | 3.34 | 3.34 | 6% | 2% |
-| + `internal_accuracyboost=2` | 3.52 | 3.52 | 5% | 1% |
-| + `lmax=200000` | 3.48 | 3.48 | 5% | 1% |
-| + `kmax_boltzmann=40` | 3.47 | 3.47 | 7% | 1% |
-| + `AccuracyBoost=2` | 3.73 | 3.73 | 12% | 1% |
-| + `k_per_logint=50` | 3.52 | 3.52 | 8% | 1% |
-| + `kmax=50` | 3.47 | 3.47 | 7% | 1% |
-| baseline + all other settings raised | 0.000417 | 0.000417 | 57% | 2% |
+| postprocessing integration setting + `accuracyboost=1.5` | 0.108 | 0.108 | 5% | 1% |
+| postprocessing integration setting + `accuracyboost=2` | 0.103 | 0.103 | 5% | 1% |
+| postprocessing integration setting + `accuracyboost=3` | 0.0853 | 0.0853 | 6% | 3% |
+| postprocessing integration setting + `internal_accuracyboost=2` | 0.125 | 0.125 | 5% | 1% |
+| postprocessing integration setting + `lmax=200000` | 0.0765 | 0.0765 | 5% | 1% |
+| postprocessing integration setting + `kmax_boltzmann=40` | 0.0908 | 0.0908 | 7% | 1% |
+| postprocessing integration setting + `AccuracyBoost=2` | 0.102 | 0.102 | 12% | 1% |
+| postprocessing integration setting + `k_per_logint=50` | 0.126 | 0.126 | 8% | 1% |
+| postprocessing integration setting + `kmax=50` | 0.0905 | 0.0905 | 8% | 1% |
+| postprocessing integration setting + every other setting raised | 0.000417 | 0.000417 | 61% | 2% |
+| postprocessing integration setting | 0.125 | 0.125 | 5% | 1% |
 | reference (all raised, level 10, ×4) | 0 | 5.09e-11 | 100% | 100% |
 
-**Conclusion.** At the 3×2pt NLA N-random-models point (seed 191), the MCMC
-setting gives $`\Delta\chi^2=3.52`$. The postprocessing setting of the
-native scan, level 0 with local multipliers (4, 1, 1), gives
-$`\Delta\chi^2=0.12`$ against both references and takes 95% less run
-time (99% less CosmoLike time) than the level-10 ×4 reference.
+**Conclusion.** At seed 191 the MCMC settings give
+$`\Delta\chi^2 = 3.52`$; the postprocessing integration setting alone,
+level 0 with multipliers (4, 1, 1), brings it to 0.125, below 0.2, at 5%
+of the reference's run time. No other setting alone removes the rest:
+the largest single gain is `lmax` (0.077), and `internal_accuracyboost`
+and `k_per_logint` change nothing. Raising all of them together brings
+it to $`4\times10^{-4}`$, at 61% of the reference's run time, most of it
+in CAMB.
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
 

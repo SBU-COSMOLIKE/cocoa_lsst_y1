@@ -8,9 +8,9 @@ refined reference (local multipliers x4) and against the finer check
 script prints those rows as the README's Markdown table, so the table is
 regenerated from the record and never typed by hand.
 
-Rows, in the order of the search: the MCMC settings, the baseline (the
-postprocessing integration setting), each non-integration setting raised
-alone, all of them raised, and the reference. Integration-only
+Rows: the MCMC settings; the postprocessing integration setting with each
+non-integration setting raised alone, then with all of them raised; the
+postprocessing integration setting alone; the reference last. Integration-only
 configurations of older records are left out: the native integration
 check covers them.
 
@@ -38,17 +38,20 @@ def label(name):
     if "reference" == name:
         return "reference (all raised, level 10, ×4)"
     if name.endswith("+ raised other controls"):
-        return "baseline + all other settings raised"
-    # the baseline: the postprocessing integration setting alone (an older
-    # record names it by its shear multiplier)
+        return "postprocessing integration setting + every other setting raised"
+    # the postprocessing integration setting alone (an older record names it
+    # by its shear multiplier)
     if name.startswith("native L0") and "+" not in name:
-        return "baseline (postprocessing integration)"
+        return "postprocessing integration setting"
     if "likelihood.integration_accuracy_ss=4" == name:
-        return "baseline (postprocessing integration)"
-    # one non-integration setting raised (with or without the baseline prefix)
+        return "postprocessing integration setting"
+    # one non-integration setting raised: on top of the baseline in the
+    # current design ("native L0(...) + setting"), on top of the MCMC
+    # settings in older records (the setting alone)
     setting = name.split(" + ")[-1]
     if setting.split("=")[0] in OTHER_SETTINGS:
-        return f"+ `{setting.split('.', 1)[1]}`"
+        start = "postprocessing integration setting" if " + " in name else "MCMC settings"
+        return f"{start} + `{setting.split('.', 1)[1]}`"
     return None
 
 
@@ -61,10 +64,16 @@ def main():
     print("| Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 check "
           "| Full time | CosmoLike time |")
     print("| --- | ---: | ---: | ---: | ---: |")
+    # the order of the table: the setting alone and the reference go last
+    rows = []
     for name, entry in results.items():
         text = label(name)
-        if text is None:
-            continue
+        if text is not None:
+            rows.append((text, entry))
+    last = ("postprocessing integration setting", "reference (all raised, level 10, ×4)")
+    rows = ([row for row in rows if row[0] not in last]
+            + [row for text in last for row in rows if row[0] == text])
+    for text, entry in rows:
         # times as a percentage of the reference's
         print(f"| {text} | {entry['delta_chi2']:.3g} | {entry['delta_chi2_finer']:.3g} "
               f"| {100 * entry['mean_wall_seconds'] / wall:.0f}% "
