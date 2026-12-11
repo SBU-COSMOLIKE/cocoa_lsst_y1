@@ -405,9 +405,11 @@ setting at every broad point; both are scored against the reference.
 The finer-reference column scores the reference against the finer
 reference: the reference's own convergence. Scored against the finer
 reference, the MCMC and postprocessing values agree with those shown.
-A dash: not computed; the scan stops at the first candidate that
+A dash: not in a record. The scan stops at the first candidate that
 passes the focused points, so the postprocessing setting has no
-focused-point value.
+focused-point value. The broad-point scan requires the reference to
+agree with the finer reference at every point, but its record does not
+yet print that distance.
 
 | | MCMC | Postprocessing | Reference | Finer reference |
 | --- | :---: | :---: | :---: | :---: |
@@ -421,12 +423,12 @@ focused-point value.
 | 3×2pt, NLA | 6.2×10⁻³ | – | | 8.1×10⁻¹² |
 | 3×2pt, TATT | 6.3×10⁻³ | – | | 9.4×10⁻¹² |
 | **Largest Δχ², 25 broad points** | | | | |
-| Cosmic shear, NLA | 3.22 | 4.0×10⁻⁴ | | 6.8×10⁻⁹ |
-| Cosmic shear, TATT | 4.23 | 4.1×10⁻⁴ | | 6.8×10⁻⁹ |
-| 2×2pt, NLA | 3.1×10⁻³ | – | | 4.1×10⁻¹⁴ |
-| 2×2pt, TATT | 3.1×10⁻³ | – | | 4.1×10⁻¹⁴ |
-| 3×2pt, NLA | 3.44 | 4.7×10⁻³ | | 8.5×10⁻⁹ |
-| 3×2pt, TATT | 4.46 | 4.7×10⁻³ | | 8.5×10⁻⁹ |
+| Cosmic shear, NLA | 3.17 | 1.2×10⁻² | | – |
+| Cosmic shear, TATT | 3.27 | 1.2×10⁻² | | – |
+| 2×2pt, NLA | 1.2×10⁻³ | 1.2×10⁻³ | | – |
+| 2×2pt, TATT | 1.2×10⁻³ | 1.2×10⁻³ | | – |
+| 3×2pt, NLA | 4.51 | 1.4×10⁻² | | – |
+| 3×2pt, TATT | 4.61 | 1.4×10⁻² | | – |
 
 ### Cosmologies and nuisance parameters <a name="native_integration_points"></a>
 

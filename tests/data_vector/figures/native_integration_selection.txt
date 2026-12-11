@@ -1,34 +1,34 @@
 # LSST Y1 native integration accuracy: candidates against the reference (7, 2.0, 2.0, 2.0) = ('integration_accuracy', 'integration_accuracy_ss', 'integration_accuracy_gs', 'integration_accuracy_gg')
 # reference stability and candidate distances also checked against (7, 4.0, 4.0, 4.0); the reference must agree with it and a candidate must pass against it at every eligible point to be eligible
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_4_4_4_-4782b7107bc0d5df.npz recomputed key 4782b7107bc0d5dfc0ca49bf65cbdb80ec9cf9aa0a13b4f3e652b35dfe0b8f5c (setting 0e21d433240e0554, points bd031a019245abaa, identity 4af87d292c4ff228; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_4_4_4_-17e94d1a233ba03a.npz recomputed key 17e94d1a233ba03a978dcfef337f9a95ed5fd71884f8233fa45cd312885eb9a3 (setting 0be4321aa9bd0312, points bd031a019245abaa, identity ac6cbd0cb2b0e688; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_2x2pt_2x2pt_nla__7_4_4_4_-007ddedd3b988968.npz recomputed key 007ddedd3b98896837cc2ab7f3e4847993676f039028544f279f845cd35c2979 (setting 480bf947004a6149, points bd031a019245abaa, identity 4e8fdc47385f9ee0; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_2x2pt_2x2pt_tatt__7_4_4_4_-8826a80cc502e54b.npz recomputed key 8826a80cc502e54b6bb5499cdeefcb961c16465629306a742dd5decd4892f7fb (setting 024d2d419932966e, points bd031a019245abaa, identity 0fae40f233268c97; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_4_4_4_-374c2fbf859c127e.npz recomputed key 374c2fbf859c127e8304da03469b3311c83e4f69a76cd12fab4a729b63da9f76 (setting 0c6b8cf51b433bfc, points bd031a019245abaa, identity 4e8fdc47385f9ee0; no stored entry with this key)
-# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_4_4_4_-faf6f41201f8754e.npz recomputed key faf6f41201f8754efa9044706c6c29fc86e9562dbe56031f2650d67f5057df9c (setting 8e43ca6eb14216d1, points bd031a019245abaa, identity 0fae40f233268c97; no stored entry with this key)
-# largest delta chi2 over 10 eligible points of each likelihood; time = mean CosmoLike time per evaluation after one warm-up, 8 OpenMP threads, 1 BLAS thread
-# reference time per evaluation [s]: shear_nla 0.148913 shear_tatt 0.198552 2x2pt_nla 1.755434 2x2pt_tatt 2.030006 3x2pt_nla 2.027667 3x2pt_tatt 2.071777
-# postprocessing choice: the first eligible candidate (finer check passed, no control below the MCMC floor) of the selection order with delta chi2 < 0.2 at every eligible point of every likelihood; if none passes, the eligible candidate with the smallest largest-per-likelihood median delta chi2, with a warning; times are for information only
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_nla__7_4_4_4_-55b85023a81a1711.npz recomputed key 55b85023a81a1711cde385b9f28246e9df912778186c55fdcb1b9f607b4f625d (setting 0e21d433240e0554, points 624920f4931181bd, identity 4ec3a7578cbe6858; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.cosmic_shear_shear_tatt__7_4_4_4_-a9a8800e13d73986.npz recomputed key a9a8800e13d7398635493f2fefc1314dfb83ee572a13ece47db13846881c6209 (setting 0be4321aa9bd0312, points 624920f4931181bd, identity 66fcd291b7b80b88; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_2x2pt_2x2pt_nla__7_4_4_4_-ce614cc44f1d1e11.npz recomputed key ce614cc44f1d1e11c10d27440227d668d4a3ffb27097d563418283f989fe2ce4 (setting 480bf947004a6149, points 624920f4931181bd, identity 47b47417695fe31f; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_2x2pt_2x2pt_tatt__7_4_4_4_-ee69a188f9c5ac3d.npz recomputed key ee69a188f9c5ac3da6da35b28252bc83799ab1a962428d6b78a535503877b5b5 (setting 024d2d419932966e, points 624920f4931181bd, identity 19c58e0797fac13d; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_nla__7_4_4_4_-373960b387cc3324.npz recomputed key 373960b387cc3324a2aee800e5a8cb1ae00bd09327492880ef44bc4698422dee (setting 0c6b8cf51b433bfc, points 624920f4931181bd, identity 47b47417695fe31f; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/native_lsst_y1.combo_3x2pt_3x2pt_tatt__7_4_4_4_-1089d8a0146f847b.npz recomputed key 1089d8a0146f847bc75a5e0539fe8d3c601a9ec7d261676853ea1341c9b8869c (setting 8e43ca6eb14216d1, points 624920f4931181bd, identity 19c58e0797fac13d; no stored entry with this key)
+# largest delta chi2 over 25 eligible points of each likelihood; time = mean CosmoLike time per evaluation after one warm-up, 8 OpenMP threads, 1 BLAS thread
+# reference time per evaluation [s]: shear_nla 0.147278 shear_tatt 0.238550 2x2pt_nla 1.763371 2x2pt_tatt 2.290456 3x2pt_nla 2.059247 3x2pt_tatt 2.238734
+# postprocessing choice: the first eligible candidate (finer check passed, no control below the MCMC floor) of the selection order with delta chi2 < 0.2 at every eligible point of every likelihood; if none passes, the eligible candidate with the smallest largest delta chi2 over every likelihood (ties: the smaller largest-per-likelihood median, then the earlier candidate), with a warning; times are for information only
 # selection order, fewest galaxy-rule then shear-rule Gauss-Legendre nodes first: (0,1,1,1) (0,2,1,1) (0,4,1,1) (0,8,1,1) (0,1,2,2) (1,1,1,1) (0,4,2,2) (0,8,2,2) (0,16,2,2) (0,1,4,2) (0,2,4,2) (0,1,4,4) (1,1,2,2) (2,1,1,1) (3,1,1,1) (4,1,1,1) (5,1,1,1) (6,1,1,1) (7,1,1,1) (7,3,3,3)
 # MCMC floor, the largest MCMC control of the tested likelihoods (level as absolute value): (0,1,1,1); a candidate below it in any control is not eligible; passes = eligible (finer check passed, no control below the MCMC floor) and delta chi2 < 0.2 at every eligible point
 # integration_accuracy integration_accuracy_ss integration_accuracy_gs integration_accuracy_gg max_delta_chi2_shear_nla max_delta_chi2_shear_tatt max_delta_chi2_2x2pt_nla max_delta_chi2_2x2pt_tatt max_delta_chi2_3x2pt_nla max_delta_chi2_3x2pt_tatt time_s_shear_nla time_s_shear_tatt time_s_2x2pt_nla time_s_2x2pt_tatt time_s_3x2pt_nla time_s_3x2pt_tatt time_s_total passes selected
-0 1 1 1 3.21691 4.22681 0.00311552 0.0031144 3.43684 4.46072 0.0277905 0.0434125 0.108274 0.10044 0.0958007 0.109795 0.485513 0 0
-0 1 4 2 3.21691 4.22681 6.3839e-07 0.000849385 3.4349 4.4566 0.0262228 0.0383029 0.101457 0.180341 0.149904 0.156155 0.652383 0 0
-0 1 2 2 3.21691 4.22681 1.01792e-05 1.02416e-05 3.43448 4.45849 0.0271844 0.0346805 0.0977328 0.105311 0.106319 0.139727 0.510955 0 0
-0 1 4 4 3.21691 4.22681 4.28387e-07 0.00084924 3.4349 4.45659 0.0378701 0.044731 0.11488 0.122438 0.185017 0.136427 0.641363 0 0
-0 2 4 2 0.615755 0.629019 6.3839e-07 0.000849385 0.907115 0.920124 0.0278116 0.0360666 0.101361 0.110992 0.115274 0.139615 0.53112 0 0
-1 1 1 1 1.76612 1.79377 1.18715e-05 1.19343e-05 2.49762 2.52528 0.029327 0.0441923 0.101576 0.107056 0.166299 0.131836 0.580285 0 0
-1 1 2 2 1.76612 1.79377 1.14637e-06 0.000849756 2.49737 2.52504 0.0363633 0.0358017 0.114633 0.123346 0.132067 0.158935 0.601146 0 0
-2 1 1 1 0.579666 0.589297 4.2586e-07 0.000849288 0.854619 0.864325 0.0388479 0.0424698 0.125215 0.126626 0.182195 0.165216 0.680569 0 0
-3 1 1 1 1.8942e-05 2.08929e-05 1.52934e-07 1.55229e-07 2.49201e-05 2.51616e-05 0.0316223 0.0410317 0.150838 0.160084 0.197896 0.198123 0.779596 1 0
-0 4 2 2 0.000401461 0.000405211 1.01792e-05 1.02416e-05 0.000552455 0.000556204 0.0374013 0.0406611 0.112968 0.107282 0.128188 0.167797 0.594297 1 0
-0 8 2 2 8.82304e-06 9.19202e-06 1.01792e-05 1.02416e-05 2.26707e-05 2.31066e-05 0.0358399 0.0400861 0.100641 0.126573 0.123121 0.101352 0.527614 1 0
-0 16 2 2 2.82144e-06 2.90825e-06 1.01792e-05 1.02416e-05 1.70252e-05 1.72234e-05 0.037196 0.0577632 0.102623 0.118884 0.110743 0.204362 0.631572 1 0
-4 1 1 1 2.90085e-06 3.03723e-06 9.73872e-08 9.73654e-08 3.00471e-06 3.14378e-06 0.068592 0.0433425 0.236439 0.311711 0.192844 0.196016 1.04894 1 0
-5 1 1 1 3.38185e-07 3.49939e-07 1.06799e-08 1.06797e-08 3.49763e-07 3.61763e-07 0.0430352 0.0594463 0.321497 0.355574 0.406243 0.367294 1.55309 1 0
-6 1 1 1 4.45373e-06 4.59742e-06 1.59046e-07 1.59047e-07 4.60648e-06 4.74841e-06 0.0973497 0.0728521 0.601007 0.611758 0.623379 0.516319 2.52266 1 0
-7 1 1 1 3.2009e-08 4.89169e-08 3.17024e-13 3.42942e-13 3.56991e-08 5.40037e-08 0.101011 0.121233 0.969532 1.02214 0.964936 1.09673 4.27558 1 0
-7 3 3 3 1.58634e-08 1.59239e-08 4.42362e-14 4.40095e-14 1.98102e-08 1.98702e-08 0.20551 0.25803 2.48083 2.9334 2.69812 2.71114 11.287 1 0
-0 2 1 1 0.615755 0.629019 0.00311552 0.0031144 0.9081 0.921103 0.0307173 0.0360384 0.115623 0.11366 0.121671 0.111815 0.529525 0 0
-0 4 1 1 0.000401461 0.000405211 0.00311552 0.0031144 0.00352504 0.00352411 0.0381716 0.0360272 0.10172 0.102308 0.0929492 0.088503 0.459679 1 1
-0 8 1 1 8.82304e-06 9.19202e-06 0.00311552 0.0031144 0.00355776 0.00355622 0.0299755 0.0424508 0.0822705 0.114496 0.0938124 0.129384 0.492389 1 0
+0 1 1 1 3.17279 3.27288 0.00120253 0.00120226 4.50945 4.60926 0.0274252 0.042022 0.141655 0.112682 0.112119 0.144901 0.580805 0 0
+0 1 4 2 3.17279 3.27288 0.000101487 0.000101487 4.50195 4.60178 0.0274334 0.0347294 0.14439 0.146835 0.177157 0.213123 0.743667 0 0
+0 1 2 2 3.17279 3.27288 0.000505354 0.000505657 4.50164 4.60147 0.0272683 0.0343901 0.121701 0.102448 0.0945617 0.116779 0.497148 0 0
+0 1 4 4 3.17279 3.27288 0.000101498 0.000101498 4.50195 4.60178 0.0270019 0.0394799 0.158103 0.121724 0.212471 0.178942 0.737723 0 0
+0 2 4 2 12.4425 12.8322 0.000101487 0.000101487 15.3528 15.7402 0.02881 0.0359997 0.101129 0.104214 0.0974008 0.150507 0.51806 0 0
+1 1 1 1 34.5177 35.3354 0.000504379 0.000504683 41.2177 42.0297 0.0323488 0.0386663 0.138836 0.148895 0.149235 0.182148 0.690129 0 0
+1 1 2 2 34.5177 35.3354 0.000102103 0.000102103 41.2152 42.0272 0.0352199 0.0337288 0.119761 0.117434 0.111573 0.18521 0.602928 0 0
+2 1 1 1 8.52059 8.74632 0.000102375 0.000102375 10.3515 10.5756 0.0425592 0.0397233 0.114174 0.17851 0.131136 0.168496 0.674597 0 0
+3 1 1 1 0.000556408 0.000563226 5.55501e-05 3.86056e-07 0.000688799 0.000695641 0.0317085 0.0377577 0.174334 0.206895 0.203425 0.275495 0.929616 1 0
+0 4 2 2 0.0120366 0.0122109 0.000505354 0.000505657 0.0138996 0.0140724 0.0415854 0.0438118 0.151873 0.125369 0.164905 0.180212 0.707756 1 0
+0 8 2 2 0.000445242 0.000454198 0.000505354 0.000505657 0.000685153 0.000685762 0.0391778 0.0385908 0.091212 0.155862 0.12957 0.112434 0.566846 1 0
+0 16 2 2 1.87049e-05 1.88305e-05 0.000505354 0.000505657 0.000666274 0.000666517 0.0478928 0.0525819 0.0904604 0.136581 0.172684 0.124484 0.624683 1 0
+4 1 1 1 0.000109416 0.000110685 4.26991e-08 4.27003e-08 0.000132369 0.000133631 0.0330835 0.0431249 0.188966 0.467277 0.243662 0.194467 1.17058 1 0
+5 1 1 1 2.74244e-05 2.7609e-05 6.07193e-08 6.07192e-08 2.99242e-05 3.01068e-05 0.0402604 0.0643139 0.29333 0.342225 0.373123 0.361744 1.475 1 0
+6 1 1 1 2.31894e-06 2.33345e-06 3.90847e-08 3.90847e-08 2.7585e-06 2.77279e-06 0.0525794 0.0724358 0.569846 0.766241 0.487753 0.532145 2.481 1 0
+7 1 1 1 8.79791e-08 8.85218e-08 3.22797e-13 3.22723e-13 1.22796e-07 1.232e-07 0.0983392 0.120181 1.09622 0.983046 0.96596 1.0995 4.36325 1 0
+7 3 3 3 1.15599e-08 1.31878e-08 2.26782e-14 2.27033e-14 1.3104e-08 1.48654e-08 0.260421 0.344623 2.68651 2.63242 3.10215 2.74496 11.7711 1 0
+0 2 1 1 12.4425 12.8322 0.00120253 0.00120226 15.3475 15.7349 0.0284636 0.0505415 0.108645 0.117491 0.0937574 0.106425 0.505324 0 0
+0 4 1 1 0.0120366 0.0122109 0.00120253 0.00120226 0.0138851 0.0140578 0.0446954 0.0401645 0.106241 0.136553 0.132972 0.0886305 0.549256 1 1
+0 8 1 1 0.000445242 0.000454198 0.00120253 0.00120226 0.00189069 0.00189102 0.0352962 0.0600868 0.0811568 0.190344 0.110812 0.19301 0.670706 1 0
