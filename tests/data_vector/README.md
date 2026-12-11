@@ -1017,9 +1017,7 @@ $`\ell`$ and for broad redshift kernels. Below a multipole cap,
 FKEM method: it projects the linear power exactly with spherical Bessel
 functions and adds the remaining nonlinear correction in Limber.
 
-These checks do not test whether the non-Limber calculation is needed:
-at low multipoles it is. They test the cap and the calculation below
-it, in three tests:
+Three tests check the switch to Limber and the calculation below it:
 
 1. **The cap and the early exits**
    ([The non-Limber to Limber transition](#nonlimber_projection)): at the
