@@ -814,7 +814,11 @@ computed at the timed point.
 3×2pt N-random-models point with $`A_1^1=-3.99`$ (seed 191),
 against the high-controls level-10 local ×4 reference and checked
 against local ×8, with their full and CosmoLike costs relative to the
-reference.
+reference. A configuration passes only when it meets the 0.2 limit
+against both references.
+[Scores and timings](figures/accuracy_diagnostic/diagnostic.json) ·
+[Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
+[Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
 
 <img src="figures/accuracy_diagnostic/accuracy_cost.png" width="900" alt="LSST Y1 3×2pt N-random-models point with A_1^1 = −3.99: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 32 measured configurations">
 
@@ -823,17 +827,6 @@ setting gives $`\Delta\chi^2=3.52`$. The postprocessing setting of the
 native scan, level 0 with local multipliers (4, 1, 1), gives
 $`\Delta\chi^2=0.12`$ against both references and takes 95% less run
 time (99% less CosmoLike time) than the level-10 ×4 reference.
-
-In Figure 5, a configuration passes only when it meets the 0.2 limit
-against both references.
-[Scores and timings](figures/accuracy_diagnostic/diagnostic.json) ·
-[Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
-[Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
-
-The accuracy of the MCMC settings for w0wa dark energy has its own
-scripted test, in the section
-[The N-random-models check: w0waCDM](#lcdm_w0wa_accuracy)
-(`test_w0wa_accuracy.py`, first `--preflight`, then `--run`).
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
 
