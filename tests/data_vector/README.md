@@ -1116,9 +1116,9 @@ Two checks choose the cap and the early exits:
 - **Settings scan** (`nonlimber_settings_scan.py`). Every cap and
   tolerance row is scored against cap 800 with both exits off. The MCMC
   setting is chosen on the 25 focused points, the postprocessing setting
-  on the 50 broad points. The scan also reports the distance between
-  cap 600 and the cap-800 reference at every point; this stability
-  comparison is report-only.
+  on the 50 broad points. The scan also gives the distance between cap
+  600 and the cap-800 reference at every point, which shows that the
+  reference has converged.
 - **Joint refinement.** Integration level and cap are refined together,
   against level 7 with cap 400 and both exits off, at the 50 broad
   points and three boundary points near $`\Omega_m=0.475`$.
@@ -1141,14 +1141,22 @@ N-random-models points of Figure 3 and the three boundary points
 
 <img src="figures/nonlimber_tolerance_points.png" width="750" alt="LSST Y1: the N-random-models points and the three boundary points of the non-Limber tolerance checks">
 
-##### Results <a name="nonlimber_tolerance_results"></a>
+##### Finding the MCMC and postprocessing non-Limber settings <a name="nonlimber_tolerance_results"></a>
+
+The settings scan walks the candidates in a fixed order, cheapest
+first. The MCMC setting is the first candidate with
+$`\Delta\chi^2 < 0.2`$ at every focused point. The postprocessing
+setting is the first candidate at least as strict as the MCMC setting
+(cap no lower, tolerances no larger) with $`\Delta\chi^2 < 0.2`$ at
+every broad and held point.
 
 **Table 7.** The settings scan of the cap and the early exits. Each row
 is a candidate setting (cap `lmax_nonlimber`, early-exit tolerances of
 clustering, gg, and galaxy–galaxy lensing, gs), with its largest Δχ²
 against the reference, cap 800 with both early exits off. The MCMC
 setting is chosen on the 25 focused points and the postprocessing
-setting on the 50 broad and held points. The last two rows compare cap
+setting on the 50 broad and held points; the broad rows give, in
+parentheses, the number of points at or above 0.2. The last two rows compare cap
 600 with the cap-800 reference: their small distances show that the
 reference has converged.
 [Focused selection](figures/nonlimber_settings_scan_focused.txt) ·
@@ -1157,10 +1165,20 @@ reference has converged.
 | Setting | Points | Max $`\Delta\chi^2`$ |
 | --- | --- | ---: |
 | MCMC: cap 225, gg 0.001, gs 0.0002 | 25 focused | 0.014 |
-| MCMC: cap 225, gg 0.001, gs 0.0002 | 50 broad | 0.29 (report-only) |
-| Postprocessing: cap 225, gg 0.0002, gs 0.0002 | 50 broad | 0.11 |
+| MCMC: cap 225, gg 0.001, gs 0.0002 | 50 broad | 0.29 (1) |
+| Postprocessing: cap 225, gg 0.0002, gs 0.0002 | 50 broad | 0.11 (0) |
 | Cap 600, both exits off (stability) | 25 focused | 0.0006 |
 | Cap 600, both exits off (stability) | 50 broad | 0.012 |
+
+**Conclusion.** The MCMC setting (cap 225, early exits 10⁻³ for
+clustering and 2×10⁻⁴ for galaxy–galaxy lensing) passes every focused
+point (largest Δχ² = 0.014) and fails one of the 50 broad points
+(0.29). Tightening the clustering early exit to 2×10⁻⁴ brings every
+broad point below 0.2 (largest 0.11): that is the postprocessing
+setting. Cap 600 against cap 800 shows that the reference has
+converged.
+
+##### The joint refinement <a name="nonlimber_joint"></a>
 
 **Table 8.** The joint refinement: does the cap or the integration
 level dominate the error? Each row changes the cap, the global
@@ -1178,12 +1196,8 @@ settings of Table 5.
 | Level only: level 3, at cap 225 | 5.4×10⁻⁴ | 3.2×10⁻³ |
 | Level only: level 3, at cap 400 | 5.4×10⁻⁴ | 3.2×10⁻³ |
 
-**Conclusion.** The shipped MCMC setting (cap 225, gg 0.001, gs 0.0002)
-passes the focused points (largest Δχ² = 0.014), and cap 800 is a
-converged reference; its 50 broad points reach 0.29 at the MCMC
-setting, report-only (Table 7). Almost
-all of the joint-refinement difference comes from the cap, not the
-integration level. The most sensitive boundary point ($`n_s=1.0399`$)
+**Conclusion.** Almost all of the joint-refinement difference comes
+from the cap, not the integration level. The most sensitive boundary point ($`n_s=1.0399`$)
 stays at 0.16–0.17 against caps 400, 500 and 600, and reaches 0.19 at
 cap 600 with doubled radial sampling: close to the 0.2 limit, so a tail
 inference there may need postprocessing.
