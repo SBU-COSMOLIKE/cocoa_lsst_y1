@@ -36,7 +36,8 @@ it. The reference physics choices:
   box. EuclidEmulator2's narrower simulation box applies only to examples
   that use EuclidEmulator2.
 - Real-space galaxy clustering and galaxy–galaxy lensing use a non-Limber
-  cap of 225. Ordinary predictions use 0.0001 for both early-exit tolerances.
+  cap of 225. Ordinary predictions use the class-yaml early-exit tolerances,
+  0.001 for clustering (gg) and 0.0002 for galaxy–galaxy lensing (gs).
   Every Fisher stencil uses the same cap and zero for both tolerances.
 
 ## Files an agent needs
