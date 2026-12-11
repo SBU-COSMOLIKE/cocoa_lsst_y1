@@ -593,8 +593,7 @@ refined prediction; every one changes at once.
 **Table 3.** The MCMC settings of the baseline copies, the reference and
 the finer reference. The finer reference raises only the integration
 multipliers; the reference's distance from it checks that the reference
-has converged. The N-random-models check scores against the
-reference settings with integration multipliers 1.
+has converged.
 [Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
 
 | Setting | MCMC value | Reference | Finer reference |
@@ -641,7 +640,8 @@ Records are saved at
 [Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
 [Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
 
-**Figure 4.** Distances of the 3×2pt MCMC predictions. 
+**Figure 4.** $`\Delta\chi^2`$ of the 3×2pt MCMC predictions at the
+focused, broad and held points.
 The bottom-right panel shows why broad points fail: the clustering
 signal grows as $`A_s b_i^2`$ while the covariance stays at its fiducial
 value, so a numerical error that is a fixed fraction of the signal gives
