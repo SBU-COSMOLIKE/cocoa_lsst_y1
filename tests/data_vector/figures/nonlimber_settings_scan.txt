@@ -1,39 +1,126 @@
 # Non-Limber settings scan: lsst_y1 example2 (real space): errors at the broad points and the postprocessing setting
 # the MCMC setting is chosen on the focused points (--bank focused), not here; this scan reports broad-point errors and chooses the postprocessing setting among the rows at least as strict as the example's
 # script: tests/data_vector/nonlimber_settings_scan.py
-# configuration: EXAMPLE_EVALUATE2.yaml, the N-random-models example as that check evaluates it
+# configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml, the N-random-models example as that check evaluates it
 # points: tests/nmodels_points_example2.npz (sha256 71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c), 50 points: 25 drawn, 25 held
 # CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0, N_eff applied 3.046
 # likelihood before the trial setters: accuracyboost 1, integration_accuracy 0, nonlimber_accuracyboost 1.0, adopt_limber_gg 0, adopt_limber_gs 0, nonlimber_lowrank_gg 0, lmax_nonlimber 225, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_gg 0.001
-# threads: 8 OpenMP per process, 2 process(es)
+# threads: 5 OpenMP per process, 1 process(es)
 # reference: lmax_nonlimber 800, tolerances (gs, gg) = (0, 0), the exit off
 # delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '>= 0.2' counts the points at or above 0.2
 # time: one cosmolike data-vector computation after a table refresh, mean +- standard error over the 50 points; reported only, the selection does not read it
 # eligible: cap >= 225, tol gg <= 0.001, tol gs <= 0.0002 (at least as strict as the Lambda-CDM example)
 # selection order of the eligible rows, cheapest first, as (cap, tol gg, tol gs): (225, 0.001, 0.0002), (225, 0.0005, 0.0001), (225, 0.0002, 0.0002), (225, 0.0001, 0.0001), (225, 0.001, 0), (225, 0.0005, 0), (225, 0.0001, 0), (225, 0, 0.0001), (225, 0, 0), (300, 0, 0), (400, 0, 0), (600, 0, 0), (800, 0, 0)
+# setting likelihood lsst_y1.combo_3x2pt path = './external_modules/data/lsst_y1'
+# setting likelihood lsst_y1.combo_3x2pt data_file = 'lsst_y1_M1_GGL0.05.dataset'
+# setting likelihood lsst_y1.combo_3x2pt accuracyboost = 1
+# setting likelihood lsst_y1.combo_3x2pt internal_accuracyboost = 1.0
+# setting likelihood lsst_y1.combo_3x2pt nonlimber_accuracyboost = 1.0
+# setting likelihood lsst_y1.combo_3x2pt nonlimber_zmax = 4.5
+# setting likelihood lsst_y1.combo_3x2pt pk_z_refinement = 1
+# setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gg = 0.001
+# setting likelihood lsst_y1.combo_3x2pt nonlimber_tolerance_gs = 0.0002
+# setting likelihood lsst_y1.combo_3x2pt lmax_nonlimber = 225
+# setting likelihood lsst_y1.combo_3x2pt integration_accuracy = 0
+# setting likelihood lsst_y1.combo_3x2pt integration_accuracy_ss = 1.0
+# setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gs = 1.0
+# setting likelihood lsst_y1.combo_3x2pt integration_accuracy_gg = 1.0
+# setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima = 0
+# setting likelihood lsst_y1.combo_3x2pt photoz_histogram_akima_factor = 3
+# setting likelihood lsst_y1.combo_3x2pt photoz_interpolation_type = 0
+# setting likelihood lsst_y1.combo_3x2pt photoz_zmid_convention = 0
+# setting likelihood lsst_y1.combo_3x2pt adopt_limber_gs = 0
+# setting likelihood lsst_y1.combo_3x2pt adopt_limber_gg = 0
+# setting likelihood lsst_y1.combo_3x2pt include_HOD_GX = 0
+# setting likelihood lsst_y1.combo_3x2pt include_halo_IA = 0
+# setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_gg = 0
+# setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_rank = 5
+# setting likelihood lsst_y1.combo_3x2pt nonlimber_lowrank_lmax = 200
+# setting likelihood lsst_y1.combo_3x2pt lmax = 65000
+# setting likelihood lsst_y1.combo_3x2pt kmax_boltzmann = 5.0
+# setting likelihood lsst_y1.combo_3x2pt growth_k = 0.05
+# setting likelihood lsst_y1.combo_3x2pt speed = 1
+# setting likelihood lsst_y1.combo_3x2pt use_emulator = 0
+# setting likelihood lsst_y1.combo_3x2pt debug = False
+# setting likelihood lsst_y1.combo_3x2pt non_linear_emul = 2
+# setting likelihood lsst_y1.combo_3x2pt external_nz_modeling = 0
+# setting likelihood lsst_y1.combo_3x2pt IA_redshift_evolution = 3
+# setting likelihood lsst_y1.combo_3x2pt IA_model = 0
+# setting likelihood lsst_y1.combo_3x2pt IA_code = 0
+# setting likelihood lsst_y1.combo_3x2pt bias_model = [0, 0, 0, 1, 0, 0]
+# setting likelihood lsst_y1.combo_3x2pt use_baryon_pca = False
+# setting likelihood lsst_y1.combo_3x2pt add_baryons_on_dv = False
+# setting likelihood lsst_y1.combo_3x2pt which_bsims_add_on_dv = 'antilles-2'
+# setting likelihood lsst_y1.combo_3x2pt create_baryon_pca = False
+# setting likelihood lsst_y1.combo_3x2pt baryon_pca_select_sims = 'antilles-2-99/antilles-101-378/antilles-380-400'
+# setting likelihood lsst_y1.combo_3x2pt filename_baryon_pca = './projects/lsst_y1/chains/pca.txt'
+# setting likelihood lsst_y1.combo_3x2pt external_baryon_suppression = False
+# setting likelihood lsst_y1.combo_3x2pt print_datavector = False
+# setting likelihood lsst_y1.combo_3x2pt print_datavector_file = './projects/lsst_y1/chains/theory.modelvector'
+# setting likelihood lsst_y1.combo_3x2pt params = {'LSST_DZ_L1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^1'}, 'LSST_DZ_L2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^2'}, 'LSST_DZ_L3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^3'}, 'LSST_DZ_L4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^4'}, 'LSST_DZ_L5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': '\\Delta z_\\mathrm{l,LSST}^5'}, 'LSST_B1_1': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.24, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^1'}, 'LSST_B1_2': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.36, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^2'}, 'LSST_B1_3': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.47, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^3'}, 'LSST_B1_4': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.6, 'scale': 0.15}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^4'}, 'LSST_B1_5': {'prior': {'min': 0.8, 'max': 3}, 'ref': {'dist': 'norm', 'loc': 1.76, 'scale': 0.1}, 'proposal': 0.1, 'latex': 'b_\\mathrm{1-LSST}^5'}, 'LSST_B2_1': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^1'}, 'LSST_B2_2': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^2'}, 'LSST_B2_3': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^3'}, 'LSST_B2_4': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^4'}, 'LSST_B2_5': {'value': 0.0, 'latex': 'b_\\mathrm{2-LSST}^5'}, 'LSST_BMAG_1': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^1'}, 'LSST_BMAG_2': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^2'}, 'LSST_BMAG_3': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^3'}, 'LSST_BMAG_4': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^4'}, 'LSST_BMAG_5': {'value': 0.0, 'latex': 'b_\\mathrm{BMAG-LSST}^5'}, 'LSST_B3NL_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_B3NL_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_B3NL_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_B3NL_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_B3NL_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_BK_1': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^1'}, 'LSST_BK_2': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^2'}, 'LSST_BK_3': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^3'}, 'LSST_BK_4': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^4'}, 'LSST_BK_5': {'value': 0.0, 'latex': 'b_\\mathrm{B3NL-LSST}^5'}, 'LSST_PM1': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^1'}, 'LSST_PM2': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^2'}, 'LSST_PM3': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^3'}, 'LSST_PM4': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^4'}, 'LSST_PM5': {'value': 0.0, 'latex': 'PM_\\mathrm{LSST}^5'}, 'LSST_DZ_S1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^1'}, 'LSST_DZ_S2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^2'}, 'LSST_DZ_S3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^3'}, 'LSST_DZ_S4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^4'}, 'LSST_DZ_S5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.002}, 'proposal': 0.002, 'latex': '\\Delta z_\\mathrm{s,LSST}^5'}, 'LSST_A1_1': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': 0.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^1'}, 'LSST_A1_2': {'prior': {'min': -5, 'max': 5}, 'ref': {'dist': 'norm', 'loc': -1.7, 'scale': 0.5}, 'proposal': 0.5, 'latex': 'A_\\mathrm{1-IA,LSST}^2'}, 'LSST_A1_3': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^3'}, 'LSST_A1_4': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^4'}, 'LSST_A1_5': {'value': 0, 'latex': 'A_\\mathrm{1-IA,LSST}^5'}, 'LSST_A2_1': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^1'}, 'LSST_A2_2': {'value': 0.0, 'latex': 'A_\\mathrm{2-IA,LSST}^2'}, 'LSST_A2_3': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^3'}, 'LSST_A2_4': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^4'}, 'LSST_A2_5': {'value': 0, 'latex': 'A_\\mathrm{2-IA,LSST}^5'}, 'LSST_BTA_1': {'value': 0.0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^1'}, 'LSST_BTA_2': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^2'}, 'LSST_BTA_3': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^3'}, 'LSST_BTA_4': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^4'}, 'LSST_BTA_5': {'value': 0, 'latex': 'A_\\mathrm{BTA-IA,LSST}^5'}, 'LSST_M1': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^1'}, 'LSST_M2': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^2'}, 'LSST_M3': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^3'}, 'LSST_M4': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^4'}, 'LSST_M5': {'prior': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'ref': {'dist': 'norm', 'loc': 0.0, 'scale': 0.005}, 'proposal': 0.005, 'latex': 'm_\\mathrm{LSST}^5'}, 'LSST_BARYON_Q1': {'value': 0.0, 'latex': 'Q1_\\mathrm{LSST}^1'}, 'LSST_BARYON_Q2': {'value': 0.0, 'latex': 'Q2_\\mathrm{LSST}^2'}, 'LSST_BARYON_Q3': {'value': 0.0, 'latex': 'Q3_\\mathrm{LSST}^3'}, 'LSST_BARYON_Q4': {'value': 0.0, 'latex': 'Q4_\\mathrm{LSST}^4'}}
+# setting likelihood lsst_y1.combo_3x2pt type = []
+# setting likelihood lsst_y1.combo_3x2pt stop_at_error = False
+# setting likelihood lsst_y1.combo_3x2pt version = None
+# setting theory camb version = None
+# setting theory camb path = './external_modules/code/CAMB'
+# setting theory camb speed = 0.3
+# setting theory camb stop_at_error = True
+# setting theory camb ignore_obsolete = False
+# setting theory camb use_renames = True
+# setting theory camb external_primordial_pk = False
+# setting theory camb use_non_linear_ratio = False
+# setting theory camb renames = {'omegabh2': 'ombh2', 'omegach2': 'omch2', 'omegal': 'omega_de', 'omegak': 'omk', 'yhe': 'YHe', 'yheused': 'YHe', 'YpBBN': 'Y_p', 'omegan2': 'omnuh2'}
+# setting theory camb extra_args halofit_version = 'mead2020'
+# setting theory camb extra_args AccuracyBoost = 1.05
+# setting theory camb extra_args lens_potential_accuracy = 1.0
+# setting theory camb extra_args kmax = 10.0
+# setting theory camb extra_args k_per_logint = 10
+# setting theory camb extra_args nnu = 3.046
+# setting theory camb extra_args standard_neutrino_neff = 3.046
+# setting theory camb extra_args num_massive_neutrinos = 1
+# setting theory camb extra_args dark_energy_model = 'ppf'
+# setting theory camb extra_args accurate_massive_neutrino_transfers = False
+# setting theory camb extra_args neutrino_hierarchy = 'degenerate'
+# setting theory camb extra_args MassiveNuMethod = 'Nu_best'
+# setting theory camb extra_args meffsterile = 0.0
+# setting theory camb extra_args TCMB = 2.7255
+# setting theory camb extra_args bbn_predictor = 'PRIMAT_Yp_DH_ErrorMC_2021.dat'
+# setting theory camb extra_args Alens = 1.0
+# setting theory camb extra_args omk = 0.0
+# setting theory camb extra_args recombination_model = 'Recfast'
+# setting theory camb extra_args reionization_model = 'TanhReionization'
+# setting theory camb extra_args non_linear_model = 'Halofit'
+# setting theory camb extra_args initial_power_model = 'InitialPowerLaw'
+# setting theory camb extra_args lSampleBoost = 1.0
+# setting theory camb extra_args lAccuracyBoost = 1.0
+# setting theory camb extra_args DoLateRadTruncation = True
+# setting theory camb extra_args lens_margin = 150
+# setting theory camb extra_args k_eta_fac = 2.5
+# setting theory camb extra_args lens_k_eta_reference = 18000.0
 
 | cap | tol gs | tol gg | tol in use gg/gs | held: max / median / >= 0.2 | drawn: max / median / >= 0.2 | all: max | time [ms] | passes | note |
 |---|---|---|---|---|---|---|---|---|---|
-| 225 | 0 | 0 | 0/0 | 0.0144 / 0.0039 / 0 of 25 | 0.0478 / 0.00925 / 0 of 25 | 0.0478 | 139.9 +- 15.7 | yes |  |
-| 300 | 0 | 0 | 0/0 | 0.00346 / 0.00108 / 0 of 25 | 0.0335 / 0.00411 / 0 of 25 | 0.0335 | 140.9 +- 10.3 | yes |  |
-| 400 | 0 | 0 | 0/0 | 0.000826 / 0.000344 / 0 of 25 | 0.00627 / 0.000605 / 0 of 25 | 0.00627 | 153.6 +- 2.8 | yes |  |
-| 600 | 0 | 0 | 0/0 | 0.000344 / 5.85e-05 / 0 of 25 | 0.0116 / 0.000307 / 0 of 25 | 0.0116 | 246.6 +- 14.3 | yes |  |
-| 800 | 0 | 0 | 0/0 | 0 / 0 / 0 of 25 | 0 / 0 / 0 of 25 | 0 | 271.1 +- 5.3 | yes | reference |
-| 225 | 0 | 0.001 | 0.001/0 | 0.0294 / 0.0112 / 0 of 25 | 0.314 / 0.0272 / 1 of 25 | 0.314 | 97.9 +- 1.3 | no |  |
-| 225 | 0 | 0.0005 | 0.0005/0 | 0.0194 / 0.00967 / 0 of 25 | 0.23 / 0.0237 / 1 of 25 | 0.23 | 106.0 +- 7.3 | no |  |
-| 225 | 0 | 0.0001 | 0.0001/0 | 0.0148 / 0.00693 / 0 of 25 | 0.103 / 0.0168 / 0 of 25 | 0.103 | 114.8 +- 8.8 | yes |  |
-| 225 | 0.001 | 0 | 0/0.001 | 0.0575 / 0.0233 / 0 of 25 | 0.188 / 0.0329 / 0 of 25 | 0.188 | 116.5 +- 9.7 | yes | looser than the example, not eligible |
-| 225 | 0.0005 | 0 | 0/0.0005 | 0.0543 / 0.0169 / 0 of 25 | 0.0911 / 0.0207 / 0 of 25 | 0.0911 | 118.4 +- 9.2 | yes | looser than the example, not eligible |
-| 225 | 0.0001 | 0 | 0/0.0001 | 0.0345 / 0.00967 / 0 of 25 | 0.0608 / 0.015 / 0 of 25 | 0.0608 | 116.5 +- 8.0 | yes |  |
-| 225 | 0.0005 | 0.0005 | 0.0005/0.0005 | 0.0592 / 0.0207 / 0 of 25 | 0.239 / 0.0356 / 1 of 25 | 0.239 | 107.7 +- 8.6 | no | looser than the example, not eligible |
-| 225 | 0.0002 | 0.0002 | 0.0002/0.0002 | 0.0373 / 0.0129 / 0 of 25 | 0.112 / 0.024 / 0 of 25 | 0.112 | 113.9 +- 11.1 | yes | selected for postprocessing |
-| 225 | 0.0001 | 0.0001 | 0.0001/0.0001 | 0.0347 / 0.0114 / 0 of 25 | 0.0986 / 0.0201 / 0 of 25 | 0.0986 | 100.5 +- 1.3 | yes |  |
-| 225 | 0.0002 | 0.001 | 0.001/0.0002 | 0.05 / 0.0167 / 0 of 25 | 0.29 / 0.0343 / 1 of 25 | 0.29 | 118.9 +- 12.8 | no |  |
-| 225 | 0.0001 | 0.0005 | 0.0005/0.0001 | 0.0384 / 0.0129 / 0 of 25 | 0.212 / 0.0326 / 1 of 25 | 0.212 | 101.0 +- 5.4 | no |  |
+| 225 | 0 | 0 | 0/0 | 0.0144 / 0.0039 / 0 of 25 | 0.0478 / 0.00925 / 0 of 25 | 0.0478 | 76.5 +- 0.3 | yes |  |
+| 300 | 0 | 0 | 0/0 | 0.00346 / 0.00108 / 0 of 25 | 0.0335 / 0.00411 / 0 of 25 | 0.0335 | 90.0 +- 1.2 | yes |  |
+| 400 | 0 | 0 | 0/0 | 0.000826 / 0.000344 / 0 of 25 | 0.00627 / 0.000605 / 0 of 25 | 0.00627 | 106.3 +- 0.5 | yes |  |
+| 600 | 0 | 0 | 0/0 | 0.000344 / 5.85e-05 / 0 of 25 | 0.0116 / 0.000307 / 0 of 25 | 0.0116 | 141.7 +- 0.7 | yes |  |
+| 800 | 0 | 0 | 0/0 | 0 / 0 / 0 of 25 | 0 / 0 / 0 of 25 | 0 | 177.6 +- 0.9 | yes | reference |
+| 225 | 0 | 0.001 | 0.001/0 | 0.0294 / 0.0112 / 0 of 25 | 0.314 / 0.0272 / 1 of 25 | 0.314 | 74.2 +- 0.4 | no |  |
+| 225 | 0 | 0.0005 | 0.0005/0 | 0.0194 / 0.00967 / 0 of 25 | 0.23 / 0.0237 / 1 of 25 | 0.23 | 73.4 +- 0.4 | no |  |
+| 225 | 0 | 0.0001 | 0.0001/0 | 0.0148 / 0.00693 / 0 of 25 | 0.103 / 0.0168 / 0 of 25 | 0.103 | 75.1 +- 0.3 | yes |  |
+| 225 | 0.001 | 0 | 0/0.001 | 0.0575 / 0.0233 / 0 of 25 | 0.188 / 0.0329 / 0 of 25 | 0.188 | 76.1 +- 0.3 | yes | looser than the example, not eligible |
+| 225 | 0.0005 | 0 | 0/0.0005 | 0.0543 / 0.0169 / 0 of 25 | 0.0911 / 0.0207 / 0 of 25 | 0.0911 | 76.1 +- 0.3 | yes | looser than the example, not eligible |
+| 225 | 0.0001 | 0 | 0/0.0001 | 0.0345 / 0.00967 / 0 of 25 | 0.0608 / 0.015 / 0 of 25 | 0.0608 | 77.4 +- 0.4 | yes |  |
+| 225 | 0.0005 | 0.0005 | 0.0005/0.0005 | 0.0592 / 0.0207 / 0 of 25 | 0.239 / 0.0356 / 1 of 25 | 0.239 | 72.2 +- 0.4 | no | looser than the example, not eligible |
+| 225 | 0.0002 | 0.0002 | 0.0002/0.0002 | 0.0373 / 0.0129 / 0 of 25 | 0.112 / 0.024 / 0 of 25 | 0.112 | 73.7 +- 0.4 | yes | selected for postprocessing |
+| 225 | 0.0001 | 0.0001 | 0.0001/0.0001 | 0.0347 / 0.0114 / 0 of 25 | 0.0986 / 0.0201 / 0 of 25 | 0.0986 | 74.8 +- 0.5 | yes |  |
+| 225 | 0.0002 | 0.001 | 0.001/0.0002 | 0.05 / 0.0167 / 0 of 25 | 0.29 / 0.0343 / 1 of 25 | 0.29 | 71.4 +- 0.4 | no |  |
+| 225 | 0.0001 | 0.0005 | 0.0005/0.0001 | 0.0384 / 0.0129 / 0 of 25 | 0.212 / 0.0326 / 1 of 25 | 0.212 | 73.0 +- 0.6 | no |  |
 
-# rule: walk the selection order of the eligible rows and select the first with delta chi2 < 0.2 at every one of the 50 points; when none passes, select the eligible row with the smallest median delta chi2 over the points (a tie goes to the earlier row of the order) and warn
+# rule: walk the selection order of the eligible rows and select the first with delta chi2 < 0.2 at every one of the 50 points; when none passes, select the eligible row with the smallest largest delta chi2 over the points (a tie goes to the smaller median, then to the earlier row of the order) and warn
 # selected postprocessing setting: lmax_nonlimber 225, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_gg 0.0002
-# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_settings_scan_example2_lsst_y1.combo_3x2pt_referen-487502a72558ebd9.npz recomputed key 487502a72558ebd92ebf1ee7177b3093f0e532a6d1e5232faa5cc57608480c7b (setting ad4985a51b3f94e3, points 02d8dd2ff8811b3d, identity ff6afea6594381cf; no stored entry with this key)
-# Lambda-CDM example, the shipped MCMC setting (likelihood/combo_3x2pt.yaml + EXAMPLE_EVALUATE2.yaml): lmax_nonlimber 225, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_gg 0.001
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_settings_scan_example2_lsst_y1.combo_3x2pt_referen-00fbaa41072c867f.npz recomputed key 00fbaa41072c867fd1489e4263d4d6add8e2c45f0eb201b7bc4fe2425028e96c (setting ad4985a51b3f94e3, points 02d8dd2ff8811b3d, identity 0d520a9da76568e9; nonlimber_settings_scan_example2_lsst_y1.combo_3x2pt_referen-487502a72558ebd9.npz was computed with other sources and this step runs no row check)
+# Lambda-CDM example, the shipped MCMC setting (likelihood/combo_3x2pt.yaml + tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml): lmax_nonlimber 225, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_gg 0.001
 # Lambda-CDM example setting: maximum delta chi2 0.29 over the 50 broad points against cap 800 with both exits off
-# reference stability: cap 600 against the reference cap 800 (both exits off): maximum delta chi2 0.01159 over the 50 points, median 8.466e-05; limit 0.02 at every point: passed
+# reference stability: cap 600 against the reference cap 800 (both exits off): maximum delta chi2 0.01159 over the 50 points, median 8.466e-05
+# reference stability: delta chi2 per point (h = held): 0.0001868 0.0001232h 0.0001244 2.566e-05h 8.607e-05 2.351e-05h 0.00146 1.918e-05h 3.143e-05 4.486e-05h 0.0008186 5.849e-05h 2.569e-05 7.659e-05h 3.702e-05 4.158e-05h 0.0004275 6.975e-05h 0.00073 3.201e-05h 0.0004374 8.324e-05h 0.0001574 7.061e-05h 2.169e-06 3.853e-05h 0.0003855 3.508e-05h 0.0001492 0.0001989h 0.000934 2.154e-05h 0.004737 3.429e-05h 0.003521 0.0003444h 1.85e-05 0.0002711h 0.0002066 6.249e-05h 0.0003071 3.258e-05h 0.01036 4.98e-05h 0.0005091 6.557e-05h 0.01159 8.109e-05h 0.0001806 0.0001203h
