@@ -2407,14 +2407,14 @@ relative to the previous row, over the three targets.
 
 **Table 19.** The FoM ladder. The bold row is the Fisher setting.
 
-| Native global boost | Integration level | CAMB | Shear, largest FoM change | 3×2pt, largest FoM change |
+| CosmoLike `accuracyboost` | Integration level | CAMB | Shear, largest FoM change | 3×2pt, largest FoM change |
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 0 | 1.05/10 | — | — |
 | **2** | **4** | **2/50** | **8.7×10⁻³%** | **0.045%** |
 | 3 | 5 | 3/75 | 3.1×10⁻³% | 3.5×10⁻³% |
 | 4 | 6 | 4/100 | 4.5×10⁻⁴% | 2.0×10⁻⁴% |
 
-Both probes select **native boost 2, integration level 4** for
+Both probes select **`accuracyboost` 2, integration level 4** for
 forecasts. The next two rows change every estimated FoM by less than
 1%. A column here is the derivative of the data vector with respect to
 one parameter. The shear check refines seven of its 14 numerical
