@@ -852,8 +852,22 @@ Before changing a setting of this check or regenerating its
 references, read the appendix section
 [FAQ: Where does the N-random-models check read its settings?](#nmodels_settings).
 
-Use the activated `Cocoa/` directory and the thread settings in
-[Running the tests](#run_tests).
+Run every command from the `Cocoa/` folder with Cocoa activated
+(`source start_cocoa.sh`), four OpenMP threads and one BLAS thread:
+
+- Linux
+
+      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+        OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
+        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+        NUMEXPR_NUM_THREADS=1
+
+- macOS (arm)
+
+      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+        OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
+        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+        NUMEXPR_NUM_THREADS=1
 
 **Step :one:**: Compare predictions at the MCMC settings with the saved
 vectors.
@@ -929,13 +943,10 @@ Every level in $`[-126,126]`$ must be accepted; $`\pm127`$ must stop
 with `must be in [-126, 126]`. Each level runs in its own process, so a
 crash for another reason fails the check.
 
-**Run the complete postprocessing search** (the section
+**Run the complete postprocessing search** with the threads set above (the section
 [Finding the complete postprocessing settings](#accuracy_cost)).
 
-**Step :one:**: Set four OpenMP threads and one BLAS thread (Step :two:
-of [Running the tests](#run_tests)).
-
-**Step :two:**: Measure every configuration at seed 191, against the
+**Step :one:**: Measure every configuration at seed 191, against the
 high controls of Table 3 with multipliers ×1, into a new folder. To
 list the configurations first, use `--dry-run` without `--output`.
 
@@ -946,7 +957,7 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --output /tmp/lsst_accuracy_seed191_base
 ```
 
-**Step :three:**: Rescore them against the ×4 reference, checked against
+**Step :two:**: Rescore them against the ×4 reference, checked against
 ×8; only these two references are evaluated.
 
 ```bash
@@ -956,7 +967,7 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --output /tmp/lsst_accuracy_seed191_refined
 ```
 
-**Step :four:**: Print the table of the search from its record, without
+**Step :three:**: Print the table of the search from its record, without
 evaluating a model.
 
 ```bash
