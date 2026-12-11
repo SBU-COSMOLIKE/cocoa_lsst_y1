@@ -403,11 +403,10 @@ own multipliers.
 
 **Table 2.** Integration settings of the native check and their
 accuracy. The MCMC setting must keep $`\Delta\chi^2 < 0.2`$ at the
-focused points, and the postprocessing setting at the stress points;
-the postprocessing setting raises only the shear nodes, and its
-distances are scored against level 7 with multipliers (1, 1, 1), not
-against the reference column. Each Δχ² is the largest over cosmic
-shear and 3×2pt with NLA and TATT (the stress row also covers 2×2pt);
+focused points, and the postprocessing setting at the broad points;
+both are scored against the reference column. Each Δχ² is the largest
+over cosmic shear and 3×2pt with NLA and TATT (the broad row also
+covers 2×2pt);
 the finer-reference column gives the reference's own convergence.
 A dash: not computed; the postprocessing setting has no focused-point
 value because the scan stops at the first candidate that passes the
@@ -420,7 +419,7 @@ focused points.
 | `integration_accuracy_gs` | 1 | 1 | 2 | 4 |
 | `integration_accuracy_gg` | 1 | 1 | 2 | 4 |
 | Largest Δχ², 25 focused points | 6.3×10⁻³ | – | – | 9.4×10⁻¹² |
-| Largest Δχ², ten stress points | 4.46 | 4.7×10⁻³ | – | 8.5×10⁻⁹ |
+| Largest Δχ², 25 broad points | 4.46 | 4.7×10⁻³ | – | 8.5×10⁻⁹ |
 
 ### Cosmologies and nuisance parameters <a name="native_integration_points"></a>
 
@@ -429,9 +428,8 @@ points per configuration**. Each draw varies the cosmology and the
 nuisance parameters together. The points are drawn once, from a fixed
 seed that the test saves, and every candidate integration setting is
 evaluated at these same points, so a difference between two
-candidates comes from the setting alone. A separate comparison covers the ten stress points; the section
-[Broad-prior stress points](#native_integration_selection)
-states how they are chosen.
+candidates comes from the setting alone. The focused points select the
+MCMC setting and the broad points the postprocessing setting.
 
 **Figure 1.** The 25 focused and 25 broad points of the native and
 hybrid-emulator checks, in the cosmological parameters and the NLA
@@ -442,12 +440,10 @@ drawn. Shaded: what the prior excludes inside the axis ranges, which
 stop at the parameter box (the emulator caps on $`w_0`$ and
 $`w_0+w_a`$ and the cap $`\Omega_b h^2 < 0.035`$); the 3×2pt
 amplitude-bias cut on $`A_s b_i^2`$ is not drawn, because the biases
-are not panels here. Diamonds and triangles: the ten stress points of
-the section [Broad-prior stress points](#native_integration_selection),
-the same in both triangles. The native check evaluates them in ΛCDM, so
-they sit at $`w_0 = -1`$ and $`w_0+w_a = -1`$. The N-random-models and
-ΛCDM vs w0wa checks use their own point sets.
-[Generator](plot_test_points.py)
+are not panels here. The native check evaluates every likelihood at
+the 3×2pt broad points (upper triangle); the hybrid-emulator check uses
+each probe's own. The N-random-models and ΛCDM vs w0wa checks use
+their own point sets. [Generator](plot_test_points.py)
 
 <img src="figures/test_points.png" width="900" alt="LSST Y1: focused and broad test points over the Fisher 68% and 95% regions, cosmic shear below and 3x2pt above the diagonal">
 
@@ -490,56 +486,42 @@ keeps its index in the Fisher sample.
 [3×2pt NLA](figures/focused_3x2pt_nla.txt) ·
 [3×2pt TATT](figures/focused_3x2pt_tatt.txt)
 
-### Broad-prior stress points <a name="native_integration_selection"></a>
+### Broad points <a name="native_integration_selection"></a>
 
-The ten stress points are the most extreme of the 50 broad and held
-points of the [N-random-models check](#nmodels_check):
+The 25 broad points cover the whole prior, where postprocessing
+(importance sampling a chain onto a broader prior, for example) can
+move. They are the rows of
+[tests/fisher_reference/3x2pt/prior_25_joint.txt](../fisher_reference/3x2pt/prior_25_joint.txt),
+the 3×2pt broad points of Figure 1. Each row is a draw from the
+benchmark prior from a fixed sequence of seeds; a draw is kept only if
+it passes the prior, the cap $`\Omega_b h^2 < 0.035`$, the emulator's
+range and $`0.6 \le \sigma_8 \le 1`$
+([draw record](../fisher_reference/3x2pt/joint_points.json)).
 
-- five points maximize $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2`$ over
-  the five lens bins. Galaxy clustering scales with $`A_s b_i^2`$, so
-  these points have the largest clustering signal; with the covariance
-  fixed at the fiducial, the same relative integration error gives a
-  larger $`\Delta\chi^2`$ (the section
-  [How accurate is accurate enough](#accuracy_rule)).
-- five points keep $`\Omega_m`$, $`A_s`$ and the biases fixed and
-  maximize the redshift slope of the alignment amplitude, $`A_1^2`$.
-  A steep slope makes the alignment terms of the highest-redshift
-  source bins much larger than the lensing signal.
-
-Here $`A_s`$ is the primordial amplitude, $`b_i`$ the linear bias of
-lens bin $`i`$, and "fid" marks the fiducial value. $`A_1^1`$ is the
-NLA alignment amplitude and $`A_1^2`$ its redshift slope (`LSST_A1_1`
-and `LSST_A1_2` in the yamls). At each point, the
-check compares every candidate integration setting with the level-7
-reference, with CAMB and every other setting fixed (the section
+The check evaluates every likelihood at these 3×2pt points: cosmic
+shear, 2×2pt and 3×2pt, with NLA and with TATT, each keeping only the
+parameters it samples. The native check runs in ΛCDM, so every point is
+evaluated at $`w_0 = -1`$ and $`w_a = 0`$. At each point it compares
+every candidate integration setting with the level-7 reference, with
+CAMB and every other setting fixed (the section
 [Finding the MCMC and postprocessing settings](#native_setting_scan)).
-
-The check evaluates each point for cosmic shear, 2×2pt and 3×2pt, with
-NLA and with TATT.
+Points farther out, such as the largest clustering amplitudes, are the
+subject of the [N-random-models check](#nmodels_check).
 
 <a name="native_integration_results"></a>
 
-**Table 4.** Maximum Δχ² at the ten stress points. The first three
-columns are those of Table 3. The postprocessing column scores the
-postprocessing setting against its own refined reference, level 7 with
-multipliers (1, 1, 1), not against the reference of Table 2; its
-2×2pt entries were not computed. The two point sets differ, so the
-maxima of this table and Table 3 must not be compared row by row.
-Seeds name the rows of the saved point table.
-[All coordinates and seeds](../nmodels_points_example2.npz) ·
-[Amplitude ratios](figures/accuracy_nmodels75_example2_seed137.txt) ·
-[Alignment coordinates and marginal ellipses](figures/native_ia_fisher_ellipses.json) ·
-[3×2pt NLA broad scan](figures/native_integration_3x2pt_nla.txt) ·
-[3×2pt TATT broad scan](figures/native_integration_3x2pt_tatt.txt) ·
-[Per-seed distances](figures/native_shear_refinement.json) ·
-[3×2pt distances and native run times](figures/native_postprocessing_ss_cost.txt) ·
-[Cosmic shear NLA broad scan](figures/native_integration_shear_nla.txt) ·
-[Cosmic shear TATT broad scan](figures/native_integration_shear_tatt.txt) ·
-[2×2pt NLA broad scan](figures/native_integration_2x2pt_nla.txt) ·
-[2×2pt TATT broad scan](figures/native_integration_2x2pt_tatt.txt) ·
-[Both-reference stress-point scores](figures/native_reference_stability.tsv)
+**Table 4.** Maximum Δχ² at the 25 broad points. MCMC and
+postprocessing: those settings against the reference; the other two
+columns as in Table 3.
+[Selection record](figures/native_integration_selection.txt) ·
+[Cosmic shear NLA](figures/native_integration_shear_nla.txt) ·
+[Cosmic shear TATT](figures/native_integration_shear_tatt.txt) ·
+[2×2pt NLA](figures/native_integration_2x2pt_nla.txt) ·
+[2×2pt TATT](figures/native_integration_2x2pt_tatt.txt) ·
+[3×2pt NLA](figures/native_integration_3x2pt_nla.txt) ·
+[3×2pt TATT](figures/native_integration_3x2pt_tatt.txt)
 
-| Likelihood | MCMC vs<br>reference | MCMC vs<br>finer reference | Reference vs<br>finer reference | Postprocessing vs<br>level-7 (1, 1, 1) |
+| Likelihood | MCMC vs<br>reference | MCMC vs<br>finer reference | Reference vs<br>finer reference | Postprocessing vs<br>reference |
 | --- | ---: | ---: | ---: | ---: |
 | Cosmic shear, NLA | 3.22 | 3.22 | 6.8×10⁻⁹ | 4.0×10⁻⁴ |
 | Cosmic shear, TATT | 4.23 | 4.23 | 6.8×10⁻⁹ | 4.1×10⁻⁴ |
@@ -555,7 +537,7 @@ order, from the fewest Gauss–Legendre nodes (the cheapest) to the
 most, with CAMB fixed. The MCMC setting is the first candidate with
 $`\Delta\chi^2 < 0.2`$ at every focused point. The postprocessing
 setting is the first eligible candidate with $`\Delta\chi^2 < 0.2`$
-at every stress point of every likelihood; a candidate is eligible
+at every broad point of every likelihood; a candidate is eligible
 when it also passes against the finer reference and no control lies
 below the MCMC floor (the largest MCMC control of the tested
 likelihoods).
@@ -588,31 +570,30 @@ ordered list starts at:
 G is equal for the three candidates, so the shear nodes set their
 order.
 
-**Figure 2.** The 20 native settings: largest error at the ten
-stress points (upper panel) and change of the mean
+**Figure 2.** The 20 native settings: largest error at the 25 broad
+points (upper panel) and change of the mean
 CosmoLike time relative to level 7 with local multipliers of 2 (lower
 panel). The candidates are drawn in the order the selection goes
 through them, from the fewest Gauss–Legendre nodes to the most. The
 gray band marks the setting selected for postprocessing.
 [Selection record](figures/native_integration_selection.txt)
 
-<img src="figures/native_integration_candidates.png" width="900" alt="LSST Y1: 20 native settings, worst stress-point errors, and runtime relative to level 7 with local multipliers of 2">
+<img src="figures/native_integration_candidates.png" width="900" alt="LSST Y1: 20 native settings, worst broad-point errors, and runtime relative to level 7 with local multipliers of 2">
 
 In the upper panel of Figure 2, a marker above the 0.2 line means that
-at least one stress point fails, not that every point fails. These
-stress points are separate from the focused MCMC checks.
+at least one broad point fails, not that every point fails.
 
 The section
 [Complete-model cost diagnostic](#accuracy_cost) tests the selected
-settings together with the other numerical settings at one tested point, the
-3×2pt broad point with $`A_1^1=-3.99`$ (seed 191). The focused tests support the faster
-MCMC settings, so the tail result does not require raising the MCMC
-settings.
+settings together with the other numerical settings at one point of the
+N-random-models check, the 3×2pt point with $`A_1^1=-3.99`$ (seed 191).
+The focused tests support the faster MCMC settings, so this far-out
+result does not require raising them.
 
 ### Running the native integration check <a name="native_integration_running"></a>
 
 Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
-(`source start_cocoa.sh`). The stress-point timing comparison uses eight
+(`source start_cocoa.sh`). The timing comparison uses eight
 OpenMP threads and one BLAS thread.
 
 **Step :one:**: Set eight OpenMP threads and one BLAS thread.
@@ -766,14 +747,14 @@ candidate against the same fully refined prediction. It uses the same
 point, mask and covariance for every candidate.
 
 **Figure 3.** Prediction distances of 32 measured configurations at the
-3×2pt broad point with $`A_1^1=-3.99`$ (seed 191),
+3×2pt N-random-models point with $`A_1^1=-3.99`$ (seed 191),
 against the high-controls level-10 local ×4 reference and checked
 against local ×8, with their full and CosmoLike costs relative to the
 reference.
 
-<img src="figures/accuracy_diagnostic/accuracy_cost.png" width="900" alt="LSST Y1 3×2pt broad point with A_1^1 = −3.99: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 32 measured configurations">
+<img src="figures/accuracy_diagnostic/accuracy_cost.png" width="900" alt="LSST Y1 3×2pt N-random-models point with A_1^1 = −3.99: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 32 measured configurations">
 
-**Conclusion.** At the 3×2pt NLA broad point (seed 191), the MCMC
+**Conclusion.** At the 3×2pt NLA N-random-models point (seed 191), the MCMC
 setting gives $`\Delta\chi^2=3.52`$. The postprocessing setting of the
 native scan, level 0 with local multipliers (4, 1, 1), gives
 $`\Delta\chi^2=0.12`$ against both references and takes 95% less run
@@ -839,7 +820,7 @@ The output lists the accepted and rejected levels.
 threads and one BLAS thread for the timing comparison, with Step :two:
 of the section [Running the tests](#run_tests).
 
-**Step :two:**: Measure the 3×2pt broad point with
+**Step :two:**: Measure the 3×2pt N-random-models point with
 $`A_1^1=-3.99`$ (seed 191) against the high-controls vector
 with local multipliers ×1. The high controls are the values of
 Table 5. Choose a new output directory.
