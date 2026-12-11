@@ -128,7 +128,7 @@ Without `--yaml`, the command checks the baseline copy instead.
 The tests compare their results with a saved snapshot of the project,
 kept in `tests/frozen/`. The snapshot holds a complete Cobaya 
 configuration with its evaluation point; the data they
-read; the reference $`\chi^2`$; and the refined vectors of the points of the section
+read; the reference $`\chi^2`$; and the reference vectors of the points of the section
 [Limited N-random-models check in ΛCDM](#nmodels_check). The appendix section
 [FAQ: What does this project's snapshot hold?](#frozen_copy) lists the
 files. 
@@ -577,7 +577,7 @@ the non-integration part at one of the broad points.
 The check is limited in three ways:
 
 - The test runs only on 3×2pt with NLA;
-- The test's refined prediction keeps the non-Limber settings at their MCMC
+- The test's reference keeps the non-Limber settings at their MCMC
   values, so it does not test them (see section [The non-Limber checks in ΛCDM](#nonlimber_checks)).
 - Parameters with Gaussian priors are fixed at the centers of those priors.
   
@@ -586,7 +586,7 @@ in its section
 [The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
 
 **The settings it tests.** Table 3 lists the raised settings of the
-refined prediction; every one changes at once.
+reference; every one changes at once.
 
 <a name="accuracy_raised_settings"></a>
 
@@ -638,7 +638,7 @@ Records are saved at
 [All 75 distances](figures/accuracy_nmodels75_example2_seed137.txt) ·
 [50-point record](figures/accuracy_nmodels_example2_seed137.txt) ·
 [Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
-[Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
+[Reference focused vectors and precision](../frozen/nmodels_focused_example2.npz)
 
 **Figure 4.** $`\Delta\chi^2`$ of the 3×2pt MCMC predictions at the
 focused, broad and held points.
@@ -765,13 +765,13 @@ Figure 4 into; unset, it goes to the system temporary folder.
 **Refresh the saved vectors** (on purpose only). The commands evaluate
 the saved points; they never draw new ones.
 
-**Step :one:**: Recompute and save the refined predictions.
+**Step :one:**: Recompute and save the reference predictions.
 
 ```bash
 python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels
 ```
 
-**Step :two:**: Refresh the refined predictions for the 25 focused
+**Step :two:**: Refresh the reference predictions for the 25 focused
 inputs.
 
 ```bash
@@ -3906,7 +3906,7 @@ reads its settings from a different place.
   [tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml](../baseline_yamls/EXAMPLE_EVALUATE2.yaml).
   In a run of `run_end_to_end.sh`, it reads the run's working copy
   instead.
-- **The refined prediction** uses the raised settings of Table 3. The
+- **The reference** uses the raised settings of Table 3. The
   CosmoLike values are set by `HIGH_ACCURACY_LIKELIHOOD` in
   [the project test settings](../cocoa_test_utils.py); the CAMB values
   by the shared high-accuracy CAMB settings. Keep both equal to Table 3,
@@ -3948,7 +3948,7 @@ examples. Table 32 lists the saved files.
 | `frozen_config_emul2_example1.py`, `frozen_config_emul2_example2.py` | Hybrid-emulator shear and 3×2pt regressions |
 | `data/` | Observed vectors, covariance, redshift distributions, masks and generated TATT and feedback vectors |
 | `reference_chi2.json` | Reference fit χ² by model and variant |
-| `nmodels_example2.npz`, `nmodels_focused_example2.npz` | Refined vectors and precision for the 50 broad and held points and the 25 focused points of the section [Limited N-random-models check in ΛCDM](#nmodels_check) |
+| `nmodels_example2.npz`, `nmodels_focused_example2.npz` | Reference vectors and precision for the 50 broad and held points and the 25 focused points of the section [Limited N-random-models check in ΛCDM](#nmodels_check) |
 | `EXAMPLE_EVALUATE{1,2}.yaml`, `EXAMPLE_EMUL2_EVALUATE{1,2}.yaml` | Copies of the four example YAMLs |
 
 All TATT variants evaluate against `frozen/data/tatt_lsst_y1.dataset`,
