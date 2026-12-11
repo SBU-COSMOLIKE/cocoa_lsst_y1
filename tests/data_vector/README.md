@@ -1270,18 +1270,9 @@ focused points.
 The contours in Figure 7 apply the priors and marginalize the other
 parameters.
 
-Table 9 gives the distances at cap 250 (its first row) and at the
-other caps. Doubling the radial sampling at the worst broad point left
-the engine difference at Δχ² = 0.25. Agreement between the engines
-measures their consistency, not their absolute accuracy.
-[Point coordinates](figures/nonlimber_bias250/bias_points.npz) ·
-[Engine distances](figures/nonlimber_bias250/bias_comparison.json) ·
-[Radial refinement](figures/nonlimber_bias250/radial_comparison.json)
-
-#### FKEM against SVD at the MCMC and reference caps <a name="nonlimber_caps"></a>
-
+<a name="nonlimber_caps"></a>
 The quadratic-bias engine stage of the end-to-end run (stage 7 of
-[run_end_to_end.sh](run_end_to_end.sh)) repeats the comparison at the
+[run_end_to_end.sh](run_end_to_end.sh)) repeats the comparison, made at cap 250, at the
 same 50 points at three more caps:
 
 - the MCMC cap: `lmax_nonlimber` of the baseline copy of
@@ -1313,8 +1304,13 @@ cap 250, the largest change of any engine is 0.09 (SVD at cap 600).
 | 600 | 4.2×10⁻³ | 0.25 (1) | 5.0×10⁻⁵ | 0.073 |
 | 800 | 4.5×10⁻³ | 0.24 (1) | 9.4×10⁻⁵ | 0.056 |
 
-At every cap one broad point reaches 0.24–0.27, report-only; the
-focused points stay below $`5\times10^{-3}`$.
+At every cap the focused points stay below $`5\times10^{-3}`$, and one
+broad point reaches 0.24–0.27, report-only. Doubling the radial
+sampling at that worst broad point left the engine difference at
+Δχ² = 0.25. Agreement between the engines measures their consistency,
+not their absolute accuracy.
+[Point coordinates](figures/nonlimber_bias250/bias_points.npz) ·
+[Radial refinement](figures/nonlimber_bias250/radial_comparison.json)
 
 #### At the frozen fiducial <a name="nonlimber_lowrank_fiducial"></a>
 
