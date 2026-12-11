@@ -343,9 +343,8 @@ difference as $`\Delta\chi^2`$ (the section
    and accuracy-boost settings at one of its worst points, in the
    section [Limited N-random-models check in ΛCDM](#nmodels_check).
 3. Choose the non-Limber settings of galaxy clustering and
-   galaxy–galaxy lensing in ΛCDM, in the sections
-   [The non-Limber checks in ΛCDM](#nonlimber_checks) and
-   [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance).
+   galaxy–galaxy lensing in ΛCDM, in the section
+   [The non-Limber checks in ΛCDM](#nonlimber_checks).
 
 The section [Numerical accuracy in w0waCDM](#numerical_accuracy_w0wa)
 repeats the integration and N-random-models checks with $`w_0`$ and
@@ -1018,16 +1017,16 @@ These checks do not ask whether the non-Limber calculation is needed:
 at low multipoles it is. They test the cap and the calculation below
 it, in three tests:
 
-1. **The cap** ([The non-Limber to Limber transition](#nonlimber_projection)): at the
+1. **The cap and the early exits**
+   ([The non-Limber to Limber transition](#nonlimber_projection)): at the
    frozen 3×2pt fiducial, Limber at every multipole would change the
    prediction by Δχ² = 1.89 (galaxy–galaxy lensing) and 144
-   (clustering), far above 0.2 (Table 6). The value of the cap and the
-   early exits is chosen on the N-random-models points in the section
-   [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance).
+   (clustering), far above 0.2 (Table 6). The cap and the early exits
+   are then chosen on the N-random-models points (Tables 7 and 8).
 2. **FKEM** ([Low-rank clustering](#nonlimber_lowrank)): FKEM against
    its faster low-rank variant, at 50 points with free quadratic bias
    and at the MCMC and reference caps. The two agree to Δχ² < 5×10⁻³ at
-   every focused point (Table 7); the agreement measures their
+   every focused point (Table 9); the agreement measures their
    consistency, not their absolute accuracy.
 3. **The radial endpoint** ([Radial endpoint](#nonlimber_endpoint)):
    moving the maximum redshift of the non-Limber radial grid changes its
@@ -1049,14 +1048,21 @@ cap.
 | --- | --- | ---: | ---: | --- |
 | `adopt_limber_gs` | galaxy–galaxy lensing: Limber (1) or FKEM below the cap (0) | `0` | `0` | [Transition](#nonlimber_projection) |
 | `adopt_limber_gg` | clustering: Limber (1) or FKEM below the cap (0) | `0` | `0` | [Transition](#nonlimber_projection) |
-| `lmax_nonlimber` | the cap: highest multipole of the non-Limber calculation | `225` | `225` | [Tolerance checks](#nonlimber_tolerance) |
-| `nonlimber_tolerance_gg` | early exit of clustering | `0.001` | `0.0002` | [Tolerance checks](#nonlimber_tolerance) |
-| `nonlimber_tolerance_gs` | early exit of galaxy–galaxy lensing | `0.0002` | `0.0002` | [Tolerance checks](#nonlimber_tolerance) |
+| `lmax_nonlimber` | the cap: highest multipole of the non-Limber calculation | `225` | `225` | [Cap and early exits](#nonlimber_tolerance) |
+| `nonlimber_tolerance_gg` | early exit of clustering | `0.001` | `0.0002` | [Cap and early exits](#nonlimber_tolerance) |
+| `nonlimber_tolerance_gs` | early exit of galaxy–galaxy lensing | `0.0002` | `0.0002` | [Cap and early exits](#nonlimber_tolerance) |
 | `nonlimber_lowrank_gg` | clustering engine: FKEM (0) or low-rank SVD (1) | `0` | `0` | [Low-rank clustering](#nonlimber_lowrank) |
 | `nonlimber_accuracyboost` | radial grid density | `1` | `1` | – |
 | `nonlimber_zmax` | radial grid end (redshift) | `4.5` | `4.5` | [Radial endpoint](#nonlimber_endpoint) |
 
 ### The non-Limber to Limber transition <a name="nonlimber_projection"></a>
+
+This subsection asks where the calculation switches from non-Limber to
+Limber, in two steps: at the frozen fiducial, how large the Limber
+error would be; then, at the N-random-models points, which cap and
+early exits keep the prediction accurate.
+
+#### At the frozen fiducial <a name="nonlimber_fiducial"></a>
 
 This test runs at one point, the frozen 3×2pt fiducial. It keeps the
 cosmology, nuisance parameters and CAMB spectra fixed. It changes one projection and measures the change as
@@ -1088,6 +1094,81 @@ up to the total.
 | Galaxy–galaxy lensing | 1.89 | 1.888 | (0,0) 0.67 · (1,1) 0.66 · (3,3) 0.43 · (3,2) 0.39 · (2,2) 0.38 |
 | Galaxy clustering | 144 | 148.97 | bin 0: 4.1 · bin 1: 16 · bin 2: 27 · bin 3: 47 · bin 4: 54 |
 
+#### The cap and the early exits <a name="nonlimber_tolerance"></a>
+
+The non-Limber clustering and galaxy–galaxy lensing engines compare
+their result with Limber after each block of 16 multipoles. Once a bin
+or bin pair agrees within its tolerance, the remaining blocks use
+Limber; this switch is the early exit. A parameter change can move it
+by one block, which puts a small step into the prediction (the section
+[FoM convergence](#fom-convergence) tests what that step does to a
+Fisher derivative). At native boosts
+above one, the code divides each nonzero tolerance by
+$`1+2(\mathrm{boost}-1)`$. Fourier data vectors always compute their
+full multipole range.
+
+Two checks choose the cap and the early exits:
+
+- **Settings scan** (`nonlimber_settings_scan.py`). Every cap and
+  tolerance row is scored against cap 800 with both exits off. The MCMC
+  setting is chosen on the 25 focused points, the postprocessing setting
+  on the 50 broad points. The scan also reports the distance between
+  cap 600 and the cap-800 reference at every point; this stability
+  comparison is report-only.
+- **Joint refinement.** Integration level and cap are refined together,
+  against level 7 with cap 400 and both exits off, at the 50 broad
+  points and three boundary points near $`\Omega_m=0.475`$.
+
+##### Cosmologies and nuisance parameters <a name="nonlimber_tolerance_points"></a>
+
+Both checks use the points of the section
+[Limited N-random-models check in ΛCDM](#nmodels_check): 25 focused,
+25 broad and 25 held draws of 3×2pt in ΛCDM. The settings scan chooses
+the MCMC setting on the 25 focused points and the postprocessing
+setting on the 50 broad and held points. The joint refinement adds
+three boundary points near the prior edge $`\Omega_m = 0.475`$, where
+the non-Limber projection is hardest (Figure 5).
+[Boundary points](figures/nonlimber_cap_reference.json)
+
+**Figure 5.** The points of the settings scan and the joint
+refinement over the ΛCDM 3×2pt Fisher regions of the focused draws: the
+N-random-models points of Figure 3 and the three boundary points
+(stars). [Generator](plot_nonlimber_points.py)
+
+<img src="figures/nonlimber_tolerance_points.png" width="750" alt="LSST Y1: the N-random-models points and the three boundary points of the non-Limber tolerance checks">
+
+##### Results <a name="nonlimber_tolerance_results"></a>
+
+**Table 7.** Settings scan against cap 800 with both exits off.
+[Focused selection](figures/nonlimber_settings_scan_focused.txt) ·
+[Broad comparison](figures/nonlimber_settings_scan.txt)
+
+| Setting | Points | Max $`\Delta\chi^2`$ |
+| --- | --- | ---: |
+| MCMC: cap 225, gg 0.001, gs 0.0002 | 25 focused | 0.014 |
+| MCMC: cap 225, gg 0.001, gs 0.0002 | 50 broad | 0.29 (report-only) |
+| Postprocessing: cap 225, gg 0.0002, gs 0.0002 | 50 broad | 0.11 |
+| Cap 600, both exits off (stability) | 25 focused | 0.0006 |
+| Cap 600, both exits off (stability) | 50 broad | 0.012 |
+
+**Table 8.** Joint refinement: maximum $`\Delta\chi^2`$.
+[Record](figures/nonlimber_cap_reference.json) · [Vectors and precision](figures/nonlimber_cap_reference.npz)
+
+| Setting, against level 7 at cap 400 | 50 broad | 3 boundary |
+| --- | ---: | ---: |
+| Level 3, cap 225, exits 0.0001 | 0.10 | 0.17 |
+| Level raised only (cap 225, exits 0.0001) | $`5.4\times10^{-4}`$ | $`3.2\times10^{-3}`$ |
+
+**Conclusion.** The shipped MCMC setting (cap 225, gg 0.001, gs 0.0002)
+passes the focused points (largest Δχ² = 0.014), and cap 800 is a
+converged reference; its 50 broad points reach 0.29 at the MCMC
+setting, report-only (Table 7). Almost
+all of the joint-refinement difference comes from the cap, not the
+integration level. The most sensitive boundary point ($`n_s=1.0399`$)
+stays at 0.16–0.17 against caps 400, 500 and 600, and reaches 0.19 at
+cap 600 with doubled radial sampling: close to the 0.2 limit, so a tail
+inference there may need postprocessing.
+
 ### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
 The low-rank SVD engine computes the non-Limber clustering projection
@@ -1100,7 +1181,7 @@ SVD (clustering cap 200), then back to FKEM.
 The quadratic-bias study does not use the points of the native check.
 It has its own 25 broad and 25 focused draws of the 32 sampled ΛCDM
 cosmology and nuisance parameters, the second-order biases $`b_2`$ of
-the five lens bins included (Figure 5). The focused draws lie inside
+the five lens bins included (Figure 6). The focused draws lie inside
 the joint 95% region of its own Fisher matrix.
 
 The fiducial $`b_2`$ of each bin comes from its linear bias $`b_1`$
@@ -1118,7 +1199,7 @@ every bin; its derivatives use native boost 2 and integration level 4.
 [Points](figures/nonlimber_bias250/bias_points.npz) ·
 [Fisher](figures/nonlimber_bias250/fisher.npz)
 
-**Figure 5.** The 25 broad and 25 focused draws of the low-rank
+**Figure 6.** The 25 broad and 25 focused draws of the low-rank
 clustering study over the 68% and 95% regions of its Fisher matrix, in
 the cosmological parameters, the NLA alignment parameters and the
 second-order biases of lens bins 1 and 5. The axes stop at the study's
@@ -1134,16 +1215,16 @@ with SVD ranks 5 and 16, all with cap 250 and both early exits off.
 The MCMC setting is cap 225. Only clustering changes, and the distance
 uses the full survey precision.
 
-**Figure 6.** Distances between the FKEM and rank-16 SVD clustering
+**Figure 7.** Distances between the FKEM and rank-16 SVD clustering
 engines, with five independent quadratic biases, at 25 broad and 25
 focused points.
 
 ![Clustering-engine distances for five independent quadratic biases](figures/nonlimber_bias250/bias_comparison.png)
 
-The contours in Figure 6 apply the priors and marginalize the other
+The contours in Figure 7 apply the priors and marginalize the other
 parameters.
 
-Table 7 gives the distances at cap 250 (its first row) and at the
+Table 9 gives the distances at cap 250 (its first row) and at the
 other caps. Doubling the radial sampling at the worst broad point left
 the engine difference at Δχ² = 0.25. Agreement between the engines
 measures their consistency, not their absolute accuracy.
@@ -1162,7 +1243,7 @@ same 50 points at three more caps:
   run's working copy, where the focused non-Limber selection writes it);
 - cap 600 and cap 800, the stability cap and the reference cap of the
   section
-  [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance).
+  [The cap and the early exits](#nonlimber_tolerance).
 
 The pass rule is $`\Delta\chi^2<0.2`$ at all 25 focused points; the
 broad points are reported. The run also scores each engine at each cap
@@ -1171,12 +1252,12 @@ against the same engine at cap 250. The stage's receipt
 records the caps, so a change of the MCMC cap makes the end-to-end run
 repeat the study.
 
-**Table 7.** FKEM against SVD at each cap, at the 25 focused and 25
+**Table 9.** FKEM against SVD at each cap, at the 25 focused and 25
 broad points with free $`b_2`$: the largest Δχ² (broad: with the number
 of points at or above 0.2), the largest rank-5 against rank-16
 distance, and FKEM against FKEM at cap 250. Against the same engine at
 cap 250, the largest change of any engine is 0.09 (SVD at cap 600).
-`bias_comparison_cap<cap>.png` draws Figure 6 for each cap.
+`bias_comparison_cap<cap>.png` draws Figure 7 for each cap.
 [Distances](figures/nonlimber_bias250/bias_comparison.json)
 
 | Cap | FKEM–SVD 16,<br>focused | FKEM–SVD 16,<br>broad | SVD 5–SVD 16,<br>largest | FKEM against<br>cap 250, broad |
@@ -1324,7 +1405,7 @@ python projects/lsst_y1/tests/data_vector/test_nonlimber.py \
   --bias-study radial --output /tmp/lsst_bias250
 ```
 
-**Step :eight:**: Redraw the point comparison of Figure 6 from the
+**Step :eight:**: Redraw the point comparison of Figure 7 from the
 saved scores without model evaluations.
 
 ```bash
@@ -1352,80 +1433,8 @@ test_nonlimber_endpoint.py::TestNonLimberEndpoint::test_default_and_accuracy_ind
 ========================= 9 passed in 91.84s (0:01:31) =========================
 ```
 
-## The non-Limber early-exit tolerance checks in ΛCDM <a name="nonlimber_tolerance"></a>
-
-The non-Limber clustering and galaxy–galaxy lensing engines compare
-their result with Limber after each block of 16 multipoles. Once a bin
-or bin pair agrees within its tolerance, the remaining blocks use
-Limber; this switch is the early exit. A parameter change can move it
-by one block, which puts a small step into the prediction (the section
-[FoM convergence](#fom-convergence) tests what that step does to a
-Fisher derivative). At native boosts
-above one, the code divides each nonzero tolerance by
-$`1+2(\mathrm{boost}-1)`$. Fourier data vectors always compute their
-full multipole range.
-
-Two checks test the caps and tolerances:
-
-- **Settings scan** (`nonlimber_settings_scan.py`). Every cap and
-  tolerance row is scored against cap 800 with both exits off. The MCMC
-  setting is chosen on the 25 focused points, the postprocessing setting
-  on the 50 broad points. The scan also reports the distance between
-  cap 600 and the cap-800 reference at every point; this stability
-  comparison is report-only.
-- **Joint refinement.** Integration level and cap are refined together,
-  against level 7 with cap 400 and both exits off, at the 50 broad
-  points and three boundary points near $`\Omega_m=0.475`$.
-
-### Cosmologies and nuisance parameters <a name="nonlimber_tolerance_points"></a>
-
-Both checks use the points of the section
-[Limited N-random-models check in ΛCDM](#nmodels_check): 25 focused,
-25 broad and 25 held draws of 3×2pt in ΛCDM. The settings scan chooses
-the MCMC setting on the 25 focused points and the postprocessing
-setting on the 50 broad and held points. The joint refinement adds
-three boundary points near the prior edge $`\Omega_m = 0.475`$, where
-the non-Limber projection is hardest (Figure 7).
-[Boundary points](figures/nonlimber_cap_reference.json)
-
-**Figure 7.** The points of the settings scan and the joint
-refinement over the ΛCDM 3×2pt Fisher regions of the focused draws: the
-N-random-models points of Figure 3 and the three boundary points
-(stars). [Generator](plot_nonlimber_points.py)
-
-<img src="figures/nonlimber_tolerance_points.png" width="750" alt="LSST Y1: the N-random-models points and the three boundary points of the non-Limber tolerance checks">
-
-**Table 8.** Settings scan against cap 800 with both exits off.
-[Focused selection](figures/nonlimber_settings_scan_focused.txt) ·
-[Broad comparison](figures/nonlimber_settings_scan.txt)
-
-| Setting | Points | Max $`\Delta\chi^2`$ |
-| --- | --- | ---: |
-| MCMC: cap 225, gg 0.001, gs 0.0002 | 25 focused | 0.014 |
-| MCMC: cap 225, gg 0.001, gs 0.0002 | 50 broad | 0.29 (report-only) |
-| Postprocessing: cap 225, gg 0.0002, gs 0.0002 | 50 broad | 0.11 |
-| Cap 600, both exits off (stability) | 25 focused | 0.0006 |
-| Cap 600, both exits off (stability) | 50 broad | 0.012 |
-
-**Table 9.** Joint refinement: maximum $`\Delta\chi^2`$.
-[Record](figures/nonlimber_cap_reference.json) · [Vectors and precision](figures/nonlimber_cap_reference.npz)
-
-| Setting, against level 7 at cap 400 | 50 broad | 3 boundary |
-| --- | ---: | ---: |
-| Level 3, cap 225, exits 0.0001 | 0.10 | 0.17 |
-| Level raised only (cap 225, exits 0.0001) | $`5.4\times10^{-4}`$ | $`3.2\times10^{-3}`$ |
-
-**Conclusion.** The shipped MCMC setting (cap 225, gg 0.001, gs 0.0002)
-passes the focused points (largest Δχ² = 0.014), and cap 800 is a
-converged reference; its 50 broad points reach 0.29 at the MCMC
-setting, report-only (Table 8). Almost
-all of the joint-refinement difference comes from the cap, not the
-integration level. The most sensitive boundary point ($`n_s=1.0399`$)
-stays at 0.16–0.17 against caps 400, 500 and 600, and reaches 0.19 at
-cap 600 with doubled radial sampling: close to the 0.2 limit, so a tail
-inference there may need postprocessing.
-
-### Running the tolerance checks <a name="nonlimber_tolerance_running"></a>
+**Run the cap and early-exit checks** (the section
+[The cap and the early exits](#nonlimber_tolerance)).
 
 Use Bash in the main `Cocoa/` directory with Cocoa activated.
 
@@ -2084,7 +2093,7 @@ also turns the non-Limber early exit off for every derivative: a switch
 multipole that moves with the parameters puts steps into the
 finite-difference derivatives
 (the section
-[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)).
+[The cap and the early exits](#nonlimber_tolerance)).
 
 The first row of the ladder, the full Fisher baseline, uses the MCMC
 settings for CosmoLike and CAMB. Every derivative turns both early
@@ -2097,7 +2106,7 @@ section [FAQ: Which CAMB settings do the checks use?](#camb_baseline)).
 The larger request wins, so the effective limits are 10, 10, 15 and
 20 Mpc⁻¹, in table order.
 [FoM driver](../check_fom_convergence.py) · the section
-[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)
+[The cap and the early exits](#nonlimber_tolerance)
 
 ## FoM changes along the ladder <a name="fom_ladder_results"></a>
 
@@ -2231,7 +2240,7 @@ and fiducials are those of the section
 ## Non-Limber early exits inside a derivative stencil <a name="fom_stencil"></a>
 
 The non-Limber early exit (the section
-[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)) can
+[The cap and the early exits](#nonlimber_tolerance)) can
 move by one block of multipoles between two nearby parameter values. A
 Fisher derivative then picks up a step that is not physics. On the
 [3×2pt CPL benchmark](../fisher_reference/3x2pt/benchmark.yaml)
@@ -2927,7 +2936,7 @@ The pytest command of Step :one: only runs assertions; Figure 15
 evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
 quadratic bias, both multipole caps at 250 and both early exits off
 (the section
-[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)).
+[The cap and the early exits](#nonlimber_tolerance)).
 The section [The non-Limber checks in ΛCDM](#nonlimber_checks) gives the model
 and the biases.
 
