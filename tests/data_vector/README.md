@@ -1067,8 +1067,9 @@ switches to Limber, and the calculation itself:
    chooses the cap and the early exits for MCMC and for postprocessing
    on the N-random-models points.
 3. **Low-rank clustering** ([Low-rank clustering](#nonlimber_lowrank)):
-   compares FKEM with the low-rank SVD engine in clustering, at points
-   with free quadratic bias, where the two engines treat the
+   compares FKEM with the low-rank SVD engine in clustering, at the
+   3×2pt fiducial and at points with free quadratic bias, where the two
+   engines treat the
    non-separable part of the galaxy power spectrum differently.
 4. **The radial endpoint** ([Radial endpoint](#nonlimber_endpoint)):
    moves the maximum redshift of the non-Limber radial grid and checks
@@ -1085,10 +1086,12 @@ The CosmoLike core README explains the shared mechanism in its section
 
 **Table 5.** Recommended non-Limber settings for MCMC and for
 postprocessing, and the subsection that tests each. In every non-Limber
-check, the other settings (integration, CAMB, k-range, `lmax` and
-accuracy-boost) stay at their MCMC values; the one exception is the
-joint refinement (Table 8), measured at integration level 3 with both
-early exits at 10⁻⁴.
+check, the settings a check does not vary (integration, CAMB, k-range,
+`lmax`, `accuracyboost` and the other non-Limber settings) stay at their
+MCMC values, with three stated exceptions: the joint refinement (Tables
+8 and 9) runs at integration level 3 with both early exits at 10⁻⁴; the
+quadratic-bias study uses cap 250 with both early exits off; and the
+endpoint test uses cap 200 with both early exits off.
 
 | Setting | What it controls | MCMC | Postprocessing | Tested in |
 | --- | --- | ---: | ---: | --- |
