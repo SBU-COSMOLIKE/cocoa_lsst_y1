@@ -696,7 +696,9 @@ raised from the MCMC settings of the baseline copies.
 
 ### Cosmologies and nuisance parameters <a name="nmodels_draw"></a>
 
-The check has its own 75 points, all in ΛCDM ($`w_0=-1`$, $`w_a=0`$):
+The check runs on 3×2pt with NLA only (there is no cosmic-shear case).
+It has its own 75 points, all in ΛCDM ($`w_0=-1`$, $`w_a=0`$), shown in
+Figure 3:
 
 - **25 broad draws** from the prior. They vary the cosmological
   parameters, the NLA amplitude and redshift slope, and the five lens
@@ -705,9 +707,11 @@ The check has its own 75 points, all in ΛCDM ($`w_0=-1`$, $`w_a=0`$):
 - **25 held draws**: broad draws that keep $`\Omega_m`$, $`A_s`$ and
   the five biases at the fiducial and vary $`H_0`$, $`\Omega_b`$,
   $`n_s`$ and the two NLA parameters.
-- **25 focused draws** from a Fisher matrix at the fiducial, varying
-  the 27 cosmology, alignment, lens-bias, photo-z and shear-calibration
-  parameters together.
+- **25 focused draws** from the ΛCDM 3×2pt Fisher matrix at the
+  fiducial ([forecast summary](../fisher_reference/lcdm_forecast/3x2pt.json)),
+  varying its 27 cosmology, alignment, lens-bias, photo-z and
+  shear-calibration parameters together: 13 inside its 68% region and
+  12 between 68% and 95%.
 
 The broad and held draws use the fiducial shear calibration and photo-z
 shifts. Every draw satisfies the priors, including
@@ -717,6 +721,15 @@ native and hybrid-emulator checks use the 25 focused and 25 broad points
 of Figure 1 instead.
 [50 broad and held inputs](../nmodels_points_example2.npz) ·
 [25 focused inputs](../nmodels_focused_example2.npz)
+
+**Figure 3.** The 75 points of the N-random-models check over the 68%
+and 95% regions of the ΛCDM 3×2pt Fisher matrix of the focused draws,
+in the cosmological parameters and the NLA alignment parameters
+$`A_1^1`$ and $`A_1^2`$. The held draws sit at the fiducial
+$`\Omega_m`$ and $`A_s`$. The check runs in ΛCDM, so $`w_0`$ and
+$`w_0+w_a`$ are not panels. [Generator](plot_nmodels_points.py)
+
+<img src="figures/nmodels_points.png" width="700" alt="LSST Y1: the 25 focused, 25 broad and 25 held points of the N-random-models check over the LCDM 3x2pt Fisher regions">
 
 ### Results <a name="nmodels_results"></a>
 
@@ -731,13 +744,13 @@ distance is $`\Delta\chi^2 = 0.44`$ (seed 174, $`A_1^1=+4.23`$).
 [Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
 [Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
 
-**Figure 3.** Distances of the 3×2pt MCMC predictions from the refined
+**Figure 4.** Distances of the 3×2pt MCMC predictions from the refined
 predictions at the 50 broad and held points and the 25 focused points,
 in the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes.
 
 ![Distances for 50 prior and 25 focused LSST Y1 3×2pt predictions](figures/accuracy_nmodels75_example2_seed137.png)
 
-In Figure 3, the amplitude axis is the largest
+In Figure 4, the amplitude axis is the largest
 $`A_s b_i^2/(A_s b_i^2)_{\rm fid}`$ among the five lens bins. The
 contours are marginalized to the two plotted parameters, so a focused
 point can lie outside a two-dimensional 95% contour. The color scale
@@ -795,14 +808,14 @@ python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels-focused exa
 ```
 
 The environment variable `COCOA_ACCURACY_NMODELS_FIGURES` sets the
-folder of Figure 3. If it is unset, the figure goes to the system
+folder of Figure 4. If it is unset, the figure goes to the system
 temporary folder. The run then changes no project file.
 
-**Redraw Figure 3.**
+**Redraw Figure 4.**
 
 Use the activated `Cocoa/` directory.
 
-**Step :one:**: Redraw the published Figure 3 from its saved
+**Step :one:**: Redraw the published Figure 4 from its saved
 measurements, to a new output path.
 
 ```bash
@@ -844,7 +857,7 @@ native check; each evaluates one point:
   fiducial of each configuration, with its fixed nuisance values (the
   section [Test snapshots](#test_snapshots));
 - the cost diagnostic scores its candidate settings at one point and
-  times them over ten others (Figure 4). The scored point is a broad
+  times them over ten others (Figure 5). The scored point is a broad
   draw of the [N-random-models check](#nmodels_check) (seed 191), far
   from the fiducial: $`\Omega_m = 0.416`$, $`10^9 A_s = 3.43`$ and
   $`A_1^1 = -3.99`$. There the MCMC settings give the second-largest
@@ -856,7 +869,7 @@ native check; each evaluates one point:
   separate table. They only set the run-time columns and never enter a
   $`\Delta\chi^2`$.
 
-**Figure 4.** The points of the complete-model cost diagnostic over the
+**Figure 5.** The points of the complete-model cost diagnostic over the
 3×2pt Fisher 68% and 95% regions of Figure 1: the point where every
 setting is scored (star) and the ten points its timings average over
 (dots). The diagnostic runs in ΛCDM, so $`w_0`$ and $`w_0+w_a`$ are not
@@ -895,7 +908,7 @@ single-grid calculation for values down to 0.27.
 ### Complete-model cost diagnostic <a name="accuracy_cost"></a>
 
 **One point where the MCMC settings fail.** This diagnostic studies a
-single point: seed 191 of the N-random-models check (Figure 4), where
+single point: seed 191 of the N-random-models check (Figure 5), where
 the MCMC settings give $`\Delta\chi^2 = 3.52`$ for 3×2pt with NLA, far
 above 0.2. It asks which raised settings bring this point back under
 $`\Delta\chi^2 < 0.2`$, and at what run time.
@@ -909,7 +922,7 @@ moves the prediction toward it. The diagnostic tests nothing beyond this
 point: accuracy over the focused and broad points is the job of the
 native check and of the N-random-models check.
 
-**Figure 5.** Prediction distances of 32 measured configurations at the
+**Figure 6.** Prediction distances of 32 measured configurations at the
 3×2pt N-random-models point with $`A_1^1=-3.99`$ (seed 191),
 against the high-controls level-10 local ×4 reference and checked
 against local ×8, with their full and CosmoLike costs relative to the
@@ -923,7 +936,7 @@ native scan, level 0 with local multipliers (4, 1, 1), gives
 $`\Delta\chi^2=0.12`$ against both references and takes 95% less run
 time (99% less CosmoLike time) than the level-10 ×4 reference.
 
-In Figure 5, a configuration passes only when it meets the 0.2 limit
+In Figure 6, a configuration passes only when it meets the 0.2 limit
 against both references. Each timing is a mean over ten different
 cosmology and nuisance points, with four OpenMP threads and one BLAS
 thread.
@@ -1006,7 +1019,7 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --output /tmp/lsst_accuracy_seed191_refined
 ```
 
-**Step :four:**: Redraw the published panels of Figure 5 without
+**Step :four:**: Redraw the published panels of Figure 6 without
 evaluating any models.
 
 ```bash
@@ -1035,9 +1048,9 @@ coordinates for examples 3 and 4. The w0wa Fisher region extends farther in
 $`\Omega_m`$ than the ΛCDM region, so an accurate ΛCDM setting alone
 does not establish accuracy throughout the w0wa focus.
 
-Figure 6 places 25 ΛCDM points and 25 w0wa points drawn near each
+Figure 7 places 25 ΛCDM points and 25 w0wa points drawn near each
 model's expected posterior (the focused sets); every
-point respects example 4's priors, parameter ranges and cuts. The gray region of Figure 6
+point respects example 4's priors, parameter ranges and cuts. The gray region of Figure 7
 shows the visible part of its independent $`-2<w_0\leq-0.01`$ and
 $`-3\leq w_0+w_a<-0.4`$ ranges, and the points obey the example's
 $`0.2<\Omega_m<0.475`$ prior. The ΛCDM region is a point at
@@ -1052,7 +1065,7 @@ are drawn from the joint 95% Fisher region subject to the exact example 4
 prior. The [plotted coordinates](figures/lcdm_w0wa_space_focused_points.npz)
 are the same rows.
 
-**Figure 6.** The 25 ΛCDM and 25 w0wa focused points over each model's
+**Figure 7.** The 25 ΛCDM and 25 w0wa focused points over each model's
 Fisher ellipses.
 
 ![LSST Y1 ΛCDM and w0wa Fisher regions](figures/lcdm_w0wa_space.png)
@@ -1141,14 +1154,14 @@ and [paired times](w0wa_accuracy/shear/timing.json), with the
 and [paired times](w0wa_accuracy/3x2pt/timing.json), retain the
 per-point values and numerical controls.
 
-**Figure 7.** Distances of the ΛCDM and w0wa MCMC predictions from the
+**Figure 8.** Distances of the ΛCDM and w0wa MCMC predictions from the
 `finer` reference at the broad and focused points of each model, in
 the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes. Squares
 show the w0wa broad points at the postprocessing setting.
 
 ![LSST Y1 ΛCDM and w0wa 3×2pt accuracy](w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png)
 
-The planes and the $`\Delta\chi^2`$ color scale follow Figure 3 (the
+The planes and the $`\Delta\chi^2`$ color scale follow Figure 4 (the
 section [Results](#nmodels_results)).
 
 ## CosmoLike integration for postprocessing <a name="cosmolike_postprocessing"></a>
@@ -1204,7 +1217,7 @@ stay at or above 0.2 need a control outside the integration grid.
 
 ## Running the ΛCDM vs w0wa checks <a name="lcdm_w0wa_running"></a>
 
-**Redraw Figure 6 and the focused coordinates from saved inputs.** From the activated `Cocoa/`
+**Redraw Figure 7 and the focused coordinates from saved inputs.** From the activated `Cocoa/`
 directory, run:
 
 ```bash
@@ -1260,7 +1273,7 @@ python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py
 ```
 
 To plot a run in another output directory, pass its `results.json` to
-`--w0wa-record` and give `--output` for Figure 7. The baseline broad
+`--w0wa-record` and give `--output` for Figure 8. The baseline broad
 scorer accepts the same `--output` directory. The separate `--retime`
 mode refreshes the paired costs; it is not part of the
 reproduction order because the scoring run requires the committed
@@ -1385,13 +1398,13 @@ around a fiducial with nonzero bias in every bin. Its derivatives use
 native boost 2 and integration level 4. Only clustering changes, and
 the distance uses the full survey precision.
 
-**Figure 8.** Distances between the FKEM and rank-16 SVD clustering
+**Figure 9.** Distances between the FKEM and rank-16 SVD clustering
 engines, with five independent quadratic biases, at 25 broad and 25
 focused points.
 
 ![Clustering-engine distances for five independent quadratic biases](figures/nonlimber_bias250/bias_comparison.png)
 
-The contours in Figure 8 apply the priors and marginalize the other
+The contours in Figure 9 apply the priors and marginalize the other
 parameters.
 
 Both FKEM–SVD comparisons gave a largest focused distance of
@@ -1420,7 +1433,7 @@ The pass rule is the one of cap 250: $`\Delta\chi^2<0.2`$ at all 25
 focused points; the broad points are reported. The run also scores
 each engine at each cap against the same engine at cap 250.
 `bias_comparison.json` holds the maxima and the counts below 0.2 of
-every pair, and `bias_comparison_cap<cap>.png` draws Figure 8 for each
+every pair, and `bias_comparison_cap<cap>.png` draws Figure 9 for each
 cap. The stage's receipt ([FAQ: What are the stored references and receipts?](#reference_store))
 records the caps, so a change of the MCMC cap makes the end-to-end run
 repeat the study.
@@ -1569,7 +1582,7 @@ python projects/lsst_y1/tests/data_vector/test_nonlimber.py \
   --bias-study radial --output /tmp/lsst_bias250
 ```
 
-**Step :eight:**: Redraw the point comparison of Figure 8 from the
+**Step :eight:**: Redraw the point comparison of Figure 9 from the
 saved scores without model evaluations.
 
 ```bash
@@ -1802,7 +1815,7 @@ against these limits before they save the sample.
 
 ## Saved comparison figures <a name="emulator_figures"></a>
 
-The Fisher contours of Figures 9 and 10 marginalize the nuisance
+The Fisher contours of Figures 10 and 11 marginalize the nuisance
 parameters.
 
 Both benchmarks use the MCMC settings of the examples (the section
@@ -1832,12 +1845,12 @@ settings; the native check of the section
 contrast, changes only the integration settings.
 [Prediction distances, table hashes and figure inputs](figures/emulator_precision.json)
 
-**Figure 9.** Distances between the EMUL2 and CAMB cosmic-shear
+**Figure 10.** Distances between the EMUL2 and CAMB cosmic-shear
 predictions at 25 broad and 25 focused points.
 
 ![LSST Y1 cosmic-shear EMUL2 prediction distances](figures/emulator_precision.png)
 
-**Figure 10.** Distances between the EMUL2 and CAMB full 3×2pt
+**Figure 11.** Distances between the EMUL2 and CAMB full 3×2pt
 predictions at 25 broad and 25 focused points.
 
 ![LSST Y1 3×2pt EMUL2 prediction distances](figures/emulator_precision_3x2pt.png)
@@ -2588,13 +2601,13 @@ alternative from it, at the frozen cosmic-shear fiducial.
 
 [Saved measured values](figures/photoz_conventions_example1.json)
 
-**Figure 11.** Change of the cosmic-shear prediction when the code
+**Figure 12.** Change of the cosmic-shear prediction when the code
 reads the z column of the n(z) files as sample points (`Z_MID`) instead
 of left bin edges (`Z_LOW`).
 
 ![The Z_LOW vs Z_MID reading of the n(z) z column](figures/photoz_zmid_dxi.png)
 
-**Figure 12.** Change of the cosmic-shear prediction with linear and
+**Figure 13.** Change of the cosmic-shear prediction with linear and
 Steffen interpolation of n(z), against the cubic spline.
 
 ![Linear and Steffen n(z) interpolation vs cubic spline](figures/photoz_interp_dxi.png)
@@ -2632,7 +2645,7 @@ PASSED
 ============================== 1 passed in 13.15s ==============================
 ```
 
-**Step :two:**: (optional) Regenerate Figures 11 and 12 in a new
+**Step :two:**: (optional) Regenerate Figures 12 and 13 in a new
 output folder, which keeps the published images intact.
 
 ```bash
@@ -2831,7 +2844,7 @@ matter power at each wavenumber, per logarithmic wavenumber and
 normalized. The cumulative response is the fraction of the *absolute*
 response below a chosen wavenumber.
 
-**Figure 13.** Fourier and angular shear responses to the matter power at
+**Figure 14.** Fourier and angular shear responses to the matter power at
 each scale. Top: signed responses; bottom: cumulative fraction of the
 absolute response.
 
@@ -2842,7 +2855,7 @@ three wavenumbers of the pytest checks ($`k`$ = 0.05, 0.2 and
 1 $`h/\mathrm{Mpc}`$). Refining from 252 to 500 total samples changed the
 interpolated signed curves by at most 0.4% of each peak.
 
-In the top panels of Figure 13, each curve is divided by its largest
+In the top panels of Figure 14, each curve is divided by its largest
 absolute value over the plotted range; the cumulative fraction in the
 lower panels runs from low to high wavenumber. For source bins 1 and 2 at 54 arcmin,
 modes up to $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give 77% of the absolute
@@ -2862,7 +2875,7 @@ low-rank SVD (the section [The non-Limber checks](#nonlimber_checks)
 defines them).
 
 **Which modes contribute to clustering at a nonzero quadratic bias?**
-The pytest command of Step :one: only runs assertions; Figure 14
+The pytest command of Step :one: only runs assertions; Figure 15
 evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
 quadratic bias, both multipole caps at 250 and both early exits off
 (the section
@@ -2870,14 +2883,14 @@ quadratic bias, both multipole caps at 250 and both early exits off
 The section [The non-Limber checks](#nonlimber_checks) gives the model
 and the biases.
 
-**Figure 14.** High-wavenumber (UV) fraction of the clustering power and
+**Figure 15.** High-wavenumber (UV) fraction of the clustering power and
 of the angular correlation in the third lens bin, for FKEM and rank-16
 SVD with both multipole caps at 250.
 
 ![High-wavenumber fraction of clustering power and angular correlation with matched non-Limber caps](figures/nonlimber_bias250/clustering_windows.png)
 
 For each cutoff $`k_{\rm cut}`$, the native code splits the signal
-into the IR and UV terms, and Figure 14 plots the fraction
+into the IR and UV terms, and Figure 15 plots the fraction
 $`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$ at 513 logarithmically spaced
 cutoffs. The survey mask stays fixed.
 [Arrays for all five lens bins](figures/nonlimber_bias250/clustering_windows.npz)
@@ -2957,7 +2970,7 @@ the same lines):
 PASSED
 ```
 
-**Step :two:**: Recompute the window curves and Figure 14 in a fresh
+**Step :two:**: Recompute the window curves and Figure 15 in a fresh
 directory.
 
 ```bash
@@ -3016,7 +3029,7 @@ cosmologies.
 | Cosmic shear | 44 (1.04–77) | 1.6×10² (28–230) |
 | 3×2pt | 46 (1.50–83) | 1.7×10² (29–250) |
 
-**Figure 15.** Distances of the HMCode2020 predictions from the
+**Figure 16.** Distances of the HMCode2020 predictions from the
 EuclidEmulator2 prediction at ten cosmologies.
 [Cosmic shear values](figures/nonlinear_example1.txt) ·
 [3×2pt values](figures/nonlinear_example2.txt) ·
@@ -3112,7 +3125,7 @@ default and the refined FAST-PT grids.
 
 [Saved 30-point distances at both CAMB and CosmoLike settings](figures/fastpt_grid_comparison.json)
 
-**Figure 16.** CFASTPT against the default and the refined FAST-PT grids
+**Figure 17.** CFASTPT against the default and the refined FAST-PT grids
 at 30 TATT points, at the MCMC and at the raised numerical settings.
 
 ![CFASTPT versus the default and refined FAST-PT grids at 30 TATT points, under the MCMC and raised numerical settings](figures/fastpt_grid_comparison.png)
@@ -3120,7 +3133,7 @@ at 30 TATT points, at the MCMC and at the raised numerical settings.
 At both CAMB and CosmoLike settings, every recorded distance is below
 the 0.2 accuracy threshold. Raising those settings and refining the
 FAST-PT grid both reduce the largest cosmic-shear and 3×2pt distances.
-Figure 16 draws values recorded as zero at $`5\times10^{-7}`$.
+Figure 17 draws values recorded as zero at $`5\times10^{-7}`$.
 
 ## Running the CFASTPT vs FASTPT comparison <a name="cfastpt_running"></a>
 
@@ -3199,10 +3212,10 @@ unmodified code.
 
 Cocoa returned identical boost arrays at all these thread counts. On
 this grid, the largest difference from the unmodified boost was 0.64%.
-In Figure 17, the color gives the shear prediction distance Δχ²,
+In Figure 18, the color gives the shear prediction distance Δχ²,
 computed after the projection with the survey covariance.
 
-**Figure 17.** Ten shear comparisons of the Cocoa EE2 build against the
+**Figure 18.** Ten shear comparisons of the Cocoa EE2 build against the
 unmodified EE2 code, across matter density and primordial amplitude.
 
 ![Ten shear comparisons against the unmodified EE2 code across matter density and primordial amplitude](figures/ee2_modifications/ee2_modifications.png)
