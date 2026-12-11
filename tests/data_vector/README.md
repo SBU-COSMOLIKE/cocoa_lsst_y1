@@ -821,7 +821,11 @@ with NLA,
 scored against the reference (local multipliers ×4) and the finer check
 (×8), with the full and CosmoLike times of their timed evaluation as a
 percentage of the reference's. A configuration passes only when it meets
-the 0.2 limit against both.
+the 0.2 limit against both. Every row, the reference included, keeps
+the non-Limber settings at their MCMC values: `lmax_nonlimber` = 225,
+`nonlimber_accuracyboost` = 1, early-exit tolerances 10⁻³ (clustering)
+and 2×10⁻⁴ (galaxy–galaxy lensing), `nonlimber_zmax` = 4.5. They are
+tested in the section [The non-Limber checks](#nonlimber_checks).
 [Generator](cost_diagnostic_table.py) ·
 [Record](figures/accuracy_diagnostic/diagnostic.json) ·
 [Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
