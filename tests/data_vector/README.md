@@ -1079,7 +1079,7 @@ switches to Limber, and the calculation itself:
 The CosmoLike core README explains the shared mechanism in its section
 [Non-Limber checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber).
 
-### Summary of recommended settings <a name="nonlimber_recommended"></a>
+### Recommended non-Limber settings <a name="nonlimber_recommended"></a>
 
 **Table 5.** Recommended non-Limber settings for MCMC and for
 postprocessing, and the subsection that tests each. In every non-Limber
@@ -1787,15 +1787,19 @@ The w0waCDM checks use the points of the w0wa examples, drawn inside
 the exact priors of example 4, with $`w_0`$ and $`w_a`$ varying with
 the point (Figure 8):
 
-- **25 focused points** from the w0wa Fisher matrix, drawn together in
-  cosmology and nuisance parameters inside its joint 95% region. The
-  [Fisher reference](../fisher_reference/mcmc_w0wa/3x2pt/reference.json)
-  was computed with CAMB and HMCode2020 at the ΛCDM fiducial
+- **25 focused points per probe** from that probe's w0wa Fisher matrix,
+  drawn together in cosmology and nuisance parameters inside its joint
+  95% region. Each Fisher matrix was computed with CAMB and HMCode2020
+  at the ΛCDM fiducial
   $`(\Omega_m, 10^9A_s, w_0, w_a) = (0.3, 2.1, -1, 0)`$; its derivative
   steps passed the convergence check.
+  Cosmic shear: [Fisher reference](../fisher_reference/mcmc_w0wa/shear/reference.json) ·
+  [Coordinates](../fisher_reference/mcmc_w0wa/shear/focused_25_joint.txt).
+  3×2pt: [Fisher reference](../fisher_reference/mcmc_w0wa/3x2pt/reference.json) ·
   [Coordinates](../fisher_reference/mcmc_w0wa/3x2pt/focused_25_joint.txt)
-- **25 broad points** drawn from the prior.
-  [Coordinates](../fisher_reference/mcmc_w0wa/3x2pt/prior_25.txt)
+- **25 broad points per probe** drawn from the prior.
+  [Cosmic shear coordinates](../fisher_reference/mcmc_w0wa/shear/prior_25.txt) ·
+  [3×2pt coordinates](../fisher_reference/mcmc_w0wa/3x2pt/prior_25.txt)
 
 This section scores the integration candidates at the broad points;
 the section
