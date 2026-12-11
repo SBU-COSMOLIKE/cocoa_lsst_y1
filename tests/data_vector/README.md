@@ -775,7 +775,11 @@ the settings that are not integration settings: the CosmoLike
 `accuracyboost`, `internal_accuracyboost`, `lmax` and `kmax_boltzmann`,
 and the CAMB `AccuracyBoost`, `k_per_logint` and `kmax`. This search
 finds which of them postprocessing must raise, and at what cost, for
-3×2pt with NLA, the likelihood of the N-random-models check.
+3×2pt with NLA, the likelihood of the N-random-models check. The
+non-Limber settings (`nonlimber_accuracyboost`, the cap
+`lmax_nonlimber`, the early-exit tolerances, `nonlimber_zmax`) stay at
+their MCMC values in every configuration, the reference included; the
+section [The non-Limber checks](#nonlimber_checks) chooses them.
 
 The N-random-models check finds broad points where the MCMC settings
 fail. Scoring every candidate setting at all of them is too expensive:
