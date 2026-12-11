@@ -1915,7 +1915,8 @@ ways:
 
 - it runs on cosmic shear and 3×2pt with NLA only: 2×2pt and TATT have
   no case here;
-- `nonlimber_accuracyboost` stays at its MCMC value.
+- `nonlimber_accuracyboost` stays at its MCMC value; the section
+  [Radial grid density](#nonlimber_density) tests it in ΛCDM.
 
 **The settings it tests.** The check starts from the ΛCDM numerical
 setting: the numerical controls of the baseline copy of the ΛCDM
@@ -1982,8 +1983,10 @@ lowers the median $`\Delta\chi^2`$ of the focused or the broad rows by
 at least 0.1. No candidate qualified for either probe. The timings
 cover CosmoLike and CAMB, not the whole Cobaya step.
 
-The postprocessing setting, `high` of Table 14, brings the largest broad
-$`\Delta\chi^2`$ to 0.0024 in shear and $`3.3\times10^{-4}`$ in 3×2pt:
+The candidate `high` of Table 14, the source of the CAMB keys and
+`kmax_boltzmann` of the postprocessing setting in Table 1, brings the
+largest broad $`\Delta\chi^2`$ to 0.0024 in shear and
+$`3.3\times10^{-4}`$ in 3×2pt:
 raising the other settings together with the integration closes the
 broad tail that integration alone leaves open (the section
 [Native integration accuracy in w0waCDM](#cosmolike_postprocessing)).
