@@ -1009,12 +1009,23 @@ measured angular correlations in one of two ways. The Limber
 approximation replaces the exact line-of-sight projection with the
 power at the single wavenumber $`k=(\ell+1/2)/\chi`$, where $`\chi`$
 is the comoving distance; it is fast and accurate at high multipoles
-$`\ell`$ and for broad redshift kernels. The non-Limber calculation
-projects exactly. These checks measure how much the projection choice changes the
-prediction, and they show why this project keeps the exact calculation
-at low multipoles: replacing it with Limber moves the prediction far
-above the $`\Delta\chi^2 < 0.2`$ accuracy target. The CosmoLike core
-README explains the shared mechanism in its section
+$`\ell`$ and for broad redshift kernels. Below a multipole cap,
+`lmax_nonlimber`, CosmoLike instead uses a non-Limber calculation, the
+FKEM method: it projects the linear power exactly with spherical Bessel
+functions and adds the remaining nonlinear correction in Limber.
+
+These checks do not ask whether the non-Limber calculation is needed:
+at low multipoles it is (Table 5 shows the size of the Limber error).
+They test two concrete choices:
+
+- where the calculation switches from non-Limber to Limber: the cap
+  `lmax_nonlimber` and the early exits (the section
+  [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance));
+- the numerical approximation of the non-Limber calculation: FKEM
+  against its faster low-rank variant, and the radial grid both use
+  (this section).
+
+The CosmoLike core README explains the shared mechanism in its section
 [Non-Limber checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber).
 
 The test keeps the cosmology, nuisance parameters and CAMB spectra
@@ -1023,11 +1034,8 @@ $`\Delta\chi^2`$. Only the
 selected probe may change, and restoring the default must recover the
 original prediction bit for bit.
 
-For either switch of Table 5, `1` uses Limber at every multipole. `0`
-uses the non-Limber calculation below the multipole cap
-`lmax_nonlimber`. There, CosmoLike projects the linear power with
-spherical Bessel functions. It adds the remaining nonlinear correction
-in Limber. This calculation is the FKEM method.
+For either switch of Table 5, `1` uses Limber at every multipole and
+`0` uses FKEM below the cap `lmax_nonlimber`.
 
 **Table 5.** Non-Limber settings and their LSST Y1 defaults. In every
 non-Limber check, the other settings (integration, CAMB, k-range,
