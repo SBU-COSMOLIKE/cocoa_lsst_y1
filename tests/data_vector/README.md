@@ -928,10 +928,10 @@ python projects/lsst_y1/tests/generate_frozen_reference.py \
 ```
 
 It reads the [75 scores](figures/accuracy_nmodels75_example2_seed137.txt),
-the two point tables, the frozen fiducial and the ΛCDM contours.
+the two point tables, the fiducial and the ΛCDM contours.
 
 **Run the quick fiducial checks.** Seven pytest checks compare the
-MCMC and raised settings at the frozen fiducial, one at a time and all
+MCMC and raised settings at the fiducial, one at a time and all
 together. They take minutes and catch a broken setting without the
 75-point run.
 
@@ -1023,7 +1023,7 @@ it, in three tests:
 
 1. **The cap and the early exits**
    ([The non-Limber to Limber transition](#nonlimber_projection)): at the
-   frozen 3×2pt fiducial, Limber at every multipole would change the
+   3×2pt fiducial, Limber at every multipole would change the
    prediction by Δχ² = 1.89 (galaxy–galaxy lensing) and 144
    (clustering), far above 0.2 (Table 6). The cap and the early exits
    are then chosen on the N-random-models points (Tables 7 and 8).
@@ -1076,14 +1076,14 @@ non-Limber to Limber at some multipole, and two criteria decide where:
   below the cap. A tolerance of 0 turns the early exit off.
 
 A higher cap and smaller tolerances are more accurate and slower. These
-tests measure how the two criteria affect the fit: at the frozen
+tests measure how the two criteria affect the fit: at the
 fiducial, the error of using Limber at every multipole; at the
 N-random-models points, how each cap and early-exit setting changes
 Δχ², which chooses them.
 
-#### At the frozen fiducial <a name="nonlimber_fiducial"></a>
+#### At the fiducial <a name="nonlimber_fiducial"></a>
 
-This test runs at one point, the frozen 3×2pt fiducial. It keeps the
+This test runs at one point, the 3×2pt fiducial. It keeps the
 cosmology, nuisance parameters and CAMB spectra fixed. It changes one projection and measures the change as
 $`\Delta\chi^2`$. Only the
 selected probe may change, and restoring the default must recover the
@@ -1094,7 +1094,7 @@ For either switch of Table 5 (`adopt_limber_gs`, `adopt_limber_gg`),
 `lmax_nonlimber`.
 
 Both switches are `0` in this project. Table 6 gives the error
-Limber would make: at the frozen 3×2pt fiducial, FKEM is replaced with
+Limber would make: at the 3×2pt fiducial, FKEM is replaced with
 Limber at every multipole, for one observable at a time. In overlapping
 bins, intrinsic alignments couple the source shapes to the lens
 density, which is why the galaxy–galaxy lensing error sits in the
@@ -1335,9 +1335,9 @@ not their absolute accuracy.
 [Point coordinates](figures/nonlimber_bias250/bias_points.npz) ·
 [Radial refinement](figures/nonlimber_bias250/radial_comparison.json)
 
-#### At the frozen fiducial <a name="nonlimber_lowrank_fiducial"></a>
+#### At the fiducial <a name="nonlimber_lowrank_fiducial"></a>
 
-The fixed-point test computes the frozen 3×2pt NLA point with FKEM and
+The fixed-point test computes the 3×2pt NLA fiducial with FKEM and
 with rank-5 SVD, both at cap 225, and measures the distance between the
 two engines. Only the clustering entries may differ. The distance is
 Δχ² = 1.4×10⁻³, far below 0.2. The test also compares it with the value
@@ -1599,35 +1599,34 @@ be accurate in w0waCDM.
 
 This section repeats the native integration check of the section
 [Native integration accuracy in ΛCDM](#native_integration_accuracy)
-with $`w_0`$ and $`w_a`$ free: the same integration settings and node
-rule, and the same candidates in the same order, for cosmic shear and
-3×2pt with NLA. CAMB stays at the w0wa example's MCMC settings in every
-candidate and in the reference, so a difference comes from the
-CosmoLike integration alone.
+with $`w_0`$ and $`w_a`$ free, for cosmic shear and 3×2pt with NLA,
+at the 25 broad w0wa points. In w0waCDM the integration settings alone
+do not bring every broad point below 0.2, so the scan also raises the
+other CosmoLike settings: `accuracyboost`, `internal_accuracyboost`,
+`lmax` and, for 3×2pt, the non-Limber cap. CAMB stays at the w0wa
+example's MCMC settings in every candidate and in the reference, and
+every candidate requests the same k range from CAMB (the product
+`kmax_boltzmann` × `accuracyboost` is kept equal), so a difference
+comes from CosmoLike alone.
 
-**Table 10.** Integration settings of the native check in
-w0waCDM and their largest Δχ² at the 25 broad w0wa points, with the
-number of points at or above 0.2 in parentheses. The reference also
-raises `accuracyboost` to 3, `internal_accuracyboost` to 2, `lmax` to
-200000 and, for 3×2pt, the non-Limber cap to 400 with both early exits
-off; every candidate requests the same k range from CAMB (the product
-`kmax_boltzmann` × `accuracyboost` is kept equal). The finer-reference
-column scores the reference against the finer reference. The MCMC
-setting is chosen on the focused points of the section
-[Native integration accuracy in ΛCDM](#native_integration_accuracy),
-whose focused half runs on the w0wa Fisher benchmark (Table 2).
+**Table 10.** The largest Δχ² at the 25 broad w0wa points, with the
+number of points at or above 0.2 in parentheses, for the MCMC settings,
+the best integration-only candidate, the three other CosmoLike settings
+raised alone, and the selected postprocessing setting. The reference
+raises the integration to level 7 with multipliers (2, 2, 2),
+`accuracyboost` to 3, `internal_accuracyboost` to 2, `lmax` to 200000
+and, for 3×2pt, the non-Limber cap to 800 with both early exits off; the
+finer reference raises the multipliers to 4, and the two differ by at
+most 1.4×10⁻⁵ (shear) and 1.3×10⁻⁷ (3×2pt).
 [Shear record](w0wa_accuracy/shear/cosmolike_postprocessing.txt) ·
 [3×2pt record](w0wa_accuracy/3x2pt/cosmolike_postprocessing.txt)
 
-| | MCMC | Kept candidate | Reference | Finer reference |
-| --- | :---: | :---: | :---: | :---: |
-| `integration_accuracy` | 0 | 0 | 7 | 7 |
-| `integration_accuracy_ss` | 1 | 8 | 2 | 4 |
-| `integration_accuracy_gs` | 1 | 1 | 2 | 4 |
-| `integration_accuracy_gg` | 1 | 1 | 2 | 4 |
-| **Largest Δχ², 25 broad points** | | | | |
-| Cosmic shear, NLA | 26.90 (8) | 6.00 (2) | | 1.4×10⁻⁵ |
-| 3×2pt, NLA | 1.02 (10) | 0.26 (2) | | 1.3×10⁻⁷ |
+| Settings (CAMB at the MCMC settings) | Cosmic shear, NLA | 3×2pt, NLA |
+| --- | ---: | ---: |
+| MCMC settings, integration (0, 1, 1, 1) | 26.90 (8) | 1.02 (10) |
+| Integration only, best candidate | 5.74 (2) | 0.26 (2) |
+| `accuracyboost` 3, `internal_accuracyboost` 2, `lmax` 200000, at integration (0, 1, 1, 1) | 29.0 (7) | 0.98 (9) |
+| Selected: those three, integration (0, 4, 1, 1) and, for 3×2pt, non-Limber cap 400 | 0.088 (0) | 0.0088 (0) |
 
 ### Cosmologies and nuisance parameters <a name="native_w0wa_points"></a>
 
@@ -1658,21 +1657,27 @@ triangle. Shaded: what the prior excludes inside the axis ranges.
 
 <img src="figures/test_points_w0wa.png" width="900" alt="LSST Y1: focused and broad test points of the w0waCDM checks over the w0wa Fisher regions, cosmic shear below and 3x2pt above the diagonal">
 
-### Finding the postprocessing integration settings in w0waCDM <a name="native_w0wa_scan"></a>
+### Finding the postprocessing CosmoLike settings in w0waCDM <a name="native_w0wa_scan"></a>
 
-The scan goes through the candidates of the section
+The scan walks its candidates in a fixed order: the integration grid of
+the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan),
-in the same order, and keeps the first candidate with
-$`\Delta\chi^2 < 0.2`$ at every broad point or, when none passes, the
-candidate with the smallest largest $`\Delta\chi^2`$ (ties: smaller
-median, then the earlier candidate), with a warning.
+then each other CosmoLike setting raised alone, then the three raised
+together with each integration setting, and for 3×2pt the non-Limber
+caps alone and combined. It keeps the first candidate, at least as
+strict as the MCMC settings, with $`\Delta\chi^2 < 0.2`$ at every broad
+point; if none passes, the candidate with the smallest largest
+$`\Delta\chi^2`$, with a warning.
 
-**Conclusion.** No integration setting passes at every broad w0wa
-point, unlike in ΛCDM. The best candidate, level 0 with multipliers
-(8, 1, 1), brings the largest distance from 26.90 to 6.00 in shear and
-from 1.02 to 0.26 in 3×2pt; the two points per probe that stay at or
-above 0.2 need a setting outside the integration grid (the section
-[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
+**Conclusion.** In w0waCDM neither the integration settings nor the
+other CosmoLike settings bring every broad point below 0.2 on their
+own (Table 10). Together they do: `accuracyboost` 3,
+`internal_accuracyboost` 2, `lmax` 200000 and integration (0, 4, 1, 1),
+the same integration setting as in ΛCDM, give a largest Δχ² of 0.088
+in shear; 3×2pt also needs the non-Limber cap at 400 (largest 0.0088).
+These are the CosmoLike postprocessing settings of Table 1, which takes
+the CAMB settings from the section
+[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
 
 ### Running the native integration check in w0waCDM <a name="cosmolike_postprocessing_running"></a>
 
