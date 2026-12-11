@@ -554,7 +554,7 @@ In the upper panel of Figure 2, a marker above the 0.2 line means that
 at least one broad point fails, not that every point fails.
 
 The section
-[Finding the postprocessing settings](#accuracy_cost) tests the selected
+[Finding the complete postprocessing settings](#accuracy_cost) tests the selected
 settings together with the other numerical settings at one point of the
 N-random-models check, the 3×2pt point with $`A_1^1=-3.99`$ (seed 191).
 The focused tests support the faster MCMC settings, so this far-out
@@ -758,7 +758,15 @@ point can lie outside a two-dimensional 95% contour. The color scale
 runs from $`10^{-3}`$ to 10, with arrows for values outside.
 [Conditional ΛCDM contours](../fisher_reference/3x2pt/lcdm_accuracy_contours.json)
 
-### Finding the postprocessing settings <a name="accuracy_cost"></a>
+### Finding the complete postprocessing settings <a name="accuracy_cost"></a>
+
+The native check (the section
+[Finding the MCMC and postprocessing integration settings](#native_setting_scan))
+already chose the postprocessing integration setting. What is left are
+the settings that are not integration settings: the CosmoLike
+`accuracyboost`, `internal_accuracyboost`, `lmax` and `kmax_boltzmann`,
+and the CAMB `AccuracyBoost`, `k_per_logint` and `kmax`. This search
+finds which of them postprocessing must raise, and at what cost.
 
 The N-random-models check finds broad points where the MCMC settings
 fail. Scoring every candidate setting at all of them is too expensive:
@@ -767,15 +775,34 @@ level 10 with multipliers ×4, checked against ×8) is the most costly
 calculation of this guide. This search therefore takes one of the worst
 points, seed 191, where the MCMC settings give
 $`\Delta\chi^2 = 3.52`$ for 3×2pt with NLA ($`\Omega_m = 0.416`$,
-$`10^9 A_s = 3.43`$, $`A_1^1 = -3.99`$; Figure 3), and tests which
-raised settings bring it under $`\Delta\chi^2 < 0.2`$ in the least run
-time. The end-to-end script fixes this point, so every run studies the
-same one.
+$`10^9 A_s = 3.43`$, $`A_1^1 = -3.99`$; Figure 3). The end-to-end
+script fixes this point, so every run studies the same one.
 
-Every candidate configuration is scored against the same refined
-prediction, with the same mask and covariance, so the search shows
-whether a change moves the prediction toward it. It tests nothing
-beyond this point.
+Every configuration is scored against the same refined prediction,
+with the same mask and covariance, so the search shows whether a change
+moves the prediction toward it. It tests nothing beyond this point.
+
+The baseline of the search is the MCMC settings with the
+postprocessing integration setting of the native check (the gray band
+of Figure 2, read from its
+[selection record](figures/native_integration_selection.txt)). The
+configurations, in a fixed order:
+
+- the MCMC settings, for comparison;
+- the baseline;
+- the baseline with one of the settings above raised to its value in
+  Table 3, one at a time (`accuracyboost` also at 1.5 and 2);
+- the baseline with all of them raised together;
+- the refined prediction.
+
+Each configuration is evaluated twice, with four OpenMP threads and one
+BLAS thread. The first evaluation, at seed 191, gives its
+$`\Delta\chi^2`$ and also pays the one-time costs (the first CAMB
+call, the CosmoLike tables). The second, at a different fixed point
+(the first focused draw of the check, the same for every
+configuration), is the timed one: a second call at seed 191 could
+reuse cached results and look too cheap. No $`\Delta\chi^2`$ is
+computed at the timed point.
 
 **Figure 5.** Prediction distances of 32 measured configurations at the
 3×2pt N-random-models point with $`A_1^1=-3.99`$ (seed 191),
@@ -792,10 +819,7 @@ $`\Delta\chi^2=0.12`$ against both references and takes 95% less run
 time (99% less CosmoLike time) than the level-10 ×4 reference.
 
 In Figure 5, a configuration passes only when it meets the 0.2 limit
-against both references. Each timing is a mean over ten other points,
-the first ten focused draws of the check (they only time the settings
-and never enter a $`\Delta\chi^2`$), with four OpenMP threads and one
-BLAS thread.
+against both references.
 [Scores and timings](figures/accuracy_diagnostic/diagnostic.json) ·
 [Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
 [Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
@@ -908,28 +932,32 @@ $`\pm127`$, the trial must exit with a nonzero status *and* print
 `must be in [-126, 126]`. A crash for another reason fails the check.
 The output lists the accepted and rejected levels.
 
-**Run the postprocessing search** (the section
-[Finding the postprocessing settings](#accuracy_cost)).
+**Run the complete postprocessing search** (the section
+[Finding the complete postprocessing settings](#accuracy_cost)).
 
 **Step :one:**: In the activated Cocoa environment, set four OpenMP
 threads and one BLAS thread for the timing comparison, with Step :two:
 of the section [Running the tests](#run_tests).
 
-**Step :two:**: Measure the 3×2pt N-random-models point with
-$`A_1^1=-3.99`$ (seed 191) against the high-controls vector
-with local multipliers ×1. The high controls are the values of
-Table 3. Choose a new output directory.
+**Step :two:**: Measure every configuration at the 3×2pt
+N-random-models point with $`A_1^1=-3.99`$ (seed 191). The baseline
+comes from the native selection record. The configurations are scored
+first against the high-controls vector with local multipliers ×1. The
+high controls are the values of Table 3. Choose a new output directory.
+To see the configurations without evaluating a model, add `--dry-run`
+and leave out `--output`.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
-  --seed 191 --output /tmp/lsst_accuracy_seed191_base
+  --seed 191 \
+  --native-selection projects/lsst_y1/tests/data_vector/figures/native_integration_selection.txt \
+  --output /tmp/lsst_accuracy_seed191_base
 ```
 
 **Step :three:**: Score the saved vectors again against the
 high-controls reference with local multipliers ×4. Check that reference
-independently against ×8. Measure the setting selected by the native
-scan with the other controls raised. The step reproduces the published
-record without rerunning the first control grid.
+independently against ×8. The step measures only the two references and
+reads the configurations from Step :two:.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
@@ -949,9 +977,9 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
 The cost diagnostic itself also runs for another dark-energy model in
 the code. Pass `--config` (a CAMB benchmark YAML of the model),
 `--point` (a YAML file with the value of every sampled parameter) and
-`--timing-points` (a header line and ten rows inside the model's
-priors); start with `--dry-run`, then replace it with `--output <new
-folder>`. Check that the refined reference of that model has converged:
+`--timing-points` (a header line and one row inside the model's
+priors) and `--native-selection`; start with `--dry-run`, then replace
+it with `--output <new folder>`. Check that the refined reference of that model has converged:
 the frozen ΛCDM scores and the emulator training range apply only to
 the physics and parameters they were made for.
 
