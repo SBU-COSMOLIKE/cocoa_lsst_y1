@@ -1005,9 +1005,12 @@ reference has converged: the ΛCDM results here do not carry over.
 ## The non-Limber checks in ΛCDM <a name="nonlimber_checks"></a>
 
 CosmoLike projects the three-dimensional matter power onto the
-measured angular correlations either exactly (the non-Limber
-calculation) or with the faster Limber approximation, defined below.
-These checks measure how much the projection choice changes the
+measured angular correlations in one of two ways. The Limber
+approximation replaces the exact line-of-sight projection with the
+power at the single wavenumber $`k=(\ell+1/2)/\chi`$, where $`\chi`$
+is the comoving distance; it is fast and accurate at high multipoles
+$`\ell`$ and for broad redshift kernels. The non-Limber calculation
+projects exactly. These checks measure how much the projection choice changes the
 prediction, and they show why this project keeps the exact calculation
 at low multipoles: replacing it with Limber moves the prediction far
 above the $`\Delta\chi^2 < 0.2`$ accuracy target. The CosmoLike core
@@ -1019,12 +1022,6 @@ fixed. It changes one projection and measures the change as
 $`\Delta\chi^2`$. Only the
 selected probe may change, and restoring the default must recover the
 original prediction bit for bit.
-
-The Limber approximation replaces the exact line-of-sight projection of
-the three-dimensional power spectrum with the power at the single
-wavenumber $`k=(\ell+1/2)/\chi`$, where $`\chi`$ is the comoving
-distance. It is accurate at high multipoles $`\ell`$ and for broad
-redshift kernels.
 
 For either switch of Table 5, `1` uses Limber at every multipole. `0`
 uses the non-Limber calculation below the multipole cap
