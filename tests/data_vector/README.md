@@ -844,14 +844,8 @@ vectors.
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py -k nmodels
 ```
 
-To update the references on purpose, use the same environment and
-record the accepted settings. The commands below evaluate the saved
-input points. They do not draw new points or change the saved input
-files. If you replace the broad reference or the saved scores, the
-focused input file must also record the hashes of the replacement
-files.
-
-**Refresh the saved vectors.**
+**Refresh the saved vectors** (on purpose only). The commands evaluate
+the saved points; they never draw new ones.
 
 **Step :one:**: Recompute and save the refined predictions.
 
@@ -866,46 +860,34 @@ inputs.
 python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels-focused example2
 ```
 
-The environment variable `COCOA_ACCURACY_NMODELS_FIGURES` sets the
-folder of Figure 4. If it is unset, the figure goes to the system
-temporary folder. The run then changes no project file.
+`COCOA_ACCURACY_NMODELS_FIGURES` sets the folder of Figure 4; unset, it
+goes to the system temporary folder.
 
-**Redraw Figure 4.**
-
-Use the activated `Cocoa/` directory.
-
-**Step :one:**: Redraw the published Figure 4 from its saved
-measurements, to a new output path.
+**Redraw Figure 4** from its saved measurements, without running CAMB
+or CosmoLike.
 
 ```bash
 python projects/lsst_y1/tests/generate_frozen_reference.py \
   --plot-nmodels example2 --output /tmp/lsst_nmodels75.png
 ```
 
-The command reads the [75 scores](figures/accuracy_nmodels75_example2_seed137.txt),
-the two point tables, the frozen fiducial and the conditional ΛCDM
-contour. It does not run CAMB or CosmoLike. To measure other numerical
-settings, run the prediction comparison of the section
-[Running the N-random-models check](#nmodels_running).
+It reads the [75 scores](figures/accuracy_nmodels75_example2_seed137.txt),
+the two point tables, the frozen fiducial and the ΛCDM contours.
 
 **Run the quick fiducial checks.** Seven pytest checks compare the
-MCMC settings with raised settings at the frozen fiducial, one setting
-at a time and all together. They take minutes, so they catch a broken
-setting without the 75-point run.
+MCMC and raised settings at the frozen fiducial, one at a time and all
+together. They take minutes and catch a broken setting without the
+75-point run.
 
-**Step :one:**: Use the activated environment and OpenMP settings from
-[Running the tests](#run_tests).
-
-**Step :two:**: Run the seven fiducial checks.
+**Step :one:**: Run the seven fiducial checks.
 
 ```bash
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py \
     -k 'TestAccuracyAdvisory and not nmodels'
 ```
 
-**Step :three:**: Test the accepted range of `integration_accuracy`,
-the level that selects the number of integration nodes, without
-evaluating a cosmology.
+**Step :two:**: Test the accepted range of `integration_accuracy`,
+without evaluating a cosmology.
 
 ```bash
 python -m pytest -s -v \
@@ -925,26 +907,19 @@ PASSED
 ============================== 1 passed in 0.70s ===============================
 ```
 
-Each trial runs in its own child process. Every tested level in
-$`[-126,126]`$, endpoints included, must exit successfully. At
-$`\pm127`$, the trial must exit with a nonzero status *and* print
-`must be in [-126, 126]`. A crash for another reason fails the check.
-The output lists the accepted and rejected levels.
+Every level in $`[-126,126]`$ must be accepted; $`\pm127`$ must stop
+with `must be in [-126, 126]`. Each level runs in its own process, so a
+crash for another reason fails the check.
 
 **Run the complete postprocessing search** (the section
 [Finding the complete postprocessing settings](#accuracy_cost)).
 
-**Step :one:**: In the activated Cocoa environment, set four OpenMP
-threads and one BLAS thread for the timing comparison, with Step :two:
-of the section [Running the tests](#run_tests).
+**Step :one:**: Set four OpenMP threads and one BLAS thread (Step :two:
+of [Running the tests](#run_tests)).
 
-**Step :two:**: Measure every configuration at the 3×2pt
-N-random-models point with $`A_1^1=-3.99`$ (seed 191). The baseline
-comes from the native selection record. The configurations are scored
-first against the high-controls vector with local multipliers ×1. The
-high controls are the values of Table 3. Choose a new output directory.
-To see the configurations without evaluating a model, add `--dry-run`
-and leave out `--output`.
+**Step :two:**: Measure every configuration at seed 191, against the
+high controls of Table 3 with multipliers ×1, into a new folder. To
+list the configurations first, use `--dry-run` without `--output`.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
@@ -953,10 +928,8 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --output /tmp/lsst_accuracy_seed191_base
 ```
 
-**Step :three:**: Score the saved vectors again against the
-high-controls reference with local multipliers ×4. Check that reference
-independently against ×8. The step measures only the two references and
-reads the configurations from Step :two:.
+**Step :three:**: Rescore them against the ×4 reference, checked against
+×8; only these two references are evaluated.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
@@ -965,22 +938,17 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --output /tmp/lsst_accuracy_seed191_refined
 ```
 
-**Step :four:**: Redraw the published panels of Figure 5 without
-evaluating any models.
+**Step :four:**: Redraw Figure 5 without evaluating a model.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --replot projects/lsst_y1/tests/data_vector/figures/accuracy_diagnostic
 ```
 
-The cost diagnostic itself also runs for another dark-energy model in
-the code. Pass `--config` (a CAMB benchmark YAML of the model),
-`--point` (a YAML file with the value of every sampled parameter) and
-`--timing-points` (a header line and one row inside the model's
-priors) and `--native-selection`; start with `--dry-run`, then replace
-it with `--output <new folder>`. Check that the refined reference of that model has converged:
-the frozen ΛCDM scores and the emulator training range apply only to
-the physics and parameters they were made for.
+For another model, pass `--config` (its CAMB benchmark YAML), `--point`
+(every sampled parameter), `--timing-points` (a header and one row) and
+`--native-selection`; start with `--dry-run`. Check that its refined
+reference has converged: the ΛCDM results here do not carry over.
 
 ## The N-random-models check: w0waCDM <a name="lcdm_w0wa_accuracy"></a>
 
