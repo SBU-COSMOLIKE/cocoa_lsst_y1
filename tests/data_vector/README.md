@@ -671,8 +671,8 @@ and do not change the project settings. There are three:
   cosmic shear, 2×2pt and 3×2pt, each with NLA and with TATT;
 - the single-setting scan raises one setting at a time, for 3×2pt with
   NLA, against the same baseline prediction;
-- the cost diagnostic scores many settings against one fully refined
-  prediction (the section
+- the cost diagnostic takes one point where the MCMC settings fail and
+  finds which raised settings bring it under 0.2 (the section
   [Complete-model cost diagnostic](#accuracy_cost)).
 
 ### Cosmologies and nuisance parameters <a name="accuracy_points"></a>
@@ -745,11 +745,20 @@ single-grid calculation for values down to 0.27.
 
 ### Complete-model cost diagnostic <a name="accuracy_cost"></a>
 
-**Diagnose a missed target.** The single-setting scan compares each
-prediction with the MCMC baseline. To see whether a change moves the
-prediction *toward* the reference, the cost diagnostic scores every
-candidate against the same fully refined prediction. It uses the same
-point, mask and covariance for every candidate.
+**One point where the MCMC settings fail.** This diagnostic studies a
+single point: seed 191 of the N-random-models check (Figure 3), where
+the MCMC settings give $`\Delta\chi^2 = 3.52`$ for 3×2pt with NLA, far
+above 0.2. It asks which raised settings bring this point back under
+$`\Delta\chi^2 < 0.2`$, and at what run time.
+
+Every candidate configuration is scored against the same fully refined
+prediction (every control raised, integration level 10 with
+multipliers ×4, checked against ×8), with the same mask and covariance.
+The single-setting scan compares each change with the MCMC baseline
+instead; scoring against the refined prediction shows whether a change
+moves the prediction toward it. The diagnostic tests nothing beyond this
+point: accuracy over the focused and broad points is the job of the
+native check and of the N-random-models check.
 
 **Figure 4.** Prediction distances of 32 measured configurations at the
 3×2pt N-random-models point with $`A_1^1=-3.99`$ (seed 191),
