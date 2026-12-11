@@ -1,0 +1,9 @@
+{
+  "d9620e279e00215f959e7deae318749aa5f2ae6cdb14d6931bd9c62ab5f40cb0": {
+    "computation_sources_sha256": "b3c36deb7e9206b37b00b07526b9fef0028288f85dd774e8fbb69e6406cc9264",
+    "delta_chi2": 0.0,
+    "payload_sha256": "b76e0541dbfd77bdf5f521a318dc1b9f9e7e5418d1953153c2f97c1e0fe0b395",
+    "producer": "projects/lsst_y1/tests/data_vector/test_accuracy.py",
+    "row": 0
+  }
+}
