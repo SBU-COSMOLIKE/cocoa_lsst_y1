@@ -1052,18 +1052,23 @@ exits; the section
 [The non-Limber to Limber transition](#nonlimber_projection) explains
 both.
 
-Three tests check the switch to Limber and the calculation below it:
+Four tests check whether the non-Limber calculation is needed, where it
+switches to Limber, and the calculation itself:
 
-1. **The non-Limber to Limber transition**
+1. **Limber at every multipole**
+   ([Limber at every multipole](#nonlimber_fiducial)): measures the
+   change of the fit at the 3×2pt fiducial when Limber replaces the
+   non-Limber calculation at every multipole, for clustering and
+   galaxy–galaxy lensing separately.
+2. **The non-Limber to Limber transition**
    ([The non-Limber to Limber transition](#nonlimber_projection)):
-   measures the error of using Limber at every multipole at the 3×2pt
-   fiducial, then chooses the cap and the early exits for MCMC and for
-   postprocessing on the N-random-models points.
-2. **Low-rank clustering** ([Low-rank clustering](#nonlimber_lowrank)):
+   chooses the cap and the early exits for MCMC and for postprocessing
+   on the N-random-models points.
+3. **Low-rank clustering** ([Low-rank clustering](#nonlimber_lowrank)):
    compares FKEM with the low-rank SVD engine in clustering, at points
    with free quadratic bias, where the two engines treat the
    non-separable part of the galaxy power spectrum differently.
-3. **The radial endpoint** ([Radial endpoint](#nonlimber_endpoint)):
+4. **The radial endpoint** ([Radial endpoint](#nonlimber_endpoint)):
    moves the maximum redshift of the non-Limber radial grid and checks
    that only its range changes.
 
@@ -1081,54 +1086,34 @@ early exits at 10⁻⁴.
 
 | Setting | What it controls | MCMC | Postprocessing | Tested in |
 | --- | --- | ---: | ---: | --- |
-| `adopt_limber_gs` | galaxy–galaxy lensing: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Transition](#nonlimber_projection) |
-| `adopt_limber_gg` | clustering: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Transition](#nonlimber_projection) |
-| `lmax_nonlimber` | the cap: highest multipole of the non-Limber calculation | `225` | `225` | [Cap and early exits](#nonlimber_tolerance) |
-| `nonlimber_tolerance_gg` | early exit of clustering | `0.001` | `0.0002` | [Cap and early exits](#nonlimber_tolerance) |
-| `nonlimber_tolerance_gs` | early exit of galaxy–galaxy lensing | `0.0002` | `0.0002` | [Cap and early exits](#nonlimber_tolerance) |
+| `adopt_limber_gs` | galaxy–galaxy lensing: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Limber at every multipole](#nonlimber_fiducial) |
+| `adopt_limber_gg` | clustering: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Limber at every multipole](#nonlimber_fiducial) |
+| `lmax_nonlimber` | the cap: highest multipole of the non-Limber calculation | `225` | `225` | [Transition](#nonlimber_projection) |
+| `nonlimber_tolerance_gg` | early exit of clustering | `0.001` | `0.0002` | [Transition](#nonlimber_projection) |
+| `nonlimber_tolerance_gs` | early exit of galaxy–galaxy lensing | `0.0002` | `0.0002` | [Transition](#nonlimber_projection) |
 | `nonlimber_lowrank_gg` | clustering engine: FKEM (0) or low-rank SVD (1) | `0` | `0` | [Low-rank clustering](#nonlimber_lowrank) |
 | `nonlimber_accuracyboost` | radial grid density | `1` | `1` | partly: two points of the [quadratic-bias study](#nonlimber_lowrank_results) |
 | `nonlimber_zmax` | radial grid end (redshift) | `4.5` | `4.5` | [Radial endpoint](#nonlimber_endpoint) |
 
-### The non-Limber to Limber transition <a name="nonlimber_projection"></a>
+### Limber at every multipole <a name="nonlimber_fiducial"></a>
 
-Each angular spectrum switches from FKEM to Limber at some multipole,
-and two criteria decide where:
-
-- **The cap**, `lmax_nonlimber`: the largest multipole at which the
-  non-Limber calculation is ever used. Every multipole above it uses
-  Limber.
-- **The early exits**, `nonlimber_tolerance_gg` (clustering) and
-  `nonlimber_tolerance_gs` (galaxy–galaxy lensing): below the cap, the
-  code computes the multipoles in blocks of 16 and compares each block
-  with Limber. Once a lens bin, or a lens–source pair, agrees with
-  Limber within the tolerance, its remaining blocks use Limber, even
-  below the cap. A tolerance of 0 turns the early exit off.
-
-A higher cap and smaller tolerances are more accurate and slower. These
-tests measure how the two criteria affect the fit: at the
-fiducial, the error of using Limber at every multipole; at the
-N-random-models points, how each cap and early-exit setting changes
-Δχ², which chooses them.
-
-#### At the fiducial <a name="nonlimber_fiducial"></a>
-
-This test runs at one point, the 3×2pt fiducial. It keeps the
-cosmology, nuisance parameters and CAMB spectra fixed. It changes one projection and measures the change as
-$`\Delta\chi^2`$. Only the
-selected probe may change, and restoring the default must recover the
-original prediction bit for bit.
+This test measures how much the fit would change without the
+non-Limber calculation, with Limber at every multipole. The answer is
+clear for clustering, whose narrow lens kernels make Limber poor at low
+multipoles, but not for galaxy–galaxy lensing; the test gives both in
+Δχ².
 
 For either switch of Table 5 (`adopt_limber_gs`, `adopt_limber_gg`),
 `1` uses Limber at every multipole and `0` uses FKEM until the switch
-set by the cap and the early exits.
+set by the cap and the early exits. Both switches are `0` in this
+project.
 
-Both switches are `0` in this project. Table 6 gives the error
-Limber would make: at the 3×2pt fiducial, FKEM is replaced with
-Limber at every multipole, for one observable at a time. In overlapping
-bins, intrinsic alignments couple the source shapes to the lens
-density, which is why the galaxy–galaxy lensing error sits in the
-diagonal blocks.
+The test runs at one point, the 3×2pt fiducial, and keeps the
+cosmology, nuisance parameters and CAMB spectra fixed. It sets one
+switch to `1`, for one observable at a time, and measures the change
+of the prediction as Δχ². Only the selected observable may change, and
+restoring the switch to `0` must recover the original prediction bit
+for bit.
 
 **Table 6.** Δχ² when Limber replaces FKEM at every multipole,
 with the stored target the test compares it with (within 5%), and the
@@ -1143,7 +1128,31 @@ up to the total.
 | Galaxy–galaxy lensing | 1.89 | 1.888 | (0,0) 0.67 · (1,1) 0.66 · (3,3) 0.43 · (3,2) 0.39 · (2,2) 0.38 |
 | Galaxy clustering | 144 | 148.97 | bin 0: 4.1 · bin 1: 16 · bin 2: 27 · bin 3: 47 · bin 4: 54 |
 
-#### The cap and the early exits <a name="nonlimber_tolerance"></a>
+**Conclusion.** Limber at every multipole changes the fit by Δχ² = 144
+in clustering and 1.89 in galaxy–galaxy lensing, both above 0.2: each
+needs the non-Limber calculation. In galaxy–galaxy lensing the error
+sits in the diagonal blocks, where lens and source bins overlap and
+intrinsic alignments couple the source shapes to the lens density.
+
+### The non-Limber to Limber transition <a name="nonlimber_projection"></a><a name="nonlimber_tolerance"></a>
+
+Each angular spectrum switches from FKEM to Limber at some multipole,
+and two criteria decide where:
+
+- **The cap**, `lmax_nonlimber`: the largest multipole at which the
+  non-Limber calculation is ever used. Every multipole above it uses
+  Limber.
+- **The early exits**, `nonlimber_tolerance_gg` (clustering) and
+  `nonlimber_tolerance_gs` (galaxy–galaxy lensing): below the cap, the
+  code computes the multipoles in blocks of 16 and compares each block
+  with Limber. Once a lens bin, or a lens–source pair, agrees with
+  Limber within the tolerance, its remaining blocks use Limber, even
+  below the cap. A tolerance of 0 turns the early exit off.
+
+A higher cap and smaller tolerances are more accurate and slower. This
+test measures, at the N-random-models points, how each cap and
+early-exit setting changes Δχ², and chooses both criteria for MCMC and
+for postprocessing.
 
 Two details of the early exits matter for these checks. A parameter
 change can move the switch by one block, which puts a small step into
@@ -1165,7 +1174,7 @@ Two checks choose the cap and the early exits:
   against level 7 with cap 400 and both exits off, at the 50 broad
   points and three boundary points near $`\Omega_m=0.475`$.
 
-##### Cosmologies and nuisance parameters <a name="nonlimber_tolerance_points"></a>
+#### Cosmologies and nuisance parameters <a name="nonlimber_tolerance_points"></a>
 
 Both checks use the points of the section
 [Limited N-random-models check in ΛCDM](#nmodels_check): 25 focused,
@@ -1183,7 +1192,7 @@ N-random-models points of Figure 3 and the three boundary points
 
 <img src="figures/nonlimber_tolerance_points.png" width="750" alt="LSST Y1: the N-random-models points and the three boundary points of the non-Limber tolerance checks">
 
-##### Finding the MCMC and postprocessing non-Limber settings <a name="nonlimber_tolerance_results"></a>
+#### Finding the MCMC and postprocessing non-Limber settings <a name="nonlimber_tolerance_results"></a>
 
 The settings scan walks the candidates in a fixed order, cheapest
 first. The MCMC setting is the first candidate with
@@ -1220,7 +1229,7 @@ broad point below 0.2 (largest 0.11): that is the postprocessing
 setting. Cap 600 against cap 800 shows that the reference has
 converged.
 
-##### The joint refinement <a name="nonlimber_joint"></a>
+#### The joint refinement <a name="nonlimber_joint"></a>
 
 **Table 8.** The joint refinement: does the cap or the integration
 level dominate the error? Each row changes the cap, the global
@@ -1324,7 +1333,7 @@ The study runs at cap 250. To check that the two engines also agree at
 the caps this project actually uses, it is repeated at three more caps:
 225, the MCMC cap, and 600 and 800, the caps the settings scan uses for
 its stability check and its reference (the section
-[The cap and the early exits](#nonlimber_tolerance)). Stage 7 of
+[The non-Limber to Limber transition](#nonlimber_projection)). Stage 7 of
 [run_end_to_end.sh](run_end_to_end.sh) runs this repetition and reads
 the MCMC cap from the project's baseline settings.
 
@@ -1535,7 +1544,7 @@ test_nonlimber_endpoint.py::TestNonLimberEndpoint::test_default_and_accuracy_ind
 ```
 
 **Run the cap and early-exit checks** (the section
-[The cap and the early exits](#nonlimber_tolerance)).
+[The non-Limber to Limber transition](#nonlimber_projection)).
 
 Use Bash in the main `Cocoa/` directory with Cocoa activated.
 
@@ -2219,7 +2228,7 @@ also turns the non-Limber early exit off for every derivative: a switch
 multipole that moves with the parameters puts steps into the
 finite-difference derivatives
 (the section
-[The cap and the early exits](#nonlimber_tolerance)).
+[The non-Limber to Limber transition](#nonlimber_projection)).
 
 The first row of the ladder, the full Fisher baseline, uses the MCMC
 settings for CosmoLike and CAMB. Every derivative turns both early
@@ -2232,7 +2241,7 @@ section [FAQ: Which CAMB settings do the checks use?](#camb_baseline)).
 The larger request wins, so the effective limits are 10, 10, 15 and
 20 Mpc⁻¹, in table order.
 [FoM driver](../check_fom_convergence.py) · the section
-[The cap and the early exits](#nonlimber_tolerance)
+[The non-Limber to Limber transition](#nonlimber_projection)
 
 ## FoM changes along the ladder <a name="fom_ladder_results"></a>
 
@@ -2366,7 +2375,7 @@ and fiducials are those of the section
 ## Non-Limber early exits inside a derivative stencil <a name="fom_stencil"></a>
 
 The non-Limber early exit (the section
-[The cap and the early exits](#nonlimber_tolerance)) can
+[The non-Limber to Limber transition](#nonlimber_projection)) can
 move by one block of multipoles between two nearby parameter values. A
 Fisher derivative then picks up a step that is not physics. On the
 [3×2pt CPL benchmark](../fisher_reference/3x2pt/benchmark.yaml)
@@ -3062,7 +3071,7 @@ The pytest command of Step :one: only runs assertions; Figure 16
 evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
 quadratic bias, both multipole caps at 250 and both early exits off
 (the section
-[The cap and the early exits](#nonlimber_tolerance)).
+[The non-Limber to Limber transition](#nonlimber_projection)).
 The section [The non-Limber checks in ΛCDM](#nonlimber_checks) gives the model
 and the biases.
 
