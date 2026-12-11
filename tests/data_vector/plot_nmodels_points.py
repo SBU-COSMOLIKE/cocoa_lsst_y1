@@ -5,7 +5,9 @@ draws (black triangles: broad draws with Omega_m, A_s and the lens
 biases at the fiducial) and the 25 focused draws (blue circles), over
 the 68% and 95% regions of the LCDM Fisher matrix the focused draws come
 from. The shaded bands are what the prior excludes. The check runs in
-LCDM, so the panels leave out w0 and w0 + wa.
+LCDM, so the panels leave out w0 and w0 + wa. The panels of cosmological
+parameters also shade where sigma8 < 0.6 and where sigma8 > 1 (the
+Eisenstein & Hu approximation, the other parameters at the Fisher center).
 
 Inputs (read only, under tests/): nmodels_points_example2.npz (the
 broad and held draws), nmodels_focused_example2.npz (the focused draws,
@@ -51,8 +53,9 @@ matplotlib.rcParams['legend.labelspacing'] = 0.77
 matplotlib.rcParams['savefig.bbox'] = 'tight'
 matplotlib.rcParams['savefig.format'] = 'pdf'
 
-# The prior box and its caps, read the way Figure 1 reads them.
-from plot_test_points import allowed_region, EXCLUDED_COLOR
+# The prior box and its caps, read the way Figure 1 reads them, and
+# Figure 1's sigma8 shading.
+from plot_test_points import allowed_region, EXCLUDED_COLOR, shade_sigma8, sigma8_handles
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(HERE)
@@ -129,11 +132,13 @@ def main():
     for i in range(n):
         g.subplots[i, i].set_visible(False)
 
-    # Step 7: the excluded regions, then the points.
+    # Step 7: the sigma8 shading and the excluded regions, then the points.
+    panel_center = dict(zip(params, center))
     for i in range(1, n):
         for j in range(i):
             ax = g.subplots[i, j]
             x, y = params[j], params[i]
+            shade_sigma8(ax, x, y, limits[x], limits[y], panel_center)
             for name, (low, high), axis in ((x, limits[x], "x"), (y, limits[y], "y")):
                 if name not in box:
                     continue
@@ -160,7 +165,8 @@ def main():
                       label="25 broad draws"),
                Line2D([], [], ls="none", marker="^", color=HELD_COLOR,
                       label="25 held draws"),
-               Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior")]
+               Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior"),
+               *sigma8_handles()]
     g.fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.98, 0.98),
                  frameon=False, fontsize=11)
     output = os.path.join(HERE, "figures", "nmodels_points.png")

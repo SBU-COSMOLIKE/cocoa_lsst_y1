@@ -1,0 +1,49 @@
+# non-Limber reference convergence: lsst_y1 example2 (real space): cap and radial grid of the settings-scan reference
+# script: tests/data_vector/nonlimber_reference_convergence.py
+# configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml, the N-random-models example
+# points: tests/nmodels_points_example2.npz (sha256 71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c), 50 broad points; rows counted from 0
+# rule: the 6 rows with the largest cap-600-against-cap-800 delta chi2 of tests/data_vector/figures/nonlimber_settings_scan.txt (sha256 44db349a2c421c6614acab6cfeddb0994dd65558b0dbbe735fb7f942ec561866, per-point reference-stability line); a tie goes to the earlier row
+# selected rows (record value): row 46 (0.01159), row 42 (0.01036), row 32 (0.004737), row 34 (0.003521), row 6 (0.00146), row 30 (0.000934)
+# CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0, N_eff applied 3.046
+# likelihood (the MCMC settings every cell shares, read back; each cell replaces the cap, the boost and the tolerances): accuracyboost 1, integration_accuracy 0, nonlimber_accuracyboost 1.0, nonlimber_lowrank_gg 0, adopt_limber_gg 0, adopt_limber_gs 0, lmax_nonlimber 225, nonlimber_tolerance_gg 0.001, nonlimber_tolerance_gs 0.0002, nonlimber_zmax 4.5, lmax 65000
+# early-exit tolerances in use (gg, gs) = (0, 0) at every cell, read back
+# caps checked before the setters: 32 <= cap <= lmax = 65000 (Ntable.LMAX, the init_lmax_nonlimber range)
+# grid: lmax_nonlimber 800, 1200, 1600 x nonlimber_accuracyboost 4, 8, 16, both early exits off; corner cap 1600, boost 16
+# the boost sets only the radial grid, NL_Nchi = 511 m + 1 with m = accuracyboost x boost rounded up to a power of two (cosmolike set_nl_nchi)
+# threads: 5 OpenMP per process, 2 process(es)
+# delta chi2 (a, b) = (d_a - d_b)^T C^-1 (d_a - d_b), C^-1 the masked inverse covariance; values with 4 significant digits
+# A/B/A at the first point: cap 800, boost 4, then cap 1600, boost 16, then cap 800, boost 4: the two vectors of the smallest cell are identical bit for bit; the corner differs
+
+| cap | boost | against the corner: max | median | row 46 | row 42 | row 32 | row 34 | row 6 | row 30 |
+|---|---|---|---|---|---|---|---|---|---|
+| 800 | 4 | 1.153e-05 | 4.845e-06 | 5.742e-06 | 1.006e-05 | 1.153e-05 | 3.949e-06 | 3.462e-06 | 2.127e-06 |
+| 800 | 8 | 1.155e-05 | 4.852e-06 | 5.796e-06 | 9.89e-06 | 1.155e-05 | 3.909e-06 | 3.43e-06 | 2.053e-06 |
+| 800 | 16 | 1.15e-05 | 4.874e-06 | 5.815e-06 | 9.959e-06 | 1.15e-05 | 3.933e-06 | 3.452e-06 | 2.051e-06 |
+| 1200 | 4 | 7.604e-07 | 4.219e-07 | 4.9e-07 | 5.263e-07 | 7.604e-07 | 3.022e-07 | 3.538e-07 | 1.19e-07 |
+| 1200 | 8 | 7.432e-07 | 3.867e-07 | 4.668e-07 | 5.434e-07 | 7.432e-07 | 2.996e-07 | 3.066e-07 | 1.062e-07 |
+| 1200 | 16 | 7.44e-07 | 3.819e-07 | 4.624e-07 | 5.278e-07 | 7.44e-07 | 2.972e-07 | 3.015e-07 | 1.065e-07 |
+| 1600 | 4 | 4.563e-08 | 1.792e-08 | 1.544e-08 | 8.342e-09 | 2.721e-08 | 5.013e-09 | 4.563e-08 | 2.04e-08 |
+| 1600 | 8 | 3.617e-09 | 1.205e-09 | 1.171e-09 | 3.617e-09 | 1.45e-09 | 9.776e-10 | 1.238e-09 | 6.051e-10 |
+| 800 | 1 | 0.004075 | 0.001982 | 0.004051 | 0.004075 | 0.003071 | 0.0008943 | 0.0005055 | 0.0005466 |
+
+| axis | at | step | max | median | row 46 | row 42 | row 32 | row 34 | row 6 | row 30 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cap | boost 4 | 800 -> 1200 | 1.705e-05 | 7.573e-06 | 9.035e-06 | 1.443e-05 | 1.705e-05 | 6.112e-06 | 5.082e-06 | 2.994e-06 |
+| cap | boost 4 | 1200 -> 1600 | 7.433e-07 | 3.817e-07 | 4.615e-07 | 5.298e-07 | 7.433e-07 | 2.978e-07 | 3.02e-07 | 1.063e-07 |
+| cap | boost 8 | 800 -> 1200 | 1.709e-05 | 7.567e-06 | 9.052e-06 | 1.436e-05 | 1.709e-05 | 6.083e-06 | 5.08e-06 | 2.994e-06 |
+| cap | boost 8 | 1200 -> 1600 | 7.449e-07 | 3.82e-07 | 4.622e-07 | 5.272e-07 | 7.449e-07 | 2.965e-07 | 3.018e-07 | 1.063e-07 |
+| cap | boost 16 | 800 -> 1200 | 1.707e-05 | 7.578e-06 | 9.059e-06 | 1.437e-05 | 1.707e-05 | 6.098e-06 | 5.075e-06 | 2.999e-06 |
+| cap | boost 16 | 1200 -> 1600 | 7.44e-07 | 3.819e-07 | 4.624e-07 | 5.278e-07 | 7.44e-07 | 2.972e-07 | 3.015e-07 | 1.065e-07 |
+| boost | cap 800 | 4 -> 8 | 3.875e-08 | 1.418e-08 | 1.022e-08 | 9.798e-09 | 2.026e-08 | 4.67e-09 | 3.875e-08 | 1.813e-08 |
+| boost | cap 800 | 8 -> 16 | 3.638e-09 | 1.208e-09 | 1.171e-09 | 3.638e-09 | 1.469e-09 | 9.743e-10 | 1.245e-09 | 6.091e-10 |
+| boost | cap 1200 | 4 -> 8 | 3.86e-08 | 1.422e-08 | 1.009e-08 | 9.266e-09 | 1.987e-08 | 4.495e-09 | 3.86e-08 | 1.835e-08 |
+| boost | cap 1200 | 8 -> 16 | 3.603e-09 | 1.203e-09 | 1.167e-09 | 3.603e-09 | 1.444e-09 | 9.786e-10 | 1.238e-09 | 6.039e-10 |
+| boost | cap 1600 | 4 -> 8 | 3.88e-08 | 1.424e-08 | 1.013e-08 | 9.359e-09 | 1.997e-08 | 4.531e-09 | 3.88e-08 | 1.834e-08 |
+| boost | cap 1600 | 8 -> 16 | 3.617e-09 | 1.205e-09 | 1.171e-09 | 3.617e-09 | 1.45e-09 | 9.776e-10 | 1.238e-09 | 6.051e-10 |
+
+# settings-scan reference (cap 800, boost 1, the example's boost) against the corner: max 0.004075, median 0.001982
+# converged? cap axis, last step 1200 -> 1600: boost 4: max 7.433e-07, median 3.817e-07; boost 8: max 7.449e-07, median 3.82e-07; boost 16: max 7.44e-07, median 3.819e-07; reported, no limit applied
+# converged? boost axis, last step 8 -> 16: cap 800: max 3.638e-09, median 1.208e-09; cap 1200: max 3.603e-09, median 1.203e-09; cap 1600: max 3.617e-09, median 1.205e-09; reported, no limit applied
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-7af3ef4b4aa939a3.npz recomputed key 7af3ef4b4aa939a35cc8106e60eedd5f1cd3fbb3690065589a9d75591e27bee7 (setting 85fe3634041ef811, points b5ec99645760885f, identity 0d520a9da76568e9; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-bf524dfd272b65e5.npz recomputed key bf524dfd272b65e5d36c4e99e4894f6c78e45a5062140abb301268a366ffe84e (setting 942b7c4ecfb8aa5b, points b5ec99645760885f, identity 0d520a9da76568e9; no stored entry with this key)
+# reference store: projects/lsst_y1/tests/data_vector/references/nonlimber_reference_convergence_example2_lsst_y1.combo_3x2pt-e87f6b93c50e1b9b.npz recomputed key e87f6b93c50e1b9b2a2bd2a4cb513ce2f47dfe1c9030769b7ed476e7ab918a97 (setting dd1966ac8f43ab8c, points b5ec99645760885f, identity 0d520a9da76568e9; no stored entry with this key)
