@@ -1272,8 +1272,8 @@ parameters.
 
 <a name="nonlimber_caps"></a>
 The quadratic-bias engine stage of the end-to-end run (stage 7 of
-[run_end_to_end.sh](run_end_to_end.sh)) repeats the comparison, made at cap 250, at the
-same 50 points at three more caps:
+[run_end_to_end.sh](run_end_to_end.sh)) repeats the comparison, made at
+cap 250, at the same 50 points at three more caps:
 
 - the MCMC cap: `lmax_nonlimber` of the baseline copy of
   `EXAMPLE_EVALUATE2.yaml` (`tests/baseline_yamls/`; in a test run, the
