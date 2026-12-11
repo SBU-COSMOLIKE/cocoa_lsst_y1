@@ -10,15 +10,16 @@
 6. [FoM convergence](#fom-convergence)
 7. [Frozen regression and likelihood checks](#frozen_regression)
 8. [The sector-ladder cache check](#cache_ladder)
-9. [Setting sequences](#setting_sequences)
-10. [The photo-z convention checks](#photoz_conventions)
-11. [Baryonic feedback checks](#baryon_checks)
-12. [Frozen emulator checks](#advisory_checks)
-13. [Scale-cut diagnostics](#scale_cut_diagnostics)
-14. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
-15. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-16. [The EE2 modification tests](#ee2_tests)
-17. [Appendix](#appendix)
+9. [The per-observable multiplier check](#native_multiplier_test)
+10. [Setting sequences](#setting_sequences)
+11. [The photo-z convention checks](#photoz_conventions)
+12. [Baryonic feedback checks](#baryon_checks)
+13. [Frozen emulator checks](#advisory_checks)
+14. [Scale-cut diagnostics](#scale_cut_diagnostics)
+15. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
+16. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
+17. [The EE2 modification tests](#ee2_tests)
+18. [Appendix](#appendix)
 
 # Overview of the tests <a name="the_tests"></a>
 
@@ -64,7 +65,7 @@ report their distances and never fail.
 
 Run times in this guide are measured after one warm-up evaluation, and 
 they only indicate the cost. No check selects a
-setting by a time measured, and only the
+setting by a measured time, and only the
 affordable-upgrade rule of the w0wa scan reads the committed timing
 records (section [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
 
@@ -79,7 +80,7 @@ library, as opposed to CAMB and the Python wrappers.
 ## Test input and output <a name="test_io"></a>
 
 The tests do not read the example yamls at the project root, as users often modify them. 
-Instead, tests reads baseline copies of those examples in `tests/baseline_yamls/`
+Instead, tests read baseline copies of those examples in `tests/baseline_yamls/`
 (when we refer to `baseline` copies hereafter it automatically means these copies). 
 
 A test run writes only into its own folder under `chains/`, which the
@@ -88,15 +89,15 @@ recommended settings to the project yamls (see
 appendix section [FAQ: What happens after a cluster run?](#hpc_details)).
 
 Passing `--yamls FOLDER` tells pytest to load examples from a different folder with the same layout. 
-For example, `--yamls projects/lsst_y1` runs checks—like the hybrid-emulator tests in `test_emul2.py` 
+For example, `--yamls projects/lsst_y1` runs checks, like the hybrid-emulator tests in `test_emul2.py`,
 against the user's own files. To check that their own w0wa MCMC examples use the selected settings, 
-a user passes each example to `test_w0wa_accuracy.py --validate-production with --yaml` (e.g.,
+a user passes each example to `test_w0wa_accuracy.py --validate-production` with `--yaml`, for example:
 
     python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear \
       --validate-production --yaml projects/lsst_y1/mcmc/EXAMPLE_MCMC3.yaml
 
 Each run compares the example's numerical settings with the committed selection and lists every setting that differs. 
-Without --yaml, the command checks the baseline copy instead.
+Without `--yaml`, the command checks the baseline copy instead.
 
 ## Test snapshots <a name="test_snapshots"></a>
 
@@ -119,10 +120,10 @@ example. The configurations are
 
 Each of these configurations has four tests (two categories): 
 
-1. The frozen-reference check computes $`\Delta\chi^2`$ at the frozen point and requires it to stay within 0.2 of the value saved in the snapshot.
+1. The frozen-reference check computes $`\chi^2`$ at the frozen point and requires it to stay within 0.2 of the value saved in the snapshot.
 2. The race check evaluates the fiducial point after nine other cosmologies and requires the same $`\chi^2`$ as a fresh evaluation.
 
-Each categort run with the two intrinsic-alignment models, NLA and TATT.
+Each category runs with the two intrinsic-alignment models, NLA and TATT.
 
 The CosmoLike core README explains both checks in its section
 [Frozen references and the race check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen).
@@ -147,7 +148,7 @@ The tests measure numerical accuracy with the prediction distance:
 \Delta\chi^2 = \delta d^{\mathsf T} C^{-1} \delta d .
 ```
 
-Here $`\delta d`$ is the tested date vector minus the reference
+Here $`\delta d`$ is the tested data vector minus the reference
 prediction, on the data vector rows that the scale-cut mask keeps. $`C`$ is
 the measurement covariance. A numerical setting passes when
 $`\Delta\chi^2 < 0.2`$ at every tested point.
@@ -157,15 +158,15 @@ paper (Krause et al. 2021, [arXiv:2105.13548](https://arxiv.org/abs/2105.13548),
 section "Model Validation"). There, a change of the model that moves the
 data vector by $`\Delta\chi^2 < 0.2`$, without refitting, is
 considered insignificant. A change with $`\Delta\chi^2 < 1`$ is not
-not negligible, but it is small enough that importance sampling of the
-baseline chain is considered an affect tool to remedy its effect on parameter posteriors. 
+negligible, but it is small enough that importance sampling of the
+baseline chain is considered an effective tool to remedy its effect on parameter posteriors. 
 
-The adopted MCMC settings relax from the DES-Y3 definition in two important aspect. 
+The adopted MCMC settings relax from the DES-Y3 definition in two important aspects. 
 
   **Aspect Number :one:**:  The $`\Delta\chi^2 < 0.2`$ limit holds at the fiducial point and inside the 95% Fisher contour,
     where the MCMC walkers concentrate their inference.
   
-Keeping $`\Delta\chi^2`$ below $0.2$ is much harder across the broad prior
+Keeping $`\Delta\chi^2`$ below $`0.2`$ is much harder across the broad prior
 than near the fiducial, for a few reasons.
 
   - The broad points reach parameter values far from the fiducial, where the signal is
@@ -175,9 +176,9 @@ than near the fiducial, for a few reasons.
   - At those extreme parameter values more of the signal also comes from
     small scales and high multipoles, where the integration grids and
     the multipole range chosen near the fiducial are least accurate.
-  - Extreme parameter can make the data vector computation harder.
+  - Extreme parameters can make the data vector computation harder.
     For example, an alignment amplitude that grows steeply with redshift can make the IA
-    terms bins much larger than the lensing signal on the highest-redshift source.
+    terms much larger than the lensing signal in the highest-redshift source bins.
 
   **Aspect Number :two:**: The postprocessing settings, applied when the chain is importance-sampled, are chosen
     to bring broad points back below $`\Delta\chi^2 < 0.2`$.
@@ -316,12 +317,12 @@ difference.
 
 **How the checks build on one another**
 
-1. Test line-of-sight integration settings (section [Native integration accuracy in ΛCDM](#native_integration_accuracy).
-2. Test several non-line-of-sight-integration related settings (section [Limited N-random-models check in ΛCDM](#nmodels_check).
-3. Test non-Limber settings (section [The non-Limber checks in ΛCDM](#nonlimber_checks).
+1. Test line-of-sight integration settings (section [Native integration accuracy in ΛCDM](#native_integration_accuracy)).
+2. Test several non-line-of-sight-integration related settings (section [Limited N-random-models check in ΛCDM](#nmodels_check)).
+3. Test non-Limber settings (section [The non-Limber checks in ΛCDM](#nonlimber_checks)).
 
 The section [Numerical accuracy in w0waCDM](#numerical_accuracy_w0wa)
-repeats these series of checks with $`w_0`$ and $`w_a`$ parameters free.
+repeats this series of checks with $`w_0`$ and $`w_a`$ parameters free.
 
 ## Native integration accuracy in ΛCDM <a name="native_integration_accuracy"></a>
 
@@ -347,10 +348,10 @@ N_X = \left\lceil N_L(X)\, f_X \right\rceil
 nodes, where $`N_L(X)`$ is the ladder value at level
 $`L`$ = `integration_accuracy` and $`f_X`$ is the multiplier of $`X`$. 
 For example, `integration_accuracy: 2` with `integration_accuracy_gs: 4` 
-gives galaxy–galaxy lensing `N_L(2) x 4` nodes.
+gives galaxy–galaxy lensing $`N_2(\mathrm{gs}) \times 4`$ nodes.
 
 **Table 2.** Integration settings of the native check and their
-largest $`\Delta\chi^2$ for each likelihood (scored against the reference).
+largest $`\Delta\chi^2`$ for each likelihood (scored against the reference).
 The finer-reference column scores the reference against the finer
 reference: this checks the reference's own convergence. 
 An empty cell: the column's setting is the reference of that block, so the distance is not defined.
@@ -429,7 +430,7 @@ and with TATT) is evaluated at these points, in ΛCDM
 
 The scan goes through 20 candidate integration settings, 
 ordered by the integration nodes they use. The ladder
-respect the node rule written in the section
+respects the node rule written in the section
 [Native integration accuracy in ΛCDM](#native_integration_accuracy). There are two
 node groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
 (galaxy–galaxy lensing plus clustering) and the shear nodes
@@ -472,42 +473,6 @@ N-random-models check, the broad 3×2pt point with the largest MCMC
 distance ($`A_1^1=-4.26`$, seed 175).
 The focused tests support the faster MCMC settings, so a failure at
 this far-out point does not require raising them.
-
-### Per-observable multiplier test <a name="native_multiplier_test"></a>
-
-**What it tests.** Each observable has its own multiplier,
-`integration_accuracy_ss`, `_gs` or `_gg`, which scales its number of
-integration nodes on top of the global level. This test checks the
-wiring of those keys: that each one reaches the integral of its own
-observable and no other, and that the code notices every change. A key
-that changed the wrong part of the data vector, or a cache that kept an
-old result, would pass every accuracy check.
-
-**How.** The test takes the frozen 3×2pt configuration at its frozen
-point, at integration level 0. The setter changes only the integration
-rules, after Cobaya has supplied the power spectra, so every comparison
-shares the same spectra, redshift distributions and parameters; only
-the quadrature changes. It then checks that:
-
-- raising one multiplier to 2 changes that observable's block of the
-  data vector ($`\xi_\pm`$ for ss, $`\gamma_t`$ for gs, $`w(\theta)`$ for
-  gg) and leaves every other block identical bit for bit;
-- for gs and gg, which this project computes with the non-Limber FKEM
-  method, the multiplier also reaches the two Limber integrals that FKEM
-  uses as inputs;
-- setting the multiplier back to 1 restores the first vector bit for
-  bit, so no cache keeps the old result;
-- setting `integration_accuracy_gs: 2` in the yaml and through the
-  notebook setter `ci.init_accuracy_boost` gives the same vector bit for
-  bit;
-- a multiplier of 0, −1, nan or inf stops the run with an error that
-  names the setting and says it must be finite and positive.
-
-**Step :one:**: Run the test.
-
-```bash
-python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadrature.py
-```
 
 ### Running the native integration check <a name="native_integration_running"></a>
 
@@ -2790,6 +2755,44 @@ test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
     ...
 PASSED
 ========================= 1 passed in 63.52s (0:01:03) =========================
+```
+
+# The per-observable multiplier check <a name="native_multiplier_test"></a>
+
+**What it tests.** Each observable has its own multiplier,
+`integration_accuracy_ss`, `_gs` or `_gg`, which scales its number of
+integration nodes on top of the global level. This test checks the
+wiring of those keys: that each one reaches the integral of its own
+observable and no other, and that the code notices every change. A key
+that changed the wrong part of the data vector, or a cache that kept an
+old result, would pass every accuracy check.
+
+**How.** The test takes the frozen 3×2pt configuration at its frozen
+point, at integration level 0. The setter changes only the integration
+rules, after Cobaya has supplied the power spectra, so every comparison
+shares the same spectra, redshift distributions and parameters; only
+the quadrature changes. It then checks that:
+
+- raising one multiplier to 2 changes that observable's block of the
+  data vector ($`\xi_\pm`$ for ss, $`\gamma_t`$ for gs, $`w(\theta)`$ for
+  gg) and leaves every other block identical bit for bit;
+- for gs and gg, which this project computes with the non-Limber FKEM
+  method, the multiplier also reaches the two Limber integrals that FKEM
+  uses as inputs;
+- setting the multiplier back to 1 restores the first vector bit for
+  bit, so no cache keeps the old result;
+- setting `integration_accuracy_gs: 2` in the yaml and through the
+  notebook setter `ci.init_accuracy_boost` gives the same vector bit for
+  bit;
+- a multiplier of 0, −1, nan or inf stops the run with an error that
+  names the setting and says it must be finite and positive.
+
+## Running the per-observable multiplier check <a name="native_multiplier_running"></a>
+
+**Step :one:**: Run the test.
+
+```bash
+python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadrature.py
 ```
 
 # Setting sequences <a name="setting_sequences"></a>
