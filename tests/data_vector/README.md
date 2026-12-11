@@ -52,16 +52,16 @@ order, generally from the "cheapest" to the most "expensive". The MCMC setting i
 the accuracy criteria at every focused point. The postprocessing setting is the first candidate that passes at every 
 broad point of every likelihood, among the candidates at least as strict as the MCMC setting in every key.
 
-Some tests also defined the following additional set of points
+Some tests also define the following additional set of points:
 
 - *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
   vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the two NLA parameters. With the clustering amplitude
   $`A_s b_i^2`$ at its fiducial value, their Δχ² shows what the other parameters do to the accuracy.
 
-For historical reasons (test designed at different times): tests are not consistent in 
+For historical reasons (tests designed at different times): tests are not consistent in 
 their drawing of parameters with Gaussian priors (the shear calibrations and the photo-z shifts). 
-Some fixe them at the centers of those priors, while others draw them as well. 
-We believe fixing such an inconsistency is not worth it, they are not the parameters we aim at stress testing with the Broad set of points.
+Some fix them at the centers of those priors, while others draw them as well. 
+We believe fixing such an inconsistency is not worth it: they are not the parameters we aim at stress testing with the broad set of points.
 
 2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
@@ -379,7 +379,7 @@ $`L`$ = `integration_accuracy` and $`f_X`$ is the multiplier of $`X`$.
 For example, `integration_accuracy: 2` with `integration_accuracy_gs: 4` 
 gives galaxy–galaxy lensing $`N_2(\mathrm{gs}) \times 4`$ nodes.
 
-**Table 2.** Integration settings of the native check and their
+**Table 2.** Integration settings of the native integration check and their
 largest $`\Delta\chi^2`$ (scored against the reference).
 The finer-reference column scores the reference against the finer
 reference (even higher settings): this checks the reference's own convergence 
@@ -565,10 +565,10 @@ Without an argument, the script redraws the published Figure 2 from
 ## Limited N-random-models check in ΛCDM <a name="nmodels_check"></a>
 
 The N-random-models check compares the MCMC settings against a refined
-prediction at several points in which several CAMB and Cosmolike settings 
+prediction at several points in which several CAMB and CosmoLike settings 
 are raised (Table 3).
 
-The test reported failed points with their distances. Every
+The test reports failed points with their distances. Every
 setting changes at once, so the check cannot tell which setting caused
 a discrepancy. The section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) separates
@@ -576,10 +576,10 @@ the non-integration part at one of the broad points.
 
 The check is limited in three ways:
 
-- Test only runs on 3×2pt with NLA;
-- Test refined prediction keeps the non-Limber settings at their MCMC
+- The test runs only on 3×2pt with NLA;
+- The test's refined prediction keeps the non-Limber settings at their MCMC
   values, so it does not test them (see section [The non-Limber checks in ΛCDM](#nonlimber_checks)).
-- Parameters with Gaussian priors are fixed at the centers of those priors,
+- Parameters with Gaussian priors are fixed at the centers of those priors.
   
 The CosmoLike core README explains the shared mechanism
 in its section
@@ -599,17 +599,17 @@ reference settings with integration multipliers 1.
 
 | Setting | MCMC value | Reference | Finer reference |
 | --- | :---: | :---: | :---: |
-| `accuracyboost` (cosmolike) | 1 | 3 | 3 |
-| `integration_accuracy` (cosmolike) | 0 | 10 | 10 |
-| `integration_accuracy_ss`, `_gs`, `_gg` (cosmolike) | 1 | 1 | 4 |
-| `internal_accuracyboost` (cosmolike) | 1 | 2 | 2 |
-| `lmax` (cosmolike) | 50000 (shear); 65000 (3×2pt) | 200000 | 200000 |
-| `kmax_boltzmann` (cosmolike) | 5 | 40 | 40 |
-| `lmax_nonlimber` (cosmolike) | 225 | 225 | 225 |
-| `nonlimber_tolerance_gg` (cosmolike) | 0.001 | 0.001 | 0.001 |
-| `nonlimber_tolerance_gs` (cosmolike) | 0.0002 | 0.0002 | 0.0002 |
-| `nonlimber_accuracyboost` (cosmolike) | 1 | 1 | 1 |
-| `nonlimber_zmax` (cosmolike) | 4.5 | 4.5 | 4.5 |
+| `accuracyboost` (CosmoLike) | 1 | 3 | 3 |
+| `integration_accuracy` (CosmoLike) | 0 | 10 | 10 |
+| `integration_accuracy_ss`, `_gs`, `_gg` (CosmoLike) | 1 | 1 | 4 |
+| `internal_accuracyboost` (CosmoLike) | 1 | 2 | 2 |
+| `lmax` (CosmoLike) | 50000 (shear); 65000 (3×2pt) | 200000 | 200000 |
+| `kmax_boltzmann` (CosmoLike) | 5 | 40 | 40 |
+| `lmax_nonlimber` (CosmoLike) | 225 | 225 | 225 |
+| `nonlimber_tolerance_gg` (CosmoLike) | 0.001 | 0.001 | 0.001 |
+| `nonlimber_tolerance_gs` (CosmoLike) | 0.0002 | 0.0002 | 0.0002 |
+| `nonlimber_accuracyboost` (CosmoLike) | 1 | 1 | 1 |
+| `nonlimber_zmax` (CosmoLike) | 4.5 | 4.5 | 4.5 |
 | `AccuracyBoost` (CAMB) | 1.05 | 2 | 2 |
 | `k_per_logint` (CAMB) | 10 | 50 | 50 |
 | `kmax` (CAMB) | 10 | 50 | 50 |
@@ -623,13 +623,13 @@ calculation.
 This test set of focused, held and broad points is shown in
 Figure 3. The tables record each row's seed, and the tables' checksums are verified by the loader.
 [50 broad and held inputs](../nmodels_points_example2.npz) ·
-[25 focused inputs](../nmodels_focused_example2.npz).
+[25 focused inputs](../nmodels_focused_example2.npz)
 
 **Figure 3.** Points of the N-random-models check over the 68%
 and 95% regions of the ΛCDM 3×2pt Fisher matrix of the focused draws,
 in the cosmological parameters and the NLA alignment parameters
 $`A_1^1`$ and $`A_1^2`$. Hatched: the regions with $`\sigma_8 < 0.6`$ or $`\sigma_8 > 1`$, from
-Eisenstein & Hu with the parameters not drawn at the Fisher center. [Generator](plot_nmodels_points.py).
+Eisenstein & Hu with the parameters not drawn at the Fisher center. [Generator](plot_nmodels_points.py)
 
 <img src="figures/nmodels_points.png" width="700" alt="LSST Y1: the 25 focused, 25 broad and 25 held points of the N-random-models check over the LCDM 3x2pt Fisher regions">
 
@@ -653,21 +653,21 @@ a $`\Delta\chi^2`$ that grows with the amplitude.
 
 The native integration check (the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan))
-already chose the postprocessing integration setting. What is left is the tunning of 
+already chose the postprocessing integration setting. What is left is the tuning of 
 settings not related to CosmoLike integration. Here, we test the following:
   
   - CosmoLike `accuracyboost`, `internal_accuracyboost`, `lmax` and `kmax_boltzmann`;
   - CAMB `AccuracyBoost`, `k_per_logint` and `kmax`.
 
-This search finds which of them must raise for postprocessing, and at what cost.
+This search finds which of them must be raised for postprocessing, and at what cost.
 
 The N-random-models check finds broad points where the MCMC settings
-fail. Scoring every candidate setting at all broad poits is too expensive. 
+fail. Scoring every candidate setting at all broad points is too expensive. 
 This search therefore takes one point: the broad
 point with the largest MCMC distance in the N-random-models record 
 (`test_accuracy.py diagnose --cost-point largest`). 
 
-The worse point is chosen when the search runs: the end-to-end script first
+The worst point is chosen when the search runs: the end-to-end script first
 reruns the N-random-models check, then studies the broad point with the
 largest $`\Delta\chi^2`$ in that new record, so the search always
 follows the current worst point. A configuration that passes here is likely 
@@ -690,7 +690,7 @@ Each configuration is evaluated twice, with four OpenMP threads and one
 BLAS thread. The first evaluation gives its
 $`\Delta\chi^2`$ and also pays the one-time costs (the first CAMB
 call, the CosmoLike tables). The second, at a different fixed point, 
-is the timed one (avoid caching). No $`\Delta\chi^2`$ is
+is the timed one (to avoid caching). No $`\Delta\chi^2`$ is
 computed at the timed point. The times are reported only; no
 setting is chosen by them.
 
