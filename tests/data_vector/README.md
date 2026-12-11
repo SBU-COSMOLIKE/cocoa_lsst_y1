@@ -343,8 +343,8 @@ difference as $`\Delta\chi^2`$ (the section
    section [Limited N-random-models check in ΛCDM](#nmodels_check).
 3. Choose the non-Limber settings of galaxy clustering and
    galaxy–galaxy lensing in ΛCDM, in the sections
-   [The non-Limber checks](#nonlimber_checks) and
-   [The non-Limber early-exit tolerance checks](#nonlimber_tolerance).
+   [The non-Limber checks in ΛCDM](#nonlimber_checks) and
+   [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance).
 4. Test the MCMC settings, non-Limber cap and early exits included, in
    w0waCDM, in the section
    [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
@@ -671,7 +671,7 @@ prediction at 75 saved points, with every numerical setting raised
   N-random-models case;
 - its refined prediction keeps the non-Limber settings at their MCMC
   values, so it does not test them; the section
-  [The non-Limber checks](#nonlimber_checks) does. The native check raised only the integration settings and
+  [The non-Limber checks in ΛCDM](#nonlimber_checks) does. The native check raised only the integration settings and
 held CAMB and the other CosmoLike settings fixed; this check stress-tests
 those non-integration settings as well.
 
@@ -790,7 +790,7 @@ finds which of them postprocessing must raise, and at what cost, for
 non-Limber settings (`nonlimber_accuracyboost`, the cap
 `lmax_nonlimber`, the early-exit tolerances, `nonlimber_zmax`) stay at
 their MCMC values in every configuration, the reference included; the
-section [The non-Limber checks](#nonlimber_checks) chooses them.
+section [The non-Limber checks in ΛCDM](#nonlimber_checks) chooses them.
 
 The N-random-models check finds broad points where the MCMC settings
 fail. Scoring every candidate setting at all of them is too expensive:
@@ -836,7 +836,7 @@ the 0.2 limit against both. Every row, the reference included, keeps
 the non-Limber settings at their MCMC values: `lmax_nonlimber` = 225,
 `nonlimber_accuracyboost` = 1, early-exit tolerances 10⁻³ (clustering)
 and 2×10⁻⁴ (galaxy–galaxy lensing), `nonlimber_zmax` = 4.5. They are
-tested in the section [The non-Limber checks](#nonlimber_checks).
+tested in the section [The non-Limber checks in ΛCDM](#nonlimber_checks).
 [Generator](cost_diagnostic_table.py) ·
 [Record](figures/accuracy_diagnostic/diagnostic.json) ·
 [Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
@@ -1000,7 +1000,7 @@ For another model, pass `--config` (its CAMB benchmark YAML), `--point`
 `--native-selection`; start with `--dry-run`. Check that its refined
 reference has converged: the ΛCDM results here do not carry over.
 
-## The non-Limber checks <a name="nonlimber_checks"></a>
+## The non-Limber checks in ΛCDM <a name="nonlimber_checks"></a>
 
 CosmoLike projects the three-dimensional matter power onto the
 measured angular correlations either exactly (the non-Limber
@@ -1125,7 +1125,7 @@ the same 50 points with free $`b_2`$ at three more matched caps:
   run's working copy, where the focused non-Limber selection writes it);
 - cap 600 and cap 800, the stability cap and the reference cap of the
   section
-  [The non-Limber early-exit tolerance checks](#nonlimber_tolerance).
+  [The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance).
 
 The pass rule is the one of cap 250: $`\Delta\chi^2<0.2`$ at all 25
 focused points; the broad points are reported. The run also scores
@@ -1308,7 +1308,7 @@ test_nonlimber_endpoint.py::TestNonLimberEndpoint::test_default_and_accuracy_ind
 ========================= 9 passed in 91.84s (0:01:31) =========================
 ```
 
-## The non-Limber early-exit tolerance checks <a name="nonlimber_tolerance"></a>
+## The non-Limber early-exit tolerance checks in ΛCDM <a name="nonlimber_tolerance"></a>
 
 The non-Limber clustering and galaxy–galaxy lensing engines compare
 their result with Limber after each block of 16 multipoles. Once a bin
@@ -2029,7 +2029,7 @@ also turns the non-Limber early exit off for every derivative: a switch
 multipole that moves with the parameters puts steps into the
 finite-difference derivatives
 (the section
-[The non-Limber early-exit tolerance checks](#nonlimber_tolerance)).
+[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)).
 
 The first row of the ladder, the full Fisher baseline, uses the MCMC
 settings for CosmoLike and CAMB. Every derivative turns both early
@@ -2042,7 +2042,7 @@ section [FAQ: Which CAMB settings do the checks use?](#camb_baseline)).
 The larger request wins, so the effective limits are 10, 10, 15 and
 20 Mpc⁻¹, in table order.
 [FoM driver](../check_fom_convergence.py) · the section
-[The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)
 
 ## FoM changes along the ladder <a name="fom_ladder_results"></a>
 
@@ -2176,7 +2176,7 @@ and fiducials are those of the section
 ## Non-Limber early exits inside a derivative stencil <a name="fom_stencil"></a>
 
 The non-Limber early exit (the section
-[The non-Limber early-exit tolerance checks](#nonlimber_tolerance)) can
+[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)) can
 move by one block of multipoles between two nearby parameter values. A
 Fisher derivative then picks up a step that is not physics. On the
 [3×2pt CPL benchmark](../fisher_reference/3x2pt/benchmark.yaml)
@@ -2864,7 +2864,7 @@ zero redshift. The cut projects both parts into angular bins and keeps
 bins, from large angles down, until the UV fraction reaches 5%.
 
 The test runs the cut with three projection methods: Limber, FKEM and
-low-rank SVD (the section [The non-Limber checks](#nonlimber_checks)
+low-rank SVD (the section [The non-Limber checks in ΛCDM](#nonlimber_checks)
 defines them).
 
 **Which modes contribute to clustering at a nonzero quadratic bias?**
@@ -2872,8 +2872,8 @@ The pytest command of Step :one: only runs assertions; Figure 13
 evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
 quadratic bias, both multipole caps at 250 and both early exits off
 (the section
-[The non-Limber early-exit tolerance checks](#nonlimber_tolerance)).
-The section [The non-Limber checks](#nonlimber_checks) gives the model
+[The non-Limber early-exit tolerance checks in ΛCDM](#nonlimber_tolerance)).
+The section [The non-Limber checks in ΛCDM](#nonlimber_checks) gives the model
 and the biases.
 
 **Figure 13.** High-wavenumber (UV) fraction of the clustering power and
