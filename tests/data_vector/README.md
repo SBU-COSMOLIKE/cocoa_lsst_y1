@@ -1278,6 +1278,17 @@ which grow as $`D^4`$ and do not separate: FKEM computes them only in
 Limber, the low-rank engine with the exact projection, up to its rank
 truncation.
 
+#### At the fiducial <a name="nonlimber_lowrank_fiducial"></a>
+
+The fixed-point test computes the 3×2pt NLA fiducial with FKEM and
+with rank-5 SVD, both at cap 225, and measures the distance between the
+two engines. Only the clustering entries may differ. The distance is
+Δχ² = 1.4×10⁻³, far below 0.2. The test also compares it with the value
+stored for this project within 10%: a regression guard, so that a code
+change in either engine shows up even when it stays far below 0.2.
+
+#### The quadratic-bias study <a name="nonlimber_bias_study"></a>
+
 The quadratic-bias study tests whether that difference matters. It
 frees $`b_2`$ independently in the five lens bins, with
 $`-3<b_2<3`$, and keeps the linear-bias priors and amplitude cuts. At
@@ -1286,7 +1297,7 @@ cap 250 and both early exits off (the MCMC cap is 225; Table 9 adds the
 MCMC and reference caps). Only clustering changes, and the distance
 uses the full survey precision.
 
-#### Cosmologies and nuisance parameters <a name="nonlimber_points"></a>
+##### Cosmologies and nuisance parameters <a name="nonlimber_points"></a>
 
 The quadratic-bias study does not use the points of the native check.
 It has its own 25 broad and 25 focused draws of the 32 sampled ΛCDM
@@ -1317,7 +1328,7 @@ prior. [Generator](plot_nonlimber_points.py)
 
 <img src="figures/nonlimber_bias_points.png" width="750" alt="LSST Y1: the 25 broad and 25 focused points of the low-rank clustering study over its Fisher regions">
 
-#### Results <a name="nonlimber_lowrank_results"></a>
+##### Results <a name="nonlimber_lowrank_results"></a>
 
 **Figure 7.** Distances between the FKEM and rank-16 SVD clustering
 engines, with five independent quadratic biases, at 25 broad and 25
@@ -1366,15 +1377,6 @@ sampling at that worst broad point left the engine difference at
 not their absolute accuracy.
 [Point coordinates](figures/nonlimber_bias250/bias_points.npz) ·
 [Radial refinement](figures/nonlimber_bias250/radial_comparison.json)
-
-#### At the fiducial <a name="nonlimber_lowrank_fiducial"></a>
-
-The fixed-point test computes the 3×2pt NLA fiducial with FKEM and
-with rank-5 SVD, both at cap 225, and measures the distance between the
-two engines. Only the clustering entries may differ. The distance is
-Δχ² = 1.4×10⁻³, far below 0.2. The test also compares it with the value
-stored for this project within 10%: a regression guard, so that a code
-change in either engine shows up even when it stays far below 0.2.
 
 ### Radial endpoint <a name="nonlimber_endpoint"></a>
 
