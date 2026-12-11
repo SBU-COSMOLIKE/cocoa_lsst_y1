@@ -355,7 +355,7 @@ $`L`$ = `integration_accuracy` and $`f_X`$ is the multiplier of $`X`$.
 For example, `integration_accuracy: 2` with `integration_accuracy_gs: 4` 
 gives galaxy–galaxy lensing $`N_2(\mathrm{gs}) \times 4`$ nodes.
 
-**Table 2.** Integration settings of the native check and their
+**Table 2.** Integration settings of the native integration check and their
 largest $`\Delta\chi^2`$ for each likelihood (scored against the reference).
 The finer-reference column scores the reference against the finer
 reference: this checks the reference's own convergence. 
@@ -394,7 +394,7 @@ seed that the test saves, and every candidate integration setting is
 evaluated at these same points, so a difference between two
 candidates comes from the setting alone. 
 
-**Figure 1.** The 25 focused and 25 broad points of the native check
+**Figure 1.** The 25 focused and 25 broad points of the native integration check
 in ΛCDM, in the cosmological parameters and the NLA alignment
 parameters $`A_1^1`$ and $`A_1^2`$: cosmic shear in the lower triangle,
 3×2pt in the upper triangle. Gray: the 68% and 95% regions of each
@@ -547,7 +547,7 @@ prediction at 75 saved points, with every numerical setting raised
   N-random-models case;
 - its refined prediction keeps the non-Limber settings at their MCMC
   values, so it does not test them; the section
-  [The non-Limber checks in ΛCDM](#nonlimber_checks) does. The native check raised only the integration settings and
+  [The non-Limber checks in ΛCDM](#nonlimber_checks) does. The native integration check raised only the integration settings and
 held CAMB and the other CosmoLike settings fixed; this check stress-tests
 those non-integration settings as well.
 
@@ -654,7 +654,7 @@ runs from $`10^{-3}`$ to 10, with arrows for values outside.
 
 ### Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings <a name="accuracy_cost"></a>
 
-The native check (the section
+The native integration check (the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan))
 already chose the postprocessing integration setting. What is left are
 the settings that are not integration settings: the CosmoLike
@@ -685,7 +685,7 @@ with the same mask and covariance, so the search shows whether a change
 moves the prediction toward it. It tests nothing beyond this point.
 
 The search starts from the MCMC settings with the postprocessing
-integration setting of the native check (the gray band of Figure 2,
+integration setting of the native integration check (the gray band of Figure 2,
 read from its [selection record](figures/native_integration_selection.txt)).
 The configurations:
 
@@ -1157,7 +1157,7 @@ both early exits off, all at the MCMC integration level 0.
 **Conclusion.** At the broad points the error of the MCMC setting comes
 from the integration level, not the cap (Table 8): at row 39, seed 175,
 level 0 alone accounts for 6.08 of 6.12. This is the broad tail of the
-native check, which its postprocessing integration setting removes
+native integration check, which its postprocessing integration setting removes
 (Table 2). The cap and the early exits alone reach 0.29 at one broad
 point (row 23), the value of the settings scan's MCMC broad row (Table
 7), whose postprocessing early exits bring it below 0.2. At the most
@@ -1920,7 +1920,7 @@ shear skips the two 3×2pt-only rows.
 
 The check uses the 25 focused and 25 broad points of the section
 [Cosmologies and nuisance parameters](#native_w0wa_points) of the
-native check in w0waCDM (Figure 8).
+native integration check in w0waCDM (Figure 8).
 
 Figure 9 compares the focused points of the two models. The gray region
 shows the visible part of the ranges $`-2<w_0\leq-0.01`$ and
@@ -2124,7 +2124,7 @@ same MCMC settings.
 | 3×2pt, focused | 0.08 | 0.15 | 25 | 25 |
 
 The distances are differences between EMUL2 and CAMB at the same MCMC
-settings; the native check of the section
+settings; the native integration check of the section
 [Native integration accuracy in ΛCDM](#native_integration_accuracy), by
 contrast, changes only the integration settings.
 [Prediction distances, table hashes and figure inputs](figures/emulator_precision.json)
