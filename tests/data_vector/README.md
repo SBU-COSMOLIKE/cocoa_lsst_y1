@@ -1137,16 +1137,16 @@ with the stored target the test compares it with (within 5%), and the
 largest single contributions: lens–source blocks for galaxy–galaxy
 lensing, lens bins changed one at a time for clustering. The
 contributions omit the cross terms between blocks, so they do not add
-up to the total.
-[Saved per-block measurements](figures/nonlimber_projection_contributions_example2.json)
+up to the total. The test prints every value of this table (the
+section [Running the non-Limber checks](#nonlimber_running)).
 
 | Observable | Δχ² | Stored target | Largest contributions |
 | --- | ---: | ---: | --- |
-| Galaxy–galaxy lensing | 1.89 | 1.888 | (0,0) 0.67 · (1,1) 0.66 · (3,3) 0.43 · (3,2) 0.39 · (2,2) 0.38 |
-| Galaxy clustering | 144 | 148.97 | bin 0: 4.1 · bin 1: 16 · bin 2: 27 · bin 3: 47 · bin 4: 54 |
+| Galaxy–galaxy lensing | 1.88 | 1.882 | (0,0) 0.67 · (1,1) 0.66 · (3,3) 0.43 · (3,2) 0.39 · (2,2) 0.38 |
+| Galaxy clustering | 144 | 144.19 | bin 0: 4.1 · bin 1: 16 · bin 2: 27 · bin 3: 47 · bin 4: 54 |
 
 **Conclusion.** Limber at every multipole changes the fit by Δχ² = 144
-in clustering and 1.89 in galaxy–galaxy lensing, both above 0.2: each
+in clustering and 1.88 in galaxy–galaxy lensing, both above 0.2: each
 needs the non-Limber calculation. In galaxy–galaxy lensing the error
 sits in the diagonal blocks, where lens and source bins overlap and
 intrinsic alignments couple the source shapes to the lens density.
@@ -1325,7 +1325,7 @@ truncation.
 The fixed-point test computes the 3×2pt NLA fiducial with FKEM and
 with rank-5 SVD, both at cap 225, and measures the distance between the
 two engines. Only the clustering entries may differ. The distance is
-Δχ² = 1.4×10⁻³, far below 0.2. The test also compares it with the value
+Δχ² = 2.4×10⁻⁴, far below 0.2. The test also compares it with the value
 stored for this project within 10%: a regression guard, so that a code
 change in either engine shows up even when it stays far below 0.2.
 
@@ -1522,13 +1522,19 @@ The output (excerpt):
 
 ```text
 test_nonlimber.py::TestNonLimberGG::test_nonlimber_gg
-    chi2 = 0.007090  (1.5 s, first evaluation of the model)
-    chi2 = 144.112462  (1.5 s, first evaluation of the model)
-    chi2 = 0.007090  (1.5 s, first evaluation of the model)
+    chi2 = 0.009055  (1.3 s, first evaluation of the model)
+    chi2 = 144.118382  (1.3 s, first evaluation of the model)
+    chi2 = 0.009055  (1.3 s, first evaluation of the model)
   delta chi2 report (example2, NLA):
-    non-Limber (default): chi2 = 0.007090 (frozen reference 0.007090)
-    Limber: chi2 = 144.112462
-    delta^T C^-1 delta = 144.123595229 (pinned 148.9673372)
+    non-Limber (default): chi2 = 0.009055 (frozen reference 0.009055)
+    Limber: chi2 = 144.118382
+    delta^T C^-1 delta = 144.194021505 (pinned 144.1940215)
+    per lens bin (the bin's block alone):
+      lens bin 4              54.35551
+      lens bin 3              47.424467
+      lens bin 2              26.617921
+      lens bin 1              16.147723
+      lens bin 0              4.0750312
     ...
 PASSED
 ...
@@ -1549,22 +1555,20 @@ The output (excerpt):
 
 ```text
 test_nonlimber.py::TestNonLimberLowrankGG::test_nonlimber_lowrank_gg
-    chi2 = 0.007090  (steady-state evaluation 1.21 s)
+    chi2 = 0.009055  (steady-state evaluation 1.21 s)
   building model (example2, NLA, low-rank SVD) ...
-    chi2 = 0.007024  (steady-state evaluation 1.24 s)
+    chi2 = 0.009148  (steady-state evaluation 1.21 s)
   building model (example2, NLA, FKEM again (round trip)) ...
-    chi2 = 0.007090  (steady-state evaluation 1.28 s)
-
+    chi2 = 0.009055  (steady-state evaluation 1.20 s)
   engine report (example2, NLA, {'nonlimber_lowrank_lmax': 225}):
-    FKEM (default): chi2 = 0.007090 (frozen reference 0.007090), 1.21 s
-    low-rank SVD: chi2 = 0.007024, 1.24 s
-    delta^T C^-1 delta = 0.00142196622259 (pinned 0.001421966)
+    FKEM (default): chi2 = 0.009055 (frozen reference 0.009055), 1.21 s
+    low-rank SVD: chi2 = 0.009148, 1.21 s
+    delta^T C^-1 delta = 0.000235733231393 (pinned 0.0002357332)
 PASSED
-============================== 1 passed in 13.33s ==============================
 ```
 
 The printed `delta^T C^-1 delta` line gives the difference between the
-engines, both at cap 225: $`1.4\times10^{-3}`$ at integration level 0. To pass, the
+engines, both at cap 225: $`2.4\times10^{-4}`$ at integration level 0. To pass, the
 difference must agree with the project reference within 10%, only
 clustering entries may change, and switching back must recover the
 FKEM vector bit for bit.
