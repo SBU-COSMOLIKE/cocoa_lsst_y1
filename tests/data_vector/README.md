@@ -1055,22 +1055,18 @@ both.
 
 Three tests check the switch to Limber and the calculation below it:
 
-1. **The cap and the early exits**
-   ([The non-Limber to Limber transition](#nonlimber_projection)): at the
-   3×2pt fiducial, Limber at every multipole would change the
-   prediction by Δχ² = 1.89 (galaxy–galaxy lensing) and 144
-   (clustering), far above 0.2 (Table 6). The cap and the early exits
-   are then chosen on the N-random-models points (Tables 7 and 8): the
-   MCMC setting passes every focused point; postprocessing tightens the
-   clustering early exit so that every broad point passes.
-2. **FKEM** ([Low-rank clustering](#nonlimber_lowrank)): FKEM against
-   the low-rank SVD engine, at 50 points with free quadratic bias
-   and at the MCMC and reference caps. The two agree to Δχ² < 5×10⁻³ at
-   every focused point (Table 9); the agreement measures their
-   consistency, not their absolute accuracy.
+1. **The non-Limber to Limber transition**
+   ([The non-Limber to Limber transition](#nonlimber_projection)):
+   measures the error of using Limber at every multipole at the 3×2pt
+   fiducial, then chooses the cap and the early exits for MCMC and for
+   postprocessing on the N-random-models points.
+2. **Low-rank clustering** ([Low-rank clustering](#nonlimber_lowrank)):
+   compares FKEM with the low-rank SVD engine in clustering, at points
+   with free quadratic bias, where the two engines treat the
+   non-separable part of the galaxy power spectrum differently.
 3. **The radial endpoint** ([Radial endpoint](#nonlimber_endpoint)):
-   moving the maximum redshift of the non-Limber radial grid changes its
-   range, not its number of nodes, and invalid values stop the run.
+   moves the maximum redshift of the non-Limber radial grid and checks
+   that only its range changes.
 
 The CosmoLike core README explains the shared mechanism in its section
 [Non-Limber checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber).
