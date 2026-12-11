@@ -656,14 +656,21 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadra
 ## The N-random-models check: ΛCDM <a name="nmodels_check"></a>
 
 The N-random-models check compares the MCMC prediction with a refined
-prediction at 75 saved points in parameter space, not only at the
-fiducial. A setting chosen at one point can hide an error at another,
-so this check measures the combined numerical error across the region
-that the chains sample. The [focused points](#the_tests) must keep
-$`\Delta\chi^2 < 0.2`$; the broad points that exceed 0.2 are reported
-with their distances. Every setting changes at once, so the check
-cannot tell which setting caused a discrepancy. The
-CosmoLike core README explains the shared mechanism in its section
+prediction at 75 saved points, with every numerical setting raised
+(Table 3). The native check raised only the integration settings and
+held CAMB and the other CosmoLike settings fixed; this check stress-tests
+those non-integration settings as well.
+
+At the broad points the MCMC integration settings already fail (the
+section [Native integration accuracy](#native_integration_accuracy)), so
+broad points above 0.2 are expected; they are reported with their
+distances, and the section
+[Finding the complete postprocessing settings](#accuracy_cost) separates
+the non-integration part at one of them. The
+[focused points](#the_tests) must keep $`\Delta\chi^2 < 0.2`$. Every
+setting changes at once, so the check cannot tell which setting caused
+a discrepancy. The CosmoLike core README explains the shared mechanism
+in its section
 [The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
 
 **The settings it tests.** The check evaluates the MCMC settings of
