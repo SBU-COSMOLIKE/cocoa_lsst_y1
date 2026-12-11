@@ -555,7 +555,7 @@ In the upper panel of Figure 2, a marker above the 0.2 line means that
 at least one broad point fails, not that every point fails.
 
 The section
-[Finding the complete postprocessing settings](#accuracy_cost) tests the selected
+[Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) tests the selected
 settings together with the other numerical settings at one point of the
 N-random-models check, the 3×2pt point with $`A_1^1=-3.99`$ (seed 191).
 The focused tests support the faster MCMC settings, so this far-out
@@ -668,7 +668,7 @@ At the broad points the MCMC integration settings already fail (the
 section [Native integration accuracy](#native_integration_accuracy)), so
 broad points above 0.2 are expected; they are reported with their
 distances, and the section
-[Finding the complete postprocessing settings](#accuracy_cost) separates
+[Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) separates
 the non-integration part at one of them. The
 [focused points](#the_tests) must keep $`\Delta\chi^2 < 0.2`$. Every
 setting changes at once, so the check cannot tell which setting caused
@@ -766,7 +766,7 @@ point can lie outside a two-dimensional 95% contour. The color scale
 runs from $`10^{-3}`$ to 10, with arrows for values outside.
 [Conditional ΛCDM contours](../fisher_reference/3x2pt/lcdm_accuracy_contours.json)
 
-### Finding the complete postprocessing settings <a name="accuracy_cost"></a>
+### Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings <a name="accuracy_cost"></a>
 
 The native check (the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan))
@@ -954,7 +954,7 @@ with `must be in [-126, 126]`. Each level runs in its own process, so a
 crash for another reason fails the check.
 
 **Run the complete postprocessing search** with the threads set above (the section
-[Finding the complete postprocessing settings](#accuracy_cost)).
+[Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost)).
 
 **Step :one:**: Measure every configuration at seed 191, against the
 high controls of Table 3 with multipliers ×1, into a new folder. To
