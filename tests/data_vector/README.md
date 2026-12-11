@@ -571,7 +571,8 @@ at least one broad point fails, not that every point fails.
 The section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) tests the selected
 settings together with the other numerical settings at one point of the
-N-random-models check, the 3×2pt point with $`A_1^1=-3.99`$ (seed 191).
+N-random-models check, the broad 3×2pt point with the largest MCMC
+distance ($`A_1^1=-4.26`$, seed 175).
 The focused tests support the faster MCMC settings, so a failure at
 this far-out point does not require raising them.
 
@@ -803,11 +804,14 @@ The N-random-models check finds broad points where the MCMC settings
 fail. Scoring every candidate setting at all of them is too expensive:
 the refined prediction (every control of Table 3 raised, integration
 level 10 with multipliers ×4, checked against ×8) is the most costly
-calculation of this guide. This search therefore takes the point with
-the second-largest broad distance, seed 191, where the MCMC settings give
-$`\Delta\chi^2 = 3.52`$ for 3×2pt with NLA ($`\Omega_m = 0.416`$,
-$`10^9 A_s = 3.43`$, $`A_1^1 = -3.99`$; Figure 3). The end-to-end
-script fixes this point, so every run studies the same one.
+calculation of this guide. This search therefore takes one point, chosen by a rule in the
+script (`test_accuracy.py diagnose --cost-point largest`): the broad
+point with the largest MCMC distance in the N-random-models record.
+That is seed 175, where the MCMC settings give $`\Delta\chi^2 = 5.81`$
+for 3×2pt with NLA ($`\Omega_m = 0.432`$, $`10^9 A_s = 2.41`$,
+$`A_1^1 = -4.26`$, $`A_1^2 = -4.57`$; Figure 3). Inside the end-to-end
+script the rule reads that run's own N-random-models record, so a run
+whose broad scores change studies its own worst point.
 
 Every configuration is scored against the same refined prediction,
 with the same mask and covariance, so the search shows whether a change
@@ -826,15 +830,15 @@ The configurations:
 - the reference.
 
 Each configuration is evaluated twice, with four OpenMP threads and one
-BLAS thread. The first evaluation, at seed 191, gives its
+BLAS thread. The first evaluation, at seed 175, gives its
 $`\Delta\chi^2`$ and also pays the one-time costs (the first CAMB
 call, the CosmoLike tables). The second, at a different fixed point
 (the first focused draw of the check, the same for every
-configuration), is the timed one: a second call at seed 191 could
+configuration), is the timed one: a second call at seed 175 could
 reuse cached results and look too cheap. No $`\Delta\chi^2`$ is
 computed at the timed point.
 
-**Table 4.** The configurations of the search at seed 191, for 3×2pt
+**Table 4.** The configurations of the search at seed 175, for 3×2pt
 with NLA,
 scored against the reference (local multipliers ×4) and the finer reference
 (×8), with the full and CosmoLike times of their timed evaluation as a
@@ -851,28 +855,29 @@ tested in the section [The non-Limber checks in ΛCDM](#nonlimber_checks).
 
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference | Full time | CosmoLike time |
 | --- | ---: | ---: | ---: | ---: |
-| MCMC settings | 3.52 | 3.52 | 5% | 1% |
-| postprocessing integration setting | 0.125 | 0.125 | 5% | 1% |
-| postprocessing integration setting + `accuracyboost=1.5` | 0.108 | 0.108 | 5% | 1% |
-| postprocessing integration setting + `accuracyboost=2` | 0.103 | 0.103 | 5% | 1% |
-| postprocessing integration setting + `accuracyboost=3` | 0.0853 | 0.0853 | 6% | 3% |
-| postprocessing integration setting + `internal_accuracyboost=2` | 0.125 | 0.125 | 5% | 1% |
-| postprocessing integration setting + `lmax=200000` | 0.0765 | 0.0765 | 5% | 1% |
-| postprocessing integration setting + `kmax_boltzmann=40` | 0.0908 | 0.0908 | 7% | 1% |
-| postprocessing integration setting + `AccuracyBoost=2` | 0.102 | 0.102 | 12% | 1% |
-| postprocessing integration setting + `k_per_logint=50` | 0.126 | 0.126 | 8% | 1% |
-| postprocessing integration setting + `kmax=50` | 0.0905 | 0.0905 | 8% | 1% |
-| postprocessing integration setting + every other setting raised | 0.000417 | 0.000417 | 61% | 2% |
-| reference (all raised, level 10, ×4) | 0 | 5.09e-11 | 100% | 100% |
+| MCMC settings | 5.8 | 5.8 | 5% | 1% |
+| postprocessing integration setting | 0.0527 | 0.0527 | 5% | 1% |
+| postprocessing integration setting + `accuracyboost=1.5` | 0.0545 | 0.0545 | 5% | 1% |
+| postprocessing integration setting + `accuracyboost=2` | 0.0549 | 0.0549 | 5% | 1% |
+| postprocessing integration setting + `accuracyboost=3` | 0.0567 | 0.0567 | 6% | 2% |
+| postprocessing integration setting + `internal_accuracyboost=2` | 0.0527 | 0.0527 | 5% | 1% |
+| postprocessing integration setting + `lmax=200000` | 0.0358 | 0.0358 | 5% | 1% |
+| postprocessing integration setting + `kmax_boltzmann=40` | 0.0434 | 0.0434 | 7% | 1% |
+| postprocessing integration setting + `AccuracyBoost=2` | 0.0427 | 0.0427 | 12% | 1% |
+| postprocessing integration setting + `k_per_logint=50` | 0.0534 | 0.0534 | 8% | 1% |
+| postprocessing integration setting + `kmax=50` | 0.0433 | 0.0433 | 8% | 1% |
+| postprocessing integration setting + every other setting raised | 0.00136 | 0.00136 | 60% | 2% |
+| reference (all raised, level 10, ×4) | 0 | 3.86e-10 | 100% | 100% |
 
-**Conclusion.** At seed 191 the MCMC settings give
-$`\Delta\chi^2 = 3.52`$; the postprocessing integration setting alone,
-level 0 with multipliers (4, 1, 1), brings it to 0.125, below 0.2, at 5%
+**Conclusion.** At seed 175 the MCMC settings give
+$`\Delta\chi^2 = 5.8`$; the postprocessing integration setting alone,
+level 0 with multipliers (4, 1, 1), brings it to 0.053, below 0.2, at 5%
 of the reference's run time. No other setting alone removes the rest:
-the largest single gain is `lmax` (0.077), and `internal_accuracyboost`
-changes nothing and `k_per_logint` moves it slightly away (0.126). Raising all of them together brings
-it to $`4\times10^{-4}`$, at 61% of the reference's run time, most of it
-in CAMB.
+the largest single gain is `lmax` (0.036); `internal_accuracyboost`
+changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
+away (up to 0.057). Raising all of them together brings it to
+$`1.4\times10^{-3}`$, at 60% of the reference's run time, most of it in
+CAMB.
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
 
@@ -974,15 +979,16 @@ crash for another reason fails the check.
 **Run the complete postprocessing search** with the threads set above (the section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost)).
 
-**Step :one:**: Measure every configuration at seed 191, against the
+**Step :one:**: Measure every configuration at the point of the rule
+(seed 175), against the
 high controls of Table 3 with multipliers ×1, into a new folder. To
 list the configurations first, use `--dry-run` without `--output`.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
-  --seed 191 \
+  --cost-point largest \
   --native-selection projects/lsst_y1/tests/data_vector/figures/native_integration_selection.txt \
-  --output /tmp/lsst_accuracy_seed191_base
+  --output /tmp/lsst_accuracy_cost_base
 ```
 
 **Step :two:**: Rescore them against the ×4 reference, checked against
@@ -990,9 +996,9 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
-  --seed 191 --refine-from /tmp/lsst_accuracy_seed191_base \
+  --cost-point largest --refine-from /tmp/lsst_accuracy_cost_base \
   --native-selection projects/lsst_y1/tests/data_vector/figures/native_integration_selection.txt \
-  --output /tmp/lsst_accuracy_seed191_refined
+  --output /tmp/lsst_accuracy_cost_refined
 ```
 
 For another model, run Steps one and two with `--config` (its CAMB
@@ -1091,12 +1097,9 @@ The CosmoLike core README explains the shared mechanism in its section
 postprocessing, and the subsection that tests each. In every non-Limber
 check, the settings a check does not vary (integration, CAMB, k-range,
 `lmax`, `accuracyboost` and the other non-Limber settings) stay at their
-MCMC values, with four stated exceptions: the joint refinement (Tables
-8 and 9) runs at integration level 3 with both early exits at 10⁻⁴; the
-quadratic-bias study uses cap 250 with both early exits off; the
-endpoint test uses cap 200 with both early exits off; and the two tests
-at the fiducial use the frozen 3×2pt configuration, whose early exits
-are both 10⁻⁴.
+MCMC values, with two stated exceptions: the quadratic-bias study uses
+cap 250 with both early exits off, and the endpoint test uses cap 200
+with both early exits off.
 
 | Setting | What it controls | MCMC | Postprocessing | Tested in |
 | --- | --- | ---: | ---: | --- |
@@ -1184,8 +1187,10 @@ Two checks choose the cap and the early exits:
   on the 50 broad points. The scan also gives the distance between cap
   600 and the cap-800 reference at every point, which shows that the
   reference has converged.
-- **Joint refinement.** Integration level and cap are refined together,
-  against level 7 with cap 400 and both exits off, at the 50 broad
+- **Joint refinement** (`nonlimber_joint_refinement.py`). The MCMC
+  setting is compared with level 7 at cap 400 with both exits off, and
+  the integration level and the cap are refined one at a time, so each
+  row of Table 8 attributes one share of the error, at the 50 broad
   points and three boundary points near $`\Omega_m=0.475`$.
 
 #### Cosmologies and nuisance parameters <a name="nonlimber_tolerance_points"></a>
@@ -1246,40 +1251,49 @@ converged.
 #### The joint refinement <a name="nonlimber_joint"></a>
 
 **Table 8.** The joint refinement: does the cap or the integration
-level dominate the error? Each row changes the cap, the global
-integration level (`integration_accuracy`) or both, and gives the
-largest Δχ² against level 7 at cap 400 with both early exits off, at the
-50 broad and held points and at the three boundary points. This record
-uses integration level 3 and both early exits at 10⁻⁴, not the MCMC
-settings of Table 5.
-[Record](figures/nonlimber_cap_reference.json) · [Vectors and precision](figures/nonlimber_cap_reference.npz)
+level dominate the error of the MCMC setting? The reference is
+integration level 7 at cap 400 with both early exits off. Each row
+compares a setting with it, or two settings with each other, and gives
+the largest Δχ² at the 50 broad and held points (with its row of the
+record) and at the three boundary points. The MCMC setting is level 0,
+cap 225 and early exits 10⁻³ (clustering) and 2×10⁻⁴ (galaxy–galaxy
+lensing); every other setting is at its MCMC value.
+[Producer](nonlimber_joint_refinement.py) ·
+[Record](figures/nonlimber_cap_reference.txt) ·
+[Scores](figures/nonlimber_cap_reference.json) ·
+[Vectors and precision](figures/nonlimber_cap_reference.npz)
 
-| What differs from the reference | 50 broad and held | 3 boundary |
+| Comparison | 50 broad and held | 3 boundary |
 | --- | ---: | ---: |
-| Both: level 3 and cap 225 (exits 10⁻⁴) | 0.097 | 0.17 |
-| Cap only: cap 225 (exits 10⁻⁴), at level 7 | 0.097 | 0.17 |
-| Level only: level 3, at cap 225 | 5.4×10⁻⁴ | 3.2×10⁻³ |
-| Level only: level 3, at cap 400 | 5.4×10⁻⁴ | 3.2×10⁻³ |
+| The MCMC setting against the reference | 6.12 (row 39) | 1.34 |
+| Cap only: cap 225 with the MCMC early exits against the reference, both at level 7 | 0.29 (row 23) | 0.21 |
+| Level only: level 0 against level 7, both at cap 225 with the MCMC early exits | 6.08 (row 39) | 1.16 |
+| Level only: level 0 against level 7, both at cap 400 with exits off | 6.08 (row 39) | 1.16 |
 
 **Table 9.** The most sensitive of the three boundary points
 ($`n_s = 1.0399`$, $`\Omega_m = 0.475`$, row 53 of the record): Δχ² of
-cap 225 (early exits 10⁻⁴) against four references with both early
-exits off, all at integration level 3, the setting of this record.
-[Record](figures/nonlimber_cap_reference.json)
+cap 225 with the MCMC early exits against four higher-cap settings with
+both early exits off, all at the MCMC integration level 0.
+[Record](figures/nonlimber_cap_reference.txt)
 
-| Reference | Δχ² of cap 225 |
+| Compared with | Δχ² of cap 225 |
 | --- | ---: |
-| cap 400 | 0.17 |
-| cap 500 | 0.16 |
-| cap 600 | 0.17 |
-| cap 600, `nonlimber_accuracyboost` 2 | 0.19 |
+| cap 400 | 0.24 |
+| cap 500 | 0.24 |
+| cap 600 | 0.25 |
+| cap 600, `nonlimber_accuracyboost` 2 | 0.27 |
 
-**Conclusion.** Almost all of the joint-refinement difference comes
-from the cap, not the integration level (Table 8). At the most
-sensitive boundary point the distance of cap 225 stays near 0.17 for
-every reference cap and reaches 0.19 with a denser radial grid (Table
-9): close to the 0.2 limit, so a tail inference there may need the
-postprocessing setting.
+**Conclusion.** At the broad points the error of the MCMC setting comes
+from the integration level, not the cap (Table 8): at row 39, seed 175,
+level 0 alone accounts for 6.08 of 6.12. This is the broad tail of the
+native check, which its postprocessing integration setting removes
+(Table 2). The cap and the early exits alone reach 0.29 at one broad
+point (row 23), the value of the settings scan's MCMC broad row (Table
+7), whose postprocessing early exits bring it below 0.2. At the most
+sensitive boundary point, cap 225 with the MCMC early exits stays 0.24
+to 0.27 from every higher cap (Table 9), above 0.2: a tail inference
+there needs a stricter non-Limber setting than the MCMC one (this
+record does not score the postprocessing setting there).
 
 ### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
