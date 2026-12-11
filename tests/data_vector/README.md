@@ -340,14 +340,15 @@ difference as $`\Delta\chi^2`$ (the section
 1. Choose the MCMC settings of the line-of-sight integration on the
    focused points of cosmology and nuisance parameters, in the section
    [Native integration accuracy](#native_integration_accuracy).
-2. Carry those settings into the fiducial checks of the section
-   [At the frozen fiducial](#accuracy_fiducial), which change the CAMB
-   and native grids one control at a time and then all together.
-3. Test the accepted settings at 75 points, in the section
+2. Test the accepted settings at 75 points, in the section
    [The N-random-models check](#nmodels_check): 25 focused points, 25
    [broad points](#the_tests) and 25 broad points with some parameters
    held at their fiducial values. This measures the combined error
    away from the fiducial point.
+3. Check the other numerical settings in the section
+   [Accuracy checks](#accuracy_checks): at the frozen fiducial, one
+   control at a time and then all together, and at one point where
+   the MCMC settings fail.
 
 ## Native integration accuracy <a name="native_integration_accuracy"></a>
 
@@ -656,6 +657,177 @@ the quadrature changes. It then checks that:
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadrature.py
 ```
 
+## The N-random-models check <a name="nmodels_check"></a>
+
+The N-random-models check compares the MCMC prediction with a refined
+prediction at many saved random points in parameter space, not only at
+the fiducial. A setting chosen at one point can hide an error at
+another, so this check measures the combined numerical error across
+the region that the chains sample. The [focused points](#the_tests)
+must keep $`\Delta\chi^2 < 0.2`$; the broad points that exceed 0.2
+are reported with their distances. The CosmoLike core README explains
+the shared mechanism in its section
+[The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
+
+**The settings it tests.** The check reads the MCMC settings from the
+baseline copy of the Evaluate YAML, not from the
+[frozen 3×2pt configuration](../frozen/frozen_config_example2.py), and
+compares them with a prediction at the raised settings of the section
+[At the frozen fiducial](#accuracy_fiducial).
+
+1. Put the accepted MCMC settings in the baseline copy of the Evaluate
+   YAML, [tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml](../baseline_yamls/EXAMPLE_EVALUATE2.yaml).
+   Only a
+   reviewed developer commit changes it; applying a report after the
+   run (the section [FAQ: What happens after a cluster run?](#hpc_details)) changes the
+   user's yamls. The section
+   [Summary of recommended settings](#recommended_settings)
+   lists these settings. A deliberate change of them also requires refreshing the
+   affected fiducial snapshot (the appendix section
+   [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
+2. The 75-point check reads that baseline copy (in a test run, the
+   run's working copy). Its refined prediction uses the raised settings
+   of Table 3, set by `HIGH_ACCURACY_LIKELIHOOD` in
+   [the project test settings](../cocoa_test_utils.py) and by the shared
+   high-accuracy CAMB settings. Keep these settings equal to Table 3.
+3. Run the command of [Running the N-random-models check](#nmodels_running).
+   Check the printed MCMC settings for CosmoLike, the CAMB boost and the
+   requested and effective transfer limits (10/10 Mpc⁻¹). The reference
+   generator prints the refined settings (50/120 Mpc⁻¹). The focused
+   test checks the resolved baseline and refined configurations, the
+   input coordinates, the archive hashes and the masked precision. If
+   one of them does not match, inspect the changed input before
+   regenerating references.
+
+The combined comparison cannot tell which setting caused a
+discrepancy.
+
+The first 50 points are 25 broad draws and 25 held draws. A held draw
+is a broad point with some parameters held at their fiducial values
+(the evaluation point). The other 25 points, the focused points, are
+drawn from a ΛCDM Fisher matrix (the section
+[How the points are drawn](#nmodels_draw)). The integration and
+emulator accuracy checks use their own sets of 25 broad and 25 focused
+points.
+[50 broad and held inputs](../nmodels_points_example2.npz) ·
+[25 focused inputs](../nmodels_focused_example2.npz)
+
+### How the points are drawn <a name="nmodels_draw"></a>
+
+The 50 broad and held points satisfy the priors. The table starts
+from a draw with seeds 137–186: it keeps the 32 rows of that draw that
+satisfy the priors in their positions and replaces the other 18 with
+independent draws, seeds 187–204. For each row, the table records its
+seed, its row and seed in the first draw, and the Git revision and
+SHA-256 checksum of that first archive. The loader
+checks the table checksum and all scalar and joint priors, including
+$`0.89\leq n_s\leq1.04`$ and $`\Omega_m<0.475`$.
+
+The 25 broad draws vary the cosmological parameters, the NLA amplitude
+and redshift slope, and the five lens biases. Each lens bin satisfies
+$`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2\leq8`$. The 25 held draws
+keep $`\Omega_m`$, $`A_s`$ and the five biases fixed at the evaluation
+point (the fiducial). They vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the
+two NLA parameters. All 50 rows use the fiducial shear calibration and
+photo-z shifts, with $`w_0=-1`$ and $`w_a=0`$. The three extra boundary
+points of the non-Limber study belong to the section
+[The non-Limber early-exit tolerance checks](#nonlimber_tolerance).
+
+The 25 focused rows are drawn from a Fisher matrix at the same ΛCDM
+fiducial, with the
+two dark-energy parameters fixed and the remaining 27 cosmology, alignment,
+lens bias, photo-z and shear calibration parameters drawn together.
+[Focused coordinates, precision and proposal indices](../nmodels_focused_example2.npz)
+
+### The N-random-models figure <a name="nmodels_figure"></a>
+
+In Figure 3, the amplitude axis is the largest
+$`A_s b_i^2/(A_s b_i^2)_{\rm fid}`$ among the five lens bins. The
+overlaid contours are marginalized in $`\Omega_m`$ and $`10^9 A_s`$: a
+point selected inside the 27-dimensional focused region can lie outside
+a two-dimensional 95% contour. The intrinsic-alignment panel repeats
+the points over $`A_1^1`$ and $`A_1^2`$. The $`\Delta\chi^2`$ color
+scale runs from $`10^{-3}`$ to 10, with arrows for values outside.
+[Conditional ΛCDM contours](../fisher_reference/3x2pt/lcdm_accuracy_contours.json)
+
+**Figure 3.** Distances of the 3×2pt MCMC predictions from the refined
+predictions at the 50 broad and held points and the 25 focused points,
+in the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes.
+
+![Distances for 50 prior and 25 focused LSST Y1 3×2pt predictions](figures/accuracy_nmodels75_example2_seed137.png)
+
+### Measured N-random-models results <a name="nmodels_results"></a>
+
+At the MCMC integration level 0, the focused predictions give a median $`\Delta\chi^2`$ of $`9.2\times10^{-3}`$ and a maximum of $`1.8\times10^{-2}`$. Among the first 50 points, eight broad draws and
+two held draws exceed 0.2; the
+[50-point record](figures/accuracy_nmodels_example2_seed137.txt) keeps
+all their distances.
+
+The largest broad distance is Δχ² = 5.81, at the broad point with
+$`A_1^1=-4.26`$ (seed 175). The largest held distance is Δχ² = 0.44, at
+the held point with $`A_1^1=+4.23`$ (seed 174). The focused native test (the section
+[Cosmologies and nuisance parameters](#native_integration_points))
+isolates the integration error at fixed CAMB.
+[All 75 distances](figures/accuracy_nmodels75_example2_seed137.txt) ·
+[Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
+[Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
+
+### Running the N-random-models check <a name="nmodels_running"></a>
+
+Use the activated `Cocoa/` directory and the thread settings in
+[Running the tests](#run_tests).
+
+**Step :one:**: Compare predictions at the MCMC settings with the saved
+vectors.
+
+```bash
+python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py -k nmodels
+```
+
+To update the references on purpose, use the same environment and
+record the accepted settings. The commands below evaluate the saved
+input points. They do not draw new points or change the saved input
+files. If you replace the broad reference or the saved scores, the
+focused input file must also record the hashes of the replacement
+files.
+
+**Refresh the saved vectors.**
+
+**Step :one:**: Recompute and save the refined predictions.
+
+```bash
+python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels
+```
+
+**Step :two:**: Refresh the refined predictions for the 25 focused
+inputs.
+
+```bash
+python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels-focused example2
+```
+
+The environment variable `COCOA_ACCURACY_NMODELS_FIGURES` sets the
+folder of Figure 3. If it is unset, the figure goes to the system
+temporary folder. The run then changes no project file.
+
+**Redraw Figure 3.**
+
+Use the activated `Cocoa/` directory.
+
+**Step :one:**: Redraw the published Figure 3 from its saved
+measurements, to a new output path.
+
+```bash
+python projects/lsst_y1/tests/generate_frozen_reference.py \
+  --plot-nmodels example2 --output /tmp/lsst_nmodels75.png
+```
+
+The command reads the [75 scores](figures/accuracy_nmodels75_example2_seed137.txt),
+the two point tables, the frozen fiducial and the conditional ΛCDM
+contour. It does not run CAMB or CosmoLike. To measure other numerical
+settings, run the prediction comparison of the section
+[Running the N-random-models check](#nmodels_running).
+
 ## Accuracy checks <a name="accuracy_checks"></a>
 
 These checks start from the MCMC integration settings selected in the
@@ -684,7 +856,7 @@ native check; each evaluates one point:
   fiducial of each configuration, with its fixed nuisance values (the
   section [Test snapshots](#test_snapshots));
 - the cost diagnostic scores its candidate settings at one point and
-  times them over ten others (Figure 3). The scored point is a broad
+  times them over ten others (Figure 4). The scored point is a broad
   draw of the [N-random-models check](#nmodels_check) (seed 191), far
   from the fiducial: $`\Omega_m = 0.416`$, $`10^9 A_s = 3.43`$ and
   $`A_1^1 = -3.99`$. The ten timing points are the first ten rows of
@@ -694,7 +866,7 @@ native check; each evaluates one point:
   separate table. They only set the run-time columns and never enter a
   $`\Delta\chi^2`$.
 
-**Figure 3.** The points of the complete-model cost diagnostic over the
+**Figure 4.** The points of the complete-model cost diagnostic over the
 3×2pt Fisher 68% and 95% regions of Figure 1: the point where every
 setting is scored (star) and the ten points its timings average over
 (dots). The diagnostic runs in ΛCDM, so $`w_0`$ and $`w_0+w_a`$ are not
@@ -746,7 +918,7 @@ single-grid calculation for values down to 0.27.
 ### Complete-model cost diagnostic <a name="accuracy_cost"></a>
 
 **One point where the MCMC settings fail.** This diagnostic studies a
-single point: seed 191 of the N-random-models check (Figure 3), where
+single point: seed 191 of the N-random-models check (Figure 4), where
 the MCMC settings give $`\Delta\chi^2 = 3.52`$ for 3×2pt with NLA, far
 above 0.2. It asks which raised settings bring this point back under
 $`\Delta\chi^2 < 0.2`$, and at what run time.
@@ -760,7 +932,7 @@ moves the prediction toward it. The diagnostic tests nothing beyond this
 point: accuracy over the focused and broad points is the job of the
 native check and of the N-random-models check.
 
-**Figure 4.** Prediction distances of 32 measured configurations at the
+**Figure 5.** Prediction distances of 32 measured configurations at the
 3×2pt N-random-models point with $`A_1^1=-3.99`$ (seed 191),
 against the high-controls level-10 local ×4 reference and checked
 against local ×8, with their full and CosmoLike costs relative to the
@@ -774,7 +946,7 @@ native scan, level 0 with local multipliers (4, 1, 1), gives
 $`\Delta\chi^2=0.12`$ against both references and takes 95% less run
 time (99% less CosmoLike time) than the level-10 ×4 reference.
 
-In Figure 4, a configuration passes only when it meets the 0.2 limit
+In Figure 5, a configuration passes only when it meets the 0.2 limit
 against both references. Each timing is a mean over ten different
 cosmology and nuisance points, with four OpenMP threads and one BLAS
 thread.
@@ -857,7 +1029,7 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --output /tmp/lsst_accuracy_seed191_refined
 ```
 
-**Step :four:**: Redraw the published panels of Figure 4 without
+**Step :four:**: Redraw the published panels of Figure 5 without
 evaluating any models.
 
 ```bash
@@ -873,176 +1045,6 @@ priors); start with `--dry-run`, then replace it with `--output <new
 folder>`. Check that the refined reference of that model has converged:
 the frozen ΛCDM scores and the emulator training range apply only to
 the physics and parameters they were made for.
-
-## The N-random-models check <a name="nmodels_check"></a>
-
-The N-random-models check compares the MCMC prediction with a refined
-prediction at many saved random points in parameter space, not only at
-the fiducial. A setting chosen at one point can hide an error at
-another, so this check measures the combined numerical error across
-the region that the chains sample. The [focused points](#the_tests)
-must keep $`\Delta\chi^2 < 0.2`$; the broad points that exceed 0.2
-are reported with their distances. The CosmoLike core README explains
-the shared mechanism in its section
-[The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
-
-**Carry the fiducial settings into the 75-point check.** The fiducial
-checks read the [frozen 3×2pt configuration](../frozen/frozen_config_example2.py)
-(`example2`). They only report distances; they never write the
-settings of the next check.
-
-1. Put the accepted MCMC settings in the baseline copy of the Evaluate
-   YAML, [tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml](../baseline_yamls/EXAMPLE_EVALUATE2.yaml).
-   Only a
-   reviewed developer commit changes it; applying a report after the
-   run (the section [FAQ: What happens after a cluster run?](#hpc_details)) changes the
-   user's yamls. The section
-   [Summary of recommended settings](#recommended_settings)
-   lists these settings. A deliberate change of them also requires refreshing the
-   affected fiducial snapshot (the appendix section
-   [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
-2. The 75-point check reads that baseline copy (in a test run, the
-   run's working copy). Its refined prediction uses the raised settings
-   of Table 3, set by `HIGH_ACCURACY_LIKELIHOOD` in
-   [the project test settings](../cocoa_test_utils.py) and by the shared
-   high-accuracy CAMB settings. Keep these settings equal to Table 3.
-3. Run the command of [Running the N-random-models check](#nmodels_running).
-   Check the printed MCMC settings for CosmoLike, the CAMB boost and the
-   requested and effective transfer limits (10/10 Mpc⁻¹). The reference
-   generator prints the refined settings (50/120 Mpc⁻¹). The focused
-   test checks the resolved baseline and refined configurations, the
-   input coordinates, the archive hashes and the masked precision. If
-   one of them does not match, inspect the changed input before
-   regenerating references.
-
-The combined comparison cannot tell which setting caused a
-discrepancy.
-
-The first 50 points are 25 broad draws and 25 held draws. A held draw
-is a broad point with some parameters held at their fiducial values
-(the evaluation point). The other 25 points, the focused points, are
-drawn from a ΛCDM Fisher matrix (the section
-[How the points are drawn](#nmodels_draw)). The integration and
-emulator accuracy checks use their own sets of 25 broad and 25 focused
-points.
-[50 broad and held inputs](../nmodels_points_example2.npz) ·
-[25 focused inputs](../nmodels_focused_example2.npz)
-
-### How the points are drawn <a name="nmodels_draw"></a>
-
-The 50 broad and held points satisfy the priors. The table starts
-from a draw with seeds 137–186: it keeps the 32 rows of that draw that
-satisfy the priors in their positions and replaces the other 18 with
-independent draws, seeds 187–204. For each row, the table records its
-seed, its row and seed in the first draw, and the Git revision and
-SHA-256 checksum of that first archive. The loader
-checks the table checksum and all scalar and joint priors, including
-$`0.89\leq n_s\leq1.04`$ and $`\Omega_m<0.475`$.
-
-The 25 broad draws vary the cosmological parameters, the NLA amplitude
-and redshift slope, and the five lens biases. Each lens bin satisfies
-$`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2\leq8`$. The 25 held draws
-keep $`\Omega_m`$, $`A_s`$ and the five biases fixed at the evaluation
-point (the fiducial). They vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the
-two NLA parameters. All 50 rows use the fiducial shear calibration and
-photo-z shifts, with $`w_0=-1`$ and $`w_a=0`$. The three extra boundary
-points of the non-Limber study belong to the section
-[The non-Limber early-exit tolerance checks](#nonlimber_tolerance).
-
-The 25 focused rows are drawn from a Fisher matrix at the same ΛCDM
-fiducial, with the
-two dark-energy parameters fixed and the remaining 27 cosmology, alignment,
-lens bias, photo-z and shear calibration parameters drawn together.
-[Focused coordinates, precision and proposal indices](../nmodels_focused_example2.npz)
-
-### The N-random-models figure <a name="nmodels_figure"></a>
-
-In Figure 5, the amplitude axis is the largest
-$`A_s b_i^2/(A_s b_i^2)_{\rm fid}`$ among the five lens bins. The
-overlaid contours are marginalized in $`\Omega_m`$ and $`10^9 A_s`$: a
-point selected inside the 27-dimensional focused region can lie outside
-a two-dimensional 95% contour. The intrinsic-alignment panel repeats
-the points over $`A_1^1`$ and $`A_1^2`$. The $`\Delta\chi^2`$ color
-scale runs from $`10^{-3}`$ to 10, with arrows for values outside.
-[Conditional ΛCDM contours](../fisher_reference/3x2pt/lcdm_accuracy_contours.json)
-
-**Figure 5.** Distances of the 3×2pt MCMC predictions from the refined
-predictions at the 50 broad and held points and the 25 focused points,
-in the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes.
-
-![Distances for 50 prior and 25 focused LSST Y1 3×2pt predictions](figures/accuracy_nmodels75_example2_seed137.png)
-
-### Measured N-random-models results <a name="nmodels_results"></a>
-
-At the MCMC integration level 0, the focused predictions give a median $`\Delta\chi^2`$ of $`9.2\times10^{-3}`$ and a maximum of $`1.8\times10^{-2}`$. Among the first 50 points, eight broad draws and
-two held draws exceed 0.2; the
-[50-point record](figures/accuracy_nmodels_example2_seed137.txt) keeps
-all their distances.
-
-The largest broad distance is Δχ² = 5.81, at the broad point with
-$`A_1^1=-4.26`$ (seed 175). The largest held distance is Δχ² = 0.44, at
-the held point with $`A_1^1=+4.23`$ (seed 174). The focused native test (the section
-[Cosmologies and nuisance parameters](#native_integration_points))
-isolates the integration error at fixed CAMB.
-[All 75 distances](figures/accuracy_nmodels75_example2_seed137.txt) ·
-[Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
-[Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
-
-### Running the N-random-models check <a name="nmodels_running"></a>
-
-Use the activated `Cocoa/` directory and the thread settings in
-[Running the tests](#run_tests).
-
-**Step :one:**: Compare predictions at the MCMC settings with the saved
-vectors.
-
-```bash
-python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py -k nmodels
-```
-
-To update the references on purpose, use the same environment and
-record the accepted settings. The commands below evaluate the saved
-input points. They do not draw new points or change the saved input
-files. If you replace the broad reference or the saved scores, the
-focused input file must also record the hashes of the replacement
-files.
-
-**Refresh the saved vectors.**
-
-**Step :one:**: Recompute and save the refined predictions.
-
-```bash
-python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels
-```
-
-**Step :two:**: Refresh the refined predictions for the 25 focused
-inputs.
-
-```bash
-python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels-focused example2
-```
-
-The environment variable `COCOA_ACCURACY_NMODELS_FIGURES` sets the
-folder of Figure 5. If it is unset, the figure goes to the system
-temporary folder. The run then changes no project file.
-
-**Redraw Figure 5.**
-
-Use the activated `Cocoa/` directory.
-
-**Step :one:**: Redraw the published Figure 5 from its saved
-measurements, to a new output path.
-
-```bash
-python projects/lsst_y1/tests/generate_frozen_reference.py \
-  --plot-nmodels example2 --output /tmp/lsst_nmodels75.png
-```
-
-The command reads the [75 scores](figures/accuracy_nmodels75_example2_seed137.txt),
-the two point tables, the frozen fiducial and the conditional ΛCDM
-contour. It does not run CAMB or CosmoLike. To measure other numerical
-settings, run the prediction comparison of the section
-[Running the N-random-models check](#nmodels_running).
 
 # Accuracy requirement: ΛCDM vs w0wa <a name="lcdm_w0wa_accuracy"></a>
 
@@ -1169,7 +1171,7 @@ show the w0wa broad points at the postprocessing setting.
 
 ![LSST Y1 ΛCDM and w0wa 3×2pt accuracy](w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png)
 
-The planes and the $`\Delta\chi^2`$ color scale follow Figure 5 (the
+The planes and the $`\Delta\chi^2`$ color scale follow Figure 3 (the
 section [The N-random-models figure](#nmodels_figure)).
 
 ## CosmoLike integration for postprocessing <a name="cosmolike_postprocessing"></a>
