@@ -218,63 +218,63 @@ postprocessing settings.
 ## Summary of recommended settings <a name="recommended_settings"></a>
 
 Table 1 lists the settings that change between the MCMC and the
-postprocessing runs; every other setting is the same in both, as the
-baseline copies (`tests/baseline_yamls/`) state. The postprocessing column comes
-from the w0waCDM checks. It is at least as strict, key by key, as the
-ΛCDM postprocessing settings of Table 2 (integration) and Table 5
-(non-Limber), so it serves ΛCDM chains too.
+postprocessing runs, with one postprocessing column for ΛCDM chains and
+one for w0waCDM chains; every other setting is the same in all columns,
+as the baseline copies (`tests/baseline_yamls/`) state.
 
 **Table 1.** Recommended MCMC and postprocessing settings. Post.
-stands for postprocessing; the last two rows give the time of one
+stands for postprocessing; the last three rows give the time of one
 evaluation relative to the MCMC settings. The table concerns numerical
-accuracy only: both columns keep the physics of the baseline copies
+accuracy only: every column keeps the physics of the baseline copies
 (HMCode2020 for the nonlinear matter power and $`N_{\rm eff}=3.046`$),
 and the tests do not decide which physical prescription is better, for
 example HMCode2020 or EuclidEmulator2; the section
 [HMCode2020 and EuclidEmulator2](#halofit_ee2) reports how much that
-choice changes the likelihood. The
-CosmoLike integration keys come from the CosmoLike postprocessing scan
-at the 25 broad points, which holds CAMB fixed
-([cosmic shear record](w0wa_accuracy/shear/cosmolike_postprocessing.json),
-[3×2pt record](w0wa_accuracy/3x2pt/cosmolike_postprocessing.json); the
-section [Native integration accuracy in w0waCDM](#cosmolike_postprocessing)).
-The CAMB keys and `kmax_boltzmann` come from the `high` candidate of
-the w0wa scan, which raises CAMB together with CosmoLike
-([cosmic shear record](w0wa_accuracy/shear/results.json),
-[3×2pt record](w0wa_accuracy/3x2pt/results.json); the section
-[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)). Cosmic
-shear has no galaxy clustering, so the non-Limber keys do not apply
-(n/a).
+choice changes the likelihood. Cosmic shear has no galaxy clustering,
+so the non-Limber keys do not apply (n/a).
 
-| Key | Shear, MCMC | Shear, post. | 3×2pt, MCMC | 3×2pt, post. |
-| --- | :---: | :---: | :---: | :---: |
-| `accuracyboost` | 1 | 3 | 1 | 3 |
-| `internal_accuracyboost` | 1 | 2 | 1 | 2 |
-| `integration_accuracy_ss` | 1 | 4 | 1 | 4 |
-| `lmax` | 50000 | 200000 | 65000 | 200000 |
-| `lmax_nonlimber` | n/a | n/a | 225 | 400 |
-| `nonlimber_tolerance_gg` | n/a | n/a | 0.001 | 0 |
-| `nonlimber_tolerance_gs` | n/a | n/a | 0.0002 | 0 |
-| `kmax_boltzmann` | 5 | 40 | 5 | 40 |
-| CAMB `AccuracyBoost` | 1.05 | 2 | 1.05 | 2 |
-| CAMB `k_per_logint` | 10 | 50 | 10 | 50 |
-| CAMB `kmax` | 10 | 50 | 10 | 50 |
-| CosmoLike time (× MCMC) | 1 | 4.1 | 1 | 4.6 |
-| CAMB time (× MCMC) | 1 | 12 | 1 | 12 |
+| Key | Shear, MCMC | Shear, ΛCDM post. | Shear, w0waCDM post. | 3×2pt, MCMC | 3×2pt, ΛCDM post. | 3×2pt, w0waCDM post. |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `accuracyboost` | 1 | 1 | 3 | 1 | 1 | 3 |
+| `internal_accuracyboost` | 1 | 1 | 2 | 1 | 1 | 2 |
+| `integration_accuracy_ss` | 1 | 4 | 4 | 1 | 4 | 4 |
+| `lmax` | 50000 | 50000 | 200000 | 65000 | 65000 | 200000 |
+| `lmax_nonlimber` | n/a | n/a | n/a | 225 | 225 | 400 |
+| `nonlimber_tolerance_gg` | n/a | n/a | n/a | 0.001 | 0.0002 | 0 |
+| `nonlimber_tolerance_gs` | n/a | n/a | n/a | 0.0002 | 0.0002 | 0 |
+| `kmax_boltzmann` | 5 | 5 | 40 | 5 | 5 | 40 |
+| CAMB `AccuracyBoost` | 1.05 | 1.05 | 2 | 1.05 | 1.05 | 2 |
+| CAMB `k_per_logint` | 10 | 10 | 50 | 10 | 10 | 50 |
+| CAMB `kmax` | 10 | 10 | 50 | 10 | 10 | 50 |
+| CosmoLike time (× MCMC) | 1 | ≈ 1 | 4.7 | 1 | ≈ 1 | 4.8 |
+| CAMB time (× MCMC) | 1 | 1 | 13 | 1 | 1 | 12 |
+| CosmoLike + CAMB time (× MCMC) | 1 | ≈ 1 | 13 | 1 | ≈ 1 | 12 |
 
-The CosmoLike time ratio comes from the CosmoLike postprocessing scan,
-at fixed CAMB (its mean time over the 25 broad points). The CAMB ratio
-comes from the paired timings of the `high` candidate in
-`results.json` (the median, over the 25 broad points, of the ratio at
-each point). Both use five OpenMP threads.
+**The ΛCDM postprocessing columns.** Each key comes from the ΛCDM check
+that chooses it: `integration_accuracy_ss` from the native integration
+check (Table 2) and the clustering early exit from the non-Limber
+transition test (Table 5). The cost diagnostic (Table 4) finds that at
+the worst broad point the integration change alone brings
+$`\Delta\chi^2`$ below 0.2, so the CAMB, k-range, `lmax` and
+`accuracyboost` settings stay at their MCMC values, and the time stays
+close to the MCMC time (Table 4). Each change passes in its own check;
+the column as a whole is not scored as one setting.
 
-The larger `kmax_boltzmann` also slows CosmoLike, which the first ratio
-leaves out: at the `high` candidate, CosmoLike took 11 (cosmic shear)
-and 38 (3×2pt) times longer. CAMB dominates the time of one evaluation,
-so with CAMB the postprocessing settings take about 12 (cosmic shear)
-and 13 (3×2pt) times longer than the MCMC settings. The `high`
-candidate integrates at `integration_accuracy` 10 instead of the
-table's integration setting, so these totals are approximate.
+**The w0waCDM postprocessing columns.** The CosmoLike keys come from
+the native integration check in w0waCDM (Table 13); the CAMB keys and
+`kmax_boltzmann` from the `high` candidate of the limited
+N-random-models check in w0waCDM (Table 14). Scored as one setting at
+the 25 broad w0wa points against the `finer` reference, the column
+gives a largest $`\Delta\chi^2`$ of 0.11 (cosmic shear) and 0.0095
+(3×2pt), with no point at or above 0.2; at the 25 focused points,
+$`3.9\times10^{-6}`$ and $`2.9\times10^{-5}`$. The times come from the
+same run (five OpenMP threads; CosmoLike as the ratio of the mean
+times, CAMB and the total as the median of the per-point ratios). The
+w0waCDM column is at least as strict, key by key, as the ΛCDM one, so
+it also serves ΛCDM chains, at a higher cost.
+[Producer](score_w0wa_table1_post.py) ·
+[Cosmic shear record](w0wa_accuracy/shear/table1_postprocessing.txt) ·
+[3×2pt record](w0wa_accuracy/3x2pt/table1_postprocessing.txt)
 
 # Running the tests <a name="run_tests"></a>
 
