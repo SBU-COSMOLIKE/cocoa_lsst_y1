@@ -338,7 +338,7 @@ N_X = \left\lceil N_L(X)\, f_X \right\rceil
 nodes, where $`N_L(X)`$ is the ladder value at level
 $`L`$ = `integration_accuracy` and $`f_X`$ is the multiplier of $`X`$. 
 For example, `integration_accuracy: 2` with `integration_accuracy_gs: 4` 
-gives galaxy–galaxy lensing `default x 4 x 2` nodes.
+gives galaxy–galaxy lensing `N_L(2) x 4` nodes.
 
 **Table 2.** Integration settings of the native check and their
 largest $`\Delta\chi^2$ for each likelihood (scored against the reference).
@@ -418,20 +418,11 @@ and with TATT) is evaluated at these points, in ΛCDM
 
 ### Finding the MCMC and postprocessing integration settings <a name="native_setting_scan"></a>
 
-The scan goes through 20 candidate integration settings in a fixed
-order, from the fewest Gauss–Legendre nodes (the cheapest) to the
-most, with CAMB fixed. The MCMC setting is the first candidate with
-$`\Delta\chi^2 < 0.2`$ at every focused point. The postprocessing
-setting is the first eligible candidate with $`\Delta\chi^2 < 0.2`$
-at every broad point of every likelihood; a candidate is eligible
-when it also passes against the finer reference and no control lies
-below the MCMC floor (the largest MCMC control of the tested
-likelihoods).
-
-The scan orders the candidates by the integration nodes they use,
-counted with the node rule and ladder of the section
-[Native integration accuracy in ΛCDM](#native_integration_accuracy), in two
-groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
+The scan goes through 20 candidate integration settings, 
+ordered by the integration nodes they use. The ladder
+respect the node rule written in the section
+[Native integration accuracy in ΛCDM](#native_integration_accuracy). There are two
+node groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
 (galaxy–galaxy lensing plus clustering) and the shear nodes
 $`S = N_{\rm ss}`$.
 
@@ -445,9 +436,7 @@ with the Limber sums the code evaluates.
 
 The scan therefore sorts the candidates by G first and by S only when
 G is equal; the level and the multipliers break the remaining ties.
-The order depends only on the settings, never on a timing, so the
-first candidate that passes is the one with the fewest nodes. The
-ordered list starts at:
+The ordered list starts at:
 
 - level 0 with multipliers (1, 1, 1): G = 64 + 128 = 192, S = 96;
 - level 0 with (2, 1, 1): G = 192, S = 192;
@@ -461,13 +450,11 @@ points (upper panel) and change of the mean
 CosmoLike time relative to level 7 with local multipliers of 2 (lower
 panel). The candidates are drawn in the order the selection goes
 through them, from the fewest Gauss–Legendre nodes to the most. The
-gray band marks the setting selected for postprocessing.
+gray band marks the setting selected for postprocessing. A marker above the 0.2 line means that
+at least one broad point fails, not that every point fails.
 [Selection record](figures/native_integration_selection.txt)
 
 <img src="figures/native_integration_candidates.png" width="900" alt="LSST Y1: 20 native settings, worst broad-point errors, and runtime relative to level 7 with local multipliers of 2">
-
-In the upper panel of Figure 2, a marker above the 0.2 line means that
-at least one broad point fails, not that every point fails.
 
 The section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) tests the selected
