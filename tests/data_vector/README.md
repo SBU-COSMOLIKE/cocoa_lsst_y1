@@ -1007,15 +1007,47 @@ python projects/lsst_y1/tests/data_vector/cost_diagnostic_table.py
 
 ## The non-Limber checks in ΛCDM <a name="nonlimber_checks"></a>
 
-CosmoLike projects the three-dimensional matter power onto the
-measured angular correlations in one of two ways. The Limber
-approximation replaces the exact line-of-sight projection with the
-power at the single wavenumber $`k=(\ell+1/2)/\chi`$, where $`\chi`$
-is the comoving distance; it is fast and accurate at high multipoles
-$`\ell`$ and for broad redshift kernels. At low multipoles CosmoLike
-can instead use a non-Limber calculation, the FKEM method: it projects
-the linear power exactly with spherical Bessel functions and adds the
-remaining nonlinear correction in Limber. Two criteria decide where
+CosmoLike projects the three-dimensional power spectrum onto the
+angular power spectra $`C_\ell^{ij}`$ of two tomographic bins $`i`$
+and $`j`$. Each bin enters through its radial kernel $`W^i(\chi)`$, a
+function of the comoving distance $`\chi`$: the lens galaxy density of
+a lens bin, or the lensing efficiency of a source bin. In clustering,
+redshift-space distortions and magnification add kernels that are
+projected the same way. The exact
+projection of a spectrum that separates as
+$`P(k,z)=D^2(z)\,P_{\rm lin}(k)`$, with $`D`$ the growth factor,
+integrates over every wavenumber with spherical Bessel functions
+$`j_\ell`$:
+
+```math
+C_\ell^{ij,\,\rm exact}\big[P_{\rm lin}\big] = \frac{2}{\pi}\int dk\,k^2\,P_{\rm lin}(k)\,
+\Delta_\ell^i(k)\,\Delta_\ell^j(k),
+\qquad
+\Delta_\ell^i(k) = \int d\chi\,W^i(\chi)\,D(\chi)\,j_\ell(k\chi).
+```
+
+The Limber approximation keeps only the wavenumber
+$`k=(\ell+1/2)/\chi`$ at each distance:
+
+```math
+C_\ell^{ij,\,\rm Limber}\big[P\big] = \int d\chi\,\frac{W^i(\chi)\,W^j(\chi)}{\chi^2}\,
+P\!\left(\frac{\ell+1/2}{\chi},\,z(\chi)\right).
+```
+
+It is fast and accurate at high multipoles and for broad kernels. At
+low multipoles CosmoLike can instead use a non-Limber calculation, the
+FKEM method. The exact projection needs a separable spectrum, and only
+the linear part of the full spectrum $`P`$ is separable; FKEM projects
+that part exactly and adds the rest in Limber:
+
+```math
+C_\ell^{ij,\,\rm FKEM} = C_\ell^{ij,\,\rm exact}\big[P_{\rm lin}\big]
++ C_\ell^{ij,\,\rm Limber}\big[P\big] - C_\ell^{ij,\,\rm Limber}\big[D^2 P_{\rm lin}\big].
+```
+
+At high multipoles the exact projection of the linear part tends to
+its Limber projection, the first and last terms cancel, and FKEM tends
+to Limber. Two criteria decide where
 each spectrum switches from FKEM to Limber, the cap and the early
 exits; the section
 [The non-Limber to Limber transition](#nonlimber_projection) explains
@@ -1221,20 +1253,12 @@ inference there may need postprocessing.
 ### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
 The two clustering engines differ in which part of the galaxy power
-spectrum they project exactly. FKEM projects only the linear part
-exactly and the rest in Limber:
-
-```math
-C_\ell^{\rm FKEM} = C_\ell^{\rm exact}\big[P_{\rm lin}\big]
-+ C_\ell^{\rm Limber}\big[P_g\big] - C_\ell^{\rm Limber}\big[P_{\rm lin}\big],
-```
-
-where $`P_g(k,z)`$ is the full galaxy power spectrum and $`P_{\rm lin}`$
-its linear part, $`b_1^2 D^2(z)\,P_{\rm lin}(k)`$ with linear bias
-$`b_1`$ and growth factor $`D`$. The exact (FFTLog) projection needs a
-spectrum that separates into a function of $`k`$ times a function of
-$`z`$, and only the linear part does; everything else, nonlinear growth
-included, enters only through the Limber residual.
+spectrum $`P_g(k,z)`$ they project exactly. FKEM (equation in the
+section [The non-Limber checks in ΛCDM](#nonlimber_checks), with
+$`P = P_g`$) projects only its linear part,
+$`b_1^2 D^2(z)\,P_{\rm lin}(k)`$ with linear bias $`b_1`$, exactly;
+everything else, nonlinear growth included, enters only through the
+Limber terms.
 
 The low-rank engine instead factorizes the full spectrum of each lens
 bin with a singular-value decomposition truncated at rank $`R`$,
