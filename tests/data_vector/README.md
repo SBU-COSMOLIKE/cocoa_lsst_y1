@@ -492,8 +492,11 @@ range and $`0.6 \le \sigma_8 \le 1`$
 likelihood (cosmic shear, 2×2pt and 3×2pt, with NLA and with TATT) is
 evaluated at these points and keeps only the parameters it samples.
 
-The native check runs in ΛCDM, so every point is evaluated at
-$`w_0 = -1`$ and $`w_a = 0`$. Points farther out, such as the largest
+The two halves of the check use different dark-energy models. The
+focused points are evaluated with the Fisher benchmark, in w0waCDM
+($`w_0`$ and $`w_a`$ vary with the point). The broad points are
+evaluated with the frozen example configurations, which are ΛCDM: every
+broad point runs at $`w_0 = -1`$ and $`w_a = 0`$. Points farther out, such as the largest
 clustering amplitudes, are the subject of the
 [N-random-models check](#nmodels_check).
 [Selection record](figures/native_integration_selection.txt) ·
