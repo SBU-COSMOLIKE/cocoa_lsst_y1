@@ -9,7 +9,10 @@ intrinsic-alignment parameters (amplitude and redshift slope).
 Inputs (read only, under tests/fisher_reference/ and its 3x2pt/
 subfolder): reference.json (Fisher center and parameter names),
 bounded_covariance.txt (Fisher covariance), focused_25_joint.txt and
-prior_25_joint.txt (the point tables the checks read).
+prior_25_joint.txt (the point tables the checks read). A second figure,
+figures/test_points_w0wa.png, draws the same way the points of the w0wa
+checks, from tests/fisher_reference/mcmc_w0wa/ (broad table
+prior_25.txt).
 
 Output: tests/data_vector/figures/test_points.png, cosmic shear in the
 lower triangle and 3x2pt in the upper triangle.
@@ -112,7 +115,7 @@ def allowed_region(folder):
     return raw, box, omegabh2
 
 
-def probe_inputs(folder):
+def probe_inputs(folder, broad_table="prior_25_joint.txt"):
     """Return the panel parameters, labels, Fisher Gaussian and point sets of one probe."""
     # Step 1: the Fisher center, names and covariance of the benchmark.
     with open(os.path.join(folder, "reference.json")) as stream:
@@ -137,17 +140,17 @@ def probe_inputs(folder):
 
     # Step 4: the two point sets, columns in panel order.
     focused_names, focused = read_table(os.path.join(folder, "focused_25_joint.txt"))
-    broad_names, broad = read_table(os.path.join(folder, "prior_25_joint.txt"))
+    broad_names, broad = read_table(os.path.join(folder, broad_table))
     focused = focused[:, [focused_names.index(p) for p in params]]
     broad = broad[:, [broad_names.index(p) for p in params]]
     sigma = np.sqrt(np.diag(covariance)[index])
     return params, labels, gauss, focused, broad, center[index], sigma
 
 
-def draw(shear_folder, joint_folder, output):
+def draw(shear_folder, joint_folder, output, broad_table="prior_25_joint.txt"):
     """Draw cosmic shear (lower triangle) and 3x2pt (upper triangle) into output."""
-    lower = probe_inputs(shear_folder)
-    upper = probe_inputs(joint_folder)
+    lower = probe_inputs(shear_folder, broad_table)
+    upper = probe_inputs(joint_folder, broad_table)
     if lower[0] != upper[0]:
         raise ValueError(f"The probes have different panel parameters: {lower[0]} {upper[0]}")
     params = lower[0]
@@ -267,3 +270,9 @@ if "__main__" == __name__:
     draw(shear_folder=os.path.join(TESTS, "fisher_reference"),
          joint_folder=os.path.join(TESTS, "fisher_reference", "3x2pt"),
          output=os.path.join(HERE, "figures", "test_points.png"))
+    # the w0waCDM checks: the points of the w0wa examples over the w0wa
+    # Fisher regions (fisher_reference/mcmc_w0wa/; broad table prior_25.txt)
+    draw(shear_folder=os.path.join(TESTS, "fisher_reference", "mcmc_w0wa", "shear"),
+         joint_folder=os.path.join(TESTS, "fisher_reference", "mcmc_w0wa", "3x2pt"),
+         output=os.path.join(HERE, "figures", "test_points_w0wa.png"),
+         broad_table="prior_25.txt")
