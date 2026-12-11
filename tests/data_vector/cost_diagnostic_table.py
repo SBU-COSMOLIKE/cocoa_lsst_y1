@@ -1,4 +1,4 @@
-"""Print the table of the postprocessing search at seed 191 from its record.
+"""Print the table of the postprocessing search at the cost-diagnostic point.
 
 The search (README section "Finding the postprocessing CAMB, k-range,
 `lmax` and accuracy-boost settings") saves every configuration in

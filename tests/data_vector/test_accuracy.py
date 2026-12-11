@@ -885,6 +885,52 @@ def test_native_cost_ranking():
             )
 
 
+# The rules of diagnose --cost-point. "largest": the broad N-models point
+# with the largest delta chi2 of the MCMC settings against the pushed
+# settings, in the score record the diagnosis itself reads.
+COST_POINT_RULES = ("largest",)
+
+
+def cost_point_seed(
+    rule,  # a name of COST_POINT_RULES
+):
+    """Return the seed of the cost-diagnostic point that a rule selects.
+
+    The record is the broad score record of the N-random-models check
+    (EXAMPLES["example2"]["nmodels_broad_scores"]; in a test run the
+    run's copy, which stage 4 of run_end_to_end.sh writes at today's
+    defaults). Its row i is the broad point of seed seeds[i] of the
+    broad point table, and its third column is the delta chi2 of the
+    MCMC settings. The diagnosis reads the same row as its expected
+    ordinary distance.
+
+    Arguments:
+      rule = "largest": the row with the largest delta chi2 (on a tie,
+             the first row; numpy.argmax returns the first maximum).
+
+    Returns:
+      (seed, row, delta chi2, record path relative to tests/).
+
+    Raises:
+      ValueError for an unknown rule, or when the record and the point
+      table have different row counts.
+    """
+    from shared_test_units.baseline_yamls import tests_path
+
+    if rule not in COST_POINT_RULES:
+        raise ValueError(f"unknown --cost-point rule {rule!r}; use one of {COST_POINT_RULES}")
+    relative = u.EXAMPLES["example2"]["nmodels_broad_scores"]
+    scores = np.loadtxt(tests_path(u, relative), ndmin=2)
+    table = tests_path(u, u.NMODELS_POINT_TABLES["example2"][0])
+    with np.load(table, allow_pickle=False) as saved:
+        seeds = saved["seeds"].tolist()
+    if len(seeds) != len(scores):
+        raise ValueError(f"{relative} has {len(scores)} rows, the point table "
+                         f"{len(seeds)}")
+    row = int(np.argmax(scores[:, 2]))
+    return int(seeds[row]), row, float(scores[row, 2]), relative
+
+
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays
 # idle under pytest
@@ -909,7 +955,21 @@ if "__main__" == __name__:
     elif sys.argv[1:2] == ["diagnose"]:
         from shared_test_units.accuracy_diagnostic import main
 
-        main(u=u, argv=sys.argv[2:])
+        # --cost-point RULE: the point chosen by a rule (cost_point_seed),
+        # passed on to the diagnosis as --seed
+        argv = sys.argv[2:]
+        if "--cost-point" in argv:
+            if "--seed" in argv:
+                raise SystemExit("Use --cost-point or --seed, not both.")
+            position = argv.index("--cost-point")
+            if position + 1 == len(argv):
+                raise SystemExit(f"--cost-point needs a rule: {COST_POINT_RULES}")
+            rule = argv[position + 1]
+            seed, row, value, record = cost_point_seed(rule=rule)
+            print(f"cost-diagnostic point: --cost-point {rule} is seed {seed} (broad "
+                  f"row {row}, MCMC delta chi2 {value:.3g} in {record})", flush=True)
+            argv[position:position + 2] = ["--seed", str(seed)]
+        main(u=u, argv=argv)
     elif sys.argv[1:2] == ["--redraw-native"]:
         import argparse
         from shared_test_units.figures import plot_native_integration

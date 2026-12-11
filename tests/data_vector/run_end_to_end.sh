@@ -1172,24 +1172,25 @@ if begin_stage 5 "accuracy checks"; then
   # configurations built on the installed native selection (its
   # postprocessing integration setting is the baseline; each other
   # control is raised alone, then all together), then the refinement
-  # against the finer reference. The point is fixed: seed 191 of the
-  # N-random-models table, where the MCMC settings give the
-  # second-largest 3x2pt NLA delta chi2 of that check.
+  # against the finer reference. The point is chosen by a rule in code
+  # (test_accuracy.py cost_point_seed): the broad N-random-models point
+  # with the largest 3x2pt NLA delta chi2 of the MCMC settings; every
+  # diagnose call prints the seed it resolves to.
   # It runs only when its published receipt
   # (figures/accuracy_diagnostic/receipt.json) differs from today's
   # computation.
   inputs "$RT/nmodels_focused_example2.npz" "$RT/nmodels_points_example2.npz" \
     "$RF/native_integration_selection.txt"
-  cost_seed=191
-  echo "   cost-diagnostic point: seed $cost_seed"
+  cost_point=largest
+  echo "   cost-diagnostic point: rule $cost_point"
   check --expect "cost receipt:" "$python" "$D/test_accuracy.py" diagnose --check-receipt \
-    --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt"
+    --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt"
   gated_steps="cost_dry_run cost_base cost_refined cost_plot cost_install"
   receipt_state cost "$run_dir/logs/cost_receipt.log" "$python" "$D/test_accuracy.py" \
-    diagnose --check-receipt --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt"
+    diagnose --check-receipt --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt"
   # the baseline comes from the committed native record, which stage 2 rewrites
   check --records native_install "$python" "$D/test_accuracy.py" diagnose \
-    --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt" --dry-run
+    --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt" --dry-run
   if dry_only; then
     mkdir "$dry/accuracy_diagnostic"
     cp -R "$RF/accuracy_diagnostic/." "$dry/accuracy_diagnostic/"
@@ -1216,13 +1217,13 @@ if begin_stage 5 "accuracy checks"; then
     # its configurations on the native selection of stage 2
     needs nmodels native_install
     force "$receipt_reason"
-    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed "$cost_seed" \
+    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --cost-point "$cost_point" \
       --native-selection "$RF/native_integration_selection.txt" --dry-run
     needs nmodels native_install
     fresh "$run_dir/cost_base"
     force "$receipt_reason"
     run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
-      --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt" \
+      --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt" \
       --output "$run_dir/cost_base"
     writes cost_base "$run_dir/cost_base/complete.rc"
     inputs "$run_dir/cost_base/complete.rc"
@@ -1230,7 +1231,7 @@ if begin_stage 5 "accuracy checks"; then
     fresh "$run_dir/cost_refined"
     force "$receipt_reason"
     run_step test cost_refined run_mpi "$(at_most 2)" "$D/test_accuracy.py" diagnose --mpi \
-      --seed "$cost_seed" --refine-from "$run_dir/cost_base" \
+      --cost-point "$cost_point" --refine-from "$run_dir/cost_base" \
       --native-selection "$RF/native_integration_selection.txt" \
       --output "$run_dir/cost_refined" $recompute_option
     needs cost_refined
@@ -1240,7 +1241,7 @@ if begin_stage 5 "accuracy checks"; then
     needs cost_plot
     force "$receipt_reason"
     run_step apply cost_install "$python" "$D/test_accuracy.py" diagnose --install \
-      "$run_dir/cost_refined" --seed "$cost_seed" \
+      "$run_dir/cost_refined" --cost-point "$cost_point" \
       --native-selection "$RF/native_integration_selection.txt"
   fi
 fi
