@@ -1024,9 +1024,11 @@ Three tests check the switch to Limber and the calculation below it:
    3×2pt fiducial, Limber at every multipole would change the
    prediction by Δχ² = 1.89 (galaxy–galaxy lensing) and 144
    (clustering), far above 0.2 (Table 6). The cap and the early exits
-   are then chosen on the N-random-models points (Tables 7 and 8).
+   are then chosen on the N-random-models points (Tables 7 and 8): the
+   MCMC setting passes every focused point; postprocessing tightens the
+   clustering early exit so that every broad point passes.
 2. **FKEM** ([Low-rank clustering](#nonlimber_lowrank)): FKEM against
-   its faster low-rank variant, at 50 points with free quadratic bias
+   the low-rank SVD engine, at 50 points with free quadratic bias
    and at the MCMC and reference caps. The two agree to Δχ² < 5×10⁻³ at
    every focused point (Table 9); the agreement measures their
    consistency, not their absolute accuracy.
