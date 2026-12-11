@@ -1041,8 +1041,8 @@ The CosmoLike core README explains the shared mechanism in its section
 postprocessing, and the subsection that tests each. In every non-Limber
 check, the other settings (integration, CAMB, k-range, `lmax` and
 accuracy-boost) stay at their MCMC values; the one exception is the
-joint refinement, which raises the integration level together with the
-cap.
+joint refinement (Table 8), measured at integration level 3 with both
+early exits at 10⁻⁴.
 
 | Setting | What it controls | MCMC | Postprocessing | Tested in |
 | --- | --- | ---: | ---: | --- |
