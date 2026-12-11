@@ -341,8 +341,8 @@ difference as $`\Delta\chi^2`$ (the section
    focused points of cosmology and nuisance parameters, in the section
    [Native integration accuracy](#native_integration_accuracy).
 2. Carry those settings into the fiducial checks of the section
-   [Accuracy checks](#accuracy_checks), which change the CAMB and native grids one control at a time and then
-   all together.
+   [At the frozen fiducial](#accuracy_fiducial), which change the CAMB
+   and native grids one control at a time and then all together.
 3. Test the accepted settings at 75 points, in the section
    [The N-random-models check](#nmodels_check): 25 focused points, 25
    [broad points](#the_tests) and 25 broad points with some parameters
@@ -659,29 +659,49 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadra
 ## Accuracy checks <a name="accuracy_checks"></a>
 
 These checks start from the MCMC integration settings selected in the
-section [Native integration accuracy](#native_integration_accuracy).
-They read the frozen
-configuration, report differences and do not change the project
-settings.
-
-At the frozen fiducial, each check reports the $`\Delta\chi^2`$ (the
-section [How accurate is accurate enough](#accuracy_rule)) between the
+section [Native integration accuracy](#native_integration_accuracy) and
+ask whether the other numerical settings are converged. Each reports
+the $`\Delta\chi^2`$ (the section
+[How accurate is accurate enough](#accuracy_rule)) between the
 prediction at the MCMC settings and the prediction after a change of
-numerical settings, with the same nuisance parameters. There are two
-kinds of check:
+numerical settings, with the same parameters. They report differences
+and do not change the project settings. There are three:
 
+- the combined check raises every setting of Table 3 together, for
+  cosmic shear, 2×2pt and 3×2pt, each with NLA and with TATT;
 - the single-setting scan raises one setting at a time, for 3×2pt with
-  NLA, and reuses the same baseline prediction;
-- the combined checks raise all settings together, for cosmic shear,
-  2×2pt and 3×2pt, each with NLA and with TATT.
+  NLA, against the same baseline prediction;
+- the cost diagnostic scores many settings against one fully refined
+  prediction (the section
+  [Complete-model cost diagnostic](#accuracy_cost)).
 
-The combined checks use the values of Table 3.
-[Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
+### Cosmologies and nuisance parameters <a name="accuracy_points"></a>
+
+These checks do not use the 25 focused and 25 broad points of the
+native check; each evaluates one point:
+
+- the combined check and the single-setting scan use the frozen
+  fiducial of each configuration, with its fixed nuisance values (the
+  section [Test snapshots](#test_snapshots));
+- the cost diagnostic uses the 3×2pt point of the
+  [N-random-models check](#nmodels_check) with $`A_1^1=-3.99`$
+  (seed 191), far from the fiducial. Its timings are means over the
+  first ten focused points of that check
+  ([point table](../nmodels_focused_example2.npz)).
+
+### At the frozen fiducial <a name="accuracy_fiducial"></a>
+
+The combined check and the single-setting scan run at the frozen
+fiducial. Table 3 lists the settings the combined check raises and the
+distance it measures for each likelihood.
 
 <a name="accuracy_raised_settings"></a>
 
-**Table 3.** Settings of the combined accuracy checks: the high
-controls, raised from the MCMC settings of the baseline copies.
+**Table 3.** Settings of the combined check and its $`\Delta\chi^2`$
+at the frozen fiducial. Raised value: the high controls, raised from
+the MCMC settings of the baseline copies. The distance includes the
+cross terms between the changes of all settings.
+[Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
 
 | Setting | MCMC value | Raised value |
 | --- | :---: | :---: |
@@ -693,15 +713,13 @@ controls, raised from the MCMC settings of the baseline copies.
 | `AccuracyBoost` (CAMB) | 1.05 | 2 |
 | `k_per_logint` (CAMB) | 10 | 50 |
 | `kmax` (CAMB) | 10 | 50 |
-
-At the frozen fiducial, the combined distances were:
-
-- cosmic shear: Δχ² = 8.2×10⁻³ (NLA) and 8.3×10⁻³ (TATT);
-- 2×2pt: Δχ² = 3.5×10⁻³ with both alignment models;
-- 3×2pt: Δχ² = 7.1×10⁻³ (NLA) and 7.2×10⁻³ (TATT).
-
-The combined distance includes the cross terms between the changes of
-all settings.
+| **Δχ², all settings raised** | | |
+| Cosmic shear, NLA | | 8.2×10⁻³ |
+| Cosmic shear, TATT | | 8.3×10⁻³ |
+| 2×2pt, NLA | | 3.5×10⁻³ |
+| 2×2pt, TATT | | 3.5×10⁻³ |
+| 3×2pt, NLA | | 7.1×10⁻³ |
+| 3×2pt, TATT | | 7.2×10⁻³ |
 
 Every likelihood YAML of this project and the notebook wrappers set
 `internal_accuracyboost: 1.0`, which selects the exact single-grid
