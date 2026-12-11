@@ -1139,7 +1139,14 @@ N-random-models points of Figure 3 and the three boundary points
 
 ##### Results <a name="nonlimber_tolerance_results"></a>
 
-**Table 7.** Settings scan against cap 800 with both exits off.
+**Table 7.** The settings scan of the cap and the early exits. Each row
+is a candidate setting (cap `lmax_nonlimber`, early-exit tolerances of
+clustering, gg, and galaxy–galaxy lensing, gs), with its largest Δχ²
+against the reference, cap 800 with both early exits off. The MCMC
+setting is chosen on the 25 focused points and the postprocessing
+setting on the 50 broad and held points. The last two rows compare cap
+600 with the cap-800 reference: their small distances show that the
+reference has converged.
 [Focused selection](figures/nonlimber_settings_scan_focused.txt) ·
 [Broad comparison](figures/nonlimber_settings_scan.txt)
 
@@ -1151,13 +1158,21 @@ N-random-models points of Figure 3 and the three boundary points
 | Cap 600, both exits off (stability) | 25 focused | 0.0006 |
 | Cap 600, both exits off (stability) | 50 broad | 0.012 |
 
-**Table 8.** Joint refinement: maximum $`\Delta\chi^2`$.
+**Table 8.** The joint refinement: does the cap or the integration
+level dominate the error? Each row changes the cap, the global
+integration level (`integration_accuracy`) or both, and gives the
+largest Δχ² against level 7 at cap 400 with both early exits off, at the
+50 broad and held points and at the three boundary points. This record
+uses integration level 3 and both early exits at 10⁻⁴, not the MCMC
+settings of Table 5.
 [Record](figures/nonlimber_cap_reference.json) · [Vectors and precision](figures/nonlimber_cap_reference.npz)
 
-| Setting, against level 7 at cap 400 | 50 broad | 3 boundary |
+| What differs from the reference | 50 broad and held | 3 boundary |
 | --- | ---: | ---: |
-| Level 3, cap 225, exits 0.0001 | 0.10 | 0.17 |
-| Level raised only (cap 225, exits 0.0001) | $`5.4\times10^{-4}`$ | $`3.2\times10^{-3}`$ |
+| Both: level 3 and cap 225 (exits 10⁻⁴) | 0.097 | 0.17 |
+| Cap only: cap 225 (exits 10⁻⁴), at level 7 | 0.097 | 0.17 |
+| Level only: level 3, at cap 225 | 5.4×10⁻⁴ | 3.2×10⁻³ |
+| Level only: level 3, at cap 400 | 5.4×10⁻⁴ | 3.2×10⁻³ |
 
 **Conclusion.** The shipped MCMC setting (cap 225, gg 0.001, gs 0.0002)
 passes the focused points (largest Δχ² = 0.014), and cap 800 is a
