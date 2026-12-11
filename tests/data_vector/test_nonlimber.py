@@ -194,18 +194,38 @@ TestNonLimberGGL = u.nonlimber_suite(
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG
 
 # The engine delta chi2 of this project's frozen fiducial, measured
-# with SVD rank 5 and cap 200, FKEM cap 225 and early-exit tolerances
-# of 0.0001 for both probes. The saved comparisons separate the CAMB,
-# early-exit and FKEM cap changes from the former cap-200 settings.
-DCHI2_MEASURED = 0.001881201
+# with both engines at the frozen FKEM cap (225; SVD rank 5) and the
+# frozen early-exit tolerances.
+DCHI2_MEASURED = 0.001421966
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here, under the original test class names.
+# Both engines run at the same cap, so the distance measures the engine
+# alone: the SVD cap (nonlimber_lowrank_lmax) is set to the FKEM cap
+# (lmax_nonlimber) of the frozen 3x2pt configuration.
+def _frozen_fkem_cap():
+    """Return lmax_nonlimber of the frozen 3x2pt configuration.
+
+    The frozen yaml sets it when it differs from the class default;
+    otherwise the class yaml (likelihood/combo_3x2pt.yaml) gives it.
+    """
+    from cobaya.yaml import yaml_load_file
+
+    info = yaml_load_file(os.path.join(u.TESTS_DIR, "frozen", "EXAMPLE_EVALUATE2.yaml"))
+    (block,) = info["likelihood"].values()
+    if block and "lmax_nonlimber" in block:
+        return int(block["lmax_nonlimber"])
+    project = os.path.dirname(u.TESTS_DIR)
+    defaults = yaml_load_file(os.path.join(project, "likelihood", "combo_3x2pt.yaml"))
+    return int(defaults["lmax_nonlimber"])
+
+
 TestNonLimberLowrankGG = u.lowrank_gg_suite(
     u,
     name="TestNonLimberLowrankGG",
     measured=DCHI2_MEASURED,
+    overrides={"nonlimber_lowrank_lmax": _frozen_fkem_cap()},
 )
 
 

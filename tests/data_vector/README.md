@@ -1190,12 +1190,41 @@ inference there may need postprocessing.
 
 ### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
-The low-rank SVD engine computes the non-Limber clustering projection
-from a singular-value decomposition truncated at a chosen rank. The
-test computes the frozen 3×2pt NLA point with FKEM (cap 225) and with
-rank-5 SVD (clustering cap 200) and measures the distance between the
+The two clustering engines differ in which part of the galaxy power
+spectrum they project exactly. FKEM projects only the linear part
+exactly and the rest in Limber:
+
+```math
+C_\ell^{\rm FKEM} = C_\ell^{\rm exact}\big[P_{\rm lin}\big]
++ C_\ell^{\rm Limber}\big[P_g\big] - C_\ell^{\rm Limber}\big[P_{\rm lin}\big],
+```
+
+where $`P_g(k,z)`$ is the full galaxy power spectrum and $`P_{\rm lin}`$
+its linear part, $`b_1^2 D^2(z)\,P_{\rm lin}(k)`$ with linear bias
+$`b_1`$ and growth factor $`D`$. The exact (FFTLog) projection needs a
+spectrum that separates into a function of $`k`$ times a function of
+$`z`$, and only the linear part does; everything else, nonlinear growth
+included, enters only through the Limber residual.
+
+The low-rank engine instead factorizes the full spectrum of each lens
+bin with a singular-value decomposition truncated at rank $`R`$,
+
+```math
+\sqrt{P_g(k,z)} \approx \sum_{r=1}^{R} u_r(k)\,v_r(z),
+```
+
+and projects each separable term exactly, so no term needs the Limber
+hand-off below its cap. With linear bias only, the two engines differ
+by FKEM's Limber treatment of the nonlinear matter power. A second-order
+bias $`b_2`$ adds terms such as $`b_1 b_2 P_{\delta,\delta^2}(k,z)`$,
+which grow as $`D^4`$ and do not separate: FKEM computes them only in
+Limber, the low-rank engine exactly. The quadratic-bias study below
+frees $`b_2`$ to test whether that difference matters.
+
+The fixed-point test computes the frozen 3×2pt NLA point with FKEM and
+with rank-5 SVD, both at cap 225, and measures the distance between the
 two engines. Only the clustering entries may differ. The distance is
-Δχ² = 1.9×10⁻³, far below 0.2. The test also compares it with the value
+Δχ² = 1.4×10⁻³, far below 0.2. The test also compares it with the value
 stored for this project within 10%: a regression guard, so that a code
 change in either engine shows up even when it stays far below 0.2.
 
@@ -1231,8 +1260,8 @@ prior. [Generator](plot_nonlimber_points.py)
 <img src="figures/nonlimber_bias_points.png" width="750" alt="LSST Y1: the 25 broad and 25 focused points of the low-rank clustering study over its Fisher regions">
 
 **Does the clustering-engine difference persist with quadratic galaxy bias?**
-The quadratic-bias study frees the quadratic bias $`b_2`$ independently
-in the five lens bins, with $`-3<b_2<3`$, and keeps the linear-bias
+The quadratic-bias study frees $`b_2`$ independently in the five lens
+bins, with $`-3<b_2<3`$, and keeps the linear-bias
 priors and amplitude cuts. At integration level 0, it compares FKEM
 with SVD ranks 5 and 16, all with cap 250 and both early exits off.
 The MCMC setting is cap 225. Only clustering changes, and the distance
