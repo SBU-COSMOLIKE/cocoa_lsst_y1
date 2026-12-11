@@ -759,21 +759,9 @@ runs from $`10^{-3}`$ to 10, with arrows for values outside.
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
 
-**Before running.** The check reads the MCMC settings from the baseline
-copy [tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml](../baseline_yamls/EXAMPLE_EVALUATE2.yaml)
-(in a test run, the run's working copy). Only a reviewed developer
-commit changes that copy (the section
-[Summary of recommended settings](#recommended_settings) lists its
-settings); a deliberate change also requires refreshing the fiducial
-snapshot (the appendix section
-[FAQ: How can maintainers refresh the snapshot?](#refreeze)). The
-raised settings of Table 3 are set by `HIGH_ACCURACY_LIKELIHOOD` in
-[the project test settings](../cocoa_test_utils.py) and by the shared
-high-accuracy CAMB settings; keep them equal to Table 3. The run prints
-the settings it resolved: the MCMC transfer limits (10/10 Mpc⁻¹) and the
-refined ones (50/120 Mpc⁻¹). If an input does not match its recorded
-checksum, the test stops; inspect the changed input before regenerating
-references.
+Before changing a setting of this check or regenerating its
+references, read the appendix section
+[FAQ: Where does the N-random-models check read its settings?](#nmodels_settings).
 
 Use the activated `Cocoa/` directory and the thread settings in
 [Running the tests](#run_tests).
@@ -3586,6 +3574,41 @@ galaxy–galaxy lensing multiplier adds 320. That is why the scan of
 integration settings (the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan))
 counts galaxy nodes first.
+
+## :interrobang: FAQ: Where does the N-random-models check read its settings? <a name="nmodels_settings"></a>
+
+The check compares two predictions at each of its 75 points, and each
+reads its settings from a different place.
+
+- **The MCMC prediction** reads the baseline copy of the Evaluate YAML,
+  [tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml](../baseline_yamls/EXAMPLE_EVALUATE2.yaml).
+  In a run of `run_end_to_end.sh`, it reads the run's working copy
+  instead.
+- **The refined prediction** uses the raised settings of Table 3. The
+  CosmoLike values are set by `HIGH_ACCURACY_LIKELIHOOD` in
+  [the project test settings](../cocoa_test_utils.py); the CAMB values
+  by the shared high-accuracy CAMB settings. Keep both equal to Table 3,
+  which quotes them.
+
+Who changes them:
+
+- Only a reviewed developer commit changes the baseline copy. The
+  section [Summary of recommended settings](#recommended_settings)
+  lists its settings.
+- A deliberate change of those settings also requires refreshing the
+  fiducial snapshot (the appendix section
+  [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
+
+What to check in the output:
+
+- The run prints the settings each prediction resolved. The CAMB
+  transfer limits are a quick check: the requested and effective
+  limits are 10 and 10 Mpc⁻¹ at the MCMC settings, and the reference
+  generator prints 50 and 120 Mpc⁻¹ at the refined settings.
+- The test checks the resolved MCMC and refined configurations, the
+  input coordinates, the recorded checksums of the saved files and the
+  masked precision. If one of them does not match, the test stops:
+  inspect the changed input before regenerating references.
 
 ## :interrobang: FAQ: What does this project's snapshot hold? <a name="frozen_copy"></a>
 
