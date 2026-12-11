@@ -1065,6 +1065,42 @@ Read the total before inspecting the bin contributions, which omit the
 cross terms between bins.
 [Saved per-block measurements](figures/nonlimber_projection_contributions_example2.json)
 
+### Cosmologies and nuisance parameters <a name="nonlimber_points"></a>
+
+These checks do not use the points of the native check:
+
+- the projection-choice test (Table 5) runs at the frozen 3×2pt
+  fiducial;
+- the low-rank clustering study (the section
+  [Low-rank clustering](#nonlimber_lowrank)) has its own 25 broad and
+  25 focused draws of the 32 sampled ΛCDM cosmology and nuisance
+  parameters, the second-order biases $`b_2`$ of the five lens bins
+  included (Figure 5). The focused draws lie inside the joint 95%
+  region of its own Fisher matrix.
+
+The fiducial $`b_2`$ of each bin comes from its linear bias $`b_1`$
+through the fit of
+[Lazeyras et al. 2016](https://arxiv.org/abs/1511.01096) (Eq. 5.2):
+
+```math
+b_2 = 0.412 - 2.143\,b_1 + 0.929\,b_1^2 + 0.008\,b_1^3 .
+```
+
+The flat prior $`-3<b_2<3`$ bounds the draws, which are seeded and
+saved; no person chooses them. The Fisher matrix approximates the local
+curvature of the likelihood around a fiducial with nonzero bias in
+every bin; its derivatives use native boost 2 and integration level 4.
+[Points](figures/nonlimber_bias250/bias_points.npz) ·
+[Fisher](figures/nonlimber_bias250/fisher.npz)
+
+**Figure 5.** The 25 broad and 25 focused draws of the low-rank
+clustering study over the 68% and 95% regions of its Fisher matrix, in
+the cosmological parameters, the NLA alignment parameters and the
+second-order biases of lens bins 1 and 5. The axes stop at the study's
+prior. [Generator](plot_nonlimber_points.py)
+
+<img src="figures/nonlimber_bias_points.png" width="750" alt="LSST Y1: the 25 broad and 25 focused points of the low-rank clustering study over its Fisher regions">
+
 ### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
 The low-rank SVD engine computes the non-Limber clustering projection
@@ -1077,34 +1113,17 @@ The quadratic-bias study frees the quadratic bias $`b_2`$ independently
 in the five lens bins, with $`-3<b_2<3`$, and keeps the linear-bias
 priors and amplitude cuts. At integration level 0, it compares FKEM
 with SVD ranks 5 and 16, all with cap 250 and both early exits off.
-The MCMC setting is cap 225.
+The MCMC setting is cap 225. Only clustering changes, and the distance
+uses the full survey precision. The points are those of the section
+[Cosmologies and nuisance parameters](#nonlimber_points) (Figure 5).
 
-The fiducial $`b_2`$ of each bin comes from its linear bias $`b_1`$
-through the fit of
-[Lazeyras et al. 2016](https://arxiv.org/abs/1511.01096) (Eq. 5.2):
-
-```math
-b_2 = 0.412 - 2.143\,b_1 + 0.929\,b_1^2 + 0.008\,b_1^3 .
-```
-
-The flat prior $`-3<b_2<3`$ bounds the draws. The points are seeded
-draws, saved in `bias_points.npz`; no person chooses them.
-
-All 32 sampled ΛCDM cosmology and nuisance parameters vary together,
-at 25 broad draws and at 25 focused draws inside a joint 95% Fisher
-ellipsoid.
-The Fisher matrix approximates the local curvature of the likelihood
-around a fiducial with nonzero bias in every bin. Its derivatives use
-native boost 2 and integration level 4. Only clustering changes, and
-the distance uses the full survey precision.
-
-**Figure 5.** Distances between the FKEM and rank-16 SVD clustering
+**Figure 6.** Distances between the FKEM and rank-16 SVD clustering
 engines, with five independent quadratic biases, at 25 broad and 25
 focused points.
 
 ![Clustering-engine distances for five independent quadratic biases](figures/nonlimber_bias250/bias_comparison.png)
 
-The contours in Figure 5 apply the priors and marginalize the other
+The contours in Figure 6 apply the priors and marginalize the other
 parameters.
 
 Both FKEM–SVD comparisons gave a largest focused distance of
@@ -1133,7 +1152,7 @@ The pass rule is the one of cap 250: $`\Delta\chi^2<0.2`$ at all 25
 focused points; the broad points are reported. The run also scores
 each engine at each cap against the same engine at cap 250.
 `bias_comparison.json` holds the maxima and the counts below 0.2 of
-every pair, and `bias_comparison_cap<cap>.png` draws Figure 5 for each
+every pair, and `bias_comparison_cap<cap>.png` draws Figure 6 for each
 cap. The stage's receipt ([FAQ: What are the stored references and receipts?](#reference_store))
 records the caps, so a change of the MCMC cap makes the end-to-end run
 repeat the study.
@@ -1282,7 +1301,7 @@ python projects/lsst_y1/tests/data_vector/test_nonlimber.py \
   --bias-study radial --output /tmp/lsst_bias250
 ```
 
-**Step :eight:**: Redraw the point comparison of Figure 5 from the
+**Step :eight:**: Redraw the point comparison of Figure 6 from the
 saved scores without model evaluations.
 
 ```bash
@@ -1334,6 +1353,24 @@ Two checks test the caps and tolerances:
 - **Joint refinement.** Integration level and cap are refined together,
   against level 7 with cap 400 and both exits off, at the 50 broad
   points and three boundary points near $`\Omega_m=0.475`$.
+
+### Cosmologies and nuisance parameters <a name="nonlimber_tolerance_points"></a>
+
+Both checks use the points of the section
+[Limited N-random-models check in ΛCDM](#nmodels_check): 25 focused,
+25 broad and 25 held draws of 3×2pt in ΛCDM. The settings scan chooses
+the MCMC setting on the 25 focused points and the postprocessing
+setting on the 50 broad and held points. The joint refinement adds
+three boundary points near the prior edge $`\Omega_m = 0.475`$, where
+the non-Limber projection is hardest (Figure 7).
+[Boundary points](figures/nonlimber_cap_reference.json)
+
+**Figure 7.** The points of the settings scan and the joint
+refinement over the ΛCDM 3×2pt Fisher regions of the focused draws: the
+N-random-models points of Figure 3 and the three boundary points
+(stars). [Generator](plot_nonlimber_points.py)
+
+<img src="figures/nonlimber_tolerance_points.png" width="750" alt="LSST Y1: the N-random-models points and the three boundary points of the non-Limber tolerance checks">
 
 **Table 6.** Settings scan against cap 800 with both exits off.
 [Focused selection](figures/nonlimber_settings_scan_focused.txt) ·
@@ -1591,13 +1628,13 @@ example (example 4):
 - **25 broad points** drawn from the prior.
   [Coordinates](../fisher_reference/mcmc_w0wa/3x2pt/prior_25.txt)
 
-Figure 6 compares the focused points of the two models. The gray region
+Figure 8 compares the focused points of the two models. The gray region
 shows the visible part of the ranges $`-2<w_0\leq-0.01`$ and
 $`-3\leq w_0+w_a<-0.4`$, and every point obeys $`0.2<\Omega_m<0.475`$.
 The ΛCDM region is a point at $`(w_0,w_a)=(-1,0)`$ in the right panel.
 [Plotted coordinates](figures/lcdm_w0wa_space_focused_points.npz)
 
-**Figure 6.** The 25 ΛCDM and 25 w0wa focused points over each model's
+**Figure 8.** The 25 ΛCDM and 25 w0wa focused points over each model's
 Fisher ellipses.
 
 ![LSST Y1 ΛCDM and w0wa Fisher regions](figures/lcdm_w0wa_space.png)
@@ -1637,7 +1674,7 @@ broad tail that integration alone leaves open (the section
 [3×2pt ΛCDM-setting broad scores](w0wa_accuracy/3x2pt/base_broad_results.json) ·
 [3×2pt paired times](w0wa_accuracy/3x2pt/timing.json)
 
-**Figure 7.** Distances of the ΛCDM and w0wa MCMC predictions from the
+**Figure 9.** Distances of the ΛCDM and w0wa MCMC predictions from the
 `finer` reference at the broad and focused points of each model, in
 the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes. Squares
 show the w0wa broad points at the postprocessing setting.
@@ -1670,7 +1707,7 @@ The saved Fisher banks and paired timings are committed inputs. Each
 score command checks the determinism record of its probe before
 evaluating the 25 focused and 25 broad points.
 
-**Step :one:**: Redraw Figure 6 from the saved points.
+**Step :one:**: Redraw Figure 8 from the saved points.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py
@@ -1692,7 +1729,7 @@ python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --
 python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe 3x2pt
 ```
 
-**Step :three:**: Draw Figure 7 from the saved records.
+**Step :three:**: Draw Figure 9 from the saved records.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py
@@ -1767,7 +1804,7 @@ against these limits before they save the sample.
 
 ## Saved comparison figures <a name="emulator_figures"></a>
 
-The Fisher contours of Figures 8 and 9 marginalize the nuisance
+The Fisher contours of Figures 10 and 11 marginalize the nuisance
 parameters.
 
 Both benchmarks use the MCMC settings of the examples (the section
@@ -1797,12 +1834,12 @@ settings; the native check of the section
 contrast, changes only the integration settings.
 [Prediction distances, table hashes and figure inputs](figures/emulator_precision.json)
 
-**Figure 8.** Distances between the EMUL2 and CAMB cosmic-shear
+**Figure 10.** Distances between the EMUL2 and CAMB cosmic-shear
 predictions at 25 broad and 25 focused points.
 
 ![LSST Y1 cosmic-shear EMUL2 prediction distances](figures/emulator_precision.png)
 
-**Figure 9.** Distances between the EMUL2 and CAMB full 3×2pt
+**Figure 11.** Distances between the EMUL2 and CAMB full 3×2pt
 predictions at 25 broad and 25 focused points.
 
 ![LSST Y1 3×2pt EMUL2 prediction distances](figures/emulator_precision_3x2pt.png)
@@ -2589,13 +2626,13 @@ alternative from it, at the frozen cosmic-shear fiducial.
 
 [Saved measured values](figures/photoz_conventions_example1.json)
 
-**Figure 10.** Change of the cosmic-shear prediction when the code
+**Figure 12.** Change of the cosmic-shear prediction when the code
 reads the z column of the n(z) files as sample points (`Z_MID`) instead
 of left bin edges (`Z_LOW`).
 
 ![The Z_LOW vs Z_MID reading of the n(z) z column](figures/photoz_zmid_dxi.png)
 
-**Figure 11.** Change of the cosmic-shear prediction with linear and
+**Figure 13.** Change of the cosmic-shear prediction with linear and
 Steffen interpolation of n(z), against the cubic spline.
 
 ![Linear and Steffen n(z) interpolation vs cubic spline](figures/photoz_interp_dxi.png)
@@ -2633,7 +2670,7 @@ PASSED
 ============================== 1 passed in 13.15s ==============================
 ```
 
-**Step :two:**: (optional) Regenerate Figures 10 and 11 in a new
+**Step :two:**: (optional) Regenerate Figures 12 and 13 in a new
 output folder, which keeps the published images intact.
 
 ```bash
@@ -2832,7 +2869,7 @@ matter power at each wavenumber, per logarithmic wavenumber and
 normalized. The cumulative response is the fraction of the *absolute*
 response below a chosen wavenumber.
 
-**Figure 12.** Fourier and angular shear responses to the matter power at
+**Figure 14.** Fourier and angular shear responses to the matter power at
 each scale. Top: signed responses; bottom: cumulative fraction of the
 absolute response.
 
@@ -2843,7 +2880,7 @@ three wavenumbers of the pytest checks ($`k`$ = 0.05, 0.2 and
 1 $`h/\mathrm{Mpc}`$). Refining from 252 to 500 total samples changed the
 interpolated signed curves by at most 0.4% of each peak.
 
-In the top panels of Figure 12, each curve is divided by its largest
+In the top panels of Figure 14, each curve is divided by its largest
 absolute value over the plotted range; the cumulative fraction in the
 lower panels runs from low to high wavenumber. For source bins 1 and 2 at 54 arcmin,
 modes up to $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give 77% of the absolute
@@ -2863,7 +2900,7 @@ low-rank SVD (the section [The non-Limber checks in ΛCDM](#nonlimber_checks)
 defines them).
 
 **Which modes contribute to clustering at a nonzero quadratic bias?**
-The pytest command of Step :one: only runs assertions; Figure 13
+The pytest command of Step :one: only runs assertions; Figure 15
 evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
 quadratic bias, both multipole caps at 250 and both early exits off
 (the section
@@ -2871,14 +2908,14 @@ quadratic bias, both multipole caps at 250 and both early exits off
 The section [The non-Limber checks in ΛCDM](#nonlimber_checks) gives the model
 and the biases.
 
-**Figure 13.** High-wavenumber (UV) fraction of the clustering power and
+**Figure 15.** High-wavenumber (UV) fraction of the clustering power and
 of the angular correlation in the third lens bin, for FKEM and rank-16
 SVD with both multipole caps at 250.
 
 ![High-wavenumber fraction of clustering power and angular correlation with matched non-Limber caps](figures/nonlimber_bias250/clustering_windows.png)
 
 For each cutoff $`k_{\rm cut}`$, the native code splits the signal
-into the IR and UV terms, and Figure 13 plots the fraction
+into the IR and UV terms, and Figure 15 plots the fraction
 $`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$ at 513 logarithmically spaced
 cutoffs. The survey mask stays fixed.
 [Arrays for all five lens bins](figures/nonlimber_bias250/clustering_windows.npz)
@@ -2958,7 +2995,7 @@ the same lines):
 PASSED
 ```
 
-**Step :two:**: Recompute the window curves and Figure 13 in a fresh
+**Step :two:**: Recompute the window curves and Figure 15 in a fresh
 directory.
 
 ```bash
@@ -3017,7 +3054,7 @@ cosmologies.
 | Cosmic shear | 44 (1.04–77) | 1.6×10² (28–230) |
 | 3×2pt | 46 (1.50–83) | 1.7×10² (29–250) |
 
-**Figure 14.** Distances of the HMCode2020 predictions from the
+**Figure 16.** Distances of the HMCode2020 predictions from the
 EuclidEmulator2 prediction at ten cosmologies.
 [Cosmic shear values](figures/nonlinear_example1.txt) ·
 [3×2pt values](figures/nonlinear_example2.txt) ·
@@ -3113,7 +3150,7 @@ default and the refined FAST-PT grids.
 
 [Saved 30-point distances at both CAMB and CosmoLike settings](figures/fastpt_grid_comparison.json)
 
-**Figure 15.** CFASTPT against the default and the refined FAST-PT grids
+**Figure 17.** CFASTPT against the default and the refined FAST-PT grids
 at 30 TATT points, at the MCMC and at the raised numerical settings.
 
 ![CFASTPT versus the default and refined FAST-PT grids at 30 TATT points, under the MCMC and raised numerical settings](figures/fastpt_grid_comparison.png)
@@ -3121,7 +3158,7 @@ at 30 TATT points, at the MCMC and at the raised numerical settings.
 At both CAMB and CosmoLike settings, every recorded distance is below
 the 0.2 accuracy threshold. Raising those settings and refining the
 FAST-PT grid both reduce the largest cosmic-shear and 3×2pt distances.
-Figure 15 draws values recorded as zero at $`5\times10^{-7}`$.
+Figure 17 draws values recorded as zero at $`5\times10^{-7}`$.
 
 ## Running the CFASTPT vs FASTPT comparison <a name="cfastpt_running"></a>
 
@@ -3200,10 +3237,10 @@ unmodified code.
 
 Cocoa returned identical boost arrays at all these thread counts. On
 this grid, the largest difference from the unmodified boost was 0.64%.
-In Figure 16, the color gives the shear prediction distance Δχ²,
+In Figure 18, the color gives the shear prediction distance Δχ²,
 computed after the projection with the survey covariance.
 
-**Figure 16.** Ten shear comparisons of the Cocoa EE2 build against the
+**Figure 18.** Ten shear comparisons of the Cocoa EE2 build against the
 unmodified EE2 code, across matter density and primordial amplitude.
 
 ![Ten shear comparisons against the unmodified EE2 code across matter density and primordial amplitude](figures/ee2_modifications/ee2_modifications.png)
