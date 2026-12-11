@@ -1289,7 +1289,8 @@ change in either engine shows up even when it stays far below 0.2.
 
 #### The quadratic-bias study <a name="nonlimber_bias_study"></a>
 
-The quadratic-bias study tests whether that difference matters. It
+The quadratic-bias study tests whether the $`b_2`$ terms, which FKEM
+computes only in Limber, change the fit. It
 frees $`b_2`$ independently in the five lens bins, with
 $`-3<b_2<3`$, and keeps the linear-bias priors and amplitude cuts. At
 integration level 0, it compares FKEM with SVD ranks 5 and 16, all with
