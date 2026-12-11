@@ -5,22 +5,19 @@
 1. [Overview of the tests](#the_tests)
 2. [Running the tests](#run_tests)
 3. [Numerical accuracy](#numerical_accuracy)
-4. [The non-Limber checks](#nonlimber_checks)
-5. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
-6. [The N-random-models check: w0waCDM](#lcdm_w0wa_accuracy)
-7. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-8. [FoM convergence](#fom-convergence)
-9. [Frozen regression and likelihood checks](#frozen_regression)
-10. [The sector-ladder cache check](#cache_ladder)
-11. [Setting sequences](#setting_sequences)
-12. [The photo-z convention checks](#photoz_conventions)
-13. [Baryonic feedback checks](#baryon_checks)
-14. [Frozen emulator checks](#advisory_checks)
-15. [Scale-cut diagnostics](#scale_cut_diagnostics)
-16. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
-17. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-18. [The EE2 modification tests](#ee2_tests)
-19. [Appendix](#appendix)
+4. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+5. [FoM convergence](#fom-convergence)
+6. [Frozen regression and likelihood checks](#frozen_regression)
+7. [The sector-ladder cache check](#cache_ladder)
+8. [Setting sequences](#setting_sequences)
+9. [The photo-z convention checks](#photoz_conventions)
+10. [Baryonic feedback checks](#baryon_checks)
+11. [Frozen emulator checks](#advisory_checks)
+12. [Scale-cut diagnostics](#scale_cut_diagnostics)
+13. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
+14. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
+15. [The EE2 modification tests](#ee2_tests)
+16. [Appendix](#appendix)
 
 # Overview of the tests <a name="the_tests"></a>
 
@@ -73,7 +70,7 @@ from one machine and only indicate the cost; no check selects a
 setting by a time measured during its run, and only the
 affordable-upgrade rule of the w0wa scan reads the committed timing
 records (the section
-[The N-random-models check: w0waCDM](#lcdm_w0wa_accuracy)).
+[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
 
 Many checks are shared: the same test code runs in several CosmoLike
 projects, and only the project's examples, data and settings change. The
@@ -241,7 +238,7 @@ The CAMB keys and `kmax_boltzmann` come from the `high` candidate of
 the w0wa scan, which raises CAMB together with CosmoLike
 ([cosmic shear record](w0wa_accuracy/shear/results.json),
 [3×2pt record](w0wa_accuracy/3x2pt/results.json); the section
-[The N-random-models check: w0waCDM](#lcdm_w0wa_accuracy)). Cosmic
+[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)). Cosmic
 shear has no galaxy clustering, so the non-Limber keys do not apply
 (n/a). The CosmoLike time ratio comes from the CosmoLike
 postprocessing scan, at fixed CAMB (its mean time over the 25 broad
@@ -329,23 +326,28 @@ decide.
 
 # Numerical accuracy <a name="numerical_accuracy"></a>
 
-The two checks of this group measure the numerical accuracy of the
+The checks of this group measure the numerical accuracy of the
 project's settings: each compares a prediction at candidate settings
 with a much more accurate reference prediction and scores the
 difference as $`\Delta\chi^2`$ (the section
 [How accurate is accurate enough](#accuracy_rule)).
 
-**How the two checks build on one another**
+**How the checks build on one another**
 
-1. Choose the MCMC settings of the line-of-sight integration on the
-   focused points of cosmology and nuisance parameters, in the section
+1. Choose the MCMC and postprocessing settings of the line-of-sight
+   integration, on the focused and broad points, in the section
    [Native integration accuracy](#native_integration_accuracy).
-2. Test the accepted settings at 75 points, in the section
-   [Limited N-random-models check in ΛCDM](#nmodels_check): 25 focused points, 25
-   [broad points](#the_tests) and 25 broad points with some parameters
-   held at their fiducial values. This measures the combined error
-   away from the fiducial point. The same section finds the
-   postprocessing settings at one of its worst points.
+2. Test the MCMC settings with every other setting raised at 75 points
+   of 3×2pt in ΛCDM, and find the postprocessing CAMB, k-range, `lmax`
+   and accuracy-boost settings at one of its worst points, in the
+   section [Limited N-random-models check in ΛCDM](#nmodels_check).
+3. Choose the non-Limber settings of galaxy clustering and
+   galaxy–galaxy lensing in ΛCDM, in the sections
+   [The non-Limber checks](#nonlimber_checks) and
+   [The non-Limber early-exit tolerance checks](#nonlimber_tolerance).
+4. Test the MCMC settings, non-Limber cap and early exits included, in
+   w0waCDM, in the section
+   [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
 
 ## Native integration accuracy <a name="native_integration_accuracy"></a>
 
@@ -995,7 +997,7 @@ For another model, pass `--config` (its CAMB benchmark YAML), `--point`
 `--native-selection`; start with `--dry-run`. Check that its refined
 reference has converged: the ΛCDM results here do not carry over.
 
-# The non-Limber checks <a name="nonlimber_checks"></a>
+## The non-Limber checks <a name="nonlimber_checks"></a>
 
 CosmoLike projects the three-dimensional matter power onto the
 measured angular correlations either exactly (the non-Limber
@@ -1054,7 +1056,7 @@ Read the total before inspecting the bin contributions, which omit the
 cross terms between bins.
 [Saved per-block measurements](figures/nonlimber_projection_contributions_example2.json)
 
-## Low-rank clustering <a name="nonlimber_lowrank"></a>
+### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
 The low-rank SVD engine computes the non-Limber clustering projection
 from a singular-value decomposition truncated at a chosen rank. The
@@ -1136,7 +1138,7 @@ largest rank-5–rank-16 distance at the three added caps was
 $`4.7\times10^{-4}`$. Against the same engine at cap 250, the largest
 change at any cap was Δχ² = 0.09.
 
-## Radial endpoint <a name="nonlimber_endpoint"></a>
+### Radial endpoint <a name="nonlimber_endpoint"></a>
 
 The endpoint check tests that moving the maximum redshift of the
 non-Limber radial grid changes the radial range and not the number of
@@ -1150,7 +1152,7 @@ invalid value must make the native code exit with an error and print
 `must be finite and >= 4.0`. The notebook wrapper rejects invalid
 values itself before applying the change.
 
-## Running the non-Limber checks <a name="nonlimber_running"></a>
+### Running the non-Limber checks <a name="nonlimber_running"></a>
 
 Use the activated Cocoa directory and the thread settings in
 [Running the tests](#run_tests).
@@ -1299,7 +1301,7 @@ test_nonlimber_endpoint.py::TestNonLimberEndpoint::test_default_and_accuracy_ind
 ========================= 9 passed in 91.84s (0:01:31) =========================
 ```
 
-# The non-Limber early-exit tolerance checks <a name="nonlimber_tolerance"></a>
+## The non-Limber early-exit tolerance checks <a name="nonlimber_tolerance"></a>
 
 The non-Limber clustering and galaxy–galaxy lensing engines compare
 their result with Limber after each block of 16 multipoles. Once a bin
@@ -1371,7 +1373,7 @@ stays at 0.16–0.17 against caps 400, 500 and 600, and reaches 0.19 at
 cap 600 with doubled radial sampling: close to the 0.2 limit, so a tail
 inference there may need postprocessing.
 
-## Running the tolerance checks <a name="nonlimber_tolerance_running"></a>
+### Running the tolerance checks <a name="nonlimber_tolerance_running"></a>
 
 Use Bash in the main `Cocoa/` directory with Cocoa activated.
 
@@ -1441,7 +1443,15 @@ PASSED
 ================ 10 passed, 13 deselected in 180.25s (0:03:00) =================
 ```
 
-# The N-random-models check: w0waCDM <a name="lcdm_w0wa_accuracy"></a>
+## Limited N-random-models check in w0waCDM <a name="lcdm_w0wa_accuracy"></a>
+
+This check tests the MCMC settings in w0waCDM, with every numerical
+setting of Table 9, the non-Limber cap and early exits included. It is
+limited in two ways:
+
+- it runs on cosmic shear and 3×2pt with NLA only: 2×2pt and TATT have
+  no case here;
+- `nonlimber_accuracyboost` stays at its MCMC value.
 
 The section [Limited N-random-models check in ΛCDM](#nmodels_check) measures the
 full MCMC setting at 50 broad and 25 focused points of ΛCDM: its example 2 fixes
@@ -1569,7 +1579,7 @@ show the w0wa broad points at the postprocessing setting.
 The planes and the $`\Delta\chi^2`$ color scale follow Figure 4 (the
 section [Results](#nmodels_results)).
 
-## CosmoLike integration for postprocessing <a name="cosmolike_postprocessing"></a>
+### CosmoLike integration for postprocessing <a name="cosmolike_postprocessing"></a>
 
 The scan of Table 9 raises CosmoLike and CAMB controls together. The
 scan here isolates CosmoLike: it scores the native integration grid of the section
@@ -1620,7 +1630,7 @@ tail: the largest distance falls from $`\Delta\chi^2`$ = 26.90 to 6.00
 in shear and from 1.02 to 0.26 in 3×2pt. The two points per probe that
 stay at or above 0.2 need a control outside the integration grid.
 
-## Running the ΛCDM vs w0wa checks <a name="lcdm_w0wa_running"></a>
+### Running the ΛCDM vs w0wa checks <a name="lcdm_w0wa_running"></a>
 
 **Redraw Figure 6 and the focused coordinates from saved inputs.** From the activated `Cocoa/`
 directory, run:
