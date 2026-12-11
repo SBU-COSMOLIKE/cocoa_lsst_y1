@@ -1658,9 +1658,14 @@ every candidate requests the same k range from CAMB (the product
 comes from CosmoLike alone.
 
 **Table 11.** The largest Δχ² at the 25 broad w0wa points, with the
-number of points at or above 0.2 in parentheses, for the MCMC settings,
-the best integration-only candidate, the three other CosmoLike settings
-raised alone, and the selected postprocessing setting. The reference
+number of points at or above 0.2 in parentheses, for four settings: the
+MCMC settings; the best candidate that raises only the integration;
+`accuracyboost`, `internal_accuracyboost` and `lmax` raised together,
+with the integration at its MCMC setting; and the selected
+postprocessing setting. An integration setting is written as the
+four values (`integration_accuracy`, `integration_accuracy_ss`,
+`integration_accuracy_gs`, `integration_accuracy_gg`), as in Table 2.
+Every setting the table does not name stays at its MCMC value. The reference
 raises the integration to level 7 with multipliers (2, 2, 2),
 `accuracyboost` to 3, `internal_accuracyboost` to 2, `lmax` to 200000
 and, for 3×2pt, the non-Limber cap to 800 with both early exits off; the
@@ -1674,7 +1679,7 @@ most 1.4×10⁻⁵ (shear) and 1.3×10⁻⁷ (3×2pt).
 | MCMC settings, integration (0, 1, 1, 1) | 26.90 (8) | 1.02 (10) |
 | Integration only, best candidate | 5.74 (2) | 0.26 (2) |
 | `accuracyboost` 3, `internal_accuracyboost` 2, `lmax` 200000, at integration (0, 1, 1, 1) | 29.0 (7) | 0.98 (9) |
-| Selected: those three, integration (0, 4, 1, 1) and, for 3×2pt, non-Limber cap 400 | 0.088 (0) | 0.0088 (0) |
+| Selected: `accuracyboost` 3, `internal_accuracyboost` 2, `lmax` 200000 and integration (0, 4, 1, 1); for 3×2pt also the non-Limber cap at 400 | 0.088 (0) | 0.0088 (0) |
 
 ### Cosmologies and nuisance parameters <a name="native_w0wa_points"></a>
 
@@ -1710,9 +1715,10 @@ triangle. Shaded: what the prior excludes inside the axis ranges.
 The scan walks its candidates in a fixed order: the integration grid of
 the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan),
-then each other CosmoLike setting raised alone, then the three raised
-together with each integration setting, and for 3×2pt the non-Limber
-caps alone and combined. It keeps the first candidate, at least as
+then `accuracyboost`, `internal_accuracyboost` and `lmax` each raised
+alone, then those three raised together with each integration setting
+of the grid, and for 3×2pt the non-Limber caps alone and then each cap
+together with all of the above. It keeps the first candidate, at least as
 strict as the MCMC settings, with $`\Delta\chi^2 < 0.2`$ at every broad
 point; if none passes, the candidate with the smallest largest
 $`\Delta\chi^2`$, with a warning.
