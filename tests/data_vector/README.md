@@ -1012,10 +1012,14 @@ measured angular correlations in one of two ways. The Limber
 approximation replaces the exact line-of-sight projection with the
 power at the single wavenumber $`k=(\ell+1/2)/\chi`$, where $`\chi`$
 is the comoving distance; it is fast and accurate at high multipoles
-$`\ell`$ and for broad redshift kernels. Below a multipole cap,
-`lmax_nonlimber`, CosmoLike instead uses a non-Limber calculation, the
-FKEM method: it projects the linear power exactly with spherical Bessel
-functions and adds the remaining nonlinear correction in Limber.
+$`\ell`$ and for broad redshift kernels. At low multipoles CosmoLike
+can instead use a non-Limber calculation, the FKEM method: it projects
+the linear power exactly with spherical Bessel functions and adds the
+remaining nonlinear correction in Limber. Two criteria decide where
+each spectrum switches from FKEM to Limber, the cap and the early
+exits; the section
+[The non-Limber to Limber transition](#nonlimber_projection) explains
+both.
 
 Three tests check the switch to Limber and the calculation below it:
 
