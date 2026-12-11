@@ -1299,9 +1299,11 @@ The quadratic-bias study tests whether the $`b_2`$ terms, which FKEM
 computes only in Limber, change the fit. It
 frees $`b_2`$ independently in the five lens bins, with
 $`-3<b_2<3`$, and keeps the linear-bias priors and amplitude cuts. At
-integration level 0, it compares FKEM with SVD ranks 5 and 16, all with
-cap 250 and both early exits off (the MCMC cap is 225; Table 9 adds the
-MCMC and reference caps). Only clustering changes, and the distance
+integration level 0, it compares FKEM with SVD ranks 5 (the rank the
+likelihood yamls ship) and 16 (the largest they accept), all with cap
+250 and both early exits off, so that the distance measures the engines
+and not where the early exits switch (the MCMC cap is 225; Table 9 adds
+the MCMC and reference caps). Only clustering changes, and the distance
 uses the full survey precision.
 
 ##### Cosmologies and nuisance parameters <a name="nonlimber_points"></a>
@@ -1398,7 +1400,10 @@ sequence of endpoints, and invalid values stop the run. It does not
 measure how accurate $`z_{\rm max} = 4.5`$ is.
 
 The sequence tests run FKEM and rank-5 SVD, both at cap 200 with both
-early exits off, with NLA and with TATT. In one running process each
+early exits off, with NLA and with TATT. Both caps are set to 200, the
+low-rank cap `nonlimber_lowrank_lmax` and `lmax_nonlimber`, so that the
+two engines compute non-Limber over the same multipoles; with the early
+exits off, the switch to Limber cannot move between two evaluations. In one running process each
 moves the endpoint from 4 to 5, then 4.5, then back to 4, and compares
 every prediction with one from a new process.
 
