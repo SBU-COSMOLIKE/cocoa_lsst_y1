@@ -199,7 +199,12 @@ as the baseline copies (`tests/baseline_yamls/`) state.
 
 **Table 1.** Recommended MCMC and postprocessing settings. Post.
 stands for postprocessing; the last three rows give the time of one
-evaluation relative to the MCMC settings. The table concerns numerical
+evaluation relative to the MCMC settings. For the w0waCDM columns, each
+point of the 25 broad w0wa points is timed once, in the same evaluations
+that give its Δχ² (CosmoLike: the ratio of the mean times; CAMB and the
+total: the median of the per-point ratios; five OpenMP threads). The
+ΛCDM ratios are approximate, from the one timed call of Table 4. The
+times are reported only; no setting is chosen by them. The table concerns numerical
 accuracy only: every column keeps the physics of the baseline copies
 (HMCode2020 for the nonlinear matter power and $`N_{\rm eff}=3.046`$),
 and the tests do not decide which physical prescription is better; the section
@@ -703,8 +708,10 @@ computed at the timed point.
 **Table 4.** The configurations of the search at seed 175, for 3×2pt
 with NLA,
 scored against the reference (local multipliers ×4) and the finer reference
-(×8), with the full and CosmoLike times of their timed evaluation as a
-percentage of the reference's. A configuration passes only when it meets
+(×8), with the full and CosmoLike times of one timed call per
+configuration, at the first focused point after an untimed warm-up, as
+a percentage of the reference's. The times are reported only; no
+setting is chosen by them. A configuration passes only when it meets
 the 0.2 limit against both. Every row, the reference included, keeps
 the non-Limber settings at their MCMC values: `lmax_nonlimber` = 225,
 `nonlimber_accuracyboost` = 1, early-exit tolerances 10⁻³ (clustering)
@@ -1352,7 +1359,10 @@ so no table of one grid is reused on another.
 
 **Table 12.** Largest Δχ² against boost 8 for each `nonlimber_accuracyboost`,
 with the number of points at or above 0.2 in parentheses, and the
-mean time of one CosmoLike data-vector computation. The boost-16 row
+mean time of one CosmoLike data-vector computation over the 50 broad and
+held points (each point timed once, in the same evaluation that gives
+its Δχ²; five OpenMP threads). The times are reported only; no setting
+is chosen by them. The boost-16 row
 compares the finer reference with boost 8. Every other setting is at
 its MCMC value.
 [Focused record](figures/nonlimber_boost_scan_focused.txt) ·
