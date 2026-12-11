@@ -22,142 +22,109 @@
 
 # Overview of the tests <a name="the_tests"></a>
 
-These tests recommend the numerical settings to use with this project
-(the section
-[Summary of recommended settings](#recommended_settings)
-lists them), and they also look for bugs. They fall into four groups:
+These tests recommend the numerical settings to use with this project, and look for a few types of bugs. They fall into four categories:
 
-- **Numerical accuracy.** The numerical settings are accurate enough for
+1. **Numerical accuracy.** Finding numerical settings accurate enough for computing
   the data vector in three regions of parameter space:
-  - the fiducial point;
-  - the focused points: Gaussian draws from the covariance of a Fisher
-    forecast, 13 inside the joint 68% region and 12 between the 68% and
-    95% contours, the region where the MCMC walkers concentrate their
-    inference; a draw is kept only when it respects the analysis prior
-    and the emulator box (the parameter range in which the emulators
-    were trained);
-  - the broad points, which cover the whole prior.
-- **Emulators.** The hybrid emulator pipeline, called EMUL2, is compared
+    - *Fiducial point*;
+    - *Focused points*: 25 Gaussian draws from the covariance of a Fisher
+    forecast with the additional requirement that 13 of them lies inside the joint 68% region
+    and 12 between the 68% and 95% contours. The draw is kept only when it respects
+    the analysis and emulator priors (range in which the emulators were trained);
+    - *Broad points*, which cover the whole prior.
+2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
-  part: neural-network emulators replace CAMB, while CosmoLike still
-  computes the projections.
-- **Bugs.** For example:
-  - the LSST Y1 likelihood reads its inputs correctly;
-  - a change of a parameter or a setting updates the prediction;
-  - the C version of FAST-PT (CFASTPT) agrees with the original Python
-    code;
-  - a prediction stays the same when the same point is evaluated again
-    after other cosmologies, which a race condition or leftover state
-    would change.
-- **Sensitivity to physics choices.** The tests measure how much the
-  likelihood changes between sensible choices of physics, such as
-  HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
-  These comparisons report the differences; they do not require
-  agreement within the numerical tolerance.
+  output while CosmoLike still computes the projections.
+3. **General Checks.**
+    - The likelihood reads its inputs correctly;
+    - Change of a parameter or a setting updates the prediction;
+    - CFASTPT agrees with the original Python FAST-PT code;
+    - Prediction stays the same when the same point is evaluated again
+    after other cosmologies. The presence of a race condition or leftover state
+    would invalidate this test.
+4. **Sensitivity to physics choices.** The tests measure
+  likelihood changes between sensible physics choices.
+    - HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
 
-Each test file groups related calculations; the appendix section
-[FAQ: What does each test file do?](#test_files) describes each file.
+Related calculations share a test and the appendix section
+[FAQ: What does each test file do?](#test_files) describes each Python script.
 
-Most checks pass or fail. A failed check shows as FAILED in pytest,
-with the condition it broke and the measured value. The end-to-end run
-records the failure, goes on with the other tests, and skips every step
+The end-to-end run records failures, goes on with the other tests, and skips every step
 that would write a yaml or a record from the failed result. A few
-checks, the accuracy and emulator comparisons, are advisory: they
+checks, e.g., the accuracy and emulator comparisons, are advisory: they
 report their distances and never fail.
 
-Run times in this guide are measured after one warm-up evaluation,
-which fills the caches, so they leave out one-time setup. They come
-from one machine and only indicate the cost; no check selects a
-setting by a time measured during its run, and only the
+Run times in this guide are measured after one warm-up evaluation, and 
+they only indicate the cost. No check selects a
+setting by a time measured, and only the
 affordable-upgrade rule of the w0wa scan reads the committed timing
-records (the section
-[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
+records (section [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
 
 Many checks are shared: the same test code runs in several CosmoLike
 projects, and only the project's examples, data and settings change. The
 CosmoLike core README explains how each shared check works, in its
 section [The shared data-vector checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_checks).
-This guide records what LSST Y1 runs and what it measured.
+
+Throughout this guide, the word "native" refers to the CosmoLike C
+library, as opposed to CAMB and the Python wrappers.
 
 ## Test input and output <a name="test_io"></a>
 
-The tests do not read the example yamls at the project root, but
-baseline copies of those examples in `tests/baseline_yamls/`, which only
-developers change, so every result in this folder can be reproduced
-from the yaml that produced it. Each test record lists every setting it
-used, and a report lists every setting in which a user's example differs
-from its baseline copy. The checks use the CAMB settings of the
-baseline copies of the examples (the MCMC settings) unless a section
-says otherwise; the appendix section
-[FAQ: Which CAMB settings do the checks use?](#camb_baseline) lists them.
+The tests do not read the example yamls at the project root, as users often modify them. 
+Instead, tests reads baseline copies of those examples in `tests/baseline_yamls/`
+(when we refer to `baseline` copies hereafter it automatically means these copies). 
 
 A test run writes only into its own folder under `chains/`, which the
-repository does not track, so it never changes a file of the project.
-After the run, a user can apply its recommended settings to the project
-yamls, and a developer can publish its records into `tests/`; the
-appendix section [FAQ: What happens after a cluster run?](#hpc_details) gives both
-commands.
+repository does not track. After the run, a user can apply its 
+recommended settings to the project yamls (see
+appendix section [FAQ: What happens after a cluster run?](#hpc_details)).
 
-A user can also run the checks on their own examples. The pytest option
-`--yamls FOLDER` makes the checks that load an example while they run,
-such as the hybrid-emulator checks of `test_emul2.py`, read another
-folder with the same layout; with `--yamls projects/lsst_y1`, they test the
-user's own examples. The frozen-snapshot checks keep the baseline
-copies. Likewise, `test_w0wa_accuracy.py --validate-production`
-checks that the baseline copies of the w0wa MCMC examples use the
-selected settings, and `--yaml PATH` checks a user's example instead.
+Passing `--yamls FOLDER` tells pytest to load examples from a different folder with the same layout. 
+For example, `--yamls projects/lsst_y1` runs checks—like the hybrid-emulator tests in `test_emul2.py` 
+against the user's own files. To check that their own w0wa MCMC examples use the selected settings, 
+a user passes each example to `test_w0wa_accuracy.py --validate-production with --yaml` (e.g.,
+
+    python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear \
+      --validate-production --yaml projects/lsst_y1/mcmc/EXAMPLE_MCMC3.yaml
+
+Each run compares the example's numerical settings with the committed selection and lists every setting that differs. 
+Without --yaml, the command checks the baseline copy instead.
 
 ## Test snapshots <a name="test_snapshots"></a>
 
 The tests compare their results with a saved snapshot of the project,
-kept in `tests/frozen/`. It holds the frozen configurations, each a
-complete Cobaya configuration with its evaluation point; the data they
-read (data vectors, covariance, redshift distributions, masks, and the
-generated TATT and feedback vectors); the reference $`\chi^2`$ of
-every configuration and variant; and the refined vectors of the
-points of the section
+kept in `tests/frozen/`. The snapshot holds a complete Cobaya 
+configuration with its evaluation point; the data they
+read; the reference $`\chi^2`$; and the refined vectors of the points of the section
 [Limited N-random-models check in ΛCDM](#nmodels_check). The appendix section
 [FAQ: What does this project's snapshot hold?](#frozen_copy) lists the
-files. Throughout this guide, "native" refers to the CosmoLike C
-library, as opposed to CAMB and the Python wrappers.
+files. 
 
-Many checks read the snapshot (the diagram below). The basic regression
+Many checks read the snapshot. The basic regression
 checks of `test_examples.py` use three of its configurations, each one
 fixed parameter point with the likelihood and settings of a baseline
-example: cosmic shear (`EXAMPLE_EVALUATE1.yaml`), 3×2pt
-(`EXAMPLE_EVALUATE2.yaml`) and 2×2pt (the same 3×2pt example, evaluated
-with the 2×2pt likelihood). Each of these configurations has four
-tests: the frozen-reference check and the race check, each run with the
-two intrinsic-alignment models, NLA (nonlinear alignment) and TATT
-(tidal alignment and tidal torquing).
+example. The configurations are
 
-- The frozen-reference check computes $`\chi^2`$ at the frozen point and
-  requires it to stay within 0.2 of the value saved in the snapshot, so
-  a change of the code or of its inputs shows up.
-- The race check evaluates the fiducial point after nine other
-  cosmologies and requires the same $`\chi^2`$ as a fresh evaluation. A
-  race condition is a bug in which several evaluations in a row corrupt
-  a later result; the cause is leftover internal state or OpenMP threads
-  that write to the same memory, and either shows up here.
+1. cosmic shear (`EXAMPLE_EVALUATE1.yaml`)
+2. 3×2pt (`EXAMPLE_EVALUATE2.yaml`)
+3. 2×2pt (the same 3×2pt example, evaluated with the 2×2pt likelihood).
+
+Each of these configurations has four tests (two categories): 
+
+1. The frozen-reference check computes $`\chi^2`$ at the frozen point and requires it to stay within 0.2 of the value saved in the snapshot.
+2. The race check evaluates the fiducial point after nine other cosmologies and requires the same $`\chi^2`$ as a fresh evaluation.
+
+Each categort run with the two intrinsic-alignment models, NLA and TATT.
 
 The CosmoLike core README explains both checks in its section
 [Frozen references and the race check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen).
-The TATT variants set these parameters:
+
+The TATT variants of all tests set these parameters:
 
     IA_model: 1
     LSST_A2_1: 0.05
     LSST_BTA_1: 0.05
     LSST_A2_2: -1.51541
-
-The frozen data and reference values are the inputs of the regression
-and numerical checks:
-
-```mermaid
-flowchart TD
-  A["generate_frozen_reference.py"] --> B["frozen/: configurations, data, reference fit chi-squared"]
-  B --> C["Regression: frozen fit and repeatability"]
-  B --> D["Numerical: accuracy, power-model and emulator comparisons"]
-```
 
 ## How accurate is accurate enough <a name="accuracy_rule"></a>
 
@@ -167,8 +134,8 @@ The tests measure numerical accuracy with the prediction distance:
 \Delta\chi^2 = \delta d^{\mathsf T} C^{-1} \delta d .
 ```
 
-Here $`\delta d`$ is the tested prediction minus the reference
-prediction, on the data rows that the scale-cut mask keeps. $`C`$ is
+Here $`\delta d`$ is the tested date vector minus the reference
+prediction, on the data vector rows that the scale-cut mask keeps. $`C`$ is
 the measurement covariance. A numerical setting passes when
 $`\Delta\chi^2 < 0.2`$ at every tested point.
 
@@ -176,39 +143,33 @@ This limit follows the model-validation rules of the DES Y3 methods
 paper (Krause et al. 2021, [arXiv:2105.13548](https://arxiv.org/abs/2105.13548),
 section "Model Validation"). There, a change of the model that moves the
 data vector by $`\Delta\chi^2 < 0.2`$, without refitting, is
-insignificant. A change with $`\Delta\chi^2 < 1`$ is not
-negligible, but it is small enough that importance sampling of the
-baseline chain measures its effect on the parameters. Numerical errors
-are such a change, so the same limits apply to them.
+considered insignificant. A change with $`\Delta\chi^2 < 1`$ is not
+not negligible, but it is small enough that importance sampling of the
+baseline chain is considered an affect tool to remedy its effect on parameter posteriors. 
 
-These tests relax the rule in one way. The 0.2 limit holds at the
-fiducial point and inside the 95% Fisher contour, where the MCMC
-walkers concentrate. Far from that region, in the broad prior, the MCMC
-setting may exceed it.
+The adopted MCMC settings relax from the DES-Y3 definition in two important aspect. 
 
-Keeping $`\Delta\chi^2 < 0.2`$ is much harder across the broad prior
-than near the fiducial, for three reasons.
-First, the broad points reach parameter values far from the fiducial (large
-$`A_s`$, $`\Omega_m`$ or intrinsic-alignment amplitudes, for example),
-where the signal is larger, while the covariance stays at its fiducial
-value; a numerical error that is a fixed fraction of the signal then
-gives a $`\Delta\chi^2`$ that grows with the square of the signal.
-Second, at those values more of the signal also comes from small scales and high
-multipoles, where the integration grids and the multipole range chosen
-near the fiducial are least accurate.
+  **Aspect Number :one:**:  The $`\Delta\chi^2 < 0.2`$ limit holds at the fiducial point and inside the 95% Fisher contour,
+    where the MCMC walkers concentrate their inference.
+  
+Keeping $`\Delta\chi^2`$ below $0.2$ is much harder across the broad prior
+than near the fiducial, for a few reasons.
 
-Third, some parameter values make the integrals harder in ways
-specific to the physics they switch on. Large intrinsic-alignment
-parameters are one example. An alignment amplitude that grows steeply
-with redshift can make the intrinsic-alignment terms of the
-highest-redshift source bins much larger than the lensing signal, so a
-small relative error in those integrals becomes a large
-$`\Delta\chi^2`$.
+  - The broad points reach parameter values far from the fiducial, where the signal is
+    larger, while the covariance stays at its fiducial value. A numerical error
+    that is a fixed fraction of the signal then gives a $`\Delta\chi^2`$
+    that grows with the square of the signal.
+  - At those extreme parameter values more of the signal also comes from
+    small scales and high multipoles, where the integration grids and
+    the multipole range chosen near the fiducial are least accurate.
+  - Extreme parameter can make the data vector computation harder.
+    For example, an alignment amplitude that grows steeply with redshift can make the IA
+    terms bins much larger than the lensing signal on the highest-redshift source.
 
-The postprocessing settings, applied when the chain is
-importance-sampled, are chosen to bring every broad point back below
-0.2, and the tests check the result at every broad point. Importance
-sampling has its own limit: it only reweights the points the chain
+  **Aspect Number :two:**: The postprocessing settings, applied when the chain is importance-sampled, are chosen
+    to bring broad points back below $`\Delta\chi^2 < 0.2`$.
+
+Importance sampling has its own limit: it only reweights the points the chain
 already holds, so it cannot correct a large shift of the posterior,
 which would need points the chain never drew. The chain rarely visits
 the far regions where the MCMC settings fail, so such a shift is not
@@ -227,9 +188,8 @@ stands for postprocessing; the last three rows give the time of one
 evaluation relative to the MCMC settings. The table concerns numerical
 accuracy only: every column keeps the physics of the baseline copies
 (HMCode2020 for the nonlinear matter power and $`N_{\rm eff}=3.046`$),
-and the tests do not decide which physical prescription is better, for
-example HMCode2020 or EuclidEmulator2; the section
-[HMCode2020 and EuclidEmulator2](#halofit_ee2) reports how much that
+and the tests do not decide which physical prescription is better; the section
+[HMCode2020 and EuclidEmulator2](#halofit_ee2) reports how much such a
 choice changes the likelihood. Cosmic shear has no galaxy clustering,
 so the non-Limber keys do not apply (n/a).
 
@@ -325,75 +285,37 @@ order; the appendix section
 [FAQ: How do I run the tests on a cluster?](#hpc_mpi_accuracy) submits it as one
 SLURM job.
 
-The standalone commands in this guide use the same setup. Some checks
-run in a child process. The parent test checks the exit status and the
-assertions. An error message printed by the C library does not by itself mean
-that a check failed: the parent's exit-status and assertion checks
-decide.
-
 # Numerical accuracy in ΛCDM <a name="numerical_accuracy"></a>
 
 The checks of this group measure the numerical accuracy of the
 project's settings: each compares a prediction at candidate settings
-with a much more accurate reference prediction and scores the
-difference as $`\Delta\chi^2`$ (the section
-[How accurate is accurate enough](#accuracy_rule)).
+with a much more accurate reference and scores the
+difference.
 
 **How the checks build on one another**
 
-1. Choose the MCMC and postprocessing settings of the line-of-sight
-   integration, on the focused and broad points, in the section
-   [Native integration accuracy in ΛCDM](#native_integration_accuracy).
-2. Test the MCMC settings with every other setting raised at 75 points
-   of 3×2pt in ΛCDM, and find the postprocessing CAMB, k-range, `lmax`
-   and accuracy-boost settings at one of its worst points, in the
-   section [Limited N-random-models check in ΛCDM](#nmodels_check).
-3. Choose the non-Limber settings of galaxy clustering and
-   galaxy–galaxy lensing in ΛCDM, in the section
-   [The non-Limber checks in ΛCDM](#nonlimber_checks).
+1. Test line-of-sight integration settings (section [Native integration accuracy in ΛCDM](#native_integration_accuracy).
+2. Test several non-line-of-sight-integration related settings (section [Limited N-random-models check in ΛCDM](#nmodels_check).
+3. Test non-Limber settings (section [The non-Limber checks in ΛCDM](#nonlimber_checks).
 
 The section [Numerical accuracy in w0waCDM](#numerical_accuracy_w0wa)
-repeats the integration and N-random-models checks with $`w_0`$ and
-$`w_a`$ free.
+repeats these series of checks with $`w_0`$ and $`w_a`$ parameters free.
 
 ## Native integration accuracy in ΛCDM <a name="native_integration_accuracy"></a>
 
 Every angular power spectrum $`C_\ell`$ is an integral along the line
-of sight, which the CosmoLike C library computes as a weighted sum at a
-finite number of nodes. This section tests that integration: it compares
-candidate integration settings with a much finer reference, at
-integration level 7, and requires the MCMC setting to keep
-$`\Delta\chi^2 < 0.2`$ at the [focused points](#the_tests). The
+of sight that CosmoLike computes as a weighted sum at a
+finite number of fixed Gauss–Legendre nodes in comoving distance. This section tests only these integrations. The
 CosmoLike core README explains the shared mechanism in its section
 [Accuracy checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy).
 
-At each point, the check raises only the number of integration nodes.
-It keeps CAMB, the input power, the physical parameters and the survey
-precision fixed. The broad points guide the
-settings for postprocessing (the section
-[How accurate is accurate enough](#accuracy_rule)).
-
 The check runs on six likelihoods: cosmic shear ($`\xi_\pm`$), 2×2pt
 ($`\gamma_t`$ and $`w(\theta)`$) and 3×2pt, each with NLA and with TATT
-intrinsic alignments. The configurations keep the frozen survey and
-intrinsic-alignment inputs. They use the MCMC settings of the baseline copies, which the section
-[Summary of recommended settings](#recommended_settings)
-lists. The baseline copies state every option of the
-likelihood class.
+intrinsic alignments. They use the MCMC settings of the baseline copies.
 
-`integration_accuracy` sets the global integration level. Each
-$`C_\ell`$ is a weighted sum of its integrand at fixed Gauss–Legendre
-nodes in comoving distance. Raising the level increases the number of
-nodes in every radial integral, following a fixed ladder for each
-observable (per panel; a lens bin of galaxy–galaxy lensing or
-clustering has up to two panels):
-
-    level L:                 0     1     2     3     4     5     6    >=7
-    cosmic shear:           96   128   256   512  1024  2048  4096  8192
-    galaxy-galaxy lensing:  64   128   256   512  1024  2048  4096  8192
-    galaxy clustering:     128   256   512  1024  1024  2048  4096  8192
-
-On top of the global level, three keys multiply the node count of a
+The parameter `integration_accuracy` sets the global integration level. Raising the level 
+increases the number of nodes in every radial integral, following a fixed ladder for each
+observable. On top of the global level, three keys multiply the node count of a
 single observable (Table 2). An observable X then integrates with
 
 ```math
@@ -401,22 +323,15 @@ N_X = \left\lceil N_L(X)\, f_X \right\rceil
 ```
 
 nodes, where $`N_L(X)`$ is the ladder value at level
-$`L`$ = `integration_accuracy` and $`f_X`$ is the multiplier of $`X`$
-(`integration_accuracy_ss`, `integration_accuracy_gs` or
-`integration_accuracy_gg`). For example, `integration_accuracy: 2`
-with `integration_accuracy_gs: 4` gives galaxy–galaxy lensing
-256 × 4 = 1024 nodes, while cosmic shear and clustering keep their
-own multipliers.
+$`L`$ = `integration_accuracy` and $`f_X`$ is the multiplier of $`X`$. 
+For example, `integration_accuracy: 2` with `integration_accuracy_gs: 4` 
+gives galaxy–galaxy lensing `default x 4 x 2` nodes.
 
 **Table 2.** Integration settings of the native check and their
-largest Δχ² for each likelihood. The MCMC setting must keep
-$`\Delta\chi^2 < 0.2`$ at every focused point, and the postprocessing
-setting at every broad point; both are scored against the reference.
+largest $`\Delta\chi^2$ for each likelihood (scored against the reference).
 The finer-reference column scores the reference against the finer
-reference: the reference's own convergence. Scored against the finer
-reference, the focused MCMC values agree with those shown (the focused
-records print both distances). An empty cell: the column's setting is
-the reference of that block, so the distance is not defined.
+reference: this checks the reference's own convergence. 
+An empty cell: the column's setting is the reference of that block, so the distance is not defined.
 A dash: not in a record. The scan stops at the first candidate that
 passes the focused points, so the postprocessing setting has no
 focused-point value. The broad-point scan requires the reference to
@@ -2152,9 +2067,7 @@ The Fisher contours of Figures 11 and 12 marginalize the nuisance
 parameters.
 
 Both benchmarks use the MCMC settings of the examples (the section
-[Summary of recommended settings](#recommended_settings)
-and the appendix section
-[FAQ: Which CAMB settings do the checks use?](#camb_baseline)), with the early-exit
+[Summary of recommended settings](#recommended_settings), with the early-exit
 tolerances of each example.
 All 100 pairs of predictions at matched coordinates were finite and
 inside the support cuts.
@@ -2413,8 +2326,7 @@ exits off and keeps the non-Limber cap at 225. All local multipliers
 stay at 1. The native multipole tables extend to 50,000 for cosmic
 shear and 65,000 for 3×2pt. CAMB requests a maximum transfer wavenumber of 10 Mpc⁻¹ in every row,
 and the likelihood requests `accuracyboost` × `kmax_boltzmann`
-(= 5 Mpc⁻¹; the appendix
-section [FAQ: Which CAMB settings do the checks use?](#camb_baseline)).
+(= 5 Mpc⁻¹).
 The larger request wins, so the effective limits are 10, 10, 15 and
 20 Mpc⁻¹, in table order.
 [FoM driver](../check_fom_convergence.py) · the section
@@ -3845,34 +3757,6 @@ its receipt differs from the current state, or with
 | [test_cache_transitions.py](test_cache_transitions.py) | Switch the angular binning, the baryon PCs or a FAST-PT table in one process; require the same prediction or a refusal that names the fix. |
 | [test_emul2.py](test_emul2.py) | Check that no EMUL2 yaml can call CAMB and that the hybrid-emulator point tables hold 25 broad and 25 focused points inside the emulator box; run the frozen and hybrid emulator comparisons. |
 | [test_fisher_noise.py](test_fisher_noise.py) | Check the shared Fisher-noise functions on a toy Fisher matrix. |
-
-## :interrobang: FAQ: Which CAMB settings do the checks use? <a name="camb_baseline"></a>
-
-The MCMC settings are the CAMB settings of the baseline copies of the
-examples (`tests/baseline_yamls/EXAMPLE_EVALUATE1.yaml` for cosmic
-shear, `tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml` for 3×2pt), equal
-to the examples' pinned set and listed in Table 31.
-
-The refined side of the accuracy and N-random-models checks raises
-them to the CAMB values of Table 3 (the section
-[Limited N-random-models check in ΛCDM](#nmodels_check)).
-The refined likelihood requests matter power up to
-`accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
-sets the effective CAMB transfer cutoff.
-
-**Table 31.** CAMB settings of the baseline copies of the examples (the MCMC settings).
-
-| Setting | MCMC setting |
-| --- | ---: |
-| `halofit_version` | `mead2020` |
-| `AccuracyBoost` | 1.05 |
-| `k_per_logint` | 10 |
-| `kmax` (Mpc⁻¹) | 10 |
-| `lens_potential_accuracy` | 1 |
-| `nnu` | 3.046 |
-| `standard_neutrino_neff` | 3.046 |
-| `num_massive_neutrinos` | 1 |
-| `mnu` (eV) | 0.06 |
 
 ## :interrobang: FAQ: Why do galaxy nodes cost more than shear nodes? <a name="node_cost"></a>
 
