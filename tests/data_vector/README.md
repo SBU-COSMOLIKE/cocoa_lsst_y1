@@ -1097,9 +1097,8 @@ early exits at 10⁻⁴.
 
 ### The non-Limber to Limber transition <a name="nonlimber_projection"></a>
 
-The non-Limber calculation is exact but slow, and Limber is accurate
-only at high multipoles. Each angular spectrum therefore switches from
-non-Limber to Limber at some multipole, and two criteria decide where:
+Each angular spectrum switches from FKEM to Limber at some multipole,
+and two criteria decide where:
 
 - **The cap**, `lmax_nonlimber`: the largest multipole at which the
   non-Limber calculation is ever used. Every multipole above it uses
