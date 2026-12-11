@@ -659,7 +659,8 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadra
 
 The N-random-models check compares the MCMC prediction with a refined
 prediction at 75 saved points, with every numerical setting raised
-(Table 3). The native check raised only the integration settings and
+(Table 3). It runs on 3×2pt with NLA only: cosmic shear and 2×2pt have
+no N-random-models case. The native check raised only the integration settings and
 held CAMB and the other CosmoLike settings fixed; this check stress-tests
 those non-integration settings as well.
 
@@ -705,7 +706,6 @@ single-grid calculation for values down to 0.27.
 
 ### Cosmologies and nuisance parameters <a name="nmodels_draw"></a>
 
-The check runs on 3×2pt with NLA only (there is no cosmic-shear case).
 It has its own 75 points, all in ΛCDM ($`w_0=-1`$, $`w_a=0`$), shown in
 Figure 3:
 
@@ -774,7 +774,8 @@ already chose the postprocessing integration setting. What is left are
 the settings that are not integration settings: the CosmoLike
 `accuracyboost`, `internal_accuracyboost`, `lmax` and `kmax_boltzmann`,
 and the CAMB `AccuracyBoost`, `k_per_logint` and `kmax`. This search
-finds which of them postprocessing must raise, and at what cost.
+finds which of them postprocessing must raise, and at what cost, for
+3×2pt with NLA, the likelihood of the N-random-models check.
 
 The N-random-models check finds broad points where the MCMC settings
 fail. Scoring every candidate setting at all of them is too expensive:
@@ -813,7 +814,8 @@ configuration), is the timed one: a second call at seed 191 could
 reuse cached results and look too cheap. No $`\Delta\chi^2`$ is
 computed at the timed point.
 
-**Table 4.** The configurations of the search at seed 191,
+**Table 4.** The configurations of the search at seed 191, for 3×2pt
+with NLA,
 scored against the reference (local multipliers ×4) and the finer check
 (×8), with the full and CosmoLike times of their timed evaluation as a
 percentage of the reference's. A configuration passes only when it meets
