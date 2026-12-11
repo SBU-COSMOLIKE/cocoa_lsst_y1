@@ -118,7 +118,7 @@ read (data vectors, covariance, redshift distributions, masks, and the
 generated TATT and feedback vectors); the reference $`\chi^2`$ of
 every configuration and variant; and the refined vectors of the
 points of the section
-[The N-random-models check: ΛCDM](#nmodels_check). The appendix section
+[Limited N-random-models check in ΛCDM](#nmodels_check). The appendix section
 [FAQ: What does this project's snapshot hold?](#frozen_copy) lists the
 files. Throughout this guide, "native" refers to the CosmoLike C
 library, as opposed to CAMB and the Python wrappers.
@@ -341,7 +341,7 @@ difference as $`\Delta\chi^2`$ (the section
    focused points of cosmology and nuisance parameters, in the section
    [Native integration accuracy](#native_integration_accuracy).
 2. Test the accepted settings at 75 points, in the section
-   [The N-random-models check: ΛCDM](#nmodels_check): 25 focused points, 25
+   [Limited N-random-models check in ΛCDM](#nmodels_check): 25 focused points, 25
    [broad points](#the_tests) and 25 broad points with some parameters
    held at their fiducial values. This measures the combined error
    away from the fiducial point. The same section finds the
@@ -656,12 +656,17 @@ the quadrature changes. It then checks that:
 python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_projection_quadrature.py
 ```
 
-## The N-random-models check: ΛCDM <a name="nmodels_check"></a>
+## Limited N-random-models check in ΛCDM <a name="nmodels_check"></a>
 
 The N-random-models check compares the MCMC prediction with a refined
 prediction at 75 saved points, with every numerical setting raised
-(Table 3). It runs on 3×2pt with NLA only: cosmic shear and 2×2pt have
-no N-random-models case. The native check raised only the integration settings and
+(Table 3). The check is limited in two ways:
+
+- it runs on 3×2pt with NLA only: cosmic shear, 2×2pt and TATT have no
+  N-random-models case;
+- its refined prediction keeps the non-Limber settings at their MCMC
+  values, so it does not test them; the section
+  [The non-Limber checks](#nonlimber_checks) does. The native check raised only the integration settings and
 held CAMB and the other CosmoLike settings fixed; this check stress-tests
 those non-integration settings as well.
 
@@ -1438,7 +1443,7 @@ PASSED
 
 # The N-random-models check: w0waCDM <a name="lcdm_w0wa_accuracy"></a>
 
-The section [The N-random-models check: ΛCDM](#nmodels_check) measures the
+The section [Limited N-random-models check in ΛCDM](#nmodels_check) measures the
 full MCMC setting at 50 broad and 25 focused points of ΛCDM: its example 2 fixes
 $`w_0=-1`$ and $`w_a=0`$. The section
 [Native integration accuracy](#native_integration_accuracy)
@@ -3440,7 +3445,7 @@ to the examples' pinned set and listed in Table 26.
 
 The refined side of the accuracy and N-random-models checks raises
 them to the CAMB values of Table 3 (the section
-[The N-random-models check: ΛCDM](#nmodels_check)).
+[Limited N-random-models check in ΛCDM](#nmodels_check)).
 The refined likelihood requests matter power up to
 `accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
 sets the effective CAMB transfer cutoff.
@@ -3592,7 +3597,7 @@ examples. Table 27 lists the saved files.
 | `frozen_config_emul2_example1.py`, `frozen_config_emul2_example2.py` | Hybrid-emulator shear and 3×2pt regressions |
 | `data/` | Observed vectors, covariance, redshift distributions, masks and generated TATT and feedback vectors |
 | `reference_chi2.json` | Reference fit χ² by model and variant |
-| `nmodels_example2.npz`, `nmodels_focused_example2.npz` | Refined vectors and precision for the 50 broad and held points and the 25 focused points of the section [The N-random-models check: ΛCDM](#nmodels_check) |
+| `nmodels_example2.npz`, `nmodels_focused_example2.npz` | Refined vectors and precision for the 50 broad and held points and the 25 focused points of the section [Limited N-random-models check in ΛCDM](#nmodels_check) |
 | `EXAMPLE_EVALUATE{1,2}.yaml`, `EXAMPLE_EMUL2_EVALUATE{1,2}.yaml` | Copies of the four example YAMLs |
 
 All TATT variants evaluate against `frozen/data/tatt_lsst_y1.dataset`,
@@ -3621,7 +3626,7 @@ values) and rewrites the manifest. It does not write the
 baryonic-feedback vectors of `test_matter_power.py`.
 
 The command keeps the stored vectors of the section
-[The N-random-models check: ΛCDM](#nmodels_check). Regenerate the
+[Limited N-random-models check in ΛCDM](#nmodels_check). Regenerate the
 two reference archives (the section
 [Running the N-random-models check](#nmodels_running)) when their
 refined settings
