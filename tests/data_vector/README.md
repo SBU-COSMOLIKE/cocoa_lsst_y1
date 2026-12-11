@@ -503,7 +503,7 @@ clustering amplitudes, are the subject of the
 [3×2pt NLA](figures/native_integration_3x2pt_nla.txt) ·
 [3×2pt TATT](figures/native_integration_3x2pt_tatt.txt)
 
-### Finding the MCMC and postprocessing settings <a name="native_setting_scan"></a>
+### Finding the MCMC and postprocessing integration settings <a name="native_setting_scan"></a>
 
 The scan goes through 20 candidate integration settings in a fixed
 order, from the fewest Gauss–Legendre nodes (the cheapest) to the
@@ -878,7 +878,9 @@ native check; each evaluates one point:
   times them over ten others (Figure 4). The scored point is a broad
   draw of the [N-random-models check](#nmodels_check) (seed 191), far
   from the fiducial: $`\Omega_m = 0.416`$, $`10^9 A_s = 3.43`$ and
-  $`A_1^1 = -3.99`$. The ten timing points are the first ten rows of
+  $`A_1^1 = -3.99`$. There the MCMC settings give the second-largest
+  3×2pt NLA $`\Delta\chi^2`$ of that check, 3.52 (the largest, 5.81,
+  is at seed 175); the diagnostic keeps this point fixed. The ten timing points are the first ten rows of
   that check's own focused table
   ([point table](../nmodels_focused_example2.npz)): draws from the
   3×2pt Fisher region, like the focused points of Figure 1 but a
@@ -1184,7 +1186,7 @@ section [The N-random-models figure](#nmodels_figure)).
 
 The scan of Table 5 raises CosmoLike and CAMB controls together. The
 scan here isolates CosmoLike: it scores the native integration grid of the section
-[Finding the MCMC and postprocessing settings](#native_setting_scan) (the global
+[Finding the MCMC and postprocessing integration settings](#native_setting_scan) (the global
 `integration_accuracy` level and the local `ss`, `gs` and `gg`
 multipliers) at the same 25 broad w0wa points, with CAMB held
 at the w0wa example's MCMC settings in every candidate and in the
@@ -3600,7 +3602,7 @@ per multipole is:
 Doubling the shear multiplier adds 96 reads; doubling the
 galaxy–galaxy lensing multiplier adds 320. That is why the scan of
 integration settings (the section
-[Finding the MCMC and postprocessing settings](#native_setting_scan))
+[Finding the MCMC and postprocessing integration settings](#native_setting_scan))
 counts galaxy nodes first.
 
 ## :interrobang: FAQ: What does this project's snapshot hold? <a name="frozen_copy"></a>

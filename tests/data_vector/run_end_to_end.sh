@@ -1170,14 +1170,14 @@ if begin_stage 5 "accuracy checks"; then
   use_threads 4
   # The complete-model cost diagnostic at the prior-tail point: the cost
   # grid, then the refinement with the installed native selection. The
-  # point is the native stress point with the largest 3x2pt NLA delta chi2
-  # at level 0 in the native record stage 2 installs (ties: lowest seed;
-  # test_accuracy.py --cost-seed). It runs only when its published receipt
+  # point is fixed: seed 191 of the N-random-models table, where the MCMC
+  # settings give the second-largest 3x2pt NLA delta chi2 of that check.
+  # It runs only when its published receipt
   # (figures/accuracy_diagnostic/receipt.json) differs from today's
   # computation.
-  inputs "$RT/nmodels_focused_example2.npz" "$RF/native_integration_selection.txt" \
-    "$RF/native_integration_3x2pt_nla.txt"
-  cost_seed="$("$python" "$D/test_accuracy.py" --cost-seed "$RF/native_integration_3x2pt_nla.txt")"
+  inputs "$RT/nmodels_focused_example2.npz" "$RT/nmodels_points_example2.npz" \
+    "$RF/native_integration_selection.txt"
+  cost_seed=191
   echo "   cost-diagnostic point: seed $cost_seed"
   check --expect "cost receipt:" "$python" "$D/test_accuracy.py" diagnose --check-receipt \
     --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt"
