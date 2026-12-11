@@ -1088,10 +1088,12 @@ The CosmoLike core README explains the shared mechanism in its section
 postprocessing, and the subsection that tests each. In every non-Limber
 check, the settings a check does not vary (integration, CAMB, k-range,
 `lmax`, `accuracyboost` and the other non-Limber settings) stay at their
-MCMC values, with three stated exceptions: the joint refinement (Tables
+MCMC values, with four stated exceptions: the joint refinement (Tables
 8 and 9) runs at integration level 3 with both early exits at 10⁻⁴; the
-quadratic-bias study uses cap 250 with both early exits off; and the
-endpoint test uses cap 200 with both early exits off.
+quadratic-bias study uses cap 250 with both early exits off; the
+endpoint test uses cap 200 with both early exits off; and the two tests
+at the fiducial use the frozen 3×2pt configuration, whose early exits
+are both 10⁻⁴.
 
 | Setting | What it controls | MCMC | Postprocessing | Tested in |
 | --- | --- | ---: | ---: | --- |
