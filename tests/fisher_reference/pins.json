@@ -2,6 +2,9 @@
  "fisher_reference/3x2pt/focused_nuisance_25.npz": "aeef5f7141fa1728b60e43ea420ba25c3c5b3c74d2246e95ca1bb6372751f178",
  "fisher_reference/focused_nuisance_25.npz": "4b97bc5c392e0ec93aa671b7a3ff67bb82de41cccd6e3ca5a9372e7e62e8e2d7",
  "fisher_reference/lcdm_forecast/3x2pt.json": "61fae8947f5c1b64f0c7a775a9703449b0a61de06c5a17f89620361eb9b422a0",
+ "fisher_reference/lcdm_forecast/focused_native_3x2pt.npz": "52e537d2567a6ea549dcb4500c8829c7a0327177902ed5966aef35cad51b1ee9",
+ "fisher_reference/lcdm_forecast/focused_native_shear.npz": "686adae91bba90b57673f56a5fc612587be16d537a4a91daa74f18a57c6fab2c",
+ "fisher_reference/lcdm_forecast/shear.json": "d928cc7dc76a510c2d5794fee23d67c0dc1d464ef6a1d2581e50b897e51ca90d",
  "nmodels_focused_example2.npz": "fda043cd76a37a9a6510bad571a46611ddd5bba2117761def251dc9c7ee96d17",
  "nmodels_points_example2.npz": "71487246da77a5ab49298584eb525bafc76c02fed57ed0b468ea9183d496df1c"
 }

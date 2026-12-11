@@ -20,7 +20,10 @@ The native integration check compares level seven with a set of local
 and global quadrature settings at the 25 broad points of the 3x2pt Fisher
 folder; these broad-prior results select the postprocessing setting.
 
-The ordinary accuracy check uses 25 complete Fisher-focused draws per probe.
+The ordinary accuracy check uses 25 complete Fisher-focused draws per probe,
+in LCDM like the broad half: the frozen example evaluated at points drawn
+from its conditional LCDM Fisher (w0 = -1, wa = 0 fixed; the tables
+fisher_reference/lcdm_forecast/focused_native_<probe>.npz).
 The same draws select the MCMC native setting (the integration_accuracy
 level and probe multipliers the class yamls ship): the first candidate,
 in node-count order, with delta chi2 < 0.2 at every focused point. From
@@ -368,12 +371,37 @@ TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
 )
 
 
+def _native_focused_table(
+    example,  # frozen example of the probe (example1 or example2)
+):
+    """Return the LCDM focused table of the native check and its pin.
+
+    The native integration check is a check in LCDM: the 25 focused
+    points of a probe (13 inside the joint 68% region, 12 between 68%
+    and 95%) are drawn from the frozen example's conditional LCDM Fisher
+    summary (w0 = -1, wa = 0 fixed; u.NATIVE_FOCUSED), and the trials
+    build the frozen example, as the broad half does
+    (projection_suites._focused_native_table_inputs). The pin is the
+    digest of the table's payload (names, values, seed) in
+    tests/fisher_reference/pins.json; tests/fisher_region.py draw
+    --tables native writes both.
+
+    Returns:
+      (table path, pin); the run's copy of the table in a run of
+      run_end_to_end.sh, else the committed one.
+    """
+    relative = u.NATIVE_FOCUSED[example][1]
+    return u.test_input(relative), u.focused_pin(relative)
+
+
 def _native_reference(
     example,  # example key selecting the probe's Fisher reference
 ):
-    """Return the directory and pin of the probe's 25 saved joint draws.
+    """Return the directory and pin of the probe's 25 saved w0wa joint draws.
 
-    The pin keeps every quadrature candidate at the same cosmologies and
+    These are the E5 focused draws of the w0wa Fisher benchmark; of the
+    native checks only the cost search (test_native_cost_search) reads
+    them. The pin keeps every quadrature candidate at the same cosmologies and
     nuisance parameters. It is the digest of the table's payload (names,
     values, seed; shared_test_units.common.focused_table_digest), not of
     its file bytes. The returned directory holds the full draws and the
@@ -495,20 +523,22 @@ def test_focused_native_accuracy(
 ):
     """Require ordinary quadrature to agree with level seven on the 25 full draws.
 
-    Each probe uses its own CPL Fisher calibration. NLA and TATT compare the
-    same cosmologies and nuisances, with the extra TATT coefficients fixed at
-    the project's test values.
+    Each probe evaluates its frozen LCDM example at points drawn from the
+    example's conditional LCDM Fisher (_native_focused_table). NLA and TATT
+    compare the same cosmologies and nuisances, with the extra TATT
+    coefficients fixed at the project's test values.
     """
-    directory, table_hash = _native_reference(NATIVE_FAMILIES[family]["example"])
+    table, table_hash = _native_focused_table(NATIVE_FAMILIES[family]["example"])
     projection_suites.check_focused_native_accuracy(
         u=u,
         family=family,
         config=NATIVE_FAMILIES[family],
-        directory=directory,
+        directory=None,
         table_hash=table_hash,
         reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
         finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
         store=_open_reference_store(),
+        table=table,
     )
 
 
@@ -564,13 +594,14 @@ def check_reference_store(
         return 0
     family = AGREEMENT_FAMILY
     config = NATIVE_FAMILIES[family]
-    directory, table_hash = _native_reference(config["example"])
+    table, table_hash = _native_focused_table(config["example"])
     common, _ = projection_suites._focused_native_inputs(
         u=u,
         family=family,
         config=config,
-        directory=directory,
+        directory=None,
         table_hash=table_hash,
+        table=table,
     )
     store = _open_reference_store()
     setting = projection_suites.NATIVE_EXTENDED_REFERENCE
@@ -582,7 +613,7 @@ def check_reference_store(
         family=family,
         setting=setting,
         points=common["points"],
-        inputs=common["inputs"],
+        inputs=common.get("inputs"),
     )
     entry = reference_store.lookup(context=store, key=key)
     if entry is None:
@@ -631,7 +662,10 @@ def select_focused_native(
 ):
     """Select the MCMC native setting of one probe on its 25 focused points.
 
-    The NLA and TATT families of the probe walk the candidates of
+    The points and the model are LCDM (_native_focused_table): the frozen
+    example at 25 draws of its conditional LCDM Fisher. Every control
+    other than the native keys is the MCMC example's. The NLA and TATT
+    families of the probe walk the candidates of
     projection_suites.NATIVE_EXTENDED_CANDIDATES in node-count order and
     stop at the first one with delta chi2 < 0.2 at every focused point,
     against level 7 with multipliers 2 and against the finer reference
@@ -652,13 +686,14 @@ def select_focused_native(
     for ia in ("nla", "tatt"):
         family = f"{probe}_{ia}"
         families[family] = NATIVE_FAMILIES[family]
-    directory, table_hash = _native_reference(families[f"{probe}_nla"]["example"])
+    table, table_hash = _native_focused_table(families[f"{probe}_nla"]["example"])
     setting = projection_suites.select_focused_native_setting(
         u=u,
         label=probe,
         families=families,
-        directory=directory,
+        directory=None,
         table_hash=table_hash,
+        table=table,
         candidates=projection_suites.NATIVE_EXTENDED_CANDIDATES,
         reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
         finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
