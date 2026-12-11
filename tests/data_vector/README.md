@@ -480,7 +480,7 @@ Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
 (`source start_cocoa.sh`). The timing comparison uses eight
 OpenMP threads and one BLAS thread.
 
-**Step :one:**: Set eight OpenMP threads and one BLAS thread.
+**Step :one:**: Set the OpenMP threads and one BLAS thread.
 
 - Linux
 
