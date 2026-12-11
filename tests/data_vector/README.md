@@ -336,7 +336,7 @@ difference as $`\Delta\chi^2`$ (the section
 
 1. Choose the MCMC and postprocessing settings of the line-of-sight
    integration, on the focused and broad points, in the section
-   [Native integration accuracy](#native_integration_accuracy).
+   [Native integration accuracy in ΛCDM](#native_integration_accuracy).
 2. Test the MCMC settings with every other setting raised at 75 points
    of 3×2pt in ΛCDM, and find the postprocessing CAMB, k-range, `lmax`
    and accuracy-boost settings at one of its worst points, in the
@@ -352,7 +352,7 @@ difference as $`\Delta\chi^2`$ (the section
    w0waCDM, in the section
    [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
 
-## Native integration accuracy <a name="native_integration_accuracy"></a>
+## Native integration accuracy in ΛCDM <a name="native_integration_accuracy"></a>
 
 Every angular power spectrum $`C_\ell`$ is an integral along the line
 of sight, which the CosmoLike C library computes as a weighted sum at a
@@ -524,7 +524,7 @@ likelihoods).
 
 The scan orders the candidates by the integration nodes they use,
 counted with the node rule and ladder of the section
-[Native integration accuracy](#native_integration_accuracy), in two
+[Native integration accuracy in ΛCDM](#native_integration_accuracy), in two
 groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
 (galaxy–galaxy lensing plus clustering) and the shear nodes
 $`S = N_{\rm ss}`$.
@@ -679,7 +679,7 @@ held CAMB and the other CosmoLike settings fixed; this check stress-tests
 those non-integration settings as well.
 
 At the broad points the MCMC integration settings already fail (the
-section [Native integration accuracy](#native_integration_accuracy)), so
+section [Native integration accuracy in ΛCDM](#native_integration_accuracy)), so
 broad points above 0.2 are expected; they are reported with their
 distances, and the section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) separates
@@ -1781,7 +1781,7 @@ same MCMC settings.
 
 The distances are differences between EMUL2 and CAMB at the same MCMC
 settings; the native check of the section
-[Native integration accuracy](#native_integration_accuracy), by
+[Native integration accuracy in ΛCDM](#native_integration_accuracy), by
 contrast, changes only the integration settings.
 [Prediction distances, table hashes and figure inputs](figures/emulator_precision.json)
 
