@@ -1194,8 +1194,10 @@ The low-rank SVD engine computes the non-Limber clustering projection
 from a singular-value decomposition truncated at a chosen rank. The
 test computes the frozen 3×2pt NLA point with FKEM (cap 225) and with
 rank-5 SVD (clustering cap 200) and measures the distance between the
-two engines. Only the clustering entries may differ, and the distance
-must match the value measured for this project within 10%.
+two engines. Only the clustering entries may differ. The distance is
+Δχ² = 1.9×10⁻³, far below 0.2. The test also compares it with the value
+stored for this project within 10%: a regression guard, so that a code
+change in either engine shows up even when it stays far below 0.2.
 
 #### Cosmologies and nuisance parameters <a name="nonlimber_points"></a>
 
