@@ -1327,8 +1327,8 @@ uses the full survey precision.
 
 ##### Cosmologies and nuisance parameters <a name="nonlimber_points"></a>
 
-The quadratic-bias study does not use the points of the native check.
-It has its own 25 broad and 25 focused draws of the 32 sampled ΛCDM
+The quadratic-bias study has its own 25 broad and 25 focused draws of
+the 32 sampled ΛCDM
 cosmology and nuisance parameters, the second-order biases $`b_2`$ of
 the five lens bins included (Figure 6). The focused draws lie inside
 the joint 95% region of its own Fisher matrix.
@@ -1344,7 +1344,8 @@ b_2 = 0.412 - 2.143\,b_1 + 0.929\,b_1^2 + 0.008\,b_1^3 .
 The flat prior $`-3<b_2<3`$ bounds the draws, which are seeded and
 saved; no person chooses them. The Fisher matrix approximates the local
 curvature of the likelihood around a fiducial with nonzero bias in
-every bin; its derivatives use native boost 2 and integration level 4.
+every bin; its derivatives use CosmoLike's `accuracyboost` 2 and
+integration level 4.
 [Points](figures/nonlimber_bias250/bias_points.npz) ·
 [Fisher](figures/nonlimber_bias250/fisher.npz)
 
