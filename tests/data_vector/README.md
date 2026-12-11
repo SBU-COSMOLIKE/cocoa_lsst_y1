@@ -267,12 +267,7 @@ the column as a whole is not scored as one setting.
 the native integration check in w0waCDM (Table 13); the CAMB keys and
 `kmax_boltzmann` from the `high` candidate of the limited
 N-random-models check in w0waCDM (Table 14). Scored as one setting at
-the 25 broad w0wa points against the `finer` reference, the column
-gives a largest $`\Delta\chi^2`$ of 0.11 (cosmic shear) and 0.0095
-(3×2pt), with no point at or above 0.2; at the 25 focused points,
-$`3.9\times10^{-6}`$ and $`2.9\times10^{-5}`$. The times come from the
-same run (five OpenMP threads; CosmoLike as the ratio of the mean
-times, CAMB and the total as the median of the per-point ratios). The
+the broad w0wa points against the `finer` reference. The
 w0waCDM column is at least as strict, key by key, as the ΛCDM one, so
 it also serves ΛCDM chains, at a higher cost.
 [Producer](score_w0wa_table1_post.py) ·
@@ -412,26 +407,24 @@ yet print that distance.
 
 ### Cosmologies and nuisance parameters <a name="native_integration_points"></a>
 
-The standard accuracy comparison uses **25 focused and 25 broad
-points per configuration**. Each draw varies the cosmology and the
+Focused and broad points draw varies the cosmology and the
 nuisance parameters together. The points are drawn once, from a fixed
 seed that the test saves, and every candidate integration setting is
 evaluated at these same points, so a difference between two
 candidates comes from the setting alone. 
 
-**Figure 1.** The 25 focused and 25 broad points of the native integration check
+**Figure 1.** Focused and broad points of the native integration check
 in ΛCDM, in the cosmological parameters and the NLA alignment
-parameters $`A_1^1`$ and $`A_1^2`$: cosmic shear in the lower triangle,
-3×2pt in the upper triangle. Gray: the 68% and 95% regions of each
-probe's ΛCDM Fisher forecast, from which the focused points are drawn.
-Orange: the 3×2pt broad points, which every likelihood of the check
-evaluates, so both triangles show the same broad points. Shaded: what
+parameters $`A_1^1`$ and $`A_1^2`$. Cosmic shear shown in the lower triangle,
+and 3×2pt in the upper triangle. Gray: the 68% and 95% regions of each
+probe's Fisher forecast. Both triangles show the same broad points 
+(both likelihoods adopt the same broad points). Shaded: what
 the prior excludes inside the axis ranges.
 
 <img src="figures/test_points.png" width="900" alt="LSST Y1: focused and broad test points over the Fisher 68% and 95% regions, cosmic shear below and 3x2pt above the diagonal">
 
 For cosmic shear and 3×2pt, the focused points of each probe are the
-25 saved in
+saved in
 [tests/fisher_reference/lcdm_forecast/focused_native_shear.npz](../fisher_reference/lcdm_forecast/focused_native_shear.npz)
 (cosmic shear) and
 [tests/fisher_reference/lcdm_forecast/focused_native_3x2pt.npz](../fisher_reference/lcdm_forecast/focused_native_3x2pt.npz)
@@ -443,7 +436,7 @@ For cosmic shear and 3×2pt, the focused points of each probe are the
 [Cosmic shear focused selection](figures/focused_native_selection_shear.txt) ·
 [3×2pt focused selection](figures/focused_native_selection_3x2pt.txt)
 
-The broad points are the 25 saved in
+The broad points are saved in
 [tests/fisher_reference/3x2pt/prior_25_joint.txt](../fisher_reference/3x2pt/prior_25_joint.txt)
 (Figure 1). Every likelihood (cosmic shear, 2×2pt and 3×2pt, with NLA
 and with TATT) is evaluated at these points, in ΛCDM
@@ -500,8 +493,7 @@ The section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) tests the selected
 settings together with the other numerical settings at one point of the
 N-random-models check, the broad 3×2pt point with the largest MCMC
-distance ($`A_1^1=-4.26`$, seed 175).
-The focused tests support the faster MCMC settings, so a failure at
+distance. The focused tests support the faster MCMC settings, so a failure at
 this far-out point does not require raising them.
 
 ### Running the native integration check <a name="native_integration_running"></a>
@@ -697,11 +689,7 @@ setting is chosen by them.
 **Table 4.** The configurations of the search 
 scored against the reference and the finer reference, 
 with the full and CosmoLike times as
-a percentage of the reference's.
-[Generator](cost_diagnostic_table.py) ·
-[Record](figures/accuracy_diagnostic/diagnostic.json) ·
-[Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
-[Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
+a percentage of the reference's. [Generator](cost_diagnostic_table.py).
 
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference | Full time | CosmoLike time |
 | --- | ---: | ---: | ---: | ---: |
@@ -719,15 +707,19 @@ a percentage of the reference's.
 | PIS + every other setting raised | 0.00136 | 0.00136 | 60% | 2% |
 | reference (all raised, level 10, ×4) | 0 | 3.86e-10 | 100% | 100% |
 
-**Conclusion.** At seed 175 the MCMC settings give
-$`\Delta\chi^2 = 5.8`$; the postprocessing integration setting alone,
-level 0 with multipliers (4, 1, 1), brings it to 0.053, below 0.2, at 5%
-of the reference's run time. No other setting alone removes the rest:
-the largest single gain is `lmax` (0.036); `internal_accuracyboost`
+**Results.**
+
+Records are saved at
+[Record](figures/accuracy_diagnostic/diagnostic.json) ·
+[Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
+[Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
+
+The postprocessing integration setting alone 
+brings it $`\Delta\chi^2$ to below 0.2. No other setting alone removes the remaining error:
+the largest single gain is `lmax`; `internal_accuracyboost`
 changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
-away (up to 0.057). Raising all of them together brings it to
-$`1.4\times10^{-3}`$, at 60% of the reference's run time, most of it in
-CAMB.
+away. Raising all of them together brings it to
+$`1.4\times10^{-3}`$, at 60% of the reference's run time, most of it in CAMB.
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
 
