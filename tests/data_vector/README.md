@@ -95,8 +95,7 @@ Run times in this guide are measured after one warm-up evaluation, and
 they only indicate the cost. No check selects a setting by a measured
 time, with one exception: the affordable upgrade of the w0waCDM check
 replaces the selected setting by a stricter one when the stricter one
-does not make the run significantly slower (section
-[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
+does not make the run significantly slower.
 
 Many checks are shared: the same test code runs in several CosmoLike
 projects, and only the project's examples, data and settings change. The
