@@ -58,7 +58,7 @@ Some tests also define the following additional set of points:
   vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the two NLA parameters. With the clustering amplitude
   $`A_s b_i^2`$ at its fiducial value, their Δχ² shows what the other parameters do to the accuracy.
 
-For historical reasons (tests designed at different times): tests are not consistent in 
+For historical reasons (tests designed at different times), tests are not consistent in 
 their drawing of parameters with Gaussian priors (the shear calibrations and the photo-z shifts). 
 Some fix them at the centers of those priors, while others draw them as well. 
 We believe fixing such an inconsistency is not worth it: they are not the parameters we aim at stress testing with the broad set of points.
@@ -67,11 +67,11 @@ We believe fixing such an inconsistency is not worth it: they are not the parame
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
   output while CosmoLike still computes the projections.
 
-3. **General Checks.**
+3. **General checks.**
     - The likelihood reads its inputs correctly;
-    - Change of a parameter or a setting updates the prediction;
+    - A change of a parameter or a setting updates the prediction;
     - CFASTPT agrees with the original Python FAST-PT code;
-    - Prediction stays the same when the same point is evaluated again
+    - The prediction stays the same when the same point is evaluated again
     after other cosmologies. The presence of a race condition or leftover state
     would invalidate this test.
 
@@ -79,7 +79,7 @@ We believe fixing such an inconsistency is not worth it: they are not the parame
   likelihood changes between sensible physics choices.
     - HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
 
-Related calculations share a test and the appendix section
+Related calculations share a test, and the appendix section
 [FAQ: What does each test file do?](#test_files) describes each Python script.
 
 The end-to-end run records failures, goes on with the other tests, and skips every step
@@ -126,8 +126,8 @@ Without `--yaml`, the command checks the baseline copy instead.
 ## Test snapshots <a name="test_snapshots"></a>
 
 The tests compare their results with a saved snapshot of the project,
-kept in `tests/frozen/`. The snapshot holds a complete Cobaya 
-configuration with its evaluation point; the data they
+kept in `tests/frozen/`. The snapshot holds complete Cobaya 
+configurations, each with its evaluation point; the data they
 read; the reference $`\chi^2`$; and the reference vectors of the points of the section
 [Limited N-random-models check in ΛCDM](#nmodels_check). The appendix section
 [FAQ: What does this project's snapshot hold?](#frozen_copy) lists the
@@ -136,7 +136,7 @@ files.
 Many checks read the snapshot. The basic regression
 checks of `test_examples.py` use three of its configurations, each one
 fixed parameter point with the likelihood and settings of a baseline
-example. The configurations are
+example. The configurations are:
 
 1. cosmic shear (`EXAMPLE_EVALUATE1.yaml`)
 2. 3×2pt (`EXAMPLE_EVALUATE2.yaml`)
@@ -185,7 +185,7 @@ considered insignificant. A change with $`\Delta\chi^2 < 1`$ is not
 negligible, but it is small enough that importance sampling of the
 baseline chain is considered an effective tool to remedy its effect on parameter posteriors. 
 
-The adopted MCMC settings relax from the DES-Y3 definition in two important aspects. 
+The adopted MCMC settings relax the DES-Y3 definition in two important aspects. 
 
   **Aspect Number :one:**:  The $`\Delta\chi^2 < 0.2`$ limit holds at the fiducial point and inside the 95% Fisher contour,
     where the MCMC walkers concentrate their inference.
@@ -205,7 +205,7 @@ than near the fiducial, for a few reasons.
     terms much larger than the lensing signal in the highest-redshift source bins.
 
   **Aspect Number :two:**: The postprocessing settings, applied when the chain is importance-sampled, are chosen
-    to bring broad points back below $`\Delta\chi^2 < 0.2`$.
+    to bring broad points back to $`\Delta\chi^2 < 0.2`$.
 
 Importance sampling has its own limit: it only reweights the points the chain
 already holds, so it cannot correct a large shift of the posterior,
@@ -224,7 +224,7 @@ as the baseline copies (`tests/baseline_yamls/`) state.
 **Table 1.** Recommended MCMC and postprocessing settings. Post.
 stands for postprocessing; the last three rows give the time of one
 evaluation relative to the MCMC settings. For the w0waCDM columns, each
-point of the 25 broad w0wa points is timed once, in the same evaluations
+of the 25 broad w0wa points is timed once, in the same evaluations
 that give its Δχ² (CosmoLike: the ratio of the mean times; CAMB and the
 total: the median of the per-point ratios; five OpenMP threads). The
 ΛCDM ratios are approximate, from the one timed call of Table 4. The
@@ -266,7 +266,7 @@ the column as a whole is not scored as one setting.
 **The w0waCDM postprocessing columns.** The CosmoLike keys come from
 the native integration check in w0waCDM (Table 13); the CAMB keys and
 `kmax_boltzmann` from the `high` candidate of the limited
-N-random-models check in w0waCDM (Table 14). Scored as one setting at
+N-random-models check in w0waCDM (Table 14). Each column is scored as one setting at
 the broad w0wa points against the `finer` reference. The
 w0waCDM column is at least as strict, key by key, as the ΛCDM one, so
 it also serves ΛCDM chains, at a higher cost.
@@ -378,7 +378,7 @@ gives galaxy–galaxy lensing $`N_2(\mathrm{gs}) \times 4`$ nodes.
 largest $`\Delta\chi^2`$ (scored against the reference).
 The finer-reference column scores the reference against the finer
 reference (even higher settings): this checks the reference's own convergence 
-(by definition, a reference setting must be converged to be used as reference). 
+(by definition, a reference setting must be converged to be used as a reference). 
 An empty cell: the column's setting is the reference of that block, so the distance is not defined.
 A dash: not in a record. The scan stops at the first candidate that
 passes the focused points, so the postprocessing setting has no
@@ -407,7 +407,7 @@ yet print that distance.
 
 ### Cosmologies and nuisance parameters <a name="native_integration_points"></a>
 
-Focused and broad points draw varies the cosmology and the
+The focused and broad draws vary the cosmology and the
 nuisance parameters together. The points are drawn once, from a fixed
 seed that the test saves, and every candidate integration setting is
 evaluated at these same points, so a difference between two
@@ -415,7 +415,7 @@ candidates comes from the setting alone.
 
 **Figure 1.** Focused and broad points of the native integration check
 in ΛCDM, in the cosmological parameters and the NLA alignment
-parameters $`A_1^1`$ and $`A_1^2`$. Cosmic shear shown in the lower triangle,
+parameters $`A_1^1`$ and $`A_1^2`$. Cosmic shear is shown in the lower triangle,
 and 3×2pt in the upper triangle. Gray: the 68% and 95% regions of each
 probe's Fisher forecast. Both triangles show the same broad points 
 (both likelihoods adopt the same broad points). Shaded: what
@@ -423,7 +423,7 @@ the prior excludes inside the axis ranges.
 
 <img src="figures/test_points.png" width="900" alt="LSST Y1: focused and broad test points over the Fisher 68% and 95% regions, cosmic shear below and 3x2pt above the diagonal">
 
-For cosmic shear and 3×2pt, the focused points of each probe are the
+For cosmic shear and 3×2pt, the focused points of each probe are
 saved in
 [tests/fisher_reference/lcdm_forecast/focused_native_shear.npz](../fisher_reference/lcdm_forecast/focused_native_shear.npz)
 (cosmic shear) and
@@ -556,9 +556,9 @@ Without an argument, the script redraws the published Figure 2 from
 
 ## Limited N-random-models check in ΛCDM <a name="nmodels_check"></a>
 
-The N-random-models check compares the MCMC settings against a refined
-prediction at several points in which several CAMB and CosmoLike settings 
-are raised (Table 3).
+The N-random-models check compares the MCMC settings against a reference,
+in which several CAMB and CosmoLike settings 
+are raised (Table 3), at several points.
 
 The test reports failed points with their distances. Every
 setting changes at once, so the check cannot tell which setting caused
@@ -570,7 +570,7 @@ The check is limited in three ways:
 
 - The test runs only on 3×2pt with NLA;
 - The test's reference keeps the non-Limber settings at their MCMC
-  values, so it does not test them (see section [The non-Limber checks in ΛCDM](#nonlimber_checks)).
+  values, so it does not test them (see section [The non-Limber checks in ΛCDM](#nonlimber_checks));
 - Parameters with Gaussian priors are fixed at the centers of those priors.
   
 The CosmoLike core README explains the shared mechanism
@@ -715,7 +715,7 @@ Records are saved at
 [Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
 
 The postprocessing integration setting alone 
-brings it $`\Delta\chi^2$ to below 0.2. No other setting alone removes the remaining error:
+brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remaining error:
 the largest single gain is `lmax`; `internal_accuracyboost`
 changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
 away. Raising all of them together brings it to
@@ -846,7 +846,7 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
 For another model, run Steps one and two with `--config` (its CAMB
 benchmark YAML), `--point` (every sampled parameter), `--timing-points`
 (a header and one row) and `--native-selection`; start with
-`--dry-run`. Check that its refined reference has converged: the ΛCDM
+`--dry-run`. Check that its reference has converged: the ΛCDM
 results here do not carry over.
 
 **Step :three:**: Print the table of the search from its record, without
@@ -953,7 +953,7 @@ postprocessing, and the subsection that tests each.
 | `nonlimber_tolerance_gs` | early exit of galaxy–galaxy lensing | `0.0002` | `0.0002` | [Transition](#nonlimber_projection) |
 | `nonlimber_lowrank_gg` | clustering engine: FKEM (0) or low-rank SVD (1) | `0` | `0` | [Low-rank clustering](#nonlimber_lowrank) |
 | `nonlimber_accuracyboost` | radial grid density | `1` | `1` | [Radial grid density](#nonlimber_density) |
-| `nonlimber_zmax` | radial grid end (redshift) | `4.5` | `4.5` | behaviour only, not the accuracy of 4.5: [Radial endpoint](#nonlimber_endpoint) |
+| `nonlimber_zmax` | radial grid end (redshift) | `4.5` | `4.5` | behavior only, not the accuracy of 4.5: [Radial endpoint](#nonlimber_endpoint) |
 
 ### Limber at every multipole <a name="nonlimber_fiducial"></a>
 
@@ -1114,7 +1114,7 @@ integration setting removes (Table 2). The cap and the early exits
 alone reach the value of the MCMC broad row of the settings scan
 (Table 7), which the postprocessing early exits bring below 0.2. At the
 most sensitive boundary point, cap 225 with the MCMC early exits stays
-above 0.2 from every higher cap (Table 9): an inference at that prior
+above 0.2 against every higher cap (Table 9): an inference at that prior
 edge needs a stricter non-Limber setting than the MCMC one. This record
 does not score the postprocessing setting at the boundary points.
 
@@ -2255,7 +2255,7 @@ non-Limber cap at 225. All local multipliers
 stay at 1. The native multipole tables extend to 50,000 for cosmic
 shear and 65,000 for 3×2pt. CAMB requests a maximum transfer wavenumber of 10 Mpc⁻¹ in every row,
 and the likelihood requests `accuracyboost` × `kmax_boltzmann`
-(= 5 Mpc⁻¹).
+(`kmax_boltzmann` = 5 Mpc⁻¹).
 The larger request wins, so the effective limits are 10, 10, 15 and
 20 Mpc⁻¹, in table order.
 [FoM driver](../check_fom_convergence.py) · the section
@@ -2668,7 +2668,7 @@ old result, would pass every accuracy check.
 point, at integration level 0. The setter changes only the integration
 rules, after Cobaya has supplied the power spectra, so every comparison
 shares the same spectra, redshift distributions and parameters; only
-the quadrature changes. It then checks that:
+the quadrature changes. The test then checks that:
 
 - raising one multiplier to 2 changes that observable's block of the
   data vector ($`\xi_\pm`$ for ss, $`\gamma_t`$ for gs, $`w(\theta)`$ for
