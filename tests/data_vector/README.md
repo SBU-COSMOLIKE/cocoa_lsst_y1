@@ -60,6 +60,7 @@ order, generally from the "cheapest" to the most "expensive" (the ordering may n
 The MCMC setting is the first candidate that passes the accuracy criteria at every focused point. 
 The post setting is the first candidate that passes at every  broad point of every likelihood, 
 among the candidates at least as strict as the MCMC setting, key by key, in the keys the scan compares.
+
 When scoring every broad point is too expensive, a test decides the
 post setting at one point, the broad point with the largest
 MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
