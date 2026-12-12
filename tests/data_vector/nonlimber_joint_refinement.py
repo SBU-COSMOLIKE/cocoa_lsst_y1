@@ -14,10 +14,13 @@ with d the masked theory data vector and C^-1 the masked inverse
 covariance of the example's data set (as in nonlimber_settings_scan.py).
 
 The settings. The candidate is the MCMC setting, read back from the
-initialized likelihood and checked against MCMC_SETTING: level 0,
-accuracyboost 1, cap 225, exits gg 0.001 and gs 0.0002, the FKEM
-projection, nonlimber_accuracyboost 1. The reference is level 7 at cap
-400 with both early exits off. The rows (Table 8 of the README):
+initialized likelihood (MCMC_KEYS): the integration level, the cap, the
+exits gg and gs and nonlimber_accuracyboost of the example yaml, which
+in a run of run_end_to_end.sh holds the selections of the earlier steps
+(the shipped yaml: level 0, cap 225, exits gg 0.001 and gs 0.0002,
+boost 1). The projection must be FKEM (REQUIRED_PROJECTION). The
+reference is level 7 at cap 400 with both early exits off. The rows
+(Table 8 of the README):
   - joint: the candidate against the reference;
   - cap only: level 7 at cap 225 (MCMC exits) against the reference;
   - level only at the MCMC cap: level 0 against level 7, both at cap 225
@@ -105,14 +108,22 @@ import nonlimber_settings_scan as scan
 
 import numpy as np
 
-# The MCMC setting the candidate must have, read back from the likelihood.
-MCMC_SETTING = {
-    "integration_accuracy": 0,
-    "accuracyboost": 1.0,
-    "lmax_nonlimber": 225,
-    "nonlimber_tolerance_gg": 0.001,
-    "nonlimber_tolerance_gs": 0.0002,
-    "nonlimber_accuracyboost": 1.0,
+# The likelihood keys of the MCMC setting, read back from the initialized
+# likelihood: the candidate takes its level, cap, exits and radial boost.
+MCMC_KEYS = (
+    "integration_accuracy",
+    "accuracyboost",
+    "lmax_nonlimber",
+    "nonlimber_tolerance_gg",
+    "nonlimber_tolerance_gs",
+    "nonlimber_accuracyboost",
+    "nonlimber_lowrank_gg",
+    "adopt_limber_gg",
+    "adopt_limber_gs",
+)
+# The projection every row compares: FKEM below the cap, no Limber-only
+# switch. Another projection is a different study.
+REQUIRED_PROJECTION = {
     "nonlimber_lowrank_gg": 0,
     "adopt_limber_gg": 0,
     "adopt_limber_gs": 0,
@@ -123,17 +134,18 @@ REFERENCE_LEVEL = 7
 REFERENCE_CAP = 400
 
 # The evaluated settings: (name, level, cap, gg tolerance, gs tolerance,
-# nonlimber_accuracyboost). "mcmc" stands for the MCMC level, cap and
-# exits, filled in from the read-back. The names give the vector keys of
-# the npz: row<N>_<name>.
+# nonlimber_accuracyboost). "mcmc" stands for the MCMC level, cap, exits
+# or radial boost, filled in from the read-back (b1 names the MCMC boost
+# in the two rows at the MCMC cap, 1 in the shipped yaml). The names give
+# the vector keys of the npz: row<N>_<name>.
 SETTINGS = (
-    ("b1_c225", "mcmc", "mcmc", "mcmc", "mcmc", 1.0),
+    ("b1_c225", "mcmc", "mcmc", "mcmc", "mcmc", "mcmc"),
     ("b1_c400", "mcmc", 400, 0.0, 0.0, 1.0),
     ("b1_c500", "mcmc", 500, 0.0, 0.0, 1.0),
     ("b1_c600", "mcmc", 600, 0.0, 0.0, 1.0),
     ("b2_c400", "mcmc", 400, 0.0, 0.0, 2.0),
     ("b2_c600", "mcmc", 600, 0.0, 0.0, 2.0),
-    ("l7_b1_c225", REFERENCE_LEVEL, "mcmc", "mcmc", "mcmc", 1.0),
+    ("l7_b1_c225", REFERENCE_LEVEL, "mcmc", "mcmc", "mcmc", "mcmc"),
     ("l7_b1_c400", REFERENCE_LEVEL, REFERENCE_CAP, 0.0, 0.0, 1.0),
 )
 # The candidate (the MCMC setting) and the reference, by name.
@@ -294,12 +306,12 @@ RECORD_NAME = "nonlimber_cap_reference"
 
 
 def resolve_settings(
-    mcmc,  # the read-back MCMC values, {MCMC_SETTING key: value}
+    mcmc,  # the read-back MCMC values, {MCMC_KEYS key: value}
 ):
     """Fill the "mcmc" entries of SETTINGS with the read-back values.
 
     Arguments:
-      mcmc = the read-back MCMC values (the keys of MCMC_SETTING).
+      mcmc = the read-back MCMC values (the keys of MCMC_KEYS).
 
     Returns:
       {name: {"level", "cap", "gg_tol", "gs_tol", "boost"}} in SETTINGS
@@ -315,6 +327,8 @@ def resolve_settings(
             gg_tol = float(mcmc["nonlimber_tolerance_gg"])
         if "mcmc" == gs_tol:
             gs_tol = float(mcmc["nonlimber_tolerance_gs"])
+        if "mcmc" == boost:
+            boost = float(mcmc["nonlimber_accuracyboost"])
         resolved[name] = {
             "level": level,
             "cap": cap,
@@ -1195,13 +1209,13 @@ def main():
     with scan.build_model(info=inputs["info"]) as model:
         like = model.likelihood[inputs["likelihood"]]
         recorded = {}
-        for key in MCMC_SETTING:
+        for key in MCMC_KEYS:
             recorded[key] = getattr(like, key)
-        for key, expected in MCMC_SETTING.items():
+        for key, expected in REQUIRED_PROJECTION.items():
             if recorded[key] != expected:
-                raise ValueError(f"the example runs {key} = {recorded[key]}, the "
-                                 f"MCMC setting of this record is {expected}; "
-                                 "update MCMC_SETTING deliberately")
+                raise ValueError(f"the example runs {key} = {recorded[key]}; the joint "
+                                 f"refinement compares the FKEM projection ({key} = "
+                                 f"{expected})")
         settings = resolve_settings(mcmc=recorded)
         (
             ci,

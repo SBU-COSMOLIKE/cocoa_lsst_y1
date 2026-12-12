@@ -19,8 +19,9 @@
 #   --from-step NAME   with --resume: rerun the step NAME even when it
 #                      succeeded; every step before it must have a marker
 #   --with-fisher      compute the Fisher matrices and FoMs again (the
-#                      Fisher summaries of stage 1 and the FoM screens of
-#                      stage 8); without it the run reuses the saved
+#                      Fisher summaries of stage 1, the Fisher matrix of
+#                      the quadratic-bias study in stage 2 and the FoM
+#                      screens of stage 8); without it the run reuses the saved
 #                      Fisher and FoM records
 #   --recompute-references
 #                      compute every stored reference again (the steps
@@ -69,22 +70,27 @@
 #      postprocessing settings at the broad points: the native scan
 #      (records installed into tests/data_vector/figures/) and the
 #      non-Limber settings scan (record installed into tests/data_vector/figures/);
-#      then the other non-Limber checks: the joint refinement of the cap
-#      and the integration level and the radial grid density scan (records
-#      written into tests/data_vector/figures/ by --output-dir), and the
-#      quadratic-bias engine study with its clustering windows (installed
-#      into figures/nonlimber_bias250/ with its receipt; it runs only when
-#      the published receipt differs from today's computation);
+#      then the other non-Limber checks: Limber at every multipole (its
+#      records installed into tests/data_vector/figures/), the joint
+#      refinement of the cap and the integration level and the radial
+#      grid density scan (records
+#      written into tests/data_vector/figures/ by --output-dir; the scan's
+#      MCMC choice written into the working copies), and the
+#      quadratic-bias engine study with its clustering windows and its
+#      radial check (installed into figures/nonlimber_bias250/ with its
+#      receipt; it runs only when the published receipt differs from
+#      today's computation; its Fisher matrix only with --with-fisher);
 #      then the grid checks (accuracy_grid_scan.py): per grid and probe,
 #      the MCMC setting on the focused points (written into the working
 #      copies), the postprocessing setting on the broad points, the
 #      records installed into tests/data_vector/figures/ and their figure
 #   3  fiducial checks: pytest of tests/data_vector without the long
-#      classes, at the settings of the working copies; the FAST-PT
-#      comparison at raised settings (--high=1); the photo-z and
-#      shear-response figures (into tests/data_vector/figures/); the
-#      HMCode2020 against EE2 figure and the EE2 benchmark (in the run
-#      folder: no installer)
+#      classes, at the settings of the working copies, and the FAST-PT
+#      comparison at raised settings (--high=1), both with
+#      --install-records (the photo-z, FAST-PT and HMCode2020 against EE2
+#      records go into tests/data_vector/figures/); the photo-z and
+#      shear-response figures, the HMCode2020 against EE2 figure and the
+#      EE2 benchmark (installed into figures/ee2_modifications/)
 #   4  the N-random-models check and its figure (Figure 8), after the
 #      refined vectors of the frozen state (broad and focused) are
 #      recomputed at the working-copy settings; its broad scores are the
@@ -162,9 +168,9 @@
 # run's copy (RUN/tests/). So are the records that set no default: the
 # samples and their pins (stage 1), the refined N-models vectors and
 # scores (stage 4), the cost diagnostic, the w0wa preflight receipts and
-# timings, the joint refinement, the radial grid scan (its choice is
-# reported only), the bias study, the Table 1 score, E5, the FoM screens,
-# the figures of stages 3 and 9 and the reference store. A run folder of the
+# timings, the joint refinement, the records of the radial grid scan,
+# the bias study, the Table 1 score, E5, the FoM screens, the records and
+# figures of stages 3 and 9 and the reference store. A run folder of the
 # former apply mode (apply_mode yes), or one without working copies,
 # cannot be resumed. The script never commits.
 #
@@ -1215,6 +1221,29 @@ if begin_stage 2 "selections"; then
     --install-record "$run_dir/nonlimber_settings_scan.txt" \
     --record "$RF/nonlimber_settings_scan.txt"
 
+  # Limber at every multipole: per observable (galaxy-galaxy lensing and
+  # clustering), Limber against the non-Limber calculation at the MCMC
+  # settings, on the focused points, then on the broad and held points;
+  # any thread count. --install copies both records into the run's copy
+  # of figures/.
+  use_threads "$threads"
+  limber_out="$run_dir/nonlimber_limber_scan"
+  check "$python" "$D/nonlimber_limber_scan.py" --help
+  check "$python" -m pytest -q -p no:cacheprovider "$D/test_nonlimber.py" \
+    -k "limber_scan_decision"
+  run_step test limber_focused run_mpi "$ranks" "$D/nonlimber_limber_scan.py" --mpi \
+    --bank focused --output-dir "$limber_out"
+  writes limber_focused "$limber_out/nonlimber_limber_scan_focused.txt"
+  needs limber_focused
+  run_step test limber_broad run_mpi "$ranks" "$D/nonlimber_limber_scan.py" --mpi \
+    --bank broad --output-dir "$limber_out"
+  writes limber_broad "$limber_out/nonlimber_limber_scan.txt"
+  needs limber_focused limber_broad
+  run_step apply limber_install "$python" "$D/nonlimber_limber_scan.py" --install \
+    --output-dir "$limber_out"
+  writes limber_install "$RF/nonlimber_limber_scan_focused.txt" \
+    "$RF/nonlimber_limber_scan.txt"
+
   # The joint refinement of the cap and the integration level (Tables 6
   # and 7, and the boundary points of the points figure of the
   # transition test): a record only, no selection. --output-dir writes its
@@ -1225,16 +1254,30 @@ if begin_stage 2 "selections"; then
     --output-dir "$RF" $recompute_option
   writes nonlimber_joint "$RF/nonlimber_cap_reference.json"
   # The radial grid density scan (nonlimber_accuracyboost, Table 10): the
-  # focused points, then the broad points, which read the MCMC choice from
-  # the focused record in the same folder. Its records hold times, so it
-  # runs at the timing thread count; --output-dir writes them into the
-  # run's copy of figures/. The scan reports its choice; no writer puts it
-  # into the working copies.
+  # focused points, whose MCMC choice goes into the working copies, then
+  # the broad points, which read that choice from the focused record in
+  # the same folder. Its records hold times, so it runs at the timing
+  # thread count; --output-dir writes them into the run's copy of figures/.
   use_threads "$timing_threads"
   check "$python" "$D/nonlimber_boost_scan.py" --help
+  if dry_only; then
+    # the writer on a copy of the working copies, with a synthetic
+    # focused record that raises the radial grid
+    cp -R "$yamls" "$dry/boost_yamls"
+    printf '%s\n' "# selected MCMC setting: nonlimber_accuracyboost 2" \
+      > "$dry/boost_focused.txt"
+  fi
+  check --expect "working copies" "$python" "$D/nonlimber_boost_scan.py" \
+    --apply-selection "$dry/boost_focused.txt" --yamls "$dry/boost_yamls" \
+    --change-log "$dry/boost_working_changes.tsv"
   run_step test boost_focused run_mpi "$ranks" "$D/nonlimber_boost_scan.py" --mpi \
     --bank focused --output-dir "$RF" $recompute_option
   writes boost_focused "$RF/nonlimber_boost_scan_focused.txt"
+  needs boost_focused
+  run_step apply boost_default "$python" "$D/nonlimber_boost_scan.py" \
+    --apply-selection "$RF/nonlimber_boost_scan_focused.txt" --yamls "$yamls" \
+    --change-log "$working_log"
+  standing_needs="$standing_needs boost_default"
   needs boost_focused
   run_step test boost_broad run_mpi "$ranks" "$D/nonlimber_boost_scan.py" --mpi \
     --bank broad --output-dir "$RF" $recompute_option
@@ -1291,16 +1334,46 @@ EOF
   # computation.
   check --expect "bias receipt:" "$python" "$D/test_nonlimber.py" --bias-study check-receipt \
     --output "$RF/nonlimber_bias250"
-  gated_steps="bias_points bias_windows bias_compare bias_install"
+  gated_steps="bias_points bias_windows bias_compare bias_radial bias_install"
+  if [ "$with_fisher" = 1 ]; then
+    gated_steps="bias_preflight bias_steps bias_fisher bias_contours $gated_steps"
+  fi
   receipt_state bias "$run_dir/logs/bias_receipt.log" "$python" "$D/test_nonlimber.py" \
     --bias-study check-receipt --output "$RF/nonlimber_bias250"
   if [ "$receipt" = "match" ]; then
     echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
+  elif [ "$with_fisher" = 1 ]; then
+    # The Fisher opt-in: the study's own Fisher matrix again (the model
+    # check, the derivative steps of the quadratic biases, the Fisher
+    # matrix), then new points drawn from it and their contours
+    fresh "$bias"
+    force "$receipt_reason"
+    run_step test bias_preflight "$python" "$D/test_nonlimber.py" --bias-study preflight \
+      --output "$bias"
+    needs bias_preflight
+    force "$receipt_reason"
+    run_step test bias_steps "$python" "$D/test_nonlimber.py" --bias-study steps \
+      --output "$bias"
+    needs bias_steps
+    force "$receipt_reason"
+    run_step test bias_fisher run_mpi "$ranks" "$D/test_nonlimber.py" --bias-study fisher \
+      --output "$bias" --mpi
+    needs bias_fisher
+    force "$receipt_reason"
+    run_step test bias_points "$python" "$D/test_nonlimber.py" --bias-study points \
+      --output "$bias"
+    needs bias_points
+    force "$receipt_reason"
+    run_step test bias_contours "$python" "$D/test_nonlimber.py" --bias-study contours \
+      --output "$bias"
   else
+    # without the opt-in the points come from the published Fisher matrix
     fresh "$bias"
     force "$receipt_reason"
     run_step test bias_points "$python" "$D/test_nonlimber.py" --bias-study points \
       --output "$bias" --seed-published
+  fi
+  if [ "$receipt" != "match" ]; then
     # the clustering windows of the study (Figure 17), at its fiducial in
     # one process; the installer publishes them with the study's records
     needs bias_points
@@ -1311,6 +1384,13 @@ EOF
     force "$receipt_reason"
     run_step test bias_compare run_mpi "$ranks" "$D/test_nonlimber.py" --bias-study compare \
       --output "$bias" --mpi
+    # the radial grid doubled at the broad point (drawn inside the sigma8
+    # window) and the focused point with the largest FKEM-SVD distance:
+    # data vectors only, one process; its records stay in the run folder
+    needs bias_compare
+    force "$receipt_reason"
+    run_step test bias_radial "$python" "$D/test_nonlimber.py" --bias-study radial \
+      --output "$bias"
     needs bias_compare bias_windows
     force "$receipt_reason"
     run_step apply bias_install "$python" "$D/test_nonlimber.py" \
@@ -1377,11 +1457,16 @@ if begin_stage 3 "fiducial checks"; then
   use_threads 4
   unset COBAYA_NOMPI
   check "$python" -m pytest --collect-only -q "$D" -k "$long_classes"
-  run_step test fiducial_pytest "$python" -m pytest -s -v "$D" -k "$long_classes"
+  # --install-records: the checks that save their printed values (the
+  # photo-z conventions, the CFASTPT-vs-FASTPT sweeps, the HMCode2020
+  # against EE2 tables) write them into the run's copy of figures/
+  run_step test fiducial_pytest "$python" -m pytest -s -v "$D" -k "$long_classes" \
+    --install-records
   # the CFASTPT comparison again at the raised CAMB and CosmoLike settings
   # (the second half of the FAST-PT table)
-  check "$python" -m pytest --collect-only -q "$D/test_fastpt.py" --high=1
-  run_step test fastpt_high "$python" -m pytest -s -v "$D/test_fastpt.py" --high=1
+  check "$python" -m pytest --collect-only -q "$D/test_fastpt.py" --high=1 --install-records
+  run_step test fastpt_high "$python" -m pytest -s -v "$D/test_fastpt.py" --high=1 \
+    --install-records
   export COBAYA_NOMPI=1
   # The figures of the fiducial checks. The photo-z figures and the shear
   # responses evaluate the frozen fiducial; --output-dir and --plot write
@@ -1398,20 +1483,20 @@ if begin_stage 3 "fiducial checks"; then
   run_step test scale_cut_figure "$python" "$D/test_scale_cut_diagnostics.py" --plot \
     "$RF/scale_cut_responses.png"
   # the HMCode2020 against EE2 figure, from the two tables the fiducial
-  # pytest wrote into the run folder (nonlinear_comparison/frozen/); the
-  # figure stays there (no installer)
+  # pytest installed into the run's copy of figures/; the figure goes
+  # next to them
   if dry_only; then
     mkdir "$dry/nonlinear"
     cp "$RF/nonlinear_example1.txt" "$RF/nonlinear_example2.txt" "$dry/nonlinear/"
   fi
   check "$python" "$D/test_matter_power.py" --redraw "$dry/nonlinear"
   needs fiducial_pytest
-  run_step test nonlinear_figure "$python" "$D/test_matter_power.py" --redraw \
-    "$run_dir/nonlinear_comparison/frozen"
+  run_step test nonlinear_figure "$python" "$D/test_matter_power.py" --redraw "$RF"
   # The EE2 modification benchmark: the matched shear comparison with the
   # unmodified EE2 code, built from the local checkout, and the boost
-  # timing at its own thread counts (1, 4 and 8). It needs a new folder,
-  # so it writes into the run folder (no installer).
+  # timing at its own thread counts (1, 4 and 8). It needs a new folder
+  # in the run folder; --install copies the published files into the
+  # run's copy of figures/ee2_modifications/.
   check "$python" "$D/test_matter_power.py" --ee2-benchmark "$dry/ee2" --dry-run
   if dry_only; then
     mkdir "$dry/ee2_redraw"
@@ -1420,7 +1505,7 @@ if begin_stage 3 "fiducial checks"; then
   check "$python" "$D/test_matter_power.py" --redraw-ee2 "$dry/ee2_redraw"
   fresh "$run_dir/ee2_modifications"
   run_step test ee2_benchmark "$python" "$D/test_matter_power.py" --ee2-benchmark \
-    "$run_dir/ee2_modifications"
+    "$run_dir/ee2_modifications" --install
 fi
 
 # ---- stage 4: N-random-models check -------------------------------------------
