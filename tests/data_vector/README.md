@@ -139,11 +139,13 @@ a user passes each example to `test_w0wa_accuracy.py --validate-production` with
 Each run compares the example's numerical settings with the committed selection and lists the settings that differ. 
 Without `--yaml`, the command checks the baseline copy instead.
 
-## Drift checks against a frozen snapshot <a name="test_snapshots"></a>
+## Regression against a frozen snapshot <a name="test_snapshots"></a>
 
 Development must not drift the results over time, so the tests compare
 their results with a saved snapshot of the project, kept in
-`tests/frozen/`. The snapshot holds complete Cobaya 
+`tests/frozen/`. A $`\chi^2`$ check fails only when the $`\chi^2`$
+moves from its frozen value by 0.2 or more: development may drift the
+results by less without a failure. The snapshot holds complete Cobaya 
 configurations, each with its evaluation point; the data they
 read; the reference $`\chi^2`$; and the reference vectors of the points of the section
 [Limited N-random-models check in ΛCDM](#nmodels_check). The appendix section
@@ -178,7 +180,7 @@ The TATT variants of all tests set these parameters:
 
 TATT reuses the NLA draws of each probe and fixes its three extra
 coefficients at the TATT values of the section
-[Drift checks against a frozen snapshot](#test_snapshots). The TATT evaluations
+[Regression against a frozen snapshot](#test_snapshots). The TATT evaluations
 therefore test the TATT response on the NLA draws.
 
 ## How accurate is accurate enough <a name="accuracy_rule"></a>
@@ -2934,7 +2936,7 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_nonlimber.py \
 These checks catch unintended changes to the predictions. The frozen
 regression tests evaluate each example at fixed parameters and compare
 its χ² with the value stored in `tests/frozen/` (the section
-[Drift checks against a frozen snapshot](#test_snapshots)). The
+[Regression against a frozen snapshot](#test_snapshots)). The
 likelihood check computes the 3×2pt χ² again with numpy, from the mask,
 data vector and covariance, to confirm that the compiled likelihood
 applies the mask and inverts the covariance correctly.
