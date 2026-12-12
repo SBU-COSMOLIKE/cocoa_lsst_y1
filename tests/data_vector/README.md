@@ -88,10 +88,11 @@ checks, e.g., the accuracy and emulator comparisons, are advisory: they
 report their distances and never fail.
 
 Run times in this guide are measured after one warm-up evaluation, and 
-they only indicate the cost. No check selects a
-setting by a measured time, and only the
-affordable-upgrade rule of the w0wa scan reads the committed timing
-records (section [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
+they only indicate the cost. No check selects a setting by a measured
+time, with one exception: the affordable upgrade of the w0waCDM check
+replaces the selected setting by a stricter one when the stricter one
+does not make the run significantly slower (section
+[Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
 
 Many checks are shared: the same test code runs in several CosmoLike
 projects, and only the project's examples, data and settings change. The
@@ -1805,8 +1806,8 @@ early exits included. The check is limited in two ways:
 
 **The settings it tests.** The check starts from the ΛCDM numerical
 setting, the numerical settings of the baseline copy of the ΛCDM
-example, with $`w_0`$ and $`w_a`$ free. It then goes through a ladder
-of stricter candidates, shortest run time first, and scores each
+example, with $`w_0`$ and $`w_a`$ free. It then goes through a fixed ladder
+of candidates, each stricter than the one before, and scores each
 against the reference `finer`. The candidate `high` differs from
 `finer` by at most $`3.3\times10^{-6}`$ (shear) and
 $`2.8\times10^{-5}`$ (3×2pt) at the focused points, so `finer` has
