@@ -38,10 +38,27 @@
 #   8  FoM convergence screens (only with --with-fisher)
 #   9  the plot scripts on the new records
 #
-# A step of kind "stop" (setup steps and the writers of the working
-# copies) stops the run when it fails; a step of kind "go" (a test) is
-# recorded in summary.txt and the run goes on. On failure error() names
-# the failing step and unsets everything defined here.
+# Words used in this file:
+#   - step: one command of the run, for example one test script. Each
+#     step has a name, and run_step starts it.
+#   - stage: a group of steps that belong together (the list above). The
+#     stages run in order; LAST_STAGE stops the run after one of them.
+#   - step kind: "stop" or "go". A "stop" step prepares something the
+#     later steps need (a setup step, or a step that writes a choice into
+#     the working copies), so its failure ends the run. A "go" step is a
+#     test: its failure is recorded in summary.txt and the run goes on.
+#   - run folder: the folder chains/mpi_accuracy/<run>/ that holds
+#     everything one run writes: logs/ (the output of each step),
+#     markers/ (one empty file per finished step), yamls/ (the working
+#     copies), tests/ (the run's copy of the published records) and
+#     summary.txt (one line per step). The RUN FOLDER section explains
+#     why each one exists.
+#   - working copies: the run's own copies of the baseline yamls; the
+#     selection steps write their chosen settings into them.
+#   - fresh folder: an output folder of one step that the step writes
+#     again from scratch; run_step deletes it before the step starts.
+# When a step fails, error() names it and forgets everything the script
+# defined, so nothing stays in the user's shell.
 # ------------------------------------------------------------------------------
 
 # Executed (bash run_end_to_end.sh), the return lines below would not stop
@@ -52,12 +69,29 @@ if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
   exit 1
 fi
 
-# unset_env_vars: forget every variable the script defines. A sourced
-# script shares the caller's shell, so they would leak into it.
+# Prologue, the same as in installation_scripts. The script needs the
+# variables that start_cocoa.sh sets: ROOTDIR (the Cocoa/ folder) and the
+# compiler and Python flags. An empty ROOTDIR means start_cocoa.sh has not
+# run in this shell yet, so the script sources it now (pfail prints which
+# variable is missing). flags_check.sh then confirms that every required
+# flag is set. It runs inside ( ), a subshell (a copy of the shell), so
+# nothing it defines stays behind; when a flag is missing it fails, and
+# "|| return 1" stops this script.
+if [ -z "${ROOTDIR:-}" ]; then
+  source start_cocoa.sh || { pfail 'ROOTDIR'; return 1; }
+fi
+
+( source "${ROOTDIR:?}/installation_scripts/flags_check.sh" ) || return 1;
+
+# unset_env_vars forgets every variable this script creates. The script
+# is sourced, which means it runs inside the user's own shell instead of
+# a new one. Without this cleanup its variables would stay in that shell
+# after the run and could change the next command the user types.
+# It takes no arguments.
 unset_env_vars () {
   unset -v RESUME FROM_STEP WITH_FISHER RECOMPUTE_OPTION
   unset -v PYTHON RANKS THREADS TIMING_THREADS CORES STOP_STAGE RUN_NAME
-  unset -v COST_RANKS SYSTEM THREADS_SET TATT JOINT_MISSING
+  unset -v COST_RANKS SYSTEM TATT JOINT_MISSING
   unset -v TESTS_DIR DATA_VECTOR_DIR FIGURES_DIR CORE_DIR
   unset -v GENERATE REGION COMPARE FOM_SCRIPT ACCURACY W0WA_SCRIPT
   unset -v NONLIMBER POWER CUTS PHOTOZ SCAN LIMBER JOINT BOOST GRID
@@ -72,17 +106,20 @@ unset_env_vars () {
   unset -v STAGE STEP STATUS SECONDS FAILED END_STATUS
 }
 
-# unset_env_funcs: forget every function defined below (functions leak
-# into the caller's shell exactly like variables).
+# unset_env_funcs forgets every function this script defines, for the
+# same reason: a sourced script leaves its functions in the user's shell.
+# It takes no arguments.
 unset_env_funcs () {
   unset -f error warning cdfolder read_options revision
-  unset -f set_launcher run_mpi step_environment skip_step run_step
+  unset -f set_launcher step_environment skip_step run_step
   unset -f begin_stage
   unset -f unset_env_vars unset_env_funcs
 }
 
-# unset_all STATUS: the single cleanup entry point: variables, functions,
-# then itself. It returns STATUS (0 when none is given).
+# unset_all is the one cleanup the script calls when it ends, on success
+# or on failure. It forgets the variables, then the functions, and last
+# itself. Argument: STATUS, the number it returns (0 if none is given).
+# In bash, 0 means success and any other number means failure.
 unset_all () {
   unset_env_vars
   unset_env_funcs
@@ -90,14 +127,20 @@ unset_all () {
   return "${1:-0}"
 }
 
-# error MESSAGE: print which step failed (>&2: on the error stream) and run
-# the full cleanup. The caller then returns a non-zero status.
+# error prints a message that says what failed, then cleans up. The
+# message goes to the error stream (>&2), so it shows on the screen even
+# when the normal output goes to a file. After the cleanup every variable
+# and function of the script is gone, so the caller must stop at once:
+# it writes `error "..."; return 1`.
+# Argument: MESSAGE, the text to print.
 error () {
   echo "run_end_to_end.sh: ${1}" >&2
   unset_all
 }
 
-# warning MESSAGE: print a failure that does not stop the run.
+# warning prints a message about a failed test that does not stop the
+# run: the run goes on with the next step. It does not clean up.
+# Argument: MESSAGE, the text to print.
 warning () {
   echo "run_end_to_end.sh: ${1}" >&2
 }
@@ -106,9 +149,14 @@ warning () {
 # HELPERS ----------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 
-# read_options ARGS...: read the options into RESUME, FROM_STEP,
-# WITH_FISHER and RECOMPUTE_OPTION. shift drops the words already read; it
-# acts on the arguments of this function only, never on the caller's.
+# read_options reads the options the user typed after the script name
+# (for example --resume FOLDER) and stores each one in a variable:
+# RESUME, FROM_STEP, WITH_FISHER and RECOMPUTE_OPTION. It looks at the
+# first word, stores it, then removes the words it has read with shift,
+# and repeats until no word is left. shift acts only on this function's
+# own copy of the arguments, never on the caller's.
+# Arguments: the options, passed as "$@". It returns 1 (failure) when it
+# meets an unknown option.
 read_options () {
   RESUME=""
   FROM_STEP=""
@@ -146,8 +194,12 @@ read_options () {
   done
 }
 
-# revision FOLDER: print the git commit of FOLDER, with +dirty when a file
-# changed ("unknown" outside a git checkout).
+# revision prints the git commit of a folder, so the summary records
+# which version of the code produced the run. It adds "+dirty" when a
+# tracked file has changes that are not committed, because then the
+# commit alone does not describe the code. Outside a git folder it
+# prints "unknown". The caller captures the printed text with $( ).
+# Argument: FOLDER, the folder to look at.
 revision () {
   local COMMIT
 
@@ -165,8 +217,13 @@ revision () {
   echo "${COMMIT}"
 }
 
-# set_launcher R: put the mpirun command of R ranks in MPIRUN, with the
-# binding of this system and -x for every variable the ranks need.
+# set_launcher builds the mpirun command that starts R copies of Python
+# (the MPI ranks) and stores it in the variable MPIRUN. Each rank is a
+# separate process, and the ranks share the work of one step. The command
+# also says how the ranks are placed on the cores (this depends on the
+# system), and it lists, with -x, the variables every rank must receive.
+# Argument: R, the number of ranks. Every step calls it through run_step,
+# even a step with one rank (mpirun -n 1), so all steps start the same way.
 set_launcher () {
   # --oversubscribe: allow more ranks than cores
   MPIRUN="${CONDA_PREFIX:?}/bin/mpirun -n ${1:?} --oversubscribe"
@@ -194,20 +251,11 @@ set_launcher () {
   MPIRUN="${MPIRUN} -x COCOA_TEST_RUN"
 }
 
-# run_mpi R SCRIPT ARGS...: run the script under mpi4py on R ranks.
-run_mpi () {
-  set_launcher "${1:?}"
-
-  # drop R; "$@" is now the script and its arguments
-  shift
-
-  # MPIRUN is unquoted on purpose: its words become separate arguments
-  ${MPIRUN} "${PYTHON:?}" -m mpi4py "$@"
-}
-
-# step_environment: export the settings of one step: its OpenMP threads,
-# the working copies, COBAYA_NOMPI. Called only inside the step's own
-# subshell, so nothing reaches the caller's shell.
+# step_environment sets the variables one step needs: its number of
+# OpenMP threads, the folder of the working yamls, the run folder, and
+# COBAYA_NOMPI. run_step calls it inside the step's subshell (a copy of
+# the shell), so these settings disappear when the step ends and never
+# change the user's shell. It takes no arguments.
 step_environment () {
   export OMP_NUM_THREADS="${STEP_THREADS:?}"
   export OMP_THREAD_LIMIT="${STEP_THREADS:?}"
@@ -225,8 +273,14 @@ step_environment () {
   unset OMPI_MCA_btl_tcp_if_include
 }
 
-# skip_step NAME: true when the step does not run: before the step named
-# by --from-step, or (with --resume) when its marker says it succeeded.
+# skip_step decides whether a step can be left out. It succeeds (returns
+# 0), which tells run_step to skip the step, in two cases:
+#   - with --from-step NAME, every step before NAME is skipped;
+#   - with --resume, a step whose marker file exists finished in the
+#     earlier attempt, so it does not run again (the RUN FOLDER section
+#     explains the markers).
+# Otherwise it fails (returns 1) and the step runs.
+# Argument: NAME, the name of the step.
 skip_step () {
   if [ -n "${FROM_STEP}" ]; then
 
@@ -246,6 +300,7 @@ skip_step () {
 
   fi
 
+  # markers/NAME exists when the step NAME finished
   if [ -f "${RUN_DIR:?}/markers/${1:?}" ]; then
     echo "-- [${STAGE_NUMBER}] ${1} (done)"
     return 0
@@ -254,93 +309,121 @@ skip_step () {
   return 1
 }
 
-# run_step KIND NAME [--fresh FOLDER] COMMAND...: run one step. Its output
-# goes to the screen and to logs/NAME.log, its status to summary.txt;
-# success writes markers/NAME. --fresh removes the step's own output
-# FOLDER first. KIND stop: a failure stops the run.
+# run_step runs one step of the test run. A step is one command: a Python
+# script, or pytest, started with mpirun. Every step starts the same way,
+# "mpirun -n RANKS python -m mpi4py ...", even a step with one process
+# (mpirun -n 1). python -m mpi4py runs the script so that, if one rank
+# fails, all ranks stop instead of waiting for it forever.
+#
+# Arguments, in order:
+#   - KIND: "stop" or "go". When a "stop" step fails, the run ends,
+#     because the later steps need its result. When a "go" step (a test)
+#     fails, the failure is recorded and the run goes on.
+#   - NAME: the step's name. It names the log file and the marker file.
+#   - --fresh FOLDER (optional): a folder of old output that the step
+#     writes again; run_step deletes it before the step starts.
+#   - RANKS: the number of MPI processes (1 for a step that does not
+#     share its work between processes).
+#   - the rest: the words after "python -m mpi4py": a script and its
+#     options, or "-m pytest" and the options of pytest.
+#
+# What run_step does, in order:
+#   1. It skips the step when skip_step says so.
+#   2. It prints the full command, so the log shows what ran.
+#   3. It deletes the step's old marker and its --fresh folder.
+#   4. It runs the command in a subshell, with the settings of
+#      step_environment. A subshell is a copy of the shell: settings made
+#      inside it disappear when the step ends.
+#   5. It shows the output on the screen and adds it to logs/NAME.log.
+#   6. It adds one line to summary.txt: stage, name, status and seconds.
+#   7. On success it creates markers/NAME, so --resume skips the step.
+#   8. On failure, a "go" step prints a warning and the run goes on; a
+#      "stop" step cleans up with error and the run ends.
+#
+# It returns 0 (success) when the step succeeded, was skipped, or is a
+# failed "go" step. It returns the step's status (not 0) when a "stop"
+# step failed; the caller writes `run_step ... || return`, so this
+# status ends the run.
 run_step () {
   local KIND="${1:?}"
   local NAME="${2:?}"
   local FOLDER=""
-  local SHOWN
-  local WORD
-  local COUNT=0
   local START
   local STATUS
 
+  # drop KIND and NAME: "$@" now starts with --fresh or with RANKS
   shift 2
 
+  # the optional --fresh FOLDER
   if [ "${1:?}" = "--fresh" ]; then
     FOLDER="${2:?}"
     shift 2
   fi
 
+  # 1. leave the step out when skip_step says so
   if skip_step "${NAME}"; then
     return 0
   fi
 
-  # the command to print; for run_mpi the mpirun line that runs, followed
-  # by the words after "run_mpi R"
-  SHOWN="$*"
+  # MPIRUN for RANKS processes; then drop RANKS: "$@" is now the script
+  # (or -m pytest) and its options
+  set_launcher "${1:?}"
+  shift
 
-  if [ "${1}" = "run_mpi" ]; then
+  # 2. print the full command
+  echo "-- [${STAGE_NUMBER}] ${NAME}: ${MPIRUN} ${PYTHON} -m mpi4py $*"
 
-    set_launcher "${2:?}"
-
-    SHOWN="${MPIRUN} ${PYTHON} -m mpi4py"
-
-    for WORD in "$@"; do
-      COUNT=$((COUNT + 1))
-      if [ "${COUNT}" -gt 2 ]; then
-        SHOWN="${SHOWN} ${WORD}"
-      fi
-    done
-
-  fi
-
-  echo "-- [${STAGE_NUMBER}] ${NAME}: ${SHOWN}"
-
-  # the step runs: its old marker and its own old output folder go first
+  # 3. the step runs again: its old marker and old output folder go first
   rm -f "${RUN_DIR:?}/markers/${NAME:?}"
 
   if [ -n "${FOLDER}" ]; then
     rm -rf "${FOLDER:?}"
   fi
 
-  # date +%s: the time in seconds (counted from 1970)
+  # date +%s prints the time in seconds (counted from 1970); the
+  # difference of two such times is the step's duration
   START="$(date +%s)"
 
-  # ( ) runs the step in a subshell with its settings; 2>&1 adds the error
-  # stream to the output; tee -a shows it and appends it to the log
-  ( step_environment; "$@" ) 2>&1 | tee -a "${RUN_DIR:?}/logs/${NAME:?}.log"
+  # 4 and 5. ( ) is the subshell. MPIRUN is unquoted on purpose, so its
+  # words become separate arguments. 2>&1 adds the error stream to the
+  # output; tee -a shows the output and appends it to the log.
+  ( step_environment; ${MPIRUN} "${PYTHON:?}" -m mpi4py "$@" ) 2>&1 \
+    | tee -a "${RUN_DIR:?}/logs/${NAME:?}.log"
 
-  # PIPESTATUS[0]: the status of the step itself, not of tee
+  # PIPESTATUS[0] is the status of the step itself; $? would be the
+  # status of tee, the last command of the pipe
   STATUS="${PIPESTATUS[0]}"
 
-  # one summary line: stage, step, status, seconds (\t is a tab)
+  # 6. one summary line: stage, step, status, seconds (\t is a tab)
   printf '%s\t%s\t%s\t%s\n' "${STAGE_NUMBER}" "${NAME}" "${STATUS}" \
     "$(($(date +%s) - START))" >> "${SUMMARY:?}" \
     || { error "WRITE ${SUMMARY}"; return 1; }
 
+  # 7. success: touch creates the empty marker file
   if [ "${STATUS}" = 0 ]; then
-    # : > FILE creates the empty marker file
-    : > "${RUN_DIR:?}/markers/${NAME:?}" \
+    touch "${RUN_DIR:?}/markers/${NAME:?}" \
       || { error "WRITE MARKER ${NAME}"; return 1; }
     return 0
   fi
 
+  # 8. failure of a "stop" step: clean up and end the run
   if [ "${KIND}" = "stop" ]; then
     error "STEP FAILED: ${NAME} (STATUS ${STATUS})"
     return "${STATUS}"
   fi
 
+  # 8. failure of a "go" step: warn and go on
   warning "TEST FAILED: ${NAME} (STATUS ${STATUS})"
 
   return 0
 }
 
-# begin_stage N TITLE: print the stage title; true when stage N is at most
-# LAST_STAGE, so the stage runs.
+# The run has ten stages, 0 to 9. LAST_STAGE lets the user stop early:
+# LAST_STAGE=2 runs only stages 0, 1 and 2. begin_stage prints the
+# stage's title, so the log shows where the run is, and tells the caller
+# whether the stage should run: it succeeds (returns 0) when N is not
+# above LAST_STAGE, so `if begin_stage 3 "..."; then` runs stage 3.
+# Arguments: N, the stage number; TITLE, the text to print.
 begin_stage () {
   STAGE_NUMBER="${1:?}"
 
@@ -368,11 +451,7 @@ if [ -n "${FROM_STEP}" ]; then
   fi
 fi
 
-if [ -z "${ROOTDIR:-}" ]; then
-  error "ROOTDIR NOT SET (source start_cocoa.sh)"
-  return 1
-fi
-
+# flags_check.sh does not check the conda environment, which gives mpirun
 if [ -z "${CONDA_PREFIX:-}" ]; then
   error "CONDA_PREFIX NOT SET (activate the Cocoa environment)"
   return 1
@@ -384,56 +463,10 @@ if [ ! -d projects/lsst_y1/tests ]; then
   return 1
 fi
 
-# The thread settings are the user's step (README, Running the tests, Step
-# two): OMP_NUM_THREADS, every BLAS library on one thread,
-# OMP_DYNAMIC=FALSE. THREADS_SET turns empty when one of them is missing.
-THREADS_SET=1
-
+# OMP_NUM_THREADS (threads per rank) is the user's setup step
 if [ -z "${OMP_NUM_THREADS:-}" ]; then
-  THREADS_SET=""
-fi
-
-if [ "${OPENBLAS_NUM_THREADS:-}" != 1 ]; then
-  THREADS_SET=""
-fi
-
-if [ "${OPENBLAS_DEFAULT_NUM_THREADS:-}" != 1 ]; then
-  THREADS_SET=""
-fi
-
-if [ "${MKL_NUM_THREADS:-}" != 1 ]; then
-  THREADS_SET=""
-fi
-
-if [ "${VECLIB_MAXIMUM_THREADS:-}" != 1 ]; then
-  THREADS_SET=""
-fi
-
-if [ "${NUMEXPR_NUM_THREADS:-}" != 1 ]; then
-  THREADS_SET=""
-fi
-
-if [ "${OMP_DYNAMIC:-}" != "FALSE" ]; then
-  THREADS_SET=""
-fi
-
-if [ -z "${THREADS_SET}" ]; then
-
-  # uname -s prints the system: Darwin (macOS) or Linux
-  if [ "$(uname -s)" = "Darwin" ]; then
-    echo "export OMP_NUM_THREADS=4 COCOA_RANKS=2 \\" >&2
-    echo "  OMP_DYNAMIC=FALSE OMP_PROC_BIND=disabled OMP_PLACES=cores \\" >&2
-  else
-    echo "export OMP_NUM_THREADS=4 COCOA_RANKS=2 \\" >&2
-    echo "  OMP_DYNAMIC=FALSE OMP_PROC_BIND=close OMP_PLACES=cores \\" >&2
-  fi
-
-  echo "  OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1 \\" >&2
-  echo "  MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1" >&2
-
-  error "THREADS NOT EXPORTED (the block above)"
+  error "OMP_NUM_THREADS NOT SET"
   return 1
-
 fi
 
 # Python of the .local environment (it finds Cobaya); mpirun of Conda
@@ -441,12 +474,16 @@ PYTHON="${ROOTDIR:?}/.local/bin/python"
 
 RANKS="${COCOA_RANKS:-2}"
 
-# the OpenMP threads per rank of the steps that scale: the user's
-# OMP_NUM_THREADS (each step sets its own count inside its subshell)
+# The steps that scale split their work over RANKS processes, and each
+# process uses THREADS OpenMP threads (threads share one process's
+# memory). THREADS is the user's OMP_NUM_THREADS; each step sets its own
+# count inside its subshell, so the user's value is never changed.
 THREADS="${OMP_NUM_THREADS:?}"
 
-# steps that measure run times use 5 OpenMP threads (fewer on a small
-# machine); getconf _NPROCESSORS_ONLN prints the number of cores online
+# Timing threads: the steps that measure run times use a fixed number of
+# OpenMP threads, 5 (fewer on a small machine), so their times compare
+# between machines and runs. getconf _NPROCESSORS_ONLN prints the number
+# of cores that are online.
 TIMING_THREADS=5
 
 CORES="$(getconf _NPROCESSORS_ONLN)"
@@ -463,9 +500,12 @@ if [ "${RANKS}" -gt 2 ]; then
   COST_RANKS=2
 fi
 
-# $$ is the number of this shell process, so two runs differ
+# The name of a new run folder: COCOA_RUN_NAME, or the date and time
+# plus $$ (the number of this shell process), so two runs never share
+# a folder
 RUN_NAME="${COCOA_RUN_NAME:-local-$(date +%Y%m%d-%H%M%S)-$$}"
 
+# the last stage to run (LAST_STAGE, or 9: all of them)
 STOP_STAGE="${LAST_STAGE:-9}"
 
 SYSTEM="$(uname -s)"
@@ -479,36 +519,62 @@ FIGURES_DIR="${DATA_VECTOR_DIR:?}/figures"
 
 CORE_DIR="external_modules/code/cosmolike_core"
 
+# frozen references and Fisher regions (checks and samples)
 GENERATE="${TESTS_DIR:?}/generate_frozen_reference.py"
 REGION="${TESTS_DIR:?}/fisher_region.py"
-COMPARE="${TESTS_DIR:?}/compare_emulator_camb.py"
-FOM_SCRIPT="${TESTS_DIR:?}/check_fom_convergence.py"
+
+# native integration and the cost search
 ACCURACY="${DATA_VECTOR_DIR:?}/test_accuracy.py"
-W0WA_SCRIPT="${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py"
+COST_TABLE="${DATA_VECTOR_DIR:?}/cost_diagnostic_table.py"
+
+# non-Limber checks
 NONLIMBER="${DATA_VECTOR_DIR:?}/test_nonlimber.py"
-POWER="${DATA_VECTOR_DIR:?}/test_matter_power.py"
-CUTS="${DATA_VECTOR_DIR:?}/test_scale_cut_diagnostics.py"
-PHOTOZ="${DATA_VECTOR_DIR:?}/generate_photoz_convention_figure.py"
 SCAN="${DATA_VECTOR_DIR:?}/nonlimber_settings_scan.py"
 LIMBER="${DATA_VECTOR_DIR:?}/nonlimber_limber_scan.py"
 JOINT="${DATA_VECTOR_DIR:?}/nonlimber_joint_refinement.py"
 BOOST="${DATA_VECTOR_DIR:?}/nonlimber_boost_scan.py"
+
+# accuracy grid scans
 GRID="${DATA_VECTOR_DIR:?}/accuracy_grid_scan.py"
 GRID_PLOT="${DATA_VECTOR_DIR:?}/plot_accuracy_grid_scans.py"
+
+# fiducial checks: photo-z figure, scale cuts, matter power
+PHOTOZ="${DATA_VECTOR_DIR:?}/generate_photoz_convention_figure.py"
+CUTS="${DATA_VECTOR_DIR:?}/test_scale_cut_diagnostics.py"
+POWER="${DATA_VECTOR_DIR:?}/test_matter_power.py"
+
+# LCDM vs w0wa
+W0WA_SCRIPT="${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py"
 BASELINE="${DATA_VECTOR_DIR:?}/score_w0wa_broad_baseline.py"
 TABLE1="${DATA_VECTOR_DIR:?}/score_w0wa_table1_post.py"
-COST_TABLE="${DATA_VECTOR_DIR:?}/cost_diagnostic_table.py"
-SETTINGS="${DATA_VECTOR_DIR:?}/apply_selected_settings.py"
+
+# emulator vs CAMB (E5) and FoM convergence
+COMPARE="${TESTS_DIR:?}/compare_emulator_camb.py"
+FOM_SCRIPT="${TESTS_DIR:?}/check_fom_convergence.py"
+
+# plots and the recommended yaml settings
 SWEEP="${CORE_DIR:?}/shared_test_units/plot_fastpt_sweep.py"
 SPACE="${DATA_VECTOR_DIR:?}/plot_lcdm_w0wa_space.py"
 POST="${DATA_VECTOR_DIR:?}/plot_cosmolike_postprocessing.py"
+SETTINGS="${DATA_VECTOR_DIR:?}/apply_selected_settings.py"
 
 # ------------------------------------------------------------------------------
 # RUN FOLDER -------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 
-# A new run gets a new folder with logs/ and markers/; --resume continues
-# an existing one.
+# A new run gets a new folder; --resume FOLDER continues an existing one.
+#
+# Why markers: a full run takes many hours and a cluster job can stop
+# (time limit, node failure). When a step finishes, the script writes an
+# empty file named after it in markers/. With --resume, the script checks
+# each step's file: if it exists, that step already finished and is
+# skipped; if not, the step runs. So a stopped run continues where it
+# stopped instead of starting over.
+#
+# Why logs: a step can print thousands of lines, and the screen keeps
+# only the last ones. Each step also appends its output to its own file,
+# logs/NAME.log, so after a failure the user opens that one file and
+# reads what the failing step printed, even after the run has ended.
 OUTPUT_ROOT="projects/lsst_y1/chains/mpi_accuracy"
 
 mkdir -p "${OUTPUT_ROOT:?}" || { error "MKDIR ${OUTPUT_ROOT}"; return 1; }
@@ -531,8 +597,13 @@ if [ ! -d "${RUN_DIR:?}/markers" ]; then
   return 1
 fi
 
-# The working copies of the yamls, made once per run folder: the
-# selections write their choice into them and later steps read it.
+# Why working copies of the yamls: some steps choose a setting (for
+# example an accuracy setting), and the later steps must use that choice.
+# The script copies the baseline yamls into yamls/ once per run folder.
+# The selection steps write their choices into these copies, and the
+# later steps read them (step_environment points COCOA_TEST_YAMLS at
+# this folder). The baseline yamls of the repository stay untouched;
+# publish_run.sh copies the results back after the user reviews them.
 YAMLS="${RUN_DIR:?}/yamls"
 
 if [ ! -d "${YAMLS:?}" ]; then
@@ -541,8 +612,12 @@ if [ ! -d "${YAMLS:?}" ]; then
     || { error "CP FOLDER baseline_yamls on ${YAMLS}"; return 1; }
 fi
 
-# The run's copy of the published files (tests/), made once per run
-# folder: the steps rewrite the copy, never the repository.
+# Why a copy of tests/: the steps rewrite the published records (frozen
+# references, Fisher files, figures). Writing into the repository while
+# the run is still going would mix old and new files, and a failed run
+# would leave the repository half updated. So the script copies those
+# files into tests/ of the run folder once, and the steps rewrite the
+# copy. publish_run.sh copies the finished results into the repository.
 RUN_TESTS_DIR="${RUN_DIR:?}/tests"
 
 if [ ! -d "${RUN_TESTS_DIR:?}" ]; then
@@ -572,9 +647,12 @@ RUN_W0WA_DIR="${RUN_DATA_VECTOR_DIR:?}/w0wa_accuracy"
 
 FISHER_DIR="${RUN_TESTS_DIR:?}/fisher_reference"
 
-# summary.txt: one line per step; each invocation first writes the date,
-# the git commits of the project and of CosmoLike, and whether it
-# recomputes the stored references
+# Why summary.txt: one short file that shows the whole run at a glance.
+# Each start of the script (a new run or a --resume) first writes the
+# date, the git commits of the project and of CosmoLike, and whether it
+# recomputes the stored references. Then every step adds one line:
+# stage, name, status (0 means success) and seconds. At the end the
+# script reads it to list the failed steps.
 SUMMARY="${RUN_DIR:?}/summary.txt"
 
 WORKING_LOG="${RUN_DIR:?}/working_changes.tsv"
@@ -618,7 +696,7 @@ if begin_stage 0 "checks"; then
 
   # a missing yaml or pinned key stops the run; differences from the
   # user's examples are only reported
-  run_step stop baseline_yamls "${PYTHON:?}" "${GENERATE:?}" \
+  run_step stop baseline_yamls 1 "${GENERATE:?}" \
     --check-baseline-yamls \
     --report-output "${RUN_DIR:?}/baseline_report.tsv" || return;
 
@@ -629,17 +707,19 @@ if begin_stage 0 "checks"; then
 
   # env VAR=x COMMAND: COMMAND runs with VAR=x; -p no:cacheprovider: pytest
   # writes no cache folder
-  run_step stop unit_tests \
-    env PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH:-}" \
-    "${PYTHON:?}" -m pytest -q -p no:cacheprovider \
+  PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH:-}" \
+    run_step stop unit_tests 1 -m pytest \
+    -q \
+    -p no:cacheprovider \
     "${UNITS:?}" "${STORE_UNITS:?}" || return;
 
   # the stored w0wa points of each probe come out of the stored Fisher
   # matrices again
   for PROBE in shear 3x2pt; do
 
-    run_step stop "w0wa_replay_${PROBE:?}" "${PYTHON:?}" "${W0WA_SCRIPT:?}" \
-      --probe "${PROBE:?}" --replay || return;
+    run_step stop "w0wa_replay_${PROBE:?}" 1 "${W0WA_SCRIPT:?}" \
+      --probe "${PROBE:?}" \
+      --replay || return;
 
   done
 
@@ -667,17 +747,23 @@ if begin_stage 1 "samples"; then
 
     run_step stop fisher_summary_nmodels \
       --fresh "${RUN_DIR:?}/fisher_nmodels" \
-      "${PYTHON:?}" "${REGION:?}" compute --kind nmodels --probe 3x2pt \
+      1 "${REGION:?}" compute \
+      --kind nmodels \
+      --probe 3x2pt \
       --output "${RUN_DIR:?}/fisher_nmodels" \
-      --launcher "${LAUNCHER_TEXT:?}" --install || return;
+      --launcher "${LAUNCHER_TEXT:?}" \
+      --install || return;
 
     for PROBE in shear 3x2pt; do
 
       run_step stop "fisher_summary_e5_${PROBE:?}" \
         --fresh "${RUN_DIR:?}/fisher_e5_${PROBE:?}" \
-        "${PYTHON:?}" "${REGION:?}" compute --kind e5 --probe "${PROBE:?}" \
+        1 "${REGION:?}" compute \
+        --kind e5 \
+        --probe "${PROBE:?}" \
         --output "${RUN_DIR:?}/fisher_e5_${PROBE:?}" \
-        --launcher "${LAUNCHER_TEXT:?}" --install || return;
+        --launcher "${LAUNCHER_TEXT:?}" \
+        --install || return;
 
     done
 
@@ -697,9 +783,13 @@ if begin_stage 1 "samples"; then
 
       run_step stop "fisher_summary_tatt_${PROBE:?}" \
         --fresh "${RUN_DIR:?}/fisher_tatt_${PROBE:?}" \
-        "${PYTHON:?}" "${REGION:?}" compute --kind nmodels --model tatt \
-        --probe "${PROBE:?}" --output "${RUN_DIR:?}/fisher_tatt_${PROBE:?}" \
-        --launcher "${LAUNCHER_TEXT:?}" --install || return;
+        1 "${REGION:?}" compute \
+        --kind nmodels \
+        --model tatt \
+        --probe "${PROBE:?}" \
+        --output "${RUN_DIR:?}/fisher_tatt_${PROBE:?}" \
+        --launcher "${LAUNCHER_TEXT:?}" \
+        --install || return;
 
     fi
 
@@ -718,23 +808,25 @@ if begin_stage 1 "samples"; then
 
   if [ "${JOINT_MISSING}" = 1 ]; then
 
-    run_step stop joint_points "${PYTHON:?}" "${REGION:?}" joint-points \
+    run_step stop joint_points 1 "${REGION:?}" joint-points \
       --install || return;
 
   fi
 
   # the focused redraws (E5: one CAMB model per probe; N-models: none)
-  run_step stop focused_draws "${PYTHON:?}" "${REGION:?}" draw \
-    --tables e5,nmodels --install || return;
+  run_step stop focused_draws 1 "${REGION:?}" draw \
+    --tables e5,nmodels \
+    --install || return;
 
   # the frozen N-models state must follow from the new focused draws
-  run_step stop nmodels_replay "${PYTHON:?}" "${GENERATE:?}" \
+  run_step stop nmodels_replay 1 "${GENERATE:?}" \
     --replay-focused-draws example2 || return;
 
   # the native focused tables (no model): NLA rows from the LCDM summaries,
   # TATT rows from the TATT summaries, same seed
-  run_step stop integration_draws "${PYTHON:?}" "${REGION:?}" draw \
-    --tables native --install || return;
+  run_step stop integration_draws 1 "${REGION:?}" draw \
+    --tables native \
+    --install || return;
 
 fi
 
@@ -751,28 +843,34 @@ if begin_stage 2 "selections"; then
   STEP_THREADS="${THREADS:?}"
 
   # the non-Limber MCMC setting on the 25 focused N-models points
-  run_step stop nonlimber_focused run_mpi "${RANKS:?}" "${SCAN:?}" --mpi \
+  run_step stop nonlimber_focused "${RANKS:?}" "${SCAN:?}" \
+    --mpi \
     --bank focused \
     --record "${RUN_DIR:?}/nonlimber_settings_scan_focused.txt" \
     ${RECOMPUTE_OPTION} || return;
 
-  run_step stop nonlimber_default "${PYTHON:?}" "${SCAN:?}" \
+  run_step stop nonlimber_default 1 "${SCAN:?}" \
     --apply-selection "${RUN_DIR:?}/nonlimber_settings_scan_focused.txt" \
-    --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
+    --yamls "${YAMLS:?}" \
+    --change-log "${WORKING_LOG:?}" || return;
 
   # the native MCMC setting of each probe on its 25 focused E5 points
   for PROBE in shear 3x2pt; do
 
     run_step stop "integration_focused_${PROBE:?}" \
       --fresh "${RUN_DIR:?}/integration_focused_${PROBE:?}" \
-      "${PYTHON:?}" "${ACCURACY:?}" --select-focused-native \
-      --probe "${PROBE:?}" --output "${RUN_DIR:?}/integration_focused_${PROBE:?}" \
+      1 "${ACCURACY:?}" \
+      --select-focused-native \
+      --probe "${PROBE:?}" \
+      --output "${RUN_DIR:?}/integration_focused_${PROBE:?}" \
       ${RECOMPUTE_OPTION} || return;
 
-    run_step stop "integration_default_${PROBE:?}" "${PYTHON:?}" "${ACCURACY:?}" \
+    run_step stop "integration_default_${PROBE:?}" 1 \
+      "${ACCURACY:?}" \
       --apply-focused-native "${RUN_DIR:?}/integration_focused_${PROBE:?}" \
       --probe "${PROBE:?}" \
-      --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
+      --yamls "${YAMLS:?}" \
+      --change-log "${WORKING_LOG:?}" || return;
 
   done
 
@@ -781,21 +879,25 @@ if begin_stage 2 "selections"; then
   # the native scan: the postprocessing setting at the broad points (timed)
   STEP_THREADS="${TIMING_THREADS:?}"
 
-  run_step go integration_scan --fresh "${RUN_DIR:?}/native" \
-    run_mpi "${RANKS:?}" "${ACCURACY:?}" \
-    --native-mpi --native-output "${RUN_DIR:?}/native" \
+  run_step go integration_scan \
+    --fresh "${RUN_DIR:?}/native" \
+    "${RANKS:?}" "${ACCURACY:?}" \
+    --native-mpi \
+    --native-output "${RUN_DIR:?}/native" \
     ${RECOMPUTE_OPTION} || return;
 
-  run_step stop integration_install "${PYTHON:?}" "${ACCURACY:?}" \
+  run_step stop integration_install 1 "${ACCURACY:?}" \
     --install-native "${RUN_DIR:?}/native" || return;
 
   # the non-Limber scan at the broad points: the postprocessing choice
   # among the rows at least as strict as the MCMC default
-  run_step go nonlimber_scan run_mpi "${RANKS:?}" "${SCAN:?}" --mpi \
-    --bank broad --record "${RUN_DIR:?}/nonlimber_settings_scan.txt" \
+  run_step go nonlimber_scan "${RANKS:?}" "${SCAN:?}" \
+    --mpi \
+    --bank broad \
+    --record "${RUN_DIR:?}/nonlimber_settings_scan.txt" \
     ${RECOMPUTE_OPTION} || return;
 
-  run_step stop nonlimber_install "${PYTHON:?}" "${SCAN:?}" \
+  run_step stop nonlimber_install 1 "${SCAN:?}" \
     --install-record "${RUN_DIR:?}/nonlimber_settings_scan.txt" \
     --record "${RUN_FIGURES_DIR:?}/nonlimber_settings_scan.txt" || return;
 
@@ -805,34 +907,46 @@ if begin_stage 2 "selections"; then
 
   LIMBER_OUT="${RUN_DIR:?}/nonlimber_limber_scan"
 
-  run_step go nonlimber_limber_focused run_mpi "${RANKS:?}" "${LIMBER:?}" --mpi \
-    --bank focused --output-dir "${LIMBER_OUT:?}" || return;
+  run_step go nonlimber_limber_focused "${RANKS:?}" "${LIMBER:?}" \
+    --mpi \
+    --bank focused \
+    --output-dir "${LIMBER_OUT:?}" || return;
 
-  run_step go nonlimber_limber_broad run_mpi "${RANKS:?}" "${LIMBER:?}" --mpi \
-    --bank broad --output-dir "${LIMBER_OUT:?}" || return;
+  run_step go nonlimber_limber_broad "${RANKS:?}" "${LIMBER:?}" \
+    --mpi \
+    --bank broad \
+    --output-dir "${LIMBER_OUT:?}" || return;
 
-  run_step stop nonlimber_limber_install "${PYTHON:?}" "${LIMBER:?}" --install \
+  run_step stop nonlimber_limber_install 1 "${LIMBER:?}" \
+    --install \
     --output-dir "${LIMBER_OUT:?}" || return;
 
   # the joint refinement of the cap and the integration level (Tables 6
   # and 7): records only, written into the run's figures/
-  run_step go nonlimber_joint run_mpi "${RANKS:?}" "${JOINT:?}" --mpi \
-    --output-dir "${RUN_FIGURES_DIR:?}" ${RECOMPUTE_OPTION} || return;
+  run_step go nonlimber_joint "${RANKS:?}" "${JOINT:?}" \
+    --mpi \
+    --output-dir "${RUN_FIGURES_DIR:?}" \
+    ${RECOMPUTE_OPTION} || return;
 
   # the radial grid density scan (Table 10, timed): the focused choice
   # goes into the working copies, then the broad points
   STEP_THREADS="${TIMING_THREADS:?}"
 
-  run_step go nonlimber_boost_focused run_mpi "${RANKS:?}" "${BOOST:?}" --mpi \
-    --bank focused --output-dir "${RUN_FIGURES_DIR:?}" \
+  run_step go nonlimber_boost_focused "${RANKS:?}" "${BOOST:?}" \
+    --mpi \
+    --bank focused \
+    --output-dir "${RUN_FIGURES_DIR:?}" \
     ${RECOMPUTE_OPTION} || return;
 
-  run_step stop nonlimber_boost_default "${PYTHON:?}" "${BOOST:?}" \
+  run_step stop nonlimber_boost_default 1 "${BOOST:?}" \
     --apply-selection "${RUN_FIGURES_DIR:?}/nonlimber_boost_scan_focused.txt" \
-    --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
+    --yamls "${YAMLS:?}" \
+    --change-log "${WORKING_LOG:?}" || return;
 
-  run_step go nonlimber_boost_broad run_mpi "${RANKS:?}" "${BOOST:?}" --mpi \
-    --bank broad --output-dir "${RUN_FIGURES_DIR:?}" \
+  run_step go nonlimber_boost_broad "${RANKS:?}" "${BOOST:?}" \
+    --mpi \
+    --bank broad \
+    --output-dir "${RUN_FIGURES_DIR:?}" \
     ${RECOMPUTE_OPTION} || return;
 
   # The quadratic-bias engine study: FKEM against SVD at the study cap,
@@ -845,46 +959,62 @@ if begin_stage 2 "selections"; then
 
     # the study's Fisher matrix again, then new points drawn from it and
     # their contours
-    run_step go bias_preflight --fresh "${BIAS:?}" \
-      "${PYTHON:?}" "${NONLIMBER:?}" \
-      --bias-study preflight --output "${BIAS:?}" || return;
+    run_step go bias_preflight \
+      --fresh "${BIAS:?}" \
+      1 "${NONLIMBER:?}" \
+      --bias-study preflight \
+      --output "${BIAS:?}" || return;
 
-    run_step go bias_steps "${PYTHON:?}" "${NONLIMBER:?}" \
-      --bias-study steps --output "${BIAS:?}" || return;
+    run_step go bias_steps 1 "${NONLIMBER:?}" \
+      --bias-study steps \
+      --output "${BIAS:?}" || return;
 
-    run_step go bias_fisher run_mpi "${RANKS:?}" "${NONLIMBER:?}" \
-      --bias-study fisher --output "${BIAS:?}" --mpi || return;
+    run_step go bias_fisher "${RANKS:?}" "${NONLIMBER:?}" \
+      --bias-study fisher \
+      --output "${BIAS:?}" \
+      --mpi || return;
 
-    run_step go bias_points "${PYTHON:?}" "${NONLIMBER:?}" \
-      --bias-study points --output "${BIAS:?}" || return;
+    run_step go bias_points 1 "${NONLIMBER:?}" \
+      --bias-study points \
+      --output "${BIAS:?}" || return;
 
-    run_step go bias_contours "${PYTHON:?}" "${NONLIMBER:?}" \
-      --bias-study contours --output "${BIAS:?}" || return;
+    run_step go bias_contours 1 "${NONLIMBER:?}" \
+      --bias-study contours \
+      --output "${BIAS:?}" || return;
 
   else
 
     # without --with-fisher the points come from the published Fisher
     # matrix
-    run_step go bias_points --fresh "${BIAS:?}" \
-      "${PYTHON:?}" "${NONLIMBER:?}" \
-      --bias-study points --output "${BIAS:?}" --seed-published || return;
+    run_step go bias_points \
+      --fresh "${BIAS:?}" \
+      1 "${NONLIMBER:?}" \
+      --bias-study points \
+      --output "${BIAS:?}" \
+      --seed-published || return;
 
   fi
 
   # the clustering windows of the study (Figure 17), at its fiducial
-  run_step go bias_windows "${PYTHON:?}" "${NONLIMBER:?}" \
-    --bias-study windows --samples 513 --output "${BIAS:?}" || return;
+  run_step go bias_windows 1 "${NONLIMBER:?}" \
+    --bias-study windows \
+    --samples 513 \
+    --output "${BIAS:?}" || return;
 
-  run_step go bias_compare run_mpi "${RANKS:?}" "${NONLIMBER:?}" \
-    --bias-study compare --output "${BIAS:?}" --mpi || return;
+  run_step go bias_compare "${RANKS:?}" "${NONLIMBER:?}" \
+    --bias-study compare \
+    --output "${BIAS:?}" \
+    --mpi || return;
 
   # the radial grid doubled at two points; records stay in the run folder
-  run_step go bias_radial "${PYTHON:?}" "${NONLIMBER:?}" \
-    --bias-study radial --output "${BIAS:?}" || return;
+  run_step go bias_radial 1 "${NONLIMBER:?}" \
+    --bias-study radial \
+    --output "${BIAS:?}" || return;
 
-  run_step stop bias_install "${PYTHON:?}" "${NONLIMBER:?}" \
-    --bias-study redraw-comparison --output "${BIAS:?}" --install \
-    || return;
+  run_step stop bias_install 1 "${NONLIMBER:?}" \
+    --bias-study redraw-comparison \
+    --output "${BIAS:?}" \
+    --install || return;
 
   # The grid checks (timed): per grid and probe the MCMC setting on the
   # focused points, into the working copies; then the broad points.
@@ -897,14 +1027,18 @@ if begin_stage 2 "selections"; then
     for PROBE in shear 3x2pt; do
 
       run_step stop "grid_focused_${EFFECT:?}_${PROBE:?}" \
-        run_mpi "${RANKS:?}" "${GRID:?}" --mpi \
-        --effect "${EFFECT:?}" --likelihood "${PROBE:?}" --bank focused \
+        "${RANKS:?}" "${GRID:?}" \
+        --mpi \
+        --effect "${EFFECT:?}" \
+        --likelihood "${PROBE:?}" \
+        --bank focused \
         --output-dir "${GRID_OUT:?}" || return;
 
       run_step stop "grid_default_${EFFECT:?}_${PROBE:?}" \
-        "${PYTHON:?}" "${GRID:?}" \
+        1 "${GRID:?}" \
         --apply-selection "${GRID_OUT:?}/${EFFECT:?}_${PROBE:?}_focused.txt" \
-        --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
+        --yamls "${YAMLS:?}" \
+        --change-log "${WORKING_LOG:?}" || return;
 
     done
 
@@ -915,8 +1049,11 @@ if begin_stage 2 "selections"; then
     for PROBE in shear 3x2pt; do
 
       run_step go "grid_broad_${EFFECT:?}_${PROBE:?}" \
-        run_mpi "${RANKS:?}" "${GRID:?}" --mpi \
-        --effect "${EFFECT:?}" --likelihood "${PROBE:?}" --bank broad \
+        "${RANKS:?}" "${GRID:?}" \
+        --mpi \
+        --effect "${EFFECT:?}" \
+        --likelihood "${PROBE:?}" \
+        --bank broad \
         --output-dir "${GRID_OUT:?}" || return;
 
     done
@@ -924,11 +1061,12 @@ if begin_stage 2 "selections"; then
   done
 
   # the records and their figure go to the run's figures/
-  run_step stop grid_install "${PYTHON:?}" "${GRID:?}" \
+  run_step stop grid_install 1 "${GRID:?}" \
     --install "${GRID_OUT:?}" || return;
 
-  run_step go grid_plot "${PYTHON:?}" "${GRID_PLOT:?}" \
-    --input "${RUN_FIGURES_DIR:?}" --prefix accuracy_grid_ \
+  run_step go grid_plot 1 "${GRID_PLOT:?}" \
+    --input "${RUN_FIGURES_DIR:?}" \
+    --prefix accuracy_grid_ \
     --output "${RUN_FIGURES_DIR:?}" || return;
 
   # The working copies now hold every MCMC default this stage selects.
@@ -950,31 +1088,39 @@ if begin_stage 3 "fiducial checks"; then
 
   STEP_THREADS=4
 
-  run_step go fiducial_pytest "${PYTHON:?}" -m pytest -s -v \
-    "${DATA_VECTOR_DIR:?}" -k "${LONG_CLASSES:?}" --install-records \
-    || return;
+  run_step go fiducial_pytest 1 -m pytest \
+    -s \
+    -v \
+    "${DATA_VECTOR_DIR:?}" \
+    -k "${LONG_CLASSES:?}" \
+    --install-records || return;
 
   # the FAST-PT comparison again at raised CAMB and CosmoLike settings
-  run_step go fastpt_high "${PYTHON:?}" -m pytest -s -v \
-    "${DATA_VECTOR_DIR:?}/test_fastpt.py" --high=1 --install-records \
-    || return;
+  run_step go fastpt_high 1 -m pytest \
+    -s \
+    -v \
+    "${DATA_VECTOR_DIR:?}/test_fastpt.py" \
+    --high=1 \
+    --install-records || return;
 
   # the photo-z figures and the shear responses at the frozen fiducial
-  run_step go photoz_figures "${PYTHON:?}" "${PHOTOZ:?}" \
+  run_step go photoz_figures 1 "${PHOTOZ:?}" \
     --output-dir "${RUN_FIGURES_DIR:?}" || return;
 
-  run_step go scale_cut_figure "${PYTHON:?}" "${CUTS:?}" \
+  run_step go scale_cut_figure 1 "${CUTS:?}" \
     --plot "${RUN_FIGURES_DIR:?}/scale_cut_responses.png" || return;
 
   # the HMCode2020 against EE2 figure, from the tables of fiducial_pytest
-  run_step go nonlinear_figure "${PYTHON:?}" "${POWER:?}" \
+  run_step go nonlinear_figure 1 "${POWER:?}" \
     --redraw "${RUN_FIGURES_DIR:?}" || return;
 
   # the EE2 modification benchmark against the unmodified EE2 code (boost
   # timing at 1, 4 and 8 threads), installed into figures/
-  run_step go ee2_benchmark --fresh "${RUN_DIR:?}/ee2_modifications" \
-    "${PYTHON:?}" "${POWER:?}" \
-    --ee2-benchmark "${RUN_DIR:?}/ee2_modifications" --install || return;
+  run_step go ee2_benchmark \
+    --fresh "${RUN_DIR:?}/ee2_modifications" \
+    1 "${POWER:?}" \
+    --ee2-benchmark "${RUN_DIR:?}/ee2_modifications" \
+    --install || return;
 
 fi
 
@@ -989,15 +1135,19 @@ if begin_stage 4 "N-random-models check"; then
 
   STEP_THREADS=4
 
-  run_step stop nmodels_frozen_broad "${PYTHON:?}" "${GENERATE:?}" \
+  run_step stop nmodels_frozen_broad 1 "${GENERATE:?}" \
     --nmodels example2 || return;
 
-  run_step stop nmodels_frozen run_mpi "${RANKS:?}" "${GENERATE:?}" \
-    --nmodels-focused example2 --mpi || return;
+  run_step stop nmodels_frozen "${RANKS:?}" "${GENERATE:?}" \
+    --nmodels-focused example2 \
+    --mpi || return;
 
-  run_step go nmodels \
-    env COCOA_ACCURACY_NMODELS_FIGURES="${RUN_FIGURES_DIR:?}" \
-    "${PYTHON:?}" -m pytest -s -v "${ACCURACY:?}" -k nmodels || return;
+  COCOA_ACCURACY_NMODELS_FIGURES="${RUN_FIGURES_DIR:?}" \
+    run_step go nmodels 1 -m pytest \
+    -s \
+    -v \
+    "${ACCURACY:?}" \
+    -k nmodels || return;
 
 fi
 
@@ -1017,30 +1167,39 @@ if begin_stage 5 "accuracy checks"; then
 
   DIAGNOSTIC="${RUN_FIGURES_DIR:?}/accuracy_diagnostic"
 
-  run_step go cost_dry_run "${PYTHON:?}" "${ACCURACY:?}" diagnose \
-    --cost-point "${COST_POINT:?}" --native-selection "${SELECTION:?}" \
+  run_step go cost_dry_run 1 "${ACCURACY:?}" diagnose \
+    --cost-point "${COST_POINT:?}" \
+    --native-selection "${SELECTION:?}" \
     --dry-run || return;
 
-  run_step go cost_base --fresh "${RUN_DIR:?}/cost_base" \
-    run_mpi "${RANKS:?}" "${ACCURACY:?}" diagnose --mpi \
-    --cost-point "${COST_POINT:?}" --native-selection "${SELECTION:?}" \
+  run_step go cost_base \
+    --fresh "${RUN_DIR:?}/cost_base" \
+    "${RANKS:?}" "${ACCURACY:?}" diagnose \
+    --mpi \
+    --cost-point "${COST_POINT:?}" \
+    --native-selection "${SELECTION:?}" \
     --output "${RUN_DIR:?}/cost_base" || return;
 
-  run_step go cost_refined --fresh "${RUN_DIR:?}/cost_refined" \
-    run_mpi "${COST_RANKS:?}" "${ACCURACY:?}" diagnose --mpi \
-    --cost-point "${COST_POINT:?}" --refine-from "${RUN_DIR:?}/cost_base" \
+  run_step go cost_refined \
+    --fresh "${RUN_DIR:?}/cost_refined" \
+    "${COST_RANKS:?}" "${ACCURACY:?}" diagnose \
+    --mpi \
+    --cost-point "${COST_POINT:?}" \
+    --refine-from "${RUN_DIR:?}/cost_base" \
     --native-selection "${SELECTION:?}" \
-    --output "${RUN_DIR:?}/cost_refined" ${RECOMPUTE_OPTION} || return;
+    --output "${RUN_DIR:?}/cost_refined" \
+    ${RECOMPUTE_OPTION} || return;
 
-  run_step go cost_plot "${PYTHON:?}" "${ACCURACY:?}" diagnose \
+  run_step go cost_plot 1 "${ACCURACY:?}" diagnose \
     --replot "${RUN_DIR:?}/cost_refined" || return;
 
-  run_step stop cost_install "${PYTHON:?}" "${ACCURACY:?}" diagnose \
-    --install "${RUN_DIR:?}/cost_refined" --cost-point "${COST_POINT:?}" \
+  run_step stop cost_install 1 "${ACCURACY:?}" diagnose \
+    --install "${RUN_DIR:?}/cost_refined" \
+    --cost-point "${COST_POINT:?}" \
     --native-selection "${SELECTION:?}" || return;
 
   # the table of the search (Table 17), from the installed record
-  run_step go cost_table "${PYTHON:?}" "${COST_TABLE:?}" \
+  run_step go cost_table 1 "${COST_TABLE:?}" \
     --record "${DIAGNOSTIC:?}/diagnostic.json" || return;
 
 fi
@@ -1067,38 +1226,54 @@ if begin_stage 6 "LCDM vs w0wa"; then
     fi
 
     run_step go "w0wa_preflight_${PROBE:?}" \
-      run_mpi "${RANKS:?}" "${W0WA_SCRIPT:?}" \
-      --probe "${PROBE:?}" --preflight --mpi \
+      "${RANKS:?}" "${W0WA_SCRIPT:?}" \
+      --probe "${PROBE:?}" \
+      --preflight \
+      --mpi \
       --output "${RUN_W0WA_DIR:?}" || return;
 
-    run_step go "w0wa_retime_${PROBE:?}" "${PYTHON:?}" "${W0WA_SCRIPT:?}" \
-      --probe "${PROBE:?}" --retime --output "${RUN_W0WA_DIR:?}" || return;
+    run_step go "w0wa_retime_${PROBE:?}" 1 "${W0WA_SCRIPT:?}" \
+      --probe "${PROBE:?}" \
+      --retime \
+      --output "${RUN_W0WA_DIR:?}" || return;
 
     run_step go "w0wa_run_${PROBE:?}" \
-      run_mpi "${RANKS:?}" "${W0WA_SCRIPT:?}" \
-      --probe "${PROBE:?}" --run --mpi --output "${RUN_W0WA_DIR:?}" \
+      "${RANKS:?}" "${W0WA_SCRIPT:?}" \
+      --probe "${PROBE:?}" \
+      --run \
+      --mpi \
+      --output "${RUN_W0WA_DIR:?}" \
       ${RECOMPUTE_OPTION} || return;
 
-    run_step stop "w0wa_apply_${PROBE:?}" "${PYTHON:?}" "${W0WA_SCRIPT:?}" \
-      --probe "${PROBE:?}" --apply-selection --output "${RUN_W0WA_DIR:?}" \
-      --yaml "${EXAMPLE:?}" --write-yamls --change-log "${WORKING_LOG:?}" \
-      || return;
+    run_step stop "w0wa_apply_${PROBE:?}" 1 "${W0WA_SCRIPT:?}" \
+      --probe "${PROBE:?}" \
+      --apply-selection \
+      --output "${RUN_W0WA_DIR:?}" \
+      --yaml "${EXAMPLE:?}" \
+      --write-yamls \
+      --change-log "${WORKING_LOG:?}" || return;
 
     # the CosmoLike postprocessing scan at the 25 broad points (CAMB at the
     # MCMC setting), on the working copy written by w0wa_apply
     run_step go "w0wa_cosmolike_post_${PROBE:?}" \
-      run_mpi "${RANKS:?}" "${W0WA_SCRIPT:?}" \
-      --probe "${PROBE:?}" --cosmolike-postprocessing --mpi \
-      --output "${RUN_W0WA_DIR:?}" ${RECOMPUTE_OPTION} || return;
+      "${RANKS:?}" "${W0WA_SCRIPT:?}" \
+      --probe "${PROBE:?}" \
+      --cosmolike-postprocessing \
+      --mpi \
+      --output "${RUN_W0WA_DIR:?}" \
+      ${RECOMPUTE_OPTION} || return;
 
     # the LCDM baseline on the broad w0wa points
     run_step go "w0wa_lcdm_baseline_${PROBE:?}" \
-      "${PYTHON:?}" "${BASELINE:?}" \
-      --probe "${PROBE:?}" --output "${RUN_W0WA_DIR:?}" --install || return;
+      1 "${BASELINE:?}" \
+      --probe "${PROBE:?}" \
+      --output "${RUN_W0WA_DIR:?}" \
+      --install || return;
 
     # the w0waCDM postprocessing column of Table 1 (timed)
-    run_step go "w0wa_table1_${PROBE:?}" "${PYTHON:?}" "${TABLE1:?}" \
-      --probe "${PROBE:?}" --output "${RUN_W0WA_DIR:?}" || return;
+    run_step go "w0wa_table1_${PROBE:?}" 1 "${TABLE1:?}" \
+      --probe "${PROBE:?}" \
+      --output "${RUN_W0WA_DIR:?}" || return;
 
   done
 
@@ -1116,13 +1291,18 @@ if begin_stage 7 "E5 EMUL2 versus CAMB"; then
 
   for PROBE in shear 3x2pt; do
 
-    run_step go "e5_${PROBE:?}" --fresh "${RUN_DIR:?}/e5_${PROBE:?}" \
-      run_mpi "${RANKS:?}" "${COMPARE:?}" \
-      --probe "${PROBE:?}" --mpi --advisory \
+    run_step go "e5_${PROBE:?}" \
+      --fresh "${RUN_DIR:?}/e5_${PROBE:?}" \
+      "${RANKS:?}" "${COMPARE:?}" \
+      --probe "${PROBE:?}" \
+      --mpi \
+      --advisory \
       --output "${RUN_DIR:?}/e5_${PROBE:?}" || return;
 
-    run_step stop "e5_publish_${PROBE:?}" "${PYTHON:?}" "${REGION:?}" \
-      publish --kind e5 --probe "${PROBE:?}" \
+    run_step stop "e5_publish_${PROBE:?}" 1 "${REGION:?}" \
+      publish \
+      --kind e5 \
+      --probe "${PROBE:?}" \
       --run "${RUN_DIR:?}/e5_${PROBE:?}" || return;
 
   done
@@ -1143,13 +1323,17 @@ if begin_stage 8 "FoM convergence"; then
 
     for PROBE in shear 3x2pt; do
 
-      run_step go "fom_${PROBE:?}" --fresh "${RUN_DIR:?}/fom_${PROBE:?}" \
-        run_mpi "${RANKS:?}" "${FOM_SCRIPT:?}" --mpi \
-        --probe "${PROBE:?}" --output "${RUN_DIR:?}/fom_${PROBE:?}" \
-        || return;
+      run_step go "fom_${PROBE:?}" \
+        --fresh "${RUN_DIR:?}/fom_${PROBE:?}" \
+        "${RANKS:?}" "${FOM_SCRIPT:?}" \
+        --mpi \
+        --probe "${PROBE:?}" \
+        --output "${RUN_DIR:?}/fom_${PROBE:?}" || return;
 
-      run_step stop "fom_publish_${PROBE:?}" "${PYTHON:?}" "${REGION:?}" \
-        publish --kind fom --probe "${PROBE:?}" \
+      run_step stop "fom_publish_${PROBE:?}" 1 "${REGION:?}" \
+        publish \
+        --kind fom \
+        --probe "${PROBE:?}" \
         --run "${RUN_DIR:?}/fom_${PROBE:?}" || return;
 
     done
@@ -1173,42 +1357,45 @@ if begin_stage 9 "plots"; then
   STEP_THREADS=4
 
   # the points of the native, w0wa, N-models and non-Limber checks
-  run_step go plot_test_points "${PYTHON:?}" \
+  run_step go plot_test_points 1 \
     "${DATA_VECTOR_DIR:?}/plot_test_points.py" \
     --output "${RUN_FIGURES_DIR:?}" || return;
 
-  run_step go plot_nmodels_points "${PYTHON:?}" \
+  run_step go plot_nmodels_points 1 \
     "${DATA_VECTOR_DIR:?}/plot_nmodels_points.py" \
     --output "${RUN_FIGURES_DIR:?}" || return;
 
-  run_step go plot_nonlimber_points "${PYTHON:?}" \
+  run_step go plot_nonlimber_points 1 \
     "${DATA_VECTOR_DIR:?}/plot_nonlimber_points.py" \
     --output "${RUN_FIGURES_DIR:?}" || return;
 
   # the FAST-PT figure, drawn from its record
-  run_step go plot_fastpt "${PYTHON:?}" "${SWEEP:?}" \
+  run_step go plot_fastpt 1 "${SWEEP:?}" \
     "${RUN_FIGURES_DIR:?}/fastpt_grid_comparison.json" \
     "${RUN_FIGURES_DIR:?}/fastpt_grid_comparison.png" || return;
 
   # the LCDM points and contours and the w0wa Fisher of the run's copies
-  run_step go plot_space "${PYTHON:?}" "${SPACE:?}" \
+  run_step go plot_space 1 "${SPACE:?}" \
     --output "${RUN_FIGURES_DIR:?}/lcdm_w0wa_space.png" \
     --lcdm-points "${RUN_TESTS_DIR:?}/nmodels_focused_example2.npz" \
     --lcdm-contours "${FISHER_DIR:?}/3x2pt/lcdm_accuracy_contours.json" \
     --fisher "${FISHER_DIR:?}/mcmc_w0wa/3x2pt" || return;
 
   # the w0wa record of stage 6, with the N-models scores of stage 4
-  run_step go plot_w0wa_record "${PYTHON:?}" "${W0WA_SCRIPT:?}" \
-    --probe 3x2pt --plot --output "${RUN_W0WA_DIR:?}" || return;
+  run_step go plot_w0wa_record 1 "${W0WA_SCRIPT:?}" \
+    --probe 3x2pt \
+    --plot \
+    --output "${RUN_W0WA_DIR:?}" || return;
 
-  run_step go plot_lcdm_w0wa "${PYTHON:?}" \
+  run_step go plot_lcdm_w0wa 1 \
     "${DATA_VECTOR_DIR:?}/plot_lcdm_w0wa_accuracy.py" \
     --w0wa-record "${RUN_W0WA_DIR:?}/3x2pt/results.json" \
     --output "${RUN_W0WA_DIR:?}/3x2pt/lcdm_w0wa_accuracy.png" || return;
 
   # the CosmoLike postprocessing figure from the stage 6 records
-  run_step go plot_cosmolike_post "${PYTHON:?}" "${POST:?}" \
-    --records "${RUN_W0WA_DIR:?}" --output "${RUN_W0WA_DIR:?}" || return;
+  run_step go plot_cosmolike_post 1 "${POST:?}" \
+    --records "${RUN_W0WA_DIR:?}" \
+    --output "${RUN_W0WA_DIR:?}" || return;
 
 fi
 
@@ -1232,7 +1419,8 @@ END_STATUS=0
 # --compare-yamls writes the differences into recommended_settings.tsv;
 # ( ) runs it in a subshell with the step settings
 ( step_environment; "${PYTHON:?}" "${SETTINGS:?}" \
-  --compare-yamls "${YAMLS:?}" --output "${SETTINGS_LOG:?}" \
+  --compare-yamls "${YAMLS:?}" \
+  --output "${SETTINGS_LOG:?}" \
   --change-log "${WORKING_LOG:?}" ) \
   || { error "PYTHON ${SETTINGS} --compare-yamls"; return 1; }
 

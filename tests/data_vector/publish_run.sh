@@ -21,27 +21,51 @@ if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
   exit 1
 fi
 
-# unset_env_vars: forget every variable the script defines. A sourced
-# script shares the caller's shell, so they would leak into it.
+# Prologue, the same as in installation_scripts. The script needs the
+# variables that start_cocoa.sh sets: ROOTDIR (the Cocoa/ folder) and the
+# compiler and Python flags. An empty ROOTDIR means start_cocoa.sh has not
+# run in this shell yet, so the script sources it now (pfail prints which
+# variable is missing). flags_check.sh then confirms that every required
+# flag is set. It runs inside ( ), a subshell (a copy of the shell), so
+# nothing it defines stays behind; when a flag is missing it fails, and
+# "|| return 1" stops this script.
+if [ -z "${ROOTDIR:-}" ]; then
+  source start_cocoa.sh || { pfail 'ROOTDIR'; return 1; }
+fi
+
+( source "${ROOTDIR:?}/installation_scripts/flags_check.sh" ) || return 1;
+
+# unset_env_vars forgets every variable this script creates. The script
+# is sourced, which means it runs inside the user's own shell instead of
+# a new one. Without this cleanup its variables would stay in that shell
+# after the run and could change the next command the user types.
+# It takes no arguments.
 unset_env_vars () {
   unset -v RUN_DIR TESTS_DIR PYTHON
 }
 
-# unset_env_funcs: forget every function defined below.
+# unset_env_funcs forgets every function this script defines, for the
+# same reason: a sourced script leaves its functions in the user's shell.
+# It takes no arguments.
 unset_env_funcs () {
   unset -f error unset_env_vars unset_env_funcs
 }
 
-# unset_all: the single cleanup entry point: variables, functions, then
-# itself.
+# unset_all is the one cleanup the script calls when it ends, on success
+# or on failure. It forgets the variables, then the functions, and last
+# itself. It takes no arguments.
 unset_all () {
   unset_env_vars
   unset_env_funcs
   unset -f unset_all
 }
 
-# error MESSAGE: print what failed (>&2: on the error stream) and run the
-# full cleanup. The caller then returns a non-zero status.
+# error prints a message that says what failed, then cleans up. The
+# message goes to the error stream (>&2), so it shows on the screen even
+# when the normal output goes to a file. After the cleanup every variable
+# and function of the script is gone, so the caller must stop at once:
+# it writes `error "..."; return 1`.
+# Argument: MESSAGE, the text to print.
 error () {
   echo "publish_run.sh: ${1}" >&2
   unset_all
@@ -52,11 +76,6 @@ error () {
 # ------------------------------------------------------------------------------
 
 unset_env_vars
-
-if [ -z "${ROOTDIR:-}" ]; then
-  error "ROOTDIR NOT SET (source start_cocoa.sh)"
-  return 1
-fi
 
 # every path below is relative to Cocoa/
 if [ ! -d projects/lsst_y1/tests ]; then
@@ -88,7 +107,8 @@ TESTS_DIR="projects/lsst_y1/tests"
 PYTHON="${ROOTDIR:?}/.local/bin/python"
 
 # the records, figures and reference-store entries of the run
-"${PYTHON:?}" "${TESTS_DIR:?}/fisher_region.py" publish --kind run \
+"${PYTHON:?}" "${TESTS_DIR:?}/fisher_region.py" publish \
+  --kind run \
   --run "${RUN_DIR:?}" || { error "PUBLISH ${RUN_DIR}"; return 1; }
 
 # the working yamls hold the settings the run selected; "folder/." copies

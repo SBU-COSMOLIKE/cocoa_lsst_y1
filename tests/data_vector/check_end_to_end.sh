@@ -22,21 +22,42 @@ if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
   exit 1
 fi
 
-# unset_env_vars: forget every variable the script defines. A sourced
-# script shares the caller's shell, so they would leak into it.
+# Prologue, the same as in installation_scripts. The script needs the
+# variables that start_cocoa.sh sets: ROOTDIR (the Cocoa/ folder) and the
+# compiler and Python flags. An empty ROOTDIR means start_cocoa.sh has not
+# run in this shell yet, so the script sources it now (pfail prints which
+# variable is missing). flags_check.sh then confirms that every required
+# flag is set. It runs inside ( ), a subshell (a copy of the shell), so
+# nothing it defines stays behind; when a flag is missing it fails, and
+# "|| return 1" stops this script.
+if [ -z "${ROOTDIR:-}" ]; then
+  source start_cocoa.sh || { pfail 'ROOTDIR'; return 1; }
+fi
+
+( source "${ROOTDIR:?}/installation_scripts/flags_check.sh" ) || return 1;
+
+# unset_env_vars forgets every variable this script creates. The script
+# is sourced, which means it runs inside the user's own shell instead of
+# a new one. Without this cleanup its variables would stay in that shell
+# after the run and could change the next command the user types.
+# It takes no arguments.
 unset_env_vars () {
   unset -v PYTHON TESTS_DIR DATA_VECTOR_DIR FIGURES_DIR CORE_DIR
   unset -v CHECK_DIR YAMLS CHECK_COUNT FAILURES SCRIPT PROBE TESTS
   unset -v LONG_CLASSES UNITS STORE_UNITS END_STATUS
 }
 
-# unset_env_funcs: forget every function defined below.
+# unset_env_funcs forgets every function this script defines, for the
+# same reason: a sourced script leaves its functions in the user's shell.
+# It takes no arguments.
 unset_env_funcs () {
   unset -f error check unset_env_vars unset_env_funcs
 }
 
-# unset_all STATUS: the single cleanup entry point: variables, functions,
-# then itself. It returns STATUS (0 when none is given).
+# unset_all is the one cleanup the script calls when it ends, on success
+# or on failure. It forgets the variables, then the functions, and last
+# itself. Argument: STATUS, the number it returns (0 if none is given).
+# In bash, 0 means success and any other number means failure.
 unset_all () {
   unset_env_vars
   unset_env_funcs
@@ -44,16 +65,26 @@ unset_all () {
   return "${1:-0}"
 }
 
-# error MESSAGE: print what failed (>&2: on the error stream) and run the
-# full cleanup. The caller then returns a non-zero status.
+# error prints a message that says what failed, then cleans up. The
+# message goes to the error stream (>&2), so it shows on the screen even
+# when the normal output goes to a file. After the cleanup every variable
+# and function of the script is gone, so the caller must stop at once:
+# it writes `error "..."; return 1`.
+# Argument: MESSAGE, the text to print.
 error () {
   echo "check_end_to_end.sh: ${1}" >&2
   unset_all
 }
 
-# check COMMAND...: run one check and count it (CHECK_COUNT) and its
-# failure (FAILURES). ( ) runs it in a subshell, so its exports stay
-# there; > LOG 2>&1 sends its output and its errors to the log.
+# check runs one quick check and counts the result. It adds one to
+# CHECK_COUNT, runs the command with a few test settings, and writes all
+# of the command's output to its own log file, logs/check-N.log. When the
+# command fails, check prints the log's path and adds one to FAILURES;
+# the script goes on with the next check, and its last line reports the
+# totals. The command runs in a subshell (a copy of the shell), so the
+# settings exported for it disappear when it ends.
+# Arguments: the command and its arguments, for example
+#   check "${PYTHON:?}" script.py --help
 check () {
   local LOG
 
@@ -76,11 +107,6 @@ check () {
 # ------------------------------------------------------------------------------
 
 unset_env_vars
-
-if [ -z "${ROOTDIR:-}" ]; then
-  error "ROOTDIR NOT SET (source start_cocoa.sh)"
-  return 1
-fi
 
 # every path below is relative to Cocoa/
 if [ ! -d projects/lsst_y1/tests ]; then
@@ -125,7 +151,8 @@ echo "CHECK FOLDER: ${CHECK_DIR}"
 for SCRIPT in fisher_region.py compare_emulator_camb.py \
     check_fom_convergence.py; do
 
-  check "${PYTHON:?}" "${TESTS_DIR:?}/${SCRIPT:?}" --help
+  check "${PYTHON:?}" "${TESTS_DIR:?}/${SCRIPT:?}" \
+    --help
 
 done
 
@@ -138,7 +165,8 @@ for SCRIPT in test_accuracy.py test_w0wa_accuracy.py test_nonlimber.py \
     score_w0wa_table1_post.py cost_diagnostic_table.py \
     apply_selected_settings.py; do
 
-  check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/${SCRIPT:?}" --help
+  check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/${SCRIPT:?}" \
+    --help
 
 done
 
@@ -148,7 +176,8 @@ done
 
 # stage 0: the baseline yamls, the unit tests, the w0wa replays
 check "${PYTHON:?}" "${TESTS_DIR:?}/generate_frozen_reference.py" \
-  --check-baseline-yamls --report-output "${CHECK_DIR:?}/baseline_report.tsv"
+  --check-baseline-yamls \
+  --report-output "${CHECK_DIR:?}/baseline_report.tsv"
 
 UNITS="${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py"
 
@@ -157,13 +186,16 @@ STORE_UNITS="${CORE_DIR:?}/shared_test_units/tests/test_reference_store.py"
 # env VAR=x COMMAND: COMMAND runs with VAR=x; -p no:cacheprovider: pytest
 # writes no cache folder
 check env PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH:-}" \
-  "${PYTHON:?}" -m pytest -q -p no:cacheprovider \
+  "${PYTHON:?}" -m pytest \
+  -q \
+  -p no:cacheprovider \
   "${UNITS:?}" "${STORE_UNITS:?}"
 
 for PROBE in shear 3x2pt; do
 
   check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py" \
-    --probe "${PROBE:?}" --replay
+    --probe "${PROBE:?}" \
+    --replay
 
 done
 
@@ -180,31 +212,48 @@ TESTS="scan_reference_stability or scan_postprocessing_fallback"
 TESTS="${TESTS} or selected_settings_report or bias_compare_caps"
 TESTS="${TESTS} or bias_cap_figures or limber_scan_decision"
 
-check "${PYTHON:?}" -m pytest -q -p no:cacheprovider \
-  "${DATA_VECTOR_DIR:?}/test_nonlimber.py" -k "${TESTS:?}"
+check "${PYTHON:?}" -m pytest \
+  -q \
+  -p no:cacheprovider \
+  "${DATA_VECTOR_DIR:?}/test_nonlimber.py" \
+  -k "${TESTS:?}"
 
 check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_nonlimber.py" \
-  --bias-study points --output "${CHECK_DIR:?}/bias_points" --seed-published
+  --bias-study points \
+  --output "${CHECK_DIR:?}/bias_points" \
+  --seed-published
 
 check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_nonlimber.py" \
-  --bias-study preflight --output "${CHECK_DIR:?}/bias_preflight"
+  --bias-study preflight \
+  --output "${CHECK_DIR:?}/bias_preflight"
 
 # stages 3 and 4: pytest finds the tests (--collect-only runs none)
 LONG_CLASSES="not TestNativeIntegrationAccuracy"
 LONG_CLASSES="${LONG_CLASSES} and not focused_native_accuracy"
 LONG_CLASSES="${LONG_CLASSES} and not nmodels and not e5"
 
-check "${PYTHON:?}" -m pytest --collect-only -q "${DATA_VECTOR_DIR:?}" \
+check "${PYTHON:?}" -m pytest \
+  --collect-only \
+  -q \
+  "${DATA_VECTOR_DIR:?}" \
   -k "${LONG_CLASSES:?}"
 
-check "${PYTHON:?}" -m pytest --collect-only -q \
-  "${DATA_VECTOR_DIR:?}/test_fastpt.py" --high=1 --install-records
+check "${PYTHON:?}" -m pytest \
+  --collect-only \
+  -q \
+  "${DATA_VECTOR_DIR:?}/test_fastpt.py" \
+  --high=1 \
+  --install-records
 
 check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_matter_power.py" \
-  --ee2-benchmark "${CHECK_DIR:?}/ee2" --dry-run
+  --ee2-benchmark "${CHECK_DIR:?}/ee2" \
+  --dry-run
 
-check "${PYTHON:?}" -m pytest --collect-only -q \
-  "${DATA_VECTOR_DIR:?}/test_accuracy.py" -k nmodels
+check "${PYTHON:?}" -m pytest \
+  --collect-only \
+  -q \
+  "${DATA_VECTOR_DIR:?}/test_accuracy.py" \
+  -k nmodels
 
 # stage 5: the cost diagnostic without a model, and its table
 check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_accuracy.py" diagnose \
@@ -218,13 +267,17 @@ check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/cost_diagnostic_table.py" \
 # stage 6: the unit test of the postprocessing choice, the w0wa setup
 TESTS="cosmolike_post_choice or ladder_postprocessing_fallback"
 
-check "${PYTHON:?}" -m pytest -q -p no:cacheprovider \
-  "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py" -k "${TESTS:?}"
+check "${PYTHON:?}" -m pytest \
+  -q \
+  -p no:cacheprovider \
+  "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py" \
+  -k "${TESTS:?}"
 
 for PROBE in shear 3x2pt; do
 
   check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py" \
-    --probe "${PROBE:?}" --dry-run
+    --probe "${PROBE:?}" \
+    --dry-run
 
 done
 
