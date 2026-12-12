@@ -1840,8 +1840,13 @@ before it (Table 14):
    turn angular power spectra into correlation functions (`lmax`), and
    its k range once more.
 
-The candidates go from the cheapest change to the most expensive, so
-the first candidate that passes is also the cheapest. Every candidate is
+The order is fixed in the code. Each candidate adds settings to the
+one before, so a later candidate is at least as strict as an earlier
+one and usually slower. The order of the families follows their
+expected cost for this survey; it is not a measured ranking, and it can
+differ for another model. The first candidate that passes is therefore
+the least strict passing candidate of this ladder, not necessarily the
+cheapest setting that would pass. Every candidate is
 scored against the reference, which raises the integration multipliers,
 `kmax_boltzmann` and the CAMB accuracy once more. The last candidate differs
 from the reference by at most $`3.3\times10^{-6}`$ (shear) and
