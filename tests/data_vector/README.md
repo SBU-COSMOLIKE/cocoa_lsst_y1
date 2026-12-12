@@ -331,9 +331,11 @@ The pytest options do the following:
 - `-s`: show the diagnostics that a check prints;
 - `-v`: print the name and status of each test.
 
-Step :three: runs every pytest test of this folder, including the long
-accuracy checks: the native integration check, the N-random-models
-check and the EMUL2 against CAMB comparison. The ΛCDM vs w0wa scoring
+Step :three: runs the pytest tests of this folder, including the long
+accuracy checks: the N-random-models check and the EMUL2 against CAMB
+comparison. The broad native integration scan takes hours, so it runs
+only with `COCOA_TEST_NATIVE_SCAN=1` (Step four of the section
+[Running the native integration check](#native_integration_running)). The ΛCDM vs w0wa scoring
 runs, the non-Limber settings scan and the FoM checks are standalone
 commands that pytest does not collect; each section's running
 subsection gives them. The end-to-end script
@@ -560,7 +562,8 @@ costs for NLA and TATT, in `projects/lsst_y1/chains/native_integration/`.
 **Step :four:**: Measure the targeted tail errors and native costs.
 
 ```bash
-python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py -k native_integration
+COCOA_TEST_NATIVE_SCAN=1 python -m pytest -s -v \
+  projects/lsst_y1/tests/data_vector/test_accuracy.py -k native_integration
 ```
 
 The check writes one table per likelihood, `native_integration_selection.txt`
