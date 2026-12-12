@@ -1836,7 +1836,7 @@ two values, the first is for cosmic shear and the second for 3×2pt.
 The records name the columns `base`, `zero_early_exit`, `cap400`,
 `kmax10`, `camb2`, `high` and `finer`.
 
-| Key | ΛCDM setting | Non-Limber early exits off | Non-Limber cap 400 | `kmax_boltzmann` 10 | CAMB accuracy | All raised | Reference |
+| Key | ΛCDM setting | Non-Limber early exits off | Non-Limber cap | CosmoLike k range | CAMB accuracy | All raised | Reference |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Integration** | | | | | | | |
 | `integration_accuracy` | 0 | 0 | 0 | 0 | 0 | 10 | 10 |
