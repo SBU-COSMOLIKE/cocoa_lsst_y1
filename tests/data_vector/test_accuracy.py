@@ -448,9 +448,13 @@ def install_native(
       "CHANGED" (git diff shows the new records).
 
     Raises:
-      FileNotFoundError when a record of the scan is missing.
+      FileNotFoundError when a record of the scan is missing;
+      ValueError when a per-likelihood table holds times measured at a
+      count other than the timing count (common.timing_record_problem).
     """
     import shutil
+
+    from shared_test_units.common import timing_record_problem
 
     names = []
     for family in NATIVE_FAMILIES:
@@ -461,6 +465,14 @@ def install_native(
     for name in names:
         if not os.path.isfile(os.path.join(directory, name)):
             raise FileNotFoundError(f"{directory} lacks {name}; rerun the native scan.")
+    # the published times (Figure 2) must come from the timing count
+    for name in names[:-1]:
+        problem = timing_record_problem(
+            path=os.path.join(directory, name),
+            pattern=r"time = .*?, (\d+) OpenMP threads",
+        )
+        if problem is not None:
+            raise ValueError(problem)
     selection = "native_integration_selection.txt"
     old = _native_selected_setting(os.path.join(published, selection))
     new = _native_selected_setting(os.path.join(directory, selection))

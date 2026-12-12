@@ -218,6 +218,17 @@ def score(probe, output_root, work_root, dry_run, old_table=None):
     print(f"{probe} Table 1 setting, likelihood keys that differ from MCMC: {changed}; "
           f"CAMB AccuracyBoost {setting['camb']['AccuracyBoost']}, k_per_logint "
           f"{setting['camb']['k_per_logint']}, kmax {setting['camb']['kmax']}", flush=True)
+    # The committed record (the default --output) holds the time ratios
+    # of Table 1, so it is written only at the timing count.
+    from shared_test_units.common import TIMING_OMP_THREADS
+    if (output_root.resolve() == accuracy.OUTPUT.resolve()
+            and os.environ.get("OMP_NUM_THREADS") != TIMING_OMP_THREADS):
+        raise ValueError(
+            f"The committed record holds Table 1 time ratios, and this run uses "
+            f"{os.environ.get('OMP_NUM_THREADS', 'unset')} OpenMP threads. Published times use "
+            "the timing count: five threads, or every usable core of a machine "
+            f"with fewer than five ({TIMING_OMP_THREADS} here). Rerun with "
+            f"OMP_NUM_THREADS={TIMING_OMP_THREADS}, or give --output another folder.")
     if dry_run:
         return
 

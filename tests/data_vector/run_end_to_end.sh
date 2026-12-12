@@ -300,7 +300,10 @@ threads="${COCOA_THREADS:-5}"
 # The steps that measure times run at five OpenMP threads, or at every
 # core of a machine with fewer than five (shared_test_units.common
 # TIMING_OMP_THREADS); every other step accepts any thread count.
-timing_threads="$("$python" -c 'import os; print(min(5, os.cpu_count() or 5))')"
+# (one source: the constant itself; the last line skips any import notice)
+timing_threads="$(PYTHONPATH="$PWD/external_modules/code/cosmolike_core:${PYTHONPATH:-}" \
+  "$python" -c 'from shared_test_units.common import TIMING_OMP_THREADS; print(TIMING_OMP_THREADS)' \
+  | tail -n 1)"
 native_ranks="${COCOA_NATIVE_RANKS:-$ranks}"
 # the native scan's MPI mode needs at least two ranks (one coordinates)
 if [ "$native_ranks" -lt 2 ]; then
@@ -1044,6 +1047,11 @@ if begin_stage 2 "selections"; then
     # move the selected flag (last column) to another candidate
     awk '!/^#/ && NF { if (!done && $NF == 0) { $NF = 1; done = 1 } else { $NF = 0 } } { print }' \
       "$RF/native_integration_selection.txt" > "$dry/native_synthetic/native_integration_selection.txt"
+    # the installer publishes only times at the timing count: the copies
+    # state that count
+    sed --in-place --regexp-extended \
+      "s/(time = .*, )[0-9]+ OpenMP threads/\1$timing_threads OpenMP threads/" \
+      "$dry"/native_redraw/*.txt "$dry"/native_published/*.txt "$dry"/native_synthetic/*.txt
   fi
   check "$python" "$D/test_accuracy.py" --redraw-native "$dry/native_redraw"
   check --expect "unchanged" "$python" "$D/test_accuracy.py" --install-native \
@@ -1072,6 +1080,10 @@ if begin_stage 2 "selections"; then
         "$dry/nonlimber_settings_scan.txt"
       printf '%s\n' "# selected postprocessing setting: lmax_nonlimber 999, nonlimber_tolerance_gs 0, nonlimber_tolerance_gg 0" \
         >> "$dry/nonlimber_settings_scan.txt"
+      # the installer publishes only times at the timing count
+      sed --in-place --regexp-extended \
+        "s/^# threads: [0-9]+ OpenMP/# threads: $timing_threads OpenMP/" \
+        "$dry/nonlimber_settings_scan.txt" "$dry/nonlimber_published.txt"
     fi
     check --expect "CHANGED" "$python" "$D/nonlimber_settings_scan.py" \
       --install-record "$dry/nonlimber_settings_scan.txt" --record "$dry/nonlimber_published.txt"

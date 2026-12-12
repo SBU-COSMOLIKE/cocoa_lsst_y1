@@ -239,12 +239,15 @@ def draw(
             axis.tick_params(axis='both', labelsize=19)
     fig.colorbar(colored, ax=axes[:, 1:], label=r'$\Delta\chi^2$', extend='both')
     # One shared legend above the panels, in gray: the marker shape names the
-    # point set, the color of a drawn point is its delta chi2.
+    # point set, the color of a drawn point is its delta chi2. The
+    # postprocessing squares are listed only when a record holds them.
+    entries = [('o', 'broad draws (MCMC)')]
+    if any('post' in record['broad'] for record in records):
+        entries.append(('s', 'broad draws (postprocessing)'))
+    entries.append(('^', 'focused draws (MCMC)'))
     handles = [Line2D([], [], color='gray', marker=marker, linestyle='none',
                       markersize=10, label=label)
-               for marker, label in (('o', 'broad draws (MCMC)'),
-                                     ('s', 'broad draws (postprocessing)'),
-                                     ('^', 'focused draws (MCMC)'))]
+               for marker, label in entries]
     fig.legend(handles=handles, loc='outside upper center', ncol=len(handles),
                frameon=False, fontsize=17)
     output.parent.mkdir(parents=True, exist_ok=True)
