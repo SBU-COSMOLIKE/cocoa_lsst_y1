@@ -343,14 +343,18 @@ runs, the non-Limber settings scan and the FoM checks are standalone
 commands that pytest does not collect; each section's running
 subsection gives them. The end-to-end script
 [run_end_to_end.sh](run_end_to_end.sh) runs both kinds in a fixed
-order, except three scripts that are run by hand:
+order. It also runs these scripts, which a user can run by hand with the
+commands of their sections:
 
-- `nonlimber_joint_refinement.py` (Tables 6 and 7), with the commands
-  of the section [Running the non-Limber checks](#nonlimber_running);
-- `nonlimber_boost_scan.py` (Table 10), with the commands of the same
-  section;
-- `score_w0wa_table1_post.py` (the w0waCDM columns of Table 1), with
-  the commands at the top of the script.
+- `nonlimber_joint_refinement.py`, the joint refinement of the cap and
+  the integration level;
+- `nonlimber_boost_scan.py`, the radial grid density scan;
+- `score_w0wa_table1_post.py`, the score of the w0waCDM columns of
+  Table 1 (its commands are at the top of the script).
+
+The script also draws the figures of the test points, the photo-z
+conventions, the scale-cut responses and the HMCode2020, EE2 and FAST-PT
+comparisons.
 
 The appendix section
 [FAQ: How do I run the tests on a cluster?](#hpc_mpi_accuracy) submits it as one

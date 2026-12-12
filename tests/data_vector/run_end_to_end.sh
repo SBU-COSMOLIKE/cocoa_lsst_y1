@@ -1706,8 +1706,9 @@ EOF
     # of the all-raised candidate of --run, against its finer reference.
     # Its record holds time ratios, so it runs at the timing thread count
     # (the count of this stage); it writes table1_postprocessing.txt next
-    # to the record of --run.
-    check --records "w0wa_run_$probe" "$python" "$D/score_w0wa_table1_post.py" \
+    # to the record of --run. The dry run reads the committed preflight
+    # receipt, which the preflight step rewrites when it differs.
+    check --records "w0wa_preflight_$probe" "$python" "$D/score_w0wa_table1_post.py" \
       --probe "$probe" --output "$w0wa_out" --dry-run
     needs "w0wa_run_$probe" "w0wa_cosmolike_post_$probe"
     run_step test "w0wa_table1_$probe" "$python" "$D/score_w0wa_table1_post.py" \
