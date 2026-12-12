@@ -601,18 +601,12 @@ def test_limber_scan_decision(tmp_path):
     assert "adopt_limber_gs 1, adopt_limber_gg 0" == text
     record = tmp_path / limber.RECORD_NAMES["focused"]
     record.write_text("# a header\n" + limber.SELECTION_PREFIXES["focused"] + text + "\n")
-    bound, source = limber.mcmc_bound(
-        output_dir=str(tmp_path),
-        shipped={"adopt_limber_gs": 0, "adopt_limber_gg": 0},
-    )
+    bound, source = limber.mcmc_bound(output_dir=str(tmp_path))
     assert focused == bound and "MCMC decision" in source
     record.unlink()
-    bound, source = limber.mcmc_bound(
-        output_dir=str(tmp_path),
-        shipped={"adopt_limber_gs": 0, "adopt_limber_gg": 0},
-    )
+    bound, source = limber.mcmc_bound(output_dir=str(tmp_path))
     assert {"adopt_limber_gs": 0, "adopt_limber_gg": 0} == bound
-    assert "absent" in source
+    assert "absent" in source and "default" in source
 
 
 def test_selected_settings_report(tmp_path):

@@ -691,7 +691,9 @@ reuse that cosmology. At each point the check also verifies the state.
 Each Limber prediction must differ from the reference. Restoring both
 switches must give the reference back bit for bit.
 
-**Decision rule.** A single failing point is enough:
+**Decision rule.** The non-Limber calculation is on by default; the
+check turns it off for an observable only when Limber passes at every
+point. A single failing point is enough to keep it on:
 
 - MCMC needs the non-Limber calculation for an observable when
   $`\Delta\chi^2 \geq 0.2`$ at any focused point.

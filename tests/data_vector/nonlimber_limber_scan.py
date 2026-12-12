@@ -382,13 +382,15 @@ def install(
 
 def mcmc_bound(
     output_dir,  # folder of the records
-    shipped,  # {likelihood key: value the example ships}
 ):
     """Return (the MCMC decision, its source) for the broad decision.
 
+    The non-Limber calculation is on by default: without the focused
+    record the bound keeps it on for both observables, and only a check
+    that passes at every point turns it off.
+
     Arguments:
       output_dir = the folder of the focused record.
-      shipped    = {likelihood key: 0 or 1}, the example's values.
 
     Returns:
       ({likelihood key: 0 or 1}, text naming where it came from).
@@ -397,7 +399,8 @@ def mcmc_bound(
     selected = recorded_selection(path=path, bank="focused")
     if selected is not None:
         return selected, f"the MCMC decision of {RECORD_NAMES['focused']}"
-    return shipped, f"the example's values: {RECORD_NAMES['focused']} is absent"
+    default = {key: 0 for key, unused_name in OBSERVABLES}
+    return default, f"non-Limber, the default: {RECORD_NAMES['focused']} is absent"
 
 
 def write_record(
@@ -504,10 +507,7 @@ def summarize(
     rule_tail = ""
     if "broad" == bank:
         label = "postprocessing"
-        mcmc, source = mcmc_bound(
-            output_dir=os.path.dirname(context["record"]),
-            shipped=context["shipped"],
-        )
+        mcmc, source = mcmc_bound(output_dir=os.path.dirname(context["record"]))
         bound_line = f"bound: {format_selection(mcmc)} ({source})"
         rule_tail = ", or when the bound sets its key to 0"
     selected = decide(deltas=deltas, bank=bank, mcmc=mcmc)
