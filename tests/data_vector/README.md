@@ -56,6 +56,11 @@ postprocessing setting at one point, the broad point with the largest
 MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
 that fixes this point also fixes the milder ones.
 
+CosmoLike's global `accuracyboost` refines many grids and tables at
+once, so raising it is expensive. Several sections therefore test more
+focused settings (for example, the non-Limber checks), aiming to keep
+`accuracyboost` low in the MCMC and postprocessing settings.
+
 Some tests also define the following additional set of points:
 
 - *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
@@ -1812,15 +1817,17 @@ that raises several numerical settings simultaneously (Table 14), the
 non-Limber cap and early exits included. The check is limited in two ways:
 
 - it runs only on cosmic shear and 3×2pt with NLA;
-- `nonlimber_accuracyboost` stays at its MCMC value; the section
-  [Radial grid density](#nonlimber_density) tests it in ΛCDM.
+- `nonlimber_accuracyboost` stays at its MCMC value, although the
+  global `accuracyboost` of the last candidate and the reference also
+  refines the non-Limber radial grid; the section
+  [Radial grid density](#nonlimber_density) tests that grid alone in ΛCDM.
 
 **The settings it tests.** The check starts from the ΛCDM numerical
 setting, the numerical settings of the baseline copy of the ΛCDM
 example, with $`w_0`$ and $`w_a`$ free. The ΛCDM postprocessing setting
-keeps the non-Limber cap, the CosmoLike k range, the CAMB accuracy and
-the CosmoLike boosts at their MCMC values, with the non-Limber early
-exits on. A w0waCDM cosmology changes the expansion history and the
+keeps the global `accuracyboost` at 1, and with it the non-Limber cap,
+the CosmoLike k range, the CAMB accuracy and the other CosmoLike boosts
+at their MCMC values, with the non-Limber early exits on. A w0waCDM cosmology changes the expansion history and the
 growth of structure, so the check raises these settings again. Each
 candidate of the ladder adds one family of settings to the candidate
 before it (Table 14):
