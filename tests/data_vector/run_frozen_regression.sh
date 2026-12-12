@@ -40,7 +40,7 @@ LONG_CLASSES="${LONG_CLASSES} and not nmodels and not e5"
 
 if begin_stage 3 "fiducial checks"; then
 
-  STEP_THREADS=4
+  STEP_THREADS="${THREADS:?}"
 
   run_step fiducial_pytest 1 -m pytest \
     -p no:cacheprovider \
@@ -89,7 +89,7 @@ fi
 
 if begin_stage 9 "plots"; then
 
-  STEP_THREADS=4
+  STEP_THREADS="${THREADS:?}"
 
   # the FAST-PT figure, drawn from its record
   run_step plot_fastpt 1 \

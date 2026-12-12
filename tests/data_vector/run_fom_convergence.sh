@@ -30,7 +30,7 @@ fi
 
 if begin_stage 8 "FoM convergence"; then
 
-  STEP_THREADS=4
+  STEP_THREADS="${THREADS:?}"
 
   for PROBE in shear 3x2pt; do
 

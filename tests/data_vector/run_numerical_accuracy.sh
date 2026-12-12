@@ -436,7 +436,7 @@ fi
 
 if begin_stage 4 "N-random-models check"; then
 
-  STEP_THREADS=4
+  STEP_THREADS="${THREADS:?}"
 
   run_step nmodels_frozen_broad 1 "${GENERATE:?}" \
     --nmodels example2 \
@@ -596,7 +596,7 @@ fi
 
 if begin_stage 9 "plots"; then
 
-  STEP_THREADS=4
+  STEP_THREADS="${THREADS:?}"
 
   # the points of the native, w0wa, N-models and non-Limber checks
   run_step plot_test_points 1 \

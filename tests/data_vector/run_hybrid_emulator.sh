@@ -29,7 +29,7 @@ fi
 
 if begin_stage 7 "hybrid-emulator test: EMUL2 against CAMB"; then
 
-  STEP_THREADS=4
+  STEP_THREADS="${THREADS:?}"
 
   for PROBE in shear 3x2pt; do
 

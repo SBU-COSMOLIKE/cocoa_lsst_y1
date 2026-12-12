@@ -605,7 +605,7 @@ echo "RUN FOLDER: ${RUN_DIR}"
 
 # The steps run with STEP_THREADS OpenMP threads; each stage sets it.
 STAGE_NUMBER=0
-STEP_THREADS=4
+STEP_THREADS="${THREADS:?}"
 
 # ------------------------------------------------------------------------------
 # STAGE 0: CHECKS --------------------------------------------------------------
@@ -615,7 +615,7 @@ STEP_THREADS=4
 
 if begin_stage 0 "checks"; then
 
-  STEP_THREADS=4
+  STEP_THREADS="${THREADS:?}"
 
   # a missing yaml or pinned key stops the run; differences from the
   # user's examples are only reported
