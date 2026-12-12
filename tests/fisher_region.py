@@ -628,29 +628,19 @@ def publish(kind, probe, run, published=None):
 FOM_RECEIPT = "receipt.json"
 
 
-# The settings files a run may change in its copy (the selections write
-# them); publish --kind run compares them with tests/ and refuses the
-# run's records while one differs, and never copies them.
-RUN_SETTINGS_FILES = (
-    "fisher_reference/benchmark.yaml",
-    "fisher_reference/3x2pt/benchmark.yaml",
-)
-
-
 def publish_run(run):
     """Copy the published files of a finished test run into tests/ (developer step).
 
-    The run's reference-store entries always go into the committed store.
-    The new or changed files of RUN/tests/ are copied only when the run's
-    working copies equal tests/baseline_yamls/ and its RUN_SETTINGS_FILES
-    equal the committed ones; otherwise the differing yamls are listed.
-    Review the result with git diff before committing.
+    The run's reference-store entries go into the committed store, and the
+    new or changed files of RUN/tests/ into tests/. publish_run.sh also
+    copies the run's working yamls into tests/baseline_yamls/. Review the
+    result with git diff before committing.
 
     Arguments:
       run = the run folder (chains/mpi_accuracy/<run>).
 
     Returns:
-      0 when the records were published, 1 when they were refused.
+      0 when the records were published.
 
     Raises:
       ValueError when run has no tests/ folder.
@@ -665,23 +655,7 @@ def publish_run(run):
     if not source.is_dir():
         raise ValueError(f"{run} has no tests/ folder; it is not a run folder of "
                          "run_end_to_end.sh")
-    # Step 1: the run's settings against the committed ones
-    differing = []
-    yamls = run / "yamls"
-    baseline = TESTS / "baseline_yamls"
-    if yamls.is_dir():
-        for path in sorted(yamls.rglob("*.yaml")):
-            relative = path.relative_to(yamls)
-            target = baseline / relative
-            if not target.is_file() or not filecmp.cmp(path, target, shallow=False):
-                differing.append("baseline_yamls/" + str(relative))
-    for relative in RUN_SETTINGS_FILES:
-        path = source / relative
-        target = TESTS / relative
-        if path.is_file() and (not target.is_file()
-                               or not filecmp.cmp(path, target, shallow=False)):
-            differing.append(relative)
-    # Step 2: the reference store
+    # Step 1: the reference store
     store = Path(reference_store.STORE_SUBFOLDER)
     copied = 0
     written = reference_store.publish_store(
@@ -691,17 +665,7 @@ def publish_run(run):
     for name in written:
         print(f"published {Path(name).relative_to(ROOT)}", flush=True)
         copied += 1
-    if differing:
-        for relative in differing:
-            print(f"REFUSED: tests/{relative} differs from the run's copy in "
-                  f"{run.relative_to(ROOT)}", flush=True)
-        print("REFUSED: the run computed its records at settings that differ from "
-              "the baseline and benchmark yamls above, so none of RUN/tests/ is "
-              "published (the reference-store entries are keyed by their "
-              "settings and were published). Edit those yamls to the run's "
-              "values in a reviewed commit, then publish again.", flush=True)
-        return 1
-    # Step 3: the records
+    # Step 2: the records
     for path in sorted(source.rglob("*")):
         if not path.is_file():
             continue

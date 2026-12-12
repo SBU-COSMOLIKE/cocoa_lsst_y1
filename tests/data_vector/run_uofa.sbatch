@@ -15,55 +15,39 @@
 # Submit from the activated Cocoa/ folder (source start_cocoa.sh first):
 #
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
-#   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --dry-run
-#   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --resume RUN_FOLDER
-#   RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
+#   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --with-fisher
+#   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch \
+#     --resume RUN_FOLDER
 #
-# Options and environment variables (--export=ALL passes them) are those of
-# run_end_to_end.sh. The job writes only into its run folder,
+# The options are those of run_end_to_end.sh. Before submitting, run the
+# cheap checks on the login node:
+#
+#   source projects/lsst_y1/tests/data_vector/check_end_to_end.sh
+#
+# The job writes only into its run folder,
 # projects/lsst_y1/chains/mpi_accuracy/<job id>/. Site lines (module
 # loads, an account or a partition) go here, never into run_end_to_end.sh.
-#
-# The script sets no shell option and runs in a subshell (last lines), so
-# sourcing it on an interactive node never closes or changes that shell.
 
-# unset_env_funcs: forget every function defined below (a sourced script
-# shares the caller's shell). The variables live only in the subshell.
-unset_env_funcs () {
-  unset -f error run_uofa
-  unset -f unset_env_funcs
-}
+# parenthesis = run in a subshell: the cd and the exports stay inside it
+(
+  cd "${SLURM_SUBMIT_DIR:?}" || { echo "CD FOLDER FAILED" >&2; exit 1; }
 
-# unset_all: the single cleanup entry point. It returns its argument (the
-# run's status), so the script ends with it.
-unset_all () {
-  unset_env_funcs
-  unset -f unset_all
-  return "${1:-0}"
-}
+  # Step two of "Running the tests" in tests/data_vector/README.md (Linux):
+  # OpenMP settings and one thread per BLAS library
+  export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+    OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
+    OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 
-# error MESSAGE: print the failing step on stderr.
-error () {
-  printf '%s\n' "$@" >&2
-}
-
-# run_uofa ARGS...: the SLURM counts become the run's ranks, threads and
-# run folder name, then run_end_to_end.sh runs with ARGS.
-run_uofa () {
-  cd "${SLURM_SUBMIT_DIR:?Submit with sbatch from the Cocoa/ folder}" \
-    || { error "CD FOLDER: ${SLURM_SUBMIT_DIR}"; return 1; }
-
-  export COCOA_RANKS="${COCOA_RANKS:-${SLURM_NTASKS:?SLURM did not set the task count}}"
+  # the ranks and threads of the steps that scale come from the job
+  # (SLURM_NTASKS, SLURM_CPUS_PER_TASK), and the run folder is named after
+  # the job ID, unless COCOA_RANKS, COCOA_THREADS, COCOA_RUN_NAME are set
+  export COCOA_RANKS="${COCOA_RANKS:-${SLURM_NTASKS:?}}"
 
   export COCOA_THREADS="${COCOA_THREADS:-${SLURM_CPUS_PER_TASK:-7}}"
 
-  export COCOA_RUN_NAME="${COCOA_RUN_NAME:-${SLURM_JOB_ID:?SLURM did not set the job ID}}"
+  export COCOA_RUN_NAME="${COCOA_RUN_NAME:-${SLURM_JOB_ID:?}}"
 
-  bash projects/lsst_y1/tests/data_vector/run_end_to_end.sh "$@"
-}
-
-# parenthesis = run in a subshell: the cd and the exports stay inside it.
-( run_uofa "$@" )
-
-# The script's status is the status of its last command: the run's status.
-unset_all "${?}"
+  # "$@" passes the options given to sbatch
+  source projects/lsst_y1/tests/data_vector/run_end_to_end.sh "$@"
+)

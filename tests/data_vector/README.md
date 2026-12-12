@@ -342,7 +342,15 @@ runs, the non-Limber settings scan and the FoM checks are standalone
 commands that pytest does not collect; each section's running
 subsection gives them. The end-to-end script
 [run_end_to_end.sh](run_end_to_end.sh) runs both kinds in a fixed
-order. It also runs these scripts, which a user can run by hand with the
+order. Source it from `Cocoa/` after the exports of Step :two::
+
+```bash
+source projects/lsst_y1/tests/data_vector/run_end_to_end.sh
+```
+
+[check_end_to_end.sh](check_end_to_end.sh) runs its cheap checks first
+(no model), and [publish_run.sh](publish_run.sh) copies the records of
+a finished run into `tests/`. The end-to-end script also runs these scripts, which a user can run by hand with the
 commands of their sections:
 
 - `nonlimber_joint_refinement.py`, the joint refinement of the cap and
@@ -2663,8 +2671,8 @@ launcher. On Linux, use the `mpirun` options of that section.
 
 The run writes the candidate to `reference/` inside the output folder.
 It does not change `tests/fisher_reference/`. The end-to-end run does not
-run this calibration; with `RECOMPUTE_FISHER_SUMMARIES=1` it recomputes
-the Fisher-focused region with `tests/fisher_region.py compute`.
+run this calibration; with `--with-fisher` it recomputes the
+Fisher-focused region with `tests/fisher_region.py compute`.
 
 **Step :two:**: Before installing the contour files, check the candidate
 calibration against the physics, data selection and priors of the
@@ -3987,8 +3995,14 @@ sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
 ```
 
 The job runs every stage of [run_end_to_end.sh](run_end_to_end.sh). It reuses
-the saved Fisher and FoM records unless `RUN_FISHER=1` (or `--with-fisher`)
-is given.
+the saved Fisher and FoM records unless `--with-fisher` is given
+(`sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --with-fisher`).
+Run the cheap checks on the login node first:
+
+```bash
+source projects/lsst_y1/tests/data_vector/check_end_to_end.sh
+```
+
 [run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
 University of Arizona (UofA) cluster. It runs every test on a single
 node; we have not adapted it to run on several nodes. Pass your account
@@ -4006,7 +4020,7 @@ differ from the baseline yamls.
 Results go to `projects/lsst_y1/chains/mpi_accuracy/<job id>/`, where
 `summary.txt` lists every step with status and time. Resume an
 interrupted run with `--resume`. The apply and publish commands,
-markers, project lock and redraw commands are in the appendix section
+markers and redraw commands are in the appendix section
 [FAQ: What happens after a cluster run?](#hpc_details).
 
 ## :interrobang: FAQ: What happens after a cluster run? <a name="hpc_details"></a>
@@ -4056,8 +4070,7 @@ settings the run selected. The command below writes them into the
 project's yamls: into an example yaml that states the setting, else
 into the likelihood yaml (`likelihood/*.yaml`) that holds its default,
 and into the w0wa MCMC examples. It never writes `tests/baseline_yamls/`.
-Run it only if you decide to adopt the selection; the run also prints
-it at its end.
+Run it only if you decide to adopt the selection.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/apply_selected_settings.py --from-report projects/lsst_y1/chains/mpi_accuracy/JOB_ID/recommended_settings.tsv --change-log projects/lsst_y1/chains/mpi_accuracy/JOB_ID/yaml_changes.tsv
@@ -4076,47 +4089,40 @@ The published records under `tests/` change only when a developer
 publishes a run:
 
 ```bash
-python projects/lsst_y1/tests/fisher_region.py publish --kind run --run projects/lsst_y1/chains/mpi_accuracy/JOB_ID
+source projects/lsst_y1/tests/data_vector/publish_run.sh projects/lsst_y1/chains/mpi_accuracy/JOB_ID
 ```
 
-It copies the run's new reference-store entries. It copies the run's
-records only when the run's working copies equal `tests/baseline_yamls/`
-and its copies of the benchmark yamls
-(`tests/fisher_reference/benchmark.yaml` and
-`tests/fisher_reference/3x2pt/benchmark.yaml`) equal the committed ones;
-edit those yamls in a reviewed commit first. Until then,
-`test_w0wa_accuracy.py --validate-production` reports a mismatch for
-the w0wa examples.
+It copies the run's records, figures and new reference-store entries
+into `tests/`, copies the run's working yamls into
+`tests/baseline_yamls/`, and lists the changed files. Review them with
+`git diff` before you commit.
 
 ### How the run works
 
-- **Dry run** (`--dry-run`): builds no model; checks each step's command
-  and inputs, runs the cheap steps for real, and ends with the number of
-  failures.
-- **Resume** (`--resume RUN_FOLDER`): reruns a step without a successful
-  marker, or whose input step finished after it; `--from-step NAME`
-  repeats one step. A rerun step's old output folder becomes
-  `<folder>.attempt-<n>`.
-- **What stops the run**: a failing step of stages 0–1 or a failing
-  record writer. A failing test is recorded and the run goes on.
+- **Checks first**: [check_end_to_end.sh](check_end_to_end.sh) builds
+  no model; every script answers `--help`, the steps with a no-model
+  mode run it, and the plot scripts draw the committed records. It ends
+  with the number of failed checks.
+- **Resume** (`--resume RUN_FOLDER`): skips the steps that succeeded
+  (they have a marker) and runs the others in order; with
+  `--from-step NAME` it reruns NAME and every later step. A rerun step
+  removes its own old output folder first.
+- **What stops the run**: a failing setup step or a failing writer of
+  the working copies. A failing test is recorded and the run goes on.
 - **Settings**: `COCOA_RANKS` and `COCOA_THREADS` (the steps that scale),
-  `COCOA_NATIVE_RANKS` (the native scan, at least 2), `COCOA_RUN_NAME`,
-  `LAST_STAGE`; the header of [run_end_to_end.sh](run_end_to_end.sh)
-  lists them.
-- **Run folder**: `logs/<step>.log`; `markers/<step>` (status, end time,
-  git revisions); `summary.txt` (one line per step); `yamls/` (the
-  working copies) with `working_changes.tsv`; `recommended_settings.tsv`;
+  `COCOA_RUN_NAME`, `LAST_STAGE`; the header of
+  [run_end_to_end.sh](run_end_to_end.sh) lists them and its options.
+- **Run folder**: `logs/<step>.log`; `markers/<step>` (an empty file per
+  step that succeeded); `summary.txt` (the git commits of each
+  invocation, then one line per step); `yamls/` (the working copies)
+  with `working_changes.tsv`; `recommended_settings.tsv`;
   `baseline_report.tsv`; `tests/` (the run's copy of the published
   records).
 - **Working copies**: the scripts read the yamls from `COCOA_TEST_YAMLS`
   and the published records from `COCOA_TEST_RUN` (the run folder), so
-  the run writes no file of the repository; at its end it checks that
-  `git status` under `tests/` did not change.
-- **One run per project**: the run takes the lock folder
-  `projects/lsst_y1/chains/.uofa_project_test.lock`; its `owner.txt` names
-  the host, process and run. A lock left by a finished process on the
-  same host is removed by the next run; one from another host is removed
-  by hand once its job has ended.
+  the run writes no file of the repository; check with `git status`
+  after the run.
+- Do not start two runs of the same project at the same time.
 - The SLURM log file name contains the job ID.
 
 ### Redrawing the figures after the run
@@ -4140,11 +4146,11 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose --replot pro
 
 - The bounded Fisher contour calibrations that define the
   Fisher-focused region of the hybrid-emulator test, unless
-  `RECOMPUTE_FISHER_SUMMARIES=1` runs `tests/fisher_region.py compute`
+  `--with-fisher` runs `tests/fisher_region.py compute`
   before the focused draws (see the section
   [Regenerating the saved Fisher calibration](#fisher_reference_regeneration)).
 - The Fisher matrix of the quadratic-bias study, unless `--with-fisher`
-  (or `RUN_FISHER=1`) is given; without it the run draws the study's
+  is given; without it the run draws the study's
   points from the published Fisher matrix.
 - The refreeze of the frozen snapshot (see the section
   [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
@@ -4175,22 +4181,20 @@ no cost. The check covers one parameter point: a change that is small
 there but larger at another stored point goes unnoticed. Each scan's
 record lists the entries it used and whether it reused them.
 
-To recompute the stored references, set `RECOMPUTE_REFERENCES=1` (for
-`run_end_to_end.sh` and `run_uofa.sbatch`) or pass
-`--recompute-references` to a scan or to `run_end_to_end.sh`. The
-recompute is all or nothing: every stored reference, and every stage
-behind a receipt, runs again. With `--resume` it acts only on the steps
-that still run, so a full recompute needs a new run folder. A run
-writes new entries into its own store (`tests/data_vector/references/`
-of the run folder), and `publish --kind run` copies them into the
-committed store.
+To recompute the stored references, pass `--recompute-references` to a
+scan, to `run_end_to_end.sh` or to `run_uofa.sbatch`. The recompute is
+all or nothing: every stored reference is computed again. With
+`--resume` it acts only on the steps that still run, so a full
+recompute needs a new run folder. A run writes new entries into its own
+store (`tests/data_vector/references/` of the run folder), and
+`publish_run.sh` copies them into the committed store.
 
 **Any change the key cannot see is the user's responsibility.**
 Table 34 sorts the usual changes.
 
 **Table 34.** What a change does to the stored references.
 
-| Computed again automatically | Checked on one row, then reused or computed again (the sources change) | Needs `RECOMPUTE_REFERENCES=1` (nothing sees it) | No recompute needed |
+| Computed again automatically | Checked on one row, then reused or computed again (the sources change) | Needs `--recompute-references` (nothing sees it) | No recompute needed |
 | --- | --- | --- | --- |
 | A physics setting: HMCode version, $`N_{\rm eff}`$, dark-energy model | An edit of the CosmoLike C code or the project interface | A rebuild with another compiler or other library versions | An edit of a test or plot script |
 | A reference setting of a scan | An update of CAMB or Cobaya | Any other change outside the key and the sources that can move the numbers | An edit of a README, comment or notebook |
@@ -4212,9 +4216,8 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py --check-reference-sto
 
 Some steps also publish a receipt, `receipt.json`, next to their
 records: the checksums of the code, settings, points and inputs they
-were computed from. The end-to-end run repeats such a step only when
-its receipt differs from the current state, or with
-`--recompute-references`.
+were computed from. The end-to-end run always runs these steps; the
+receipt records what a published result was computed from.
 
 ## :interrobang: FAQ: What does each test file do? <a name="test_files"></a>
 
