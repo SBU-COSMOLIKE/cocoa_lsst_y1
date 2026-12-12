@@ -270,7 +270,7 @@ set_launcher () {
     return 0
   fi
 
-  # Every other rank gets STEP_THREADS cores of one NUMA domain, one per
+  # Every other rank gets STEP_THREADS consecutive cores, one per
   # OpenMP thread. slot, not the README's numa: on nodes split into many
   # NUMA domains (Puma), numa left the last rank with too few cores.
   MPIRUN="${MPIRUN} --bind-to core:overload-allowed"
