@@ -50,7 +50,7 @@ These tests recommend the numerical settings to use with this project, and look 
 Any numerical accuracy scan goes through candidate settings in a fixed
 order, generally from the "cheapest" to the most "expensive". The MCMC setting is the first candidate that passes 
 the accuracy criteria at every focused point. The postprocessing setting is the first candidate that passes at every 
-broad point of every likelihood, among the candidates at least as strict as the MCMC setting in every key.
+broad point of every likelihood, among the candidates at least as strict as the MCMC setting, key by key, in the keys the scan compares.
 When scoring every broad point is too expensive, a test decides the
 postprocessing setting at one point, the broad point with the largest
 MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
@@ -124,7 +124,7 @@ a user passes each example to `test_w0wa_accuracy.py --validate-production` with
     python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear \
       --validate-production --yaml projects/lsst_y1/mcmc/EXAMPLE_MCMC3.yaml
 
-Each run compares the example's numerical settings with the committed selection and lists every setting that differs. 
+Each run compares the example's numerical settings with the committed selection and lists the settings that differ. 
 Without `--yaml`, the command checks the baseline copy instead.
 
 ## Test snapshots <a name="test_snapshots"></a>
@@ -222,8 +222,8 @@ postprocessing settings.
 
 Table 1 lists the settings that change between the MCMC and the
 postprocessing runs, with one postprocessing column for ΛCDM chains and
-one for w0waCDM chains; every other setting is the same in all columns,
-as the baseline copies (`tests/baseline_yamls/`) state.
+one for w0waCDM chains. The baseline copies (`tests/baseline_yamls/`)
+state the full settings of each run.
 
 **Table 1.** Recommended MCMC and postprocessing settings. Post.
 stands for postprocessing; the last three rows give the time of one
@@ -233,7 +233,7 @@ that give its Δχ² (CosmoLike: the ratio of the mean times; CAMB and the
 total: the median of the per-point ratios; five OpenMP threads). The
 ΛCDM ratios are approximate, from the one timed call of Table 4. The
 times are reported only; no setting is chosen by them. The table concerns numerical
-accuracy only: every column keeps the physics of the baseline copies
+accuracy only: the columns keep the physics of the baseline copies
 (HMCode2020 for the nonlinear matter power and $`N_{\rm eff}=3.046`$),
 and the tests do not decide which physical prescription is better; the section
 [HMCode2020 and EuclidEmulator2](#halofit_ee2) reports how much such a
@@ -711,7 +711,7 @@ finer reference raises them to 8. [Generator](cost_diagnostic_table.py).
 | PIS + `AccuracyBoost=2` | 0.0427 | 0.0427 | 12% | 1% |
 | PIS + `k_per_logint=50` | 0.0534 | 0.0534 | 8% | 1% |
 | PIS + `kmax=50` | 0.0433 | 0.0433 | 8% | 1% |
-| PIS + every other setting raised | 0.00136 | 0.00136 | 60% | 2% |
+| PIS + the other settings of the search raised | 0.00136 | 0.00136 | 60% | 2% |
 | reference (all raised, level 10, ×4) | 0 | 3.86e-10 | 100% | 100% |
 
 **Results.**
@@ -1279,9 +1279,9 @@ grid. The key `nonlimber_accuracyboost` sets its density: the grid has
 $`511\,m + 1`$ nodes, where $`m`$ is `accuracyboost` ×
 `nonlimber_accuracyboost` rounded up to a power of two (a product below
 one instead shrinks the grid in proportion). The FFTLog padding grows
-with the grid. A denser grid is more accurate and slower. The boost
-changes nothing else; in particular, the early-exit tolerances stay at
-their MCMC values at every boost, and the script stops if they differ.
+with the grid. A denser grid is more accurate and slower. The
+early-exit tolerances stay at their MCMC values at every boost of the
+scan, and the script stops if they differ.
 
 This test measures how the density changes the fit at the
 N-random-models points (the section
@@ -1659,9 +1659,9 @@ Table 15), so only the broad tail needs a postprocessing setting.
 In w0waCDM the integration settings alone
 do not bring every broad point below 0.2, so the scan also raises the
 other CosmoLike settings: `accuracyboost`, `internal_accuracyboost`,
-`lmax` and, for 3×2pt, the non-Limber cap. CAMB stays at the w0wa
-example's MCMC settings in every candidate and in the reference, and
-every candidate requests the same k range from CAMB (the product
+`lmax` and, for 3×2pt, the non-Limber cap. CAMB keeps the w0wa
+example's MCMC settings in the candidates and in the reference, and the
+candidates request the same k range from CAMB (the product
 `kmax_boltzmann` × `accuracyboost` is kept equal), so a difference
 comes from CosmoLike alone.
 
@@ -2696,7 +2696,7 @@ PASSED
 `integration_accuracy_ss`, `_gs` or `_gg`, which scales its number of
 integration nodes on top of the global level. This test checks the
 wiring of those keys: that each one reaches the integral of its own
-observable and no other, and that the code notices every change. A key
+observable and no other, and that the code notices a change. A key
 that changed the wrong part of the data vector, or a cache that kept an
 old result, would pass every accuracy check.
 
