@@ -912,7 +912,7 @@
       "median_delta_chi2": 0.09219218171039362,
       "failures": 11,
       "cosmolike_seconds": 0.07710541484877467,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.09219218171039362,
@@ -953,7 +953,7 @@
       "median_delta_chi2": 0.09220028908273262,
       "failures": 11,
       "cosmolike_seconds": 0.10949979828670621,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.09220028908273262,
@@ -994,7 +994,7 @@
       "median_delta_chi2": 0.09221244529274951,
       "failures": 11,
       "cosmolike_seconds": 0.10172811172902584,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.09221244529274951,
@@ -1035,7 +1035,7 @@
       "median_delta_chi2": 0.09219990824218646,
       "failures": 11,
       "cosmolike_seconds": 0.11482793001458048,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.09219990824218646,
@@ -1076,7 +1076,7 @@
       "median_delta_chi2": 0.07486893163004427,
       "failures": 7,
       "cosmolike_seconds": 0.10629669342190028,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07486893163004427,
@@ -1117,7 +1117,7 @@
       "median_delta_chi2": 0.07971877245683254,
       "failures": 9,
       "cosmolike_seconds": 0.09738240659236908,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.08557429388957141,
@@ -1158,7 +1158,7 @@
       "median_delta_chi2": 0.07974290812613818,
       "failures": 9,
       "cosmolike_seconds": 0.12417633339762688,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.08556037879738163,
@@ -1199,7 +1199,7 @@
       "median_delta_chi2": 0.05901789118218604,
       "failures": 6,
       "cosmolike_seconds": 0.12784615324810147,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07592099323409363,
@@ -1240,7 +1240,7 @@
       "median_delta_chi2": 0.04756911957631849,
       "failures": 3,
       "cosmolike_seconds": 0.17895421488210558,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07594069024152056,
@@ -1281,7 +1281,7 @@
       "median_delta_chi2": 0.04745941973467534,
       "failures": 3,
       "cosmolike_seconds": 0.09863138007000088,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07597503890600946,
@@ -1322,7 +1322,7 @@
       "median_delta_chi2": 0.047509851882386205,
       "failures": 3,
       "cosmolike_seconds": 0.09973373336717486,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07595007821375971,
@@ -1363,7 +1363,7 @@
       "median_delta_chi2": 0.047521449037456205,
       "failures": 3,
       "cosmolike_seconds": 0.11300174506381154,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07596196117472405,
@@ -1404,7 +1404,7 @@
       "median_delta_chi2": 0.04752462322272722,
       "failures": 3,
       "cosmolike_seconds": 0.22296463014557957,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07597258286500298,
@@ -1445,7 +1445,7 @@
       "median_delta_chi2": 0.04752780477203321,
       "failures": 3,
       "cosmolike_seconds": 0.37367843827232716,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07596108194472831,
@@ -1486,7 +1486,7 @@
       "median_delta_chi2": 0.04752115485244053,
       "failures": 3,
       "cosmolike_seconds": 0.6484553248994053,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07596690939877201,
@@ -1527,7 +1527,7 @@
       "median_delta_chi2": 0.047523718138668396,
       "failures": 3,
       "cosmolike_seconds": 1.213842605035752,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07597119980609793,
@@ -1568,7 +1568,7 @@
       "median_delta_chi2": 0.047523681225570845,
       "failures": 3,
       "cosmolike_seconds": 3.4171668384596705,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07597117718537442,
@@ -1609,7 +1609,7 @@
       "median_delta_chi2": 0.07485389532109678,
       "failures": 7,
       "cosmolike_seconds": 0.08929151171818375,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07485389532109678,
@@ -1650,7 +1650,7 @@
       "median_delta_chi2": 0.047494633187508815,
       "failures": 3,
       "cosmolike_seconds": 0.08587064661085606,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07594920629787627,
@@ -1691,7 +1691,7 @@
       "median_delta_chi2": 0.0475445641925639,
       "failures": 3,
       "cosmolike_seconds": 0.0935543017089367,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07592545036814317,
@@ -1734,7 +1734,7 @@
       "median_delta_chi2": 0.07139747067646574,
       "failures": 10,
       "cosmolike_seconds": 0.14696462843567132,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.07139747067646574,
@@ -1776,7 +1776,7 @@
       "median_delta_chi2": 0.06397568840578263,
       "failures": 9,
       "cosmolike_seconds": 0.2604062434844673,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.05203272882847868,
@@ -1818,7 +1818,7 @@
       "median_delta_chi2": 0.09219218171039362,
       "failures": 11,
       "cosmolike_seconds": 0.08757234331220388,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.09219218171039362,
@@ -1860,7 +1860,7 @@
       "median_delta_chi2": 0.09278974532172318,
       "failures": 11,
       "cosmolike_seconds": 0.14663614504039288,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.09278974532172318,
@@ -1902,7 +1902,7 @@
       "median_delta_chi2": 0.0626767021184142,
       "failures": 9,
       "cosmolike_seconds": 0.3051595366001129,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.05198058012253525,
@@ -1946,7 +1946,7 @@
       "median_delta_chi2": 0.0626767021184142,
       "failures": 9,
       "cosmolike_seconds": 0.30615578511729835,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.05198058012253525,
@@ -1988,7 +1988,7 @@
       "median_delta_chi2": 0.06293835107238833,
       "failures": 9,
       "cosmolike_seconds": 0.36816006671637297,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.05201282349903755,
@@ -2030,7 +2030,7 @@
       "median_delta_chi2": 0.06291711027785396,
       "failures": 9,
       "cosmolike_seconds": 0.31754267677664755,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.051994553494943675,
@@ -2072,7 +2072,7 @@
       "median_delta_chi2": 0.06293007040941102,
       "failures": 9,
       "cosmolike_seconds": 0.3896252801828086,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.052010990817666594,
@@ -2114,7 +2114,7 @@
       "median_delta_chi2": 0.041846322133359114,
       "failures": 4,
       "cosmolike_seconds": 0.3307766765728593,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.03413409407943182,
@@ -2156,7 +2156,7 @@
       "median_delta_chi2": 0.044242204425865295,
       "failures": 6,
       "cosmolike_seconds": 0.33023997662588955,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.044242204425865295,
@@ -2198,7 +2198,7 @@
       "median_delta_chi2": 0.044256526217096116,
       "failures": 6,
       "cosmolike_seconds": 0.38603730661794544,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.044256526217096116,
@@ -2240,7 +2240,7 @@
       "median_delta_chi2": 0.031842034881234306,
       "failures": 3,
       "cosmolike_seconds": 0.39589591667056084,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.03551146300602921,
@@ -2282,8 +2282,8 @@
       "median_delta_chi2": 0.015389767155419473,
       "failures": 0,
       "cosmolike_seconds": 0.5237277432344853,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.035527451743001585,
         0.01861763019892323,
@@ -2324,8 +2324,8 @@
       "median_delta_chi2": 0.015404122992502645,
       "failures": 0,
       "cosmolike_seconds": 0.3531117116101086,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.03554334990442549,
         0.018698576679661866,
@@ -2366,8 +2366,8 @@
       "median_delta_chi2": 0.015400424105042911,
       "failures": 0,
       "cosmolike_seconds": 0.34656295156106354,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.0355343569812506,
         0.01856461461725309,
@@ -2408,8 +2408,8 @@
       "median_delta_chi2": 0.015400601273641165,
       "failures": 0,
       "cosmolike_seconds": 0.39803074169903996,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.03554137731855973,
         0.01859685386999904,
@@ -2450,8 +2450,8 @@
       "median_delta_chi2": 0.015383048442657647,
       "failures": 0,
       "cosmolike_seconds": 0.575694696828723,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.035554334148096285,
         0.018601088582824436,
@@ -2492,8 +2492,8 @@
       "median_delta_chi2": 0.015383153969322796,
       "failures": 0,
       "cosmolike_seconds": 0.9587048033997416,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.03555598812989243,
         0.018584465095402444,
@@ -2534,8 +2534,8 @@
       "median_delta_chi2": 0.015383357304282023,
       "failures": 0,
       "cosmolike_seconds": 1.4991488882899284,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.03555347438031057,
         0.01858515480187129,
@@ -2576,8 +2576,8 @@
       "median_delta_chi2": 0.015383391209166342,
       "failures": 0,
       "cosmolike_seconds": 2.9949834850244224,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.03555531503217086,
         0.018585988601939933,
@@ -2618,8 +2618,8 @@
       "median_delta_chi2": 0.015383404595466537,
       "failures": 0,
       "cosmolike_seconds": 7.725266706645488,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.03555532706778043,
         0.018585624543381925,
@@ -2660,7 +2660,7 @@
       "median_delta_chi2": 0.041600290646959213,
       "failures": 4,
       "cosmolike_seconds": 0.33174647638574245,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.034078384985009036,
@@ -2702,8 +2702,8 @@
       "median_delta_chi2": 0.01530550112920295,
       "failures": 0,
       "cosmolike_seconds": 0.32624746007844807,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.035517207994046125,
         0.0207128040909514,
@@ -2744,8 +2744,8 @@
       "median_delta_chi2": 0.015029244024941957,
       "failures": 0,
       "cosmolike_seconds": 0.29994280824437736,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         0.03550820637667088,
         0.020574655501894617,
@@ -2788,7 +2788,7 @@
       "median_delta_chi2": 0.013128877661908067,
       "failures": 8,
       "cosmolike_seconds": 0.13194600656628608,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.01212618543297196,
@@ -2831,7 +2831,7 @@
       "median_delta_chi2": 0.013123338857615463,
       "failures": 8,
       "cosmolike_seconds": 0.15593514502048492,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.01211766579596762,
@@ -2874,7 +2874,7 @@
       "median_delta_chi2": 0.0131041596083138,
       "failures": 8,
       "cosmolike_seconds": 0.22741271508857608,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011924721341700762,
@@ -2919,7 +2919,7 @@
       "median_delta_chi2": 0.0129979323567762,
       "failures": 8,
       "cosmolike_seconds": 0.41074225667864084,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011310370175952936,
@@ -2962,7 +2962,7 @@
       "median_delta_chi2": 0.01299253200023239,
       "failures": 8,
       "cosmolike_seconds": 0.4879466633684933,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011311525779411613,
@@ -3005,7 +3005,7 @@
       "median_delta_chi2": 0.012991040482961536,
       "failures": 8,
       "cosmolike_seconds": 0.5098380932025611,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.01131113385438518,
@@ -3048,7 +3048,7 @@
       "median_delta_chi2": 0.012992218408912506,
       "failures": 8,
       "cosmolike_seconds": 0.526002780124545,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.01131175752337335,
@@ -3091,7 +3091,7 @@
       "median_delta_chi2": 0.0023322279479165227,
       "failures": 4,
       "cosmolike_seconds": 0.5417957166209817,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0007471831148212853,
@@ -3134,7 +3134,7 @@
       "median_delta_chi2": 0.012218098853889865,
       "failures": 6,
       "cosmolike_seconds": 0.49156991666182875,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006580948657641405,
@@ -3177,7 +3177,7 @@
       "median_delta_chi2": 0.012217799016716305,
       "failures": 6,
       "cosmolike_seconds": 0.5228216583468019,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006581247946400316,
@@ -3220,7 +3220,7 @@
       "median_delta_chi2": 0.0007614306481417367,
       "failures": 3,
       "cosmolike_seconds": 0.5731627150811255,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         7.757333429420383e-05,
@@ -3263,8 +3263,8 @@
       "median_delta_chi2": 0.0001187311476643483,
       "failures": 0,
       "cosmolike_seconds": 0.6452921199239791,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.309568765177937e-05,
         0.0006328725246055357,
@@ -3435,8 +3435,8 @@
       "median_delta_chi2": 0.000118712436169343,
       "failures": 0,
       "cosmolike_seconds": 0.7686352334171533,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.252785161619947e-05,
         0.0006197554879569198,
@@ -3478,8 +3478,8 @@
       "median_delta_chi2": 0.00011876398357428495,
       "failures": 0,
       "cosmolike_seconds": 1.1580364917218686,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.243789850044882e-05,
         0.0006220375936713867,
@@ -3521,8 +3521,8 @@
       "median_delta_chi2": 0.0001186878327236592,
       "failures": 0,
       "cosmolike_seconds": 1.88152479512617,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.247777433018013e-05,
         0.0006218899610463124,
@@ -3564,8 +3564,8 @@
       "median_delta_chi2": 0.00011871741056673211,
       "failures": 0,
       "cosmolike_seconds": 3.524472304992378,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.245876358670224e-05,
         0.0006216940441598975,
@@ -3607,8 +3607,8 @@
       "median_delta_chi2": 0.00011871798624097511,
       "failures": 0,
       "cosmolike_seconds": 9.189927176572382,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.245820608086306e-05,
         0.0006217726907400549,
@@ -3650,7 +3650,7 @@
       "median_delta_chi2": 0.002328026760066441,
       "failures": 4,
       "cosmolike_seconds": 0.48654080513864756,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0007493085267896452,
@@ -3779,7 +3779,7 @@
       "median_delta_chi2": 0.012988556712214768,
       "failures": 8,
       "cosmolike_seconds": 0.6031783233024179,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011263951570060002,
@@ -3822,7 +3822,7 @@
       "median_delta_chi2": 0.012982993760827899,
       "failures": 8,
       "cosmolike_seconds": 0.6819539167545736,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011261911111741803,
@@ -3865,7 +3865,7 @@
       "median_delta_chi2": 0.012982262450206675,
       "failures": 8,
       "cosmolike_seconds": 0.6354095165431499,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.01126178621782186,
@@ -3908,7 +3908,7 @@
       "median_delta_chi2": 0.012983115574456985,
       "failures": 8,
       "cosmolike_seconds": 0.648832853231579,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011261946478643863,
@@ -3951,7 +3951,7 @@
       "median_delta_chi2": 0.0018217514950762434,
       "failures": 4,
       "cosmolike_seconds": 0.677374141793698,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0006601774257359705,
@@ -3994,7 +3994,7 @@
       "median_delta_chi2": 0.012201841860005457,
       "failures": 5,
       "cosmolike_seconds": 0.6576189232617616,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006488375110741788,
@@ -4037,7 +4037,7 @@
       "median_delta_chi2": 0.01220195825191737,
       "failures": 5,
       "cosmolike_seconds": 0.6649945150502026,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006488940198585602,
@@ -4080,7 +4080,7 @@
       "median_delta_chi2": 0.00016099344752345393,
       "failures": 3,
       "cosmolike_seconds": 0.6520108916424214,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         1.3198935738877371e-05,
@@ -4123,8 +4123,8 @@
       "median_delta_chi2": 1.8181489825509568e-05,
       "failures": 0,
       "cosmolike_seconds": 0.8748376916535199,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.751140765093591e-06,
         0.0001371274763516571,
@@ -4295,8 +4295,8 @@
       "median_delta_chi2": 1.7576411173629757e-05,
       "failures": 0,
       "cosmolike_seconds": 1.048095568511635,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.592883814558501e-06,
         0.00012009828077614759,
@@ -4338,8 +4338,8 @@
       "median_delta_chi2": 1.7601245548684114e-05,
       "failures": 0,
       "cosmolike_seconds": 1.3599600818380713,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.576330112006717e-06,
         0.00011672327544372156,
@@ -4381,8 +4381,8 @@
       "median_delta_chi2": 1.756280567417059e-05,
       "failures": 0,
       "cosmolike_seconds": 2.215191871803254,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.5717210741235566e-06,
         0.00011683974642719181,
@@ -4424,8 +4424,8 @@
       "median_delta_chi2": 1.756796583457385e-05,
       "failures": 0,
       "cosmolike_seconds": 3.7740268399566412,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.575602911393833e-06,
         0.00011692816036848237,
@@ -4467,8 +4467,8 @@
       "median_delta_chi2": 1.7568355195444514e-05,
       "failures": 0,
       "cosmolike_seconds": 10.253889941666275,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.575589021909937e-06,
         0.00011687653051161317,
@@ -4510,7 +4510,7 @@
       "median_delta_chi2": 0.0018221230527109733,
       "failures": 4,
       "cosmolike_seconds": 0.5881709100492298,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0006609898321625208,
@@ -4639,7 +4639,7 @@
       "median_delta_chi2": 0.012928492768831519,
       "failures": 8,
       "cosmolike_seconds": 0.7352420766465366,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011230195404841372,
@@ -4682,7 +4682,7 @@
       "median_delta_chi2": 0.012927902141732135,
       "failures": 8,
       "cosmolike_seconds": 0.9229648851044476,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0112307718154099,
@@ -4725,7 +4725,7 @@
       "median_delta_chi2": 0.012926920883636936,
       "failures": 8,
       "cosmolike_seconds": 0.7986731933988631,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011230568239924453,
@@ -4768,7 +4768,7 @@
       "median_delta_chi2": 0.012927909530171155,
       "failures": 8,
       "cosmolike_seconds": 0.9688656100444496,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.011230786462144473,
@@ -4811,7 +4811,7 @@
       "median_delta_chi2": 0.001797135036784368,
       "failures": 4,
       "cosmolike_seconds": 0.8191152901388705,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0006618759244813738,
@@ -4854,7 +4854,7 @@
       "median_delta_chi2": 0.01220249601176575,
       "failures": 5,
       "cosmolike_seconds": 0.9077693317271769,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006479958962556453,
@@ -4897,7 +4897,7 @@
       "median_delta_chi2": 0.012202593969452337,
       "failures": 5,
       "cosmolike_seconds": 0.9772576750256121,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006479994739760053,
@@ -4940,7 +4940,7 @@
       "median_delta_chi2": 4.868574250732419e-05,
       "failures": 3,
       "cosmolike_seconds": 0.8089009415917099,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         5.189836347734084e-06,
@@ -4983,8 +4983,8 @@
       "median_delta_chi2": 3.657419999606102e-07,
       "failures": 0,
       "cosmolike_seconds": 1.1251344082690775,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         3.657419999606102e-07,
         1.586183747203389e-05,
@@ -5155,8 +5155,8 @@
       "median_delta_chi2": 1.2222989466205182e-08,
       "failures": 0,
       "cosmolike_seconds": 1.1301192700117826,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         2.998741488420156e-09,
         1.2259469866640465e-06,
@@ -5198,8 +5198,8 @@
       "median_delta_chi2": 6.103072868727381e-09,
       "failures": 0,
       "cosmolike_seconds": 1.633841988388449,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         1.881569967840314e-10,
         9.261710344423279e-09,
@@ -5241,8 +5241,8 @@
       "median_delta_chi2": 4.302895201255325e-09,
       "failures": 0,
       "cosmolike_seconds": 2.3196044401079416,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         1.0354705377853692e-09,
         1.3877385209734913e-08,
@@ -5284,8 +5284,8 @@
       "median_delta_chi2": 2.3084502641740064e-11,
       "failures": 0,
       "cosmolike_seconds": 4.441902046594769,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.39360597926826e-13,
         6.898906346753838e-10,
@@ -5327,8 +5327,8 @@
       "median_delta_chi2": 4.926002655324745e-12,
       "failures": 0,
       "cosmolike_seconds": 11.315422363430262,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.446456903490545e-14,
         7.966511906766383e-11,
@@ -5370,7 +5370,7 @@
       "median_delta_chi2": 0.0017980228627016174,
       "failures": 4,
       "cosmolike_seconds": 0.7888601967133582,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0006622412407506147,
@@ -5499,8 +5499,8 @@
     600,
     800
   ],
-  "post": 43,
-  "post_label": "all three + (0,4,1,1)",
+  "post": 66,
+  "post_label": "all three + non-Limber 400 + (0,4,1,1)",
   "post_integration": [
     0,
     4.0,
@@ -5516,9 +5516,9 @@
       "nonlimber_accuracyboost": 1.0,
       "nonlimber_zmax": 4.5,
       "pk_z_refinement": 1,
-      "nonlimber_tolerance_gg": 0.001,
-      "nonlimber_tolerance_gs": 0.0002,
-      "lmax_nonlimber": 225,
+      "nonlimber_tolerance_gg": 0.0,
+      "nonlimber_tolerance_gs": 0.0,
+      "lmax_nonlimber": 400,
       "integration_accuracy": 0,
       "integration_accuracy_ss": 4.0,
       "integration_accuracy_gs": 1.0,
@@ -8813,5 +8813,24 @@
     "finer": "d8fce7e7fce7a448d8dfa974dc631b001a322428477eaf3d22df7d92fe93790a",
     "omp_threads": 5,
     "blas_threads": 1
+  },
+  "lcdm_floor": {
+    "integration_accuracy": 0,
+    "integration_accuracy_ss": 4.0,
+    "integration_accuracy_gs": 1.0,
+    "integration_accuracy_gg": 1.0,
+    "lmax_nonlimber": 225,
+    "nonlimber_tolerance_gg": 0.0002,
+    "nonlimber_tolerance_gs": 0.0002,
+    "nonlimber_accuracyboost": 1.0,
+    "accuracyboost": 1.0,
+    "internal_accuracyboost": 1.0,
+    "lmax": 65000,
+    "kmax_boltzmann": 5.0,
+    "pk_z_refinement": 1,
+    "nonlimber_zmax": 4.5
+  },
+  "reselected": {
+    "from_sha256": "c97960f542f114fbe4d2288e704895176f329b9062a725f40e7d2cace8e6a1a0"
   }
 }

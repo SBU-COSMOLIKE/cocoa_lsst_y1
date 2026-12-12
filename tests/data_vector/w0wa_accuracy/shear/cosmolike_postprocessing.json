@@ -599,7 +599,7 @@
       "median_delta_chi2": 0.024460882320136264,
       "failures": 3,
       "cosmolike_seconds": 0.027453628219664097,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.00600207506816698,
@@ -640,7 +640,7 @@
       "median_delta_chi2": 0.024460882320136264,
       "failures": 3,
       "cosmolike_seconds": 0.025255344808101654,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.00600207506816698,
@@ -681,7 +681,7 @@
       "median_delta_chi2": 0.024460882320136264,
       "failures": 3,
       "cosmolike_seconds": 0.025540234874933957,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.00600207506816698,
@@ -722,7 +722,7 @@
       "median_delta_chi2": 0.024460882320136264,
       "failures": 3,
       "cosmolike_seconds": 0.027449863255023955,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.00600207506816698,
@@ -763,7 +763,7 @@
       "median_delta_chi2": 0.008068934403276357,
       "failures": 4,
       "cosmolike_seconds": 0.02646227991208434,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0078110014332051555,
@@ -804,7 +804,7 @@
       "median_delta_chi2": 0.023267761688614705,
       "failures": 5,
       "cosmolike_seconds": 0.025376006718724965,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.007233826950970314,
@@ -845,7 +845,7 @@
       "median_delta_chi2": 0.023267761688614705,
       "failures": 5,
       "cosmolike_seconds": 0.028247028384357692,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.007233826950970314,
@@ -886,7 +886,7 @@
       "median_delta_chi2": 0.00781279763027889,
       "failures": 3,
       "cosmolike_seconds": 0.026384441647678614,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0032026388069106115,
@@ -927,7 +927,7 @@
       "median_delta_chi2": 0.006153112729903319,
       "failures": 1,
       "cosmolike_seconds": 0.02973967669531703,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0026584953552005373,
@@ -1091,7 +1091,7 @@
       "median_delta_chi2": 0.006152115636003895,
       "failures": 1,
       "cosmolike_seconds": 0.031194515097886323,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0026581829683548224,
@@ -1132,7 +1132,7 @@
       "median_delta_chi2": 0.00615283830127814,
       "failures": 1,
       "cosmolike_seconds": 0.049644861575216054,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.002658005501491244,
@@ -1173,7 +1173,7 @@
       "median_delta_chi2": 0.006152159465111536,
       "failures": 1,
       "cosmolike_seconds": 0.06963443830609321,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0026578982608576763,
@@ -1214,7 +1214,7 @@
       "median_delta_chi2": 0.0061526739745627656,
       "failures": 1,
       "cosmolike_seconds": 0.0898632250726223,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.002657787981853127,
@@ -1255,7 +1255,7 @@
       "median_delta_chi2": 0.00615266837915128,
       "failures": 1,
       "cosmolike_seconds": 0.23611211989074946,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0026577792020818984,
@@ -1296,7 +1296,7 @@
       "median_delta_chi2": 0.008068934403276357,
       "failures": 4,
       "cosmolike_seconds": 0.026099065113812686,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0078110014332051555,
@@ -1421,7 +1421,7 @@
       "median_delta_chi2": 0.02432064656961885,
       "failures": 3,
       "cosmolike_seconds": 0.050788885168731215,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006345000851871206,
@@ -1463,7 +1463,7 @@
       "median_delta_chi2": 0.02432189270172773,
       "failures": 3,
       "cosmolike_seconds": 0.10017992151901126,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.006431007928711363,
@@ -1505,7 +1505,7 @@
       "median_delta_chi2": 0.024460882320136264,
       "failures": 3,
       "cosmolike_seconds": 0.027217430006712676,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.00600207506816698,
@@ -1547,7 +1547,7 @@
       "median_delta_chi2": 0.020230559761413733,
       "failures": 3,
       "cosmolike_seconds": 0.03676908157765865,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.003239911755719663,
@@ -1589,7 +1589,7 @@
       "median_delta_chi2": 0.02022849685814454,
       "failures": 2,
       "cosmolike_seconds": 0.10983673837035894,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0036982464074785735,
@@ -1633,7 +1633,7 @@
       "median_delta_chi2": 0.02022849685814454,
       "failures": 2,
       "cosmolike_seconds": 0.10787761326879262,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0036982464074785735,
@@ -1675,7 +1675,7 @@
       "median_delta_chi2": 0.02022849685814454,
       "failures": 2,
       "cosmolike_seconds": 0.0976022050715983,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0036982464074785735,
@@ -1717,7 +1717,7 @@
       "median_delta_chi2": 0.02022849685814454,
       "failures": 2,
       "cosmolike_seconds": 0.10951109977439046,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0036982464074785735,
@@ -1759,7 +1759,7 @@
       "median_delta_chi2": 0.02022849685814454,
       "failures": 2,
       "cosmolike_seconds": 0.09720838656648993,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0036982464074785735,
@@ -1801,7 +1801,7 @@
       "median_delta_chi2": 0.00042670368383667686,
       "failures": 4,
       "cosmolike_seconds": 0.10071874845772982,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.004722767965114526,
@@ -1843,7 +1843,7 @@
       "median_delta_chi2": 0.00763071266712032,
       "failures": 5,
       "cosmolike_seconds": 0.10822941334918142,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.004697800995247454,
@@ -1885,7 +1885,7 @@
       "median_delta_chi2": 0.00763071266712032,
       "failures": 5,
       "cosmolike_seconds": 0.11188765002414584,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.004697800995247454,
@@ -1927,7 +1927,7 @@
       "median_delta_chi2": 1.4143850680789121e-05,
       "failures": 3,
       "cosmolike_seconds": 0.10339461162686348,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.0006018978435027273,
@@ -1969,8 +1969,8 @@
       "median_delta_chi2": 3.2095099436300325e-07,
       "failures": 0,
       "cosmolike_seconds": 0.11014058995991945,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         3.0764879264997886e-08,
         1.975066807007669e-06,
@@ -2137,8 +2137,8 @@
       "median_delta_chi2": 1.6562413526664287e-08,
       "failures": 0,
       "cosmolike_seconds": 0.12320994671434164,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         2.128359768987968e-09,
         1.1123177149562351e-08,
@@ -2179,8 +2179,8 @@
       "median_delta_chi2": 5.0985575916611404e-09,
       "failures": 0,
       "cosmolike_seconds": 0.15860488332808018,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         2.6189672874447296e-10,
         9.439005183885817e-10,
@@ -2221,8 +2221,8 @@
       "median_delta_chi2": 6.971187654498953e-09,
       "failures": 0,
       "cosmolike_seconds": 0.21394659852609038,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         8.849163735482918e-11,
         7.857306600388496e-09,
@@ -2263,8 +2263,8 @@
       "median_delta_chi2": 8.432042356645366e-11,
       "failures": 0,
       "cosmolike_seconds": 0.29536927511915567,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         7.197123503497349e-13,
         7.289754320760938e-11,
@@ -2305,8 +2305,8 @@
       "median_delta_chi2": 9.679545123575352e-12,
       "failures": 0,
       "cosmolike_seconds": 0.7141137115471065,
-      "eligible": true,
-      "passes": true,
+      "eligible": false,
+      "passes": false,
       "delta_chi2": [
         4.941396821805096e-12,
         1.6074788763267456e-11,
@@ -2347,7 +2347,7 @@
       "median_delta_chi2": 0.00042670368383667686,
       "failures": 4,
       "cosmolike_seconds": 0.10030314674600958,
-      "eligible": true,
+      "eligible": false,
       "passes": false,
       "delta_chi2": [
         0.004722767965114526,
@@ -4813,5 +4813,19 @@
     "finer": "3137fce387a28e7ab79f715d13282f5997b1a2c4c26bd59c14aebe383b3d8b9a",
     "omp_threads": 5,
     "blas_threads": 1
+  },
+  "lcdm_floor": {
+    "integration_accuracy": 0,
+    "integration_accuracy_ss": 4.0,
+    "integration_accuracy_gs": 1.0,
+    "integration_accuracy_gg": 1.0,
+    "accuracyboost": 1.0,
+    "internal_accuracyboost": 1.0,
+    "lmax": 50000,
+    "kmax_boltzmann": 5.0,
+    "pk_z_refinement": 1
+  },
+  "reselected": {
+    "from_sha256": "a227452b1e6c91debcf7bc1aef62e1232cad807224df92e7994b0baf069a6989"
   }
 }

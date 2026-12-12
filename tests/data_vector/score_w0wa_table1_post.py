@@ -7,9 +7,11 @@ recommended settings") joins two scans:
     (w0wa_accuracy/<probe>/cosmolike_postprocessing.json);
   - kmax_boltzmann and the CAMB keys come from the "high" candidate of
     the w0wa scan (test_w0wa_accuracy.py, candidates()).
-Neither scan evaluated this combination. This script evaluates it at the
-25 broad and the 25 focused w0wa points and scores it with the scan's
-prediction distance,
+The setting must be at least as strict as the LCDM postprocessing setting
+in every key, CosmoLike (test_w0wa_accuracy.lcdm_post_floor) and CAMB;
+otherwise the script stops before any evaluation. Neither scan evaluated
+this combination. This script evaluates it at the 25 broad and the 25
+focused w0wa points and scores it with the scan's prediction distance,
 
     delta chi2 = (d - d_finer)^T C^-1 (d - d_finer),
 
@@ -139,6 +141,31 @@ def score(probe, output_root, work_root, dry_run, old_table=None):
     accuracy.verify_lcdm_start(probe)
     points = accuracy.bank(probe, info)
     setting, row_label = table1_setting(probe, ladder, output_root)
+    # The setting must be at least as strict as the LCDM postprocessing
+    # setting in every key, so it also serves LCDM chains.
+    floor = accuracy.lcdm_post_floor(probe)
+    problems = accuracy.lcdm_floor_problems(setting["likelihood"], floor)
+    print(f"{probe} LCDM postprocessing floor: {floor}", flush=True)
+    # CAMB: no key below the LCDM example's, and the k range CAMB computes
+    # no smaller. Cobaya's CAMB runs to the larger of the k the likelihood
+    # asks for (kmax_boltzmann x accuracyboost) and extra_args kmax.
+    lcdm_camb = accuracy.verify_lcdm_start(probe)["CAMB"]
+    for key, value in lcdm_camb.items():
+        if setting["camb"][key] < value:
+            problems.append(f"CAMB {key} {setting['camb'][key]} (floor {value})")
+    likelihood = setting["likelihood"]
+    asked = likelihood["kmax_boltzmann"] * likelihood["accuracyboost"]
+    k_range = max(asked, setting["camb"]["kmax"])
+    lcdm_asked = floor["kmax_boltzmann"] * floor["accuracyboost"]
+    lcdm_k_range = max(lcdm_asked, lcdm_camb["kmax"])
+    if k_range < lcdm_k_range:
+        problems.append(f"CAMB k range {k_range} (floor {lcdm_k_range})")
+    if problems:
+        raise ValueError("The Table 1 setting is looser than the LCDM postprocessing "
+                         "setting in " + "; ".join(problems) + "; run "
+                         "test_w0wa_accuracy.py --cosmolike-postprocessing --reselect "
+                         "(stored distances, no model) or --cosmolike-postprocessing "
+                         "again")
     # The score measures the setting only when the reference computes the
     # non-Limber terms over at least as many multipoles as the setting.
     cap = setting["likelihood"].get("lmax_nonlimber")
