@@ -270,14 +270,13 @@ set_launcher () {
     return 0
   fi
 
-  # Every other rank gets STEP_THREADS cores, one per OpenMP thread, all
-  # in one package (socket): package spreads the ranks over the sockets
-  # (numa left a rank with 2 cores on Puma; slot split a rank across two
-  # sockets, which Open MPI refuses). Ranks x threads must fit per socket.
+  # Every other rank gets STEP_THREADS cores of one NUMA domain, one per
+  # OpenMP thread (the Cocoa README line). Choose ranks and threads that
+  # fit the domains: on Puma, 14 ranks x 6 threads.
   MPIRUN="${MPIRUN} --bind-to core:overload-allowed"
   MPIRUN="${MPIRUN} --report-bindings"
   MPIRUN="${MPIRUN} --rank-by slot"
-  MPIRUN="${MPIRUN} --map-by package:pe=${STEP_THREADS:?}"
+  MPIRUN="${MPIRUN} --map-by numa:pe=${STEP_THREADS:?}"
 }
 
 # step_environment sets the variables one step needs: its number of
