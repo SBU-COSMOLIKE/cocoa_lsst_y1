@@ -1,29 +1,19 @@
 """Draw the 75 points of the N-random-models check.
 
-One triangle shows the 25 broad draws (orange squares), the 25 held
-draws (black triangles: broad draws with Omega_m, A_s and the lens
-biases at the fiducial) and the 25 focused draws (blue circles), over
-the 68% and 95% regions of the LCDM Fisher matrix the focused draws come
-from. The shaded bands are what the prior excludes. The check runs in
-LCDM, so the panels leave out w0 and w0 + wa. The panels of cosmological
-parameters also shade where sigma8 < 0.6 and where sigma8 > 1 (the
-Eisenstein & Hu approximation, the other parameters at the Fisher center).
-
-Inputs (read only, under tests/): nmodels_points_example2.npz (the
-broad and held draws), nmodels_focused_example2.npz (the focused draws,
-with the Fisher center and precision they were drawn from) and
-fisher_reference/benchmark.yaml (the prior box). In a run of
-run_end_to_end.sh (COCOA_TEST_RUN set) each is read from the run's copy
-of tests/ (RUN/tests/) where it holds one.
+One triangle shows the 25 broad, 25 held and 25 focused draws over the
+68% and 95% regions of the LCDM Fisher matrix of the focused draws, with
+the prior exclusions and sigma8 < 0.6 or > 1 (Eisenstein & Hu) shaded.
+Inputs under tests/ (or the run's copy under run_end_to_end.sh):
+nmodels_points_example2.npz, nmodels_focused_example2.npz and
+fisher_reference/benchmark.yaml.
 
 Output: nmodels_points.png in --output (default
-projects/PROJECT/chains/plot_nmodels_points/, which git does not track).
-
-To run (from the Cocoa/ folder, cocoa environment active):
+projects/PROJECT/chains/plot_nmodels_points/). From the Cocoa/ folder,
+cocoa environment active:
 
     python projects/PROJECT/tests/data_vector/plot_nmodels_points.py
 
-and to redraw the published figure in tests/data_vector/figures:
+To redraw the published figure in tests/data_vector/figures:
 
     python projects/PROJECT/tests/data_vector/plot_nmodels_points.py \\
         --output projects/PROJECT/tests/data_vector/figures

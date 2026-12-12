@@ -1,39 +1,14 @@
 """Check that each per-probe radial multiplier acts on its own probe only.
 
-Each probe XY of the 3x2pt data vector has a likelihood key
-integration_accuracy_xy. It multiplies the number of radial
-integration nodes of that probe only, on top of the global
-integration_accuracy level (see the data-vector README, section
-"Native integration accuracy"). The probe codes:
-  - ss = cosmic shear (xi_+ and xi_-);
-  - gs = galaxy-galaxy lensing (gamma_t);
-  - gg = galaxy clustering (w(theta)).
+integration_accuracy_xy multiplies the radial nodes of probe xy (ss, gs,
+gg) on top of integration_accuracy. On the frozen 3x2pt configuration,
+with the spectra fixed, the test checks that raising one multiplier
+changes only that probe's block (and both FKEM Limber inputs for gs and
+gg), that a reset restores the vector bit for bit, that the yaml and the
+setter give the same vector, and that zero, negative or non-finite
+multipliers are refused.
 
-The test uses the frozen 3x2pt configuration (example2, NLA) at its
-frozen point. The native accuracy setter, ci.init_accuracy_boost,
-changes the integration rules after Cobaya has supplied the power
-spectra, so every comparison below uses the same spectra, redshift
-distributions and parameters; only the quadrature changes.
-
-What must hold:
-  - raising one multiplier to 2 changes that probe's block of the data
-    vector and leaves every other block bit for bit unchanged;
-  - for gs and gg, which this project computes with the non-Limber
-    FKEM method (adopt_limber_gs: 0, adopt_limber_gg: 0), the
-    multiplier also reaches both Limber inputs of the FKEM split;
-  - resetting the multiplier to 1 gives back the first vector bit for
-    bit;
-  - setting integration_accuracy_gs: 2 in the likelihood configuration
-    and setting the same multiplier through ci.init_accuracy_boost give
-    the same vector bit for bit;
-  - the setter refuses a multiplier that is zero, negative or not
-    finite.
-
-A failure means a multiplier reaches the wrong integral, or a native
-cache does not notice a multiplier change.
-
-To run (from the Cocoa/ folder, cocoa environment active,
-start_cocoa.sh sourced):
+To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 
     python -m pytest -s ./projects/lsst_y1/tests/data_vector/test_projection_quadrature.py
 """
@@ -119,20 +94,13 @@ def _fkem_limber_terms(
 ):
     """Read the full and linear Limber terms sent to the FKEM split.
 
-    The non-Limber (FKEM) calculation of a galaxy spectrum takes two
-    Limber inputs: the spectrum computed with the full nonlinear power
-    and the one computed with the linear power only. This function calls
-    the compiled C function that returns both,
-    C_<probe>_tomo_limber_nl_lin_nointerp_ells (cosmolike_core,
-    cosmo2D.c), directly through ctypes at three multipoles, at the
-    cosmology the last evaluation left in the library.
-
-    It also calls the function with one of the two output arrays absent
-    (None, a null pointer in C) and checks that each output alone has the
-    same values: the C code shares one pass between the two outputs.
+    Calls C_<probe>_tomo_limber_nl_lin_nointerp_ells (cosmo2D.c) through
+    ctypes at three multipoles, at the cosmology the last evaluation left in
+    the library, then with each output alone (a null pointer for the other),
+    which must give the same values.
 
     Arguments:
-      ci        = the compiled LSST Y1 interface (its __file__ is the .so).
+      ci        = the compiled project interface (its __file__ is the .so).
       probe     = gs or gg, naming the C function.
       n_spectra = number of bin pairs (gs) or bins (gg) of that probe.
 

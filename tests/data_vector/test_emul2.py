@@ -1,66 +1,21 @@
 """EMUL2 frozen-regression, repeatability and prediction-accuracy checks.
 
-EMUL2 supplies the theory spectra and background using trained emulators.
-CosmoLike computes the survey prediction and log likelihood. At the frozen
-cosmic-shear (E1) and 3x2pt (E3) fiducials, a change in observed-data chi2
-from the same EMUL2 configuration's stored score must remain below the
-project's regression tolerance. E2 and E4 return to each original point
-after nine intervening cosmologies and check repeatability.
+EMUL2 supplies the theory spectra and background with trained emulators;
+CosmoLike computes the prediction and the likelihood.
+  - E1/E3: at the frozen shear and 3x2pt fiducials, chi2 within the
+    regression tolerance of the stored EMUL2 score; E2/E4: repeatability
+    after nine other cosmologies.
+  - E5: tests/compare_emulator_camb.py per probe, 25 broad and 25 focused
+    points, scored with delta_chi2 = (m_EMUL2 - m_CAMB)^T C^-1
+    (m_EMUL2 - m_CAMB); outputs under chains/hybrid_emulator_tests/.
+  - TestEmul2YamlsUseOnlyEmulators and TestBenchmarkTables need no model.
+Every check reads tests/baseline_yamls/; --yamls FOLDER reads another
+folder with the same layout (the project folder tests the user's examples).
 
-E5 runs tests/compare_emulator_camb.py once per probe (cosmic shear
-and full 3×2pt). At 25 saved broad-prior points and 25 saved focused
-points, each varying cosmology and nuisance parameters together, it scores each emulated prediction
-against a fresh CAMB prediction with the prediction distance
-delta_chi2 = (m_EMUL2 - m_CAMB)^T C^-1 (m_EMUL2 - m_CAMB), where m is
-the masked data vector and C the benchmark covariance. The saved
-Fisher contours of each probe only draw the figure. Outputs go under
-chains/hybrid_emulator_tests/.
-
-Two cheap checks need no emulator and build no model.
-TestEmul2YamlsUseOnlyEmulators parses every EXAMPLE_EMUL2_*.yaml the
-tests read and requires that none can call CAMB: no camb block, the
-distances from emulbaosn, the linear power, the boost and sigma8 from
-emulmps. TestBenchmarkTables requires that the saved
-point tables of both probes hold exactly 25 broad and 25 focused
-rows, and that every row lies inside the emulator-test box that E5
-itself builds from the probe's benchmark.yaml (support caps included),
-with omegab h^2 < 0.035. A row outside that box makes E5 stop before
-any comparison, and a table with another row count silently changes
-the benchmark.
-
-The runtime-provider checks also build and evaluate the Evaluate and
-MCMC yamls the tests read. They verify that the actual theory objects supply
-the requested quantities, including H0 and CMB spectra when derived from the
-acoustic scale. An additional sigma8_z(0) request exercises the normalization
-of the matter emulator after each original graph has been evaluated.
-
-The emulator fixes neutrino mass internally. E5 matches the physical
-assumptions of the two predictions before measuring their distance. The
-weights in external_modules/data/emultrf are pinned by the installation
-options. A change to those weights can change a frozen EMUL2 score even
-when the YAML and data files agree. The frozen configurations use the CPU.
-
-Which yamls. Every check reads the baseline copies of the examples,
-tests/baseline_yamls/, so a result in tests/data_vector/ can always be
-reproduced from the yaml that made it. The pytest option --yamls FOLDER
-reads another folder with the same layout instead; the project folder
-itself tests the user's own examples:
+To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 
     python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py \
-      --yamls ./projects/lsst_y1
-
-To run (from the Cocoa/ folder, cocoa environment active,
-start_cocoa.sh sourced):
-
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py
-
-and, for the yaml check or the point-table check alone:
-
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py \
-      -k only_emulators
-
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_emul2.py \
-      -k TestBenchmarkTables
+      [--yamls ./projects/lsst_y1] [-k only_emulators | -k TestBenchmarkTables]
 """
 
 import os
@@ -296,24 +251,11 @@ def test_emul2_runtime_providers(filename):
 class TestBenchmarkTables(unittest.TestCase):
     """Check the saved E5 point tables: row counts and the emulator box.
 
-    E5 compares the emulated and the CAMB predictions on fixed tables of
-    cosmologies, so every candidate emulator is tested on the same
-    points. Before any model is built, the comparison
-    (shared_test_units.run_matter_emulator_prior_check) refuses a supplied
-    row that leaves the emulator-test box. This check applies the same
-    two conditions without CAMB or emulators, in about a second:
-
-      - every parameter of the row lies inside the bounds that
-        shared_test_units._matter_emulator_configuration builds from the
-        probe's benchmark.yaml: the sampled priors, the w0 + wa < -0.4
-        cut, and the emulator support caps written in that yaml's prior
-        block (n_s <= 1.0625, w0 >= -1.35, w0 + wa <= -0.7);
-      - omegab h^2 < 0.035, with h = H0/100, the baryon-density cap of
-        the emulators.
-
-    A failure names the table, the row and the parameter outside its
-    bound. The fix is a regenerated benchmark (README section
-    "Regenerating the saved reference"), never an edited table.
+    Without CAMB or emulators, every row of both probes must lie inside the
+    emulator-test box E5 builds from the probe's benchmark.yaml (priors,
+    w0 + wa cut and support caps) with omegab h^2 < 0.035, and each table
+    must hold 25 rows. A failure names the table, row and parameter; the fix
+    is a regenerated benchmark, never an edited table.
     """
 
     def test_tables_hold_25_joint_points_inside_the_box(self):

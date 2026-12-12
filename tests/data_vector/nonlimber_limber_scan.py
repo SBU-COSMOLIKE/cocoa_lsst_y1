@@ -1,59 +1,20 @@
 """Score Limber at every multipole, per observable, on the N-random-models points.
 
-What is tested. Below the cap lmax_nonlimber, CosmoLike computes the galaxy
-clustering spectrum C_l^gg and the galaxy-galaxy lensing spectrum C_l^gs
-with a non-Limber calculation (FKEM). The likelihood keys adopt_limber_gg
-and adopt_limber_gs switch each observable to the Limber approximation at
-every multipole instead (1), or keep the non-Limber calculation (0). The
-cosmic shear spectrum has no such switch. This script measures, for each
-observable alone, how much the prediction moves when Limber replaces the
-non-Limber calculation, and decides whether MCMC and postprocessing need
-the non-Limber calculation for that observable.
+adopt_limber_gg and adopt_limber_gs switch galaxy clustering and
+galaxy-galaxy lensing to Limber at every multipole (1) or keep the
+non-Limber calculation (0). The baseline d is the MCMC prediction with both
+keys 0; the row of one observable sets only its key to 1, scored with
+delta chi2 = (d_Limber - d)^T C^-1 (d_Limber - d). An observable needs the
+non-Limber calculation in MCMC when delta chi2 >= 0.2 at any focused
+point (--bank focused), and in postprocessing when it fails at any broad
+point (--bank broad) or MCMC needs it. Any thread count gives the same
+record. The script never edits a yaml.
 
-The comparison. At every point the baseline d is the MCMC prediction with
-the non-Limber calculation for both observables: the example's MCMC
-settings (cap, early-exit tolerances, integration, CAMB) with
-adopt_limber_gg = adopt_limber_gs = 0. The row of one observable sets only
-its key to 1 and keeps everything else. The score is
-
-    delta chi2 = (d_Limber - d)^T C^-1 (d_Limber - d),
-
-with d the masked theory data vector and C^-1 the masked inverse
-covariance of the example's data set, as in nonlimber_settings_scan.py,
-whose loaders, model and vector reader this script reuses.
-
-The points. --bank focused: the 25 focused N-models points (they decide
-MCMC); --bank broad: the 50 broad points, 25 drawn and 25 held at the
-fiducial Omega_m, A_s and lens biases (they decide postprocessing). The
-configuration is example2 (3x2pt, NLA, real space, Lambda-CDM) as the
-N-random-models check runs it. The points keep the order of their table.
-
-The decisions. They read only delta chi2, never a time:
-  - MCMC: an observable needs the non-Limber calculation (its key 0) when
-    delta chi2 >= 0.2 at any focused point; otherwise Limber suffices (1);
-  - postprocessing: an observable needs it when delta chi2 >= 0.2 at any
-    broad or held point, or when MCMC needs it (postprocessing is at least
-    as strict as MCMC). The MCMC decision is read from the focused record
-    in --output-dir; without it the example's own value is the bound, and
-    the record says so.
-The script never edits a yaml. The exit status is 0 once every point has a
-result: a decision is a result, not a failure.
-
-The state checks. The setters init_adopt_limber_gg and init_adopt_limber_gs
-change one flag that the clustering and lensing caches key on, so the next
-data vector is recomputed. At every point each Limber vector must differ
-from the baseline (the flag reached the C code), and after both rows the
-baseline flags must give back the vector of the Cobaya evaluation bit for
-bit (no row leaks into the next point).
-
-Threads. No time is measured, so any OpenMP thread count gives the same
-record; the timing count of shared_test_units.common does not apply.
-
-Output: one text record per sample in --output-dir (default
-projects/lsst_y1/chains/nonlimber_limber_scan/, which git does not track):
+Outputs in --output-dir (default projects/lsst_y1/chains/nonlimber_limber_scan/):
 nonlimber_limber_scan_focused.txt and nonlimber_limber_scan.txt. --install
-copies both into tests/data_vector/figures/ (the run's copy under
-run_end_to_end.sh) and prints whether a decision changed.
+copies both into tests/data_vector/figures/ and prints whether a decision
+changed. Rules and results: the README section "Limber at every
+multipole".
 
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 

@@ -1,22 +1,18 @@
 """Draw the saved ΛCDM and w0wa 3×2pt accuracy banks from their records.
 
-One row per record: delta chi2 against the horizontal coordinate of the
-first parameter plane, then one panel per plane. --pairs names the
-planes, "x1:y1,x2:y2" (shared_test_units.figures.resolve_pairs); the
-default omegam:As_1e9,w:wa keeps the planes the points of both records
-carry, so the ΛCDM record leaves (Omega_m, 10^9 A_s) only, and adds the
-intrinsic-alignment plane IA_PAIR of test_w0wa_accuracy.py. The Fisher
-contours of a plane the records do not store (only the first plane is
-stored) are computed here from the committed Fisher summaries
-(fisher_contours).
+One row per record: delta chi2 against the first plane's horizontal
+coordinate, then one panel per --pairs plane ("x1:y1,x2:y2"; default
+omegam:As_1e9,w:wa plus the intrinsic-alignment plane IA_PAIR). Fisher
+contours of planes the records do not store come from the committed
+Fisher summaries.
 
     python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py \
       [--pairs omegam:As_1e9] [--w0wa-record PATH] [--output PATH]
 
 The figure goes to --output (default projects/lsst_y1/chains/
-plot_lcdm_w0wa_accuracy/lcdm_w0wa_accuracy.png, which git does not
-track); --output projects/lsst_y1/tests/data_vector/w0wa_accuracy/3x2pt/
-lcdm_w0wa_accuracy.png redraws the published figure.
+plot_lcdm_w0wa_accuracy/lcdm_w0wa_accuracy.png); --output
+projects/lsst_y1/tests/data_vector/w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png
+redraws the published figure.
 """
 
 import argparse

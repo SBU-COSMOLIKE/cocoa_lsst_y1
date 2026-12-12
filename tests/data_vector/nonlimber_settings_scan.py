@@ -1,188 +1,32 @@
 """Scan the non-Limber early exit and multipole cap on the N-random-models points.
 
-What is scanned. Below a multipole cap, lmax_nonlimber, cosmolike computes
-the galaxy clustering spectrum C_l^gg (and, where adopt_limber_gs is 0, the
-galaxy-galaxy lensing spectrum C_l^gs) with the exact non-Limber projection;
-above the cap it uses the Limber approximation. In real space the
-non-Limber C_l are computed in blocks of 16 multipoles, and a lens bin
-(clustering) or a lens-source pair (lensing) whose C_l agrees with the
-Limber C_l within a tolerance at the end of a block takes the Limber
-values from there on: the early exit. The likelihood keys
-nonlimber_tolerance_gg and nonlimber_tolerance_gs set the two tolerances,
-and 0 removes the exit. The Fourier-space data vectors never take the exit,
-so in Fourier space only the cap is scanned.
+Below the cap lmax_nonlimber CosmoLike computes galaxy clustering (and
+galaxy-galaxy lensing where adopt_limber_gs is 0) with the non-Limber
+projection. In real space a bin whose C_l agrees with Limber within
+nonlimber_tolerance_gg or _gs at the end of a 16-multipole block takes the
+Limber values from there on (the early exit; 0 removes it). A setting is
+one cap and one pair of tolerances; the reference is cap 800 with both
+exits off. Each setting is scored with
+delta chi2 = (d_setting - d_ref)^T C^-1 (d_setting - d_ref).
 
-Words used below. A setting is one row of the scan: a cap and a pair of
-tolerances. The test sample is the set of points the run evaluates;
---bank names it:
-  - the focused sample: 25 points near the fiducial cosmology, where the
-    chains spend their time (tests/nmodels_focused_example2.npz: 13
-    inside the joint 68% region of the Fisher approximation of cosmology
-    and nuisance parameters, 12 between its 68% and 95% regions);
-  - the broad sample: 50 points drawn over the whole prior, far from the
-    fiducial cosmology included (tests/nmodels_points_example2.npz).
+--bank focused (25 focused N-models points) chooses the MCMC setting;
+--bank broad (50 broad points) chooses the postprocessing setting among
+the settings at least as strict as the shipped one. The selection walks
+the eligible settings cheapest first (selection_order) and takes the
+first with delta chi2 < DELTA_CHI2_LIMIT at every point (choose_setting
+has the fallback). Times are reported, never used to select.
 
-What the scan decides. On the focused sample it chooses the MCMC
-setting, the default the Lambda-CDM class yamls ship (golden rule 1: the
-cheapest setting accurate enough where the chains spend their time).
-Every row is eligible, the shipped setting included: the selection can
-lower the default as well as raise it. --apply-selection then writes the
-choice into the class yamls of NONLIMBER_DEFAULTS and into every example
-or benchmark yaml that pins the keys. On the broad sample it reports the
-error of every setting and chooses the postprocessing setting: the
-setting used to evaluate chain samples again after an MCMC (for example
-with Cobaya's post), when only the accuracy changes. The broad points
-never set the MCMC setting. A postprocessing setting must be at least as
-strict as the MCMC setting it follows, so only those rows can be chosen
-(selection rule, step 1). Run the focused sample first: the broad
-selection reads the MCMC setting the class yaml ships.
+Outputs: a text record in projects/<project>/chains/nonlimber_settings_scan/
+(nonlimber_settings_scan_focused.txt or nonlimber_settings_scan.txt;
+--record PATH writes another file); the reference rows go to the reference
+store. Modes without a model:
+  --apply-selection PATH  report (or with --write-yamls write) the MCMC
+                          setting of a focused record as the default
+  --install-record PATH   copy a broad record onto the published one
+Rules and results: the non-Limber sections of tests/data_vector/README.md.
 
-The grid. At cap 225 the two exits are tested independently and together.
-Caps 300, 400, 600 and 800 are evaluated with both exits disabled. The
-reference is the exit off, tolerances (0, 0), at the cap REFERENCE_CAP
-(800); it is itself one of the scanned settings.
-
-The reference stability. The row at STABILITY_CAP (600, both exits off)
-is also scored against the reference, as a measure of the error of the
-reference itself. It is reported only: the record lists the largest
-value, the median and the value at every point, with no limit and no
-verdict, and it changes neither the selection nor the exit status.
-
-The points. The 25 focused or the 50 broad points of the project's
-N-random-models check, independent of the reference vectors. In projects
-that draw part of the broad points with Omega_m, A_s and the lens biases
-held at the fiducial (the archive's "held" flags), the held and the drawn
-points are reported separately; the focused points have no held points.
-
-The statistic. At each point and setting
-
-    delta chi2 = (d_setting - d_ref)^T C^-1 (d_setting - d_ref),
-
-with d the masked theory data vector and C^-1 the masked inverse
-covariance of the example's data set: the chi2 a model computed with the
-setting would score against data computed with the reference. It is the
-statistic of the N-random-models check.
-
-The settings everything else runs at. The model is the N-models example
-exactly as the N-models check evaluates it: the example yaml as its
-samplers run it (projects whose N-models check reads the live yaml), or the
-frozen example configuration (projects whose check reads tests/frozen/).
-Only the cap and the two tolerances change between evaluations.
-
-How one model serves every setting. The likelihood sends the cap and the
-tolerances to cosmolike once, when it initializes. This script then changes
-them directly with the compiled setters (init_lmax_nonlimber,
-init_nonlimber_tolerance) and asks cosmolike for the data vector of the
-cosmology already loaded: CAMB runs once per point, not once per setting.
-init_lmax_nonlimber also draws a new table nonce (Ntable.random, the number
-every cosmolike table cache compares to decide whether to rebuild), so
-every setting is computed from rebuilt tables, as at a new MCMC step. After
-the scan of a point, the likelihood's own settings are restored and the
-data vector must equal the one of the full Cobaya evaluation bit for bit:
-this shows that the setter path reproduces the likelihood and that no
-setting leaks into the next point.
-
-The time. The cosmolike time per evaluation is the wall time of one
-data-vector computation after the table refresh, averaged over the
-points. Every setting is timed at the same points, in the same process,
-with the same OpenMP thread count; the order of the settings rotates from
-point to point, and the first point of each process runs one untimed pass
-over all settings first (the warm-up), so first-time memory allocations do
-not enter the timings. The time leaves out the part of an evaluation that
-does not depend on these settings (CAMB and the transfer of the cosmology
-into cosmolike). The times are reported in the record for information
-only: the selection rule below never reads them, because a timing changes
-with the load of the machine and a rerun must select the same setting.
-
-The selection rule, the same on both samples except step 1:
-  1. on the focused sample every setting is eligible. On the broad sample
-     a setting is eligible when it is at least as strict as the setting
-     the Lambda-CDM example ships: cap >= the example's cap, gg tolerance
-     <= the example's, gs tolerance <= the example's (0, the exit off, is
-     the strictest tolerance). Looser settings stay in the table with their
-     errors but are never chosen;
-  2. the selection order lists the eligible settings cheapest first,
-     sorted by the key (number of zero tolerances, cap, -tol_gg, -tol_gs).
-     A zero tolerance never takes the early exit, so fewer zeros is
-     cheaper; a lower cap projects fewer multipoles with the non-Limber
-     projection; a larger tolerance exits earlier. The gg tolerance is
-     compared before the gs tolerance because the clustering non-Limber
-     block costs most;
-  3. a setting passes when its delta chi2 is below DELTA_CHI2_LIMIT at
-     every point of the sample;
-  4. the selected setting is the first passing setting of the selection
-     order;
-  5. when no eligible setting passes, the selected setting is, on the
-     broad sample (postprocessing), the eligible one with the smallest
-     largest delta chi2 over the points (a tie goes to the smaller median,
-     then to the earlier setting of the order): postprocessing must bring
-     down the largest error. On the focused sample (MCMC) it is the
-     eligible one with the smallest median (a tie goes to the earlier
-     setting). A warning that lists every point at or above
-     DELTA_CHI2_LIMIT for that setting is printed and written to the
-     record. The script still selects; it does not fail.
-The reference (cap REFERENCE_CAP, both exits off) is eligible on the
-focused sample, and on the broad sample whenever the example's cap is at
-most REFERENCE_CAP; it has delta chi2 = 0 at every point, so step 4 then
-always finds a setting (at worst the reference); step 5 keeps the rule
-the same as in the other accuracy scans of the project. The script stops
-before the scan when no row is eligible.
-
-The exit status. On the focused sample it is 0 when a setting passes at
-every focused point (the reference always does) and 1 otherwise. On the
-broad sample it is 0 once every point has a result: broad-point failures
-are reported, they do not reject the MCMC setting. Both records also state the measured errors of the shipped Lambda-CDM
-example setting.
-
-The reference vectors. The reference row of every point (cap
-REFERENCE_CAP, both exits off) is the most expensive row of the scan, and
-it does not depend on the MCMC setting the scan selects. It is kept in
-the project's reference store, tests/data_vector/references/
-(shared_test_units.reference_store): one entry per sample, keyed by the
-example's likelihood, the full resolved setting of the reference, the
-points and the computation identity (the source files of the computation
-and the model physics). When the entry exists the scan reuses it and
-skips the reference row (its time is then reported as stored, not
-measured); otherwise the scan computes the row and writes the entry.
---recompute-references computes it again. The record lists the entry and
-whether it was reused.
-
-Output: a text record with the settings of the run, the table and the
-choice; the same text is printed. A scan writes it into
-projects/<project>/chains/nonlimber_settings_scan/ (git does not track
-it): nonlimber_settings_scan_focused.txt (focused) or
-nonlimber_settings_scan.txt (broad); --record PATH writes another file
-(for example in a run folder). The published records, the files of the
-same names in tests/data_vector/figures/, are written only by the two
-publishing modes below.
-
-Publishing without a copy step (no scan, no model):
-  - --apply-selection PATH: compares the MCMC setting of a focused record
-    with the default. By default it only reports: every yaml line the
-    selection would change (the class yamls of NONLIMBER_DEFAULTS and
-    every example or benchmark yaml that pins the keys;
-    apply_selected_settings.apply_defaults with write=False) is printed
-    on a line that starts with "RECOMMENDED" and logged with
-    --change-log FILE; no yaml and no record is written. With
-    --write-yamls the setting becomes the default: the lines are written
-    (the w0wa examples and the snapshots of PINNED_EXCLUDED keep their
-    values), each change logged with --change-log FILE, and the record is
-    copied onto the focused record. A changed default prints a line that
-    starts with "CHANGED".
-  - --install-record PATH: copies a broad record onto --record (default
-    the committed broad record) and prints whether the postprocessing
-    choice changed (a line that starts with "CHANGED"). The postprocessing
-    setting is not a yaml default: the installed record is its published
-    place, and the README (the non-Limber early-exit section) quotes it.
-
-Run from the Cocoa/ folder, with the cocoa environment active and
-start_cocoa.sh sourced, either in one process or with the points split over
-MPI processes. Without --bank the scan runs the focused sample, then the
-broad one, each into its own record. It stops after the focused sample
-when no setting passes there, or when the focused selection differs from
-the shipped MCMC setting: the broad scan chooses among the settings at
-least as strict as the shipped one, so --apply-selection must ship the
-new setting first (run_end_to_end.sh does the same):
+Run from the Cocoa/ folder with start_cocoa.sh sourced (without --bank:
+focused, then broad):
 
     python projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
         --bank focused
@@ -450,18 +294,10 @@ def apply_selection(
 ):
     """Make the MCMC setting of a focused record the default, then publish it.
 
-    With yamls (a test run) the selection goes into the working copies of
-    the run (apply_selected_settings.apply_working) and nothing is
-    published: the record stays in the run folder.
-
-    Steps:
-      1. read the selected MCMC setting of source;
-      2. write it into the class yamls of NONLIMBER_DEFAULTS and into
-         every example or benchmark yaml that pins one of the keys
-         (apply_selected_settings.apply_defaults), or with write=False
-         only report those changes;
-      3. with write=True, copy source onto target (a record that is not
-         the default is not published).
+    With yamls (a test run) the selection goes into the run's working copies
+    and nothing is published. Otherwise it goes into the class yamls of
+    NONLIMBER_DEFAULTS and every pinning yaml (apply_defaults; write=False
+    only reports), and with write=True source is copied onto target.
 
     Returns:
       0; a changed default prints a line that starts with "CHANGED", a
@@ -644,15 +480,8 @@ def load_scan_inputs(
 ):
     """Load the N-models example configuration and the points of one sample.
 
-    The configuration is the one the N-random-models check builds its
-    ordinary model from: the example yaml as its samplers run it
-    (NMODELS_CURRENT_PRIOR projects) or the frozen example configuration.
-    The points are the values of a pinned N-models point table: the 25
-    focused points (NMODELS_FOCUSED_POINT_TABLES, read and checked by
-    nmodels_focused_points) or the 50 broad points of the AX99 input
-    table (NMODELS_POINT_TABLES). The broad table's "held" flags mark
-    the points drawn with Omega_m, A_s and the lens biases at the fiducial
-    (all False when the project has none, and for the focused points).
+    The configuration is the one the N-random-models check builds its ordinary
+    model from; the points come from its pinned point tables.
 
     Arguments:
       bank = "focused" or "broad", the value of the --bank option.
@@ -1158,22 +987,14 @@ def eligible_positions(
 ):
     """Return the positions of the settings the selection may choose.
 
-    On the focused sample every setting is eligible: the selection
-    chooses the MCMC setting itself, so it may be looser or stricter than
-    the one the example ships today. On the broad sample the scan chooses
-    the postprocessing setting, which evaluates chain samples again after
-    an MCMC run with the example's setting; a looser postprocessing
-    setting would be less accurate than the run it checks.
-    A setting is at least as strict when its cap is not lower and neither
-    tolerance is larger. A tolerance of 0 disables the early exit and is
-    the strictest value, so the plain numerical comparison is right for it
-    too.
+    On the focused sample every setting is eligible. On the broad sample only
+    settings at least as strict as the example's: cap not lower, neither
+    tolerance larger (0, the exit off, is the strictest).
 
     Arguments:
       settings = the list of build_settings.
       example  = the example's setting, from example_setting.
-      bank     = "focused" (every setting) or "broad" (at least as strict
-                 as the example).
+      bank     = "focused" or "broad".
 
     Returns:
       list of positions in settings, in scan order.
@@ -1206,26 +1027,11 @@ def eligible_positions(
 def selection_order(settings):
     """Return the positions of the settings, cheapest setting first.
 
-    The selection walks the settings in this order and stops at the first
-    one that passes, so the order states which setting costs least. The
-    key of a setting is
-
-        (number of zero tolerances, cap, -gg tolerance, -gs tolerance)
-
-    and Python compares two keys entry by entry, like words in a
-    dictionary: a later entry matters only when all earlier entries are
-    equal. The entries, in that order:
-      - a zero tolerance never takes the early exit, so it computes every
-        block of 16 multipoles up to the cap; fewer zeros is cheaper;
-      - a lower cap computes fewer multipoles with the non-Limber
-        projection;
-      - a larger tolerance exits earlier, so the tolerances enter with a
-        minus sign (the larger tolerance sorts first);
-      - the gg tolerance comes before the gs tolerance because the
-        clustering non-Limber block costs most.
-    The key uses only the settings, never a measured time, so every run
-    walks the same order. The record's table keeps the SCAN_SETTINGS
-    order; only the selection walks this one.
+    The sort key is (number of zero tolerances, cap, -gg tolerance,
+    -gs tolerance): a zero tolerance never exits, a lower cap projects fewer
+    multipoles, a larger tolerance exits earlier, and the clustering block
+    costs most. The key uses no measured time, so every run walks the same
+    order.
 
     Arguments:
       settings = the list of build_settings, dictionaries {"cap",
@@ -1281,39 +1087,24 @@ def choose_setting(
     example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
     bank="broad",  # the test sample: "focused" or "broad"
 ):
-    """Choose the setting of one test sample by the rule of the module docstring.
+    """Choose the setting of one test sample.
 
-    Keeps the eligible settings (eligible_positions: every setting on the
-    focused sample, those at least as strict as the example's on the
-    broad sample), walks them in the cheapest-first order of
-    selection_order and selects the first whose delta chi2 is below
-    DELTA_CHI2_LIMIT at every point. When none passes, it still selects:
-    on the broad sample the eligible setting with the smallest largest
-    delta chi2 over the points (ties: the smaller median, then the earlier
-    setting of the order), on the focused sample the one with the smallest
-    median (ties: the earlier setting), together with a warning that lists
-    every point at or above the limit for the selected setting. The times
-    are not an argument: the selection must not depend on the load of the
-    machine.
+    Walks the eligible settings (eligible_positions) in selection_order and
+    selects the first with delta chi2 < DELTA_CHI2_LIMIT at every point. When
+    none passes it still selects, with a warning listing the failing points:
+    on the broad sample the smallest largest delta chi2, on the focused sample
+    the smallest median.
 
     Arguments:
       settings = the settings in the declared scan order.
       deltas   = (n_points, n_settings) delta chi2 against the reference.
-      held     = (n_points,) boolean, True for a point drawn with Omega_m,
-                 A_s and the lens biases held at the fiducial; it only
-                 labels the points of the warning.
+      held     = (n_points,) boolean held flags (labels of the warning).
       example  = the Lambda-CDM example's setting, from example_setting.
       bank     = "focused" or "broad".
 
     Returns:
-      dict with
-        "eligible" = list of the eligible positions, in scan order;
-        "order"    = the eligible positions, cheapest first;
-        "passing"  = list of the positions that pass, in scan order (looser
-                     settings included, for the table);
-        "chosen"   = the position of the selected setting;
-        "chosen_note" = the table note of the selected row;
-        "warning"  = list of warning lines, empty when a setting passes.
+      dict with "eligible", "order" (cheapest first), "passing", "chosen",
+      "chosen_note" and "warning" (empty when a setting passes).
 
     Raises:
       ValueError when no setting is at least as strict as the example.

@@ -1,40 +1,16 @@
 """Approximate linear sigma8 from the Eisenstein & Hu (1998) transfer function.
 
-The test-point figures shade where sigma8 leaves the window 0.6 <= sigma8 <= 1
-that the broad draws of the E5 tables apply (CAMB_sigma8_window in
-tests/fisher_reference/joint_points.json). Running CAMB on a grid in every
-panel would take hours, so the figures use this approximation instead.
-
-Definitions:
-  - sigma8 is the root-mean-square linear density contrast at z = 0 inside
-    a sphere of radius R = 8 Mpc/h.
-  - A_s is the amplitude of the primordial curvature power at the pivot
-    k_p = 0.05 1/Mpc, and n_s its spectral index.
-  - T(k) is the transfer function: how much the matter perturbations grow
-    at wavenumber k compared with very large scales. Here it is the
-    no-wiggle fit of Eisenstein & Hu (1998), astro-ph/9709112, Section
-    4.2, which has the baryon suppression but not the acoustic
-    oscillations (they change sigma8 by much less than 1%).
-  - D(a) is the linear growth factor, normalized so that D = a deep in
-    matter domination. It comes from the growth equation of a flat
-    w0waCDM background (Lambda-CDM at w0 = -1, wa = 0).
-
-The variance is the integral over ln k of the dimensionless power
+The test-point figures shade where sigma8 leaves the window
+0.6 <= sigma8 <= 1 of the broad draws; CAMB on a grid in every panel would
+take hours, so they use this approximation. sigma8 is the rms linear
+density contrast at z = 0 in a sphere of 8 Mpc/h, from
 
     Delta^2(k) = (4/25) A_s (k/k_p)^(n_s - 1) (k/H_0)^4 T(k)^2 D(1)^2 / Omega_m^2,
 
-weighted by the square of the Fourier transform of the sphere.
-
-Approximations:
-  - The examples fix one massive neutrino of 0.06 eV. Here the neutrinos
-    count as cold matter inside Omega_m: their small-scale suppression is
-    left out.
-  - The growth equation has no radiation.
-  - SIGMA8_CAMB_RATIO (below) can absorb both in one constant factor,
-    the ratio CAMB / Eisenstein-Hu at the fiducial cosmology.
-
-The transfer function is the one of the emulmps package (emulators/emultrf,
-numerical_linear.eisenstein_hu_transfer), which needs only numpy.
+with T(k) the no-wiggle Eisenstein & Hu (1998) transfer function
+(astro-ph/9709112, Section 4.2; emulmps numerical_linear) and D the growth
+factor of a flat w0waCDM background. Neutrinos count as cold matter and
+the growth has no radiation; SIGMA8_CAMB_RATIO can absorb both.
 """
 
 import os
@@ -77,16 +53,9 @@ SIGMA8_CAMB_RATIO = 0.971
 def growth_today(omegam, w0, wa, steps=600, a_start=1.0e-3):
     """Return the linear growth factor D(a = 1), with D = a in matter domination.
 
-    The growth equation in the variable x = ln a, with ' = d/dx:
-
-        D'' + (2 + dln H/dx) D' - (3/2) Omega_m(a) D = 0,
-
-    for a flat background with matter and w0waCDM dark energy, where
-    H^2/H_0^2 = Omega_m a^-3 + (1 - Omega_m) a^(-3(1 + w0 + wa)) exp(-3 wa (1 - a)).
-
-    The start a_start = 10^-3 is deep in matter domination for every
-    w0, wa of the figures, so D = D' = a there. Classical fourth-order
-    Runge-Kutta on a uniform grid in ln a, every cosmology at once.
+    Solves D'' + (2 + dln H/dx) D' - (3/2) Omega_m(a) D = 0 in x = ln a for a
+    flat w0waCDM background, from D = D' = a at a = 10^-3, with fourth-order
+    Runge-Kutta on a uniform grid, every cosmology at once.
 
     Arguments:
       omegam, w0, wa = arrays of one shape (or scalars).

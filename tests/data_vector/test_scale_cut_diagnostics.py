@@ -1,26 +1,12 @@
 """Unit test: the scale-cut diagnostic functions (cosmo2D_scuts).
 
-These are the notebook-facing derivative diagnostics of
-arXiv:2011.06469, eq. 17: the normalized Fourier derivative
-dlnC_ss/dlnk (how much of the shear spectrum comes from the matter
-power at wavenumber k), its real-space sibling dlnxi_pm/dlnk, and the
-response functions rf_C_ss and rf_xi that accumulate |dln X/dlnk| up
-to a cutoff wavenumber. They are computed by the batch engines of
-cosmo2D_scuts.c (dC_ss_dlnk_tomo_limber_work and the Gauss-Legendre
-node arrays of the RF functions).
-
-The multipoles l <= 20 take a separate low-l branch of rf_C_ss: if k
-underflowed to 0 inside its normalization integrand there, the k > 0
-guard would stop the process with exit(1), which also kills a Jupyter
-kernel running the function. The low multipoles in ELL keep that
-branch under test.
-
-Checks, all in one process on the frozen TATT cosmic-shear fiducial:
-  1. every scalar and array overload returns finite values;
-  2. the scalar overloads agree with the matching array-overload
-     entries (they run the same batch engines);
-  3. the response functions lie in [0, 1] up to quadrature slack and
-     grow with the cutoff wavenumber.
+The notebook diagnostics of arXiv:2011.06469: dlnC_ss/dlnk,
+dlnxi_pm/dlnk and the response functions rf_C_ss and rf_xi, computed by
+the batch engines of cosmo2D_scuts.c. The low multipoles of ELL (l <= 20)
+keep the low-l branch of rf_C_ss under test, where a k underflow would
+call exit(1). On the frozen TATT cosmic-shear fiducial: every overload
+is finite, scalar and array overloads agree, and the response functions
+lie in [0, 1] and grow with the cutoff.
 """
 import os
 from pathlib import Path

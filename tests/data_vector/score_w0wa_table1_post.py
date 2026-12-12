@@ -1,50 +1,25 @@
 """Score the postprocessing setting of Table 1 as one setting.
 
-The postprocessing column of Table 1 (README, section "Summary of
-recommended settings") joins two scans:
-  - the CosmoLike keys come from the selected row of the CosmoLike
-    postprocessing scan, which holds CAMB fixed
-    (w0wa_accuracy/<probe>/cosmolike_postprocessing.json);
-  - kmax_boltzmann and the CAMB keys come from the "high" candidate of
-    the w0wa scan (test_w0wa_accuracy.py, candidates()).
-The setting must be at least as strict as the LCDM postprocessing setting
-in every key, CosmoLike (test_w0wa_accuracy.lcdm_post_floor) and CAMB;
-otherwise the script stops before any evaluation. Neither scan evaluated
-this combination. This script evaluates it at the 25 broad and the 25
-focused w0wa points and scores it with the scan's prediction distance,
+The postprocessing column of Table 1 joins two scans: the CosmoLike keys of
+the selected row of the CosmoLike postprocessing scan and the CAMB keys of
+the "high" candidate of the w0wa scan. It must be at least as strict as the
+LCDM postprocessing setting in every key. This script scores it at the 25
+broad and 25 focused w0wa points with
+delta chi2 = (d - d_finer)^T C^-1 (d - d_finer) against the stored "finer"
+reference (it never recomputes a reference), and times the MCMC setting
+at the broad points for the time ratios (reported only).
 
-    delta chi2 = (d - d_finer)^T C^-1 (d - d_finer),
-
-against the scan's "finer" reference, read from the reference store. An
-entry computed with older sources passes the store's row check first (one
-reference row computed again, reference_store.check_stored_row); a
-missing entry or a failed check stops the script, which never recomputes
-a whole reference. It also
-evaluates the MCMC setting (the ladder's "base") at the broad points, in
-the same run, for the time ratios; the ratios are reported only.
-
-Output: w0wa_accuracy/<probe>/table1_postprocessing.txt, with the setting,
-the point checksums, the reference entries and one row per point.
+Output: w0wa_accuracy/<probe>/table1_postprocessing.txt.
 
 To run (from Cocoa/, start_cocoa.sh sourced, OMP_NUM_THREADS set):
 
     python projects/lsst_y1/tests/data_vector/score_w0wa_table1_post.py --probe shear
     python projects/lsst_y1/tests/data_vector/score_w0wa_table1_post.py --probe 3x2pt
 
-Before any evaluation the script checks the determinism record of the
-probe, the preflight receipt <output>/<probe>/preflight/runtime_preflight.json
-(test_w0wa_accuracy.py --preflight), as the scoring run (--run) does.
-
---dry-run builds the setting, checks the receipt and looks up the
-references; it evaluates nothing and writes nothing.
-
-After rows of the broad bank were replaced, --reuse-rows-from OLD_TABLE
-(the previous prior_25.txt) keeps the rows of the existing record whose
-broad point is unchanged, and every focused row, when the record holds
-the same setting, finer reference and focused points; the setting is
-evaluated only at the new broad rows. The MCMC setting still runs at all
-25 broad rows for the time ratios, which use the recorded times of the
-kept rows.
+The preflight receipt of the probe must match first. --dry-run builds the
+setting, checks the receipt and looks up the references; it writes
+nothing. --reuse-rows-from OLD_TABLE keeps the rows of unchanged broad
+points.
 """
 
 import argparse
@@ -69,12 +44,9 @@ ROW_KEYS = ("integration_accuracy", "integration_accuracy_ss",
 def table1_setting(probe, ladder, output_root):
     """Return the Table 1 postprocessing setting of one probe.
 
-    The setting is the "high" candidate with the ROW_KEYS of the selected
-    row of the CosmoLike postprocessing scan: the four integration keys,
-    the non-Limber cap and both early exits. Every other CosmoLike key of
-    that row (accuracyboost, internal_accuracyboost, lmax) must already
-    equal the one of "high"; kmax_boltzmann is the only key taken from
-    "high" against the row (the scan lowered it to hold CAMB fixed).
+    The "high" candidate with the ROW_KEYS of the selected row of the
+    CosmoLike postprocessing scan; every other CosmoLike key of that row must
+    already equal the one of "high".
 
     Arguments:
       probe = 'shear' or '3x2pt'.

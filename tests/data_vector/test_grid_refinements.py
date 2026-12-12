@@ -1,20 +1,13 @@
 """Check the four grid refinements of the grid checks.
 
-Each refinement is an integer r that multiplies the intervals of one grid
-on top of the global accuracyboost:
-  - pk_z_refinement: the z nodes of the P(k, z) tables (Python);
-  - pk_k_refinement: the k nodes of the same tables (Python);
-  - lensing_efficiency_refinement: the scale-factor grid of the
-    lensing-efficiency tables, Ntable.N_a (C);
-  - fastpt_refinement: the C FAST-PT output k grid (C).
-The checks:
-  1. at r = 1, accuracyboost 1, 2 and 3 give the node counts of the code
-     before the refinements, and at accuracyboost 2 each r multiplies the
-     intervals the boost sets (the boost stays a global knob);
-  2. invalid values stop with a message that names the key; the C setters
-     exit the process, so those calls run in a separate interpreter;
-  3. on the frozen 3x2pt TATT configuration, r = 1, then 8, then 1 (A/B/A)
-     gives two identical vectors bit for bit and a different one between.
+Each refinement r multiplies the intervals of one grid on top of the
+global accuracyboost (pk_z, pk_k, lensing_efficiency, fastpt). The checks:
+  1. node counts at r = 1 for accuracyboost 1, 2, 3, and at accuracyboost 2
+     for each r;
+  2. invalid values stop with a message naming the key (C setters run in
+     a separate interpreter);
+  3. on the frozen 3x2pt TATT configuration r = 1, 8, 1 (A/B/A) gives two
+     identical vectors and a different one between.
 
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 

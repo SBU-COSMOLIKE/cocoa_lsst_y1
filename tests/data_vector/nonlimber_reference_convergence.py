@@ -1,88 +1,20 @@
 """Check the convergence of the non-Limber reference in cap and radial grid.
 
-What is checked. The non-Limber settings scan (nonlimber_settings_scan.py,
-beside this file) scores every setting against a reference: the multipole
-cap lmax_nonlimber = 800 with both early exits off, at the example's own
-nonlimber_accuracyboost. Its record also scores cap 600 against cap 800
-(the "reference stability" lines). When that number is large, the
-reference itself has not converged, and the scan measures errors against
-a moving target. This script asks which of the two reference settings
-still moves:
-  - the cap: below lmax_nonlimber cosmolike computes the galaxy
-    clustering and galaxy-galaxy lensing spectra C_l with the exact
-    non-Limber projection; above it, with the Limber approximation;
-  - the radial grid: the non-Limber projection samples the radial
-    kernels on a log-spaced grid in comoving distance chi with
-    NL_Nchi = 511 m + 1 nodes, m the product accuracyboost x
-    nonlimber_accuracyboost rounded up to a power of two (cosmolike
-    set_nl_nchi). Narrow lens bins need a finer grid.
+The non-Limber settings scan scores every setting against cap 800 with
+both early exits off at the example's nonlimber_accuracyboost. This
+script asks whether that reference still moves in the cap or the radial
+grid: every cell is one cap of CAPS and one boost of BOOSTS, early exits
+off, other settings at the example's MCMC values. The points are the
+N_SELECTED broad points with the largest cap-600-against-cap-800 delta chi2
+in the committed broad settings-scan record. The record reports numbers
+only: no limit is applied.
 
-The grid. Every cell is one cap of CAPS and one nonlimber_accuracyboost of
-BOOSTS, with both early exits off (tolerances 0). Every other setting is
-the example's MCMC setting, read back from the initialized likelihood and
-written in the record. The corner of the grid, the largest cap with the
-largest boost, is the best-converged cell.
+Output: a text record in --output-dir (default
+projects/<project>/chains/nonlimber_reference_convergence/); the
+largest-cap cells go to the reference store. The same file serves every
+project; <project> is the folder of this copy.
 
-The points. The broad points of the N-random-models check
-(tests/nmodels_points_example2.npz, loaded as the settings scan loads
-them), restricted by a fixed rule: the N_SELECTED points with the largest
-cap-600-against-cap-800 delta chi2 in the project's committed broad
-settings-scan record (its per-point "reference stability" line); a tie
-goes to the earlier row of the archive. These are the points where the
-reference moved most, so they are where a lack of convergence shows.
-The rule reads only the record, never a timing.
-
-The scores. At each point, with d the masked theory data vector and C^-1
-the masked inverse covariance of the example's data set (as in the
-settings scan),
-
-    delta chi2 (a, b) = (d_a - d_b)^T C^-1 (d_a - d_b).
-
-The record lists, with the largest value, the median and the value at
-every point:
-  - every cell against the corner;
-  - the steps along each axis: cap 800 -> 1200 -> 1600 at each boost,
-    and boost 4 -> 8 -> 16 at each cap;
-  - the settings-scan reference (cap 800 at the example's own boost)
-    against the corner. When the example's boost is not one of BOOSTS,
-    that cell is evaluated as well.
-The "converged?" lines repeat the last step of each axis. They report
-numbers only: no limit is applied, and the maintainer decides.
-
-How one model serves every cell. CAMB runs once per point, at the
-likelihood's own settings (the full Cobaya evaluation). The script then
-changes the cap, the boost and the tolerances with the compiled setters
-and asks cosmolike for the data vector of the cosmology already loaded.
-Both init_lmax_nonlimber and init_nonlimber_accuracy_boost draw a new
-table nonce (Ntable.random, the number every cosmolike table cache
-compares to decide whether to rebuild), so every cell is computed from
-rebuilt tables. After each point the likelihood's own settings are
-restored, and the data vector must equal the one of the Cobaya evaluation
-bit for bit.
-
-The leftover-state check (A/B/A). At the first point of each process the
-script evaluates the smallest cell, then the corner, then the smallest
-cell again: the two vectors of the smallest cell must be identical bit for
-bit (no cached table keeps the corner's cap or grid), and the corner must
-differ from them (the setters did force a rebuild).
-
-The reference store. The cells at the largest cap, the corner included,
-are the most expensive. They go to the project's reference store
-(shared_test_units.reference_store), one entry per cell, keyed by the
-resolved setting, the selected points and the computation identity; a
-rerun reuses them, and --recompute-references computes them again.
-
-Output: a text record, also printed, in --output-dir (default
-projects/<project>/chains/nonlimber_reference_convergence/). The record
-holds no timing, so a rerun with the same inputs writes the same record;
-the times per cell are printed only.
-
-The same file serves every project that has the settings scan: the
-project, its example, its likelihood, its points and its record are read
-at run time from the project folder that holds this copy.
-
-Run from the Cocoa/ folder with start_cocoa.sh sourced (<project> is the
-folder of this copy, for example roman_real or lsst_y1):
+Run from the Cocoa/ folder with start_cocoa.sh sourced:
 
     OMP_NUM_THREADS=10 python \\
         projects/<project>/tests/data_vector/nonlimber_reference_convergence.py \\
@@ -182,11 +114,8 @@ def read_stability_record(
 ):
     """Read the per-point cap-600-against-cap-800 delta chi2 of the record.
 
-    The values belong to the points of one archive, in archive order. The
-    record names that archive by its SHA-256 digest; a record of another
-    archive would select the wrong rows, so the digests must agree. The
-    "h" after a value marks a held point; it must agree with the archive's
-    held flags, a cheap second check of the row order.
+    The record must name the loaded archive by its SHA-256 digest, and its
+    held-point marks must agree with the archive's held flags.
 
     Arguments:
       path = the broad record (scan.RECORD_FILES["broad"]).

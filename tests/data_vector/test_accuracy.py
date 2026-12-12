@@ -1,84 +1,33 @@
 """Fiducial numerical-accuracy checks A0–A6 and 50-point check AX99.
 
-For a frozen cosmology, nuisance point and survey precision P, compare
-two predictions using delta chi2 = (v_pushed - v_ordinary).T @ P @
-(v_pushed - v_ordinary). Each worker runs the same physical model in a
-separate process. It captures the theory vector at full precision, including
-the NLA or TATT prescription used by that check. The frozen observed-data
-score is used only to verify that the captured vector reproduces the worker's
-likelihood. It does not enter the prediction distance.
+Each check compares two predictions of the same frozen point with
+delta chi2 = (v_pushed - v_ordinary)^T P (v_pushed - v_ordinary), each in
+its own worker process. A0 raises one entry of ACCURACY_KNOBS at a time;
+A1-A6 evaluate shear, 2x2pt and 3x2pt with NLA and TATT; AX99 is the
+50-point N-random-models check. The native integration check compares
+quadrature settings with level 7 at the focused points (MCMC setting) and
+the broad points (postprocessing setting). References come from the
+reference store when their key matches (--recompute-references computes
+them again). Rules and results: tests/data_vector/README.md.
 
-A0 changes one entry of ACCURACY_KNOBS at a time for the 3x2pt NLA
-configuration. A1/A2 evaluate cosmic shear, A3/A4 evaluate 2x2pt and A5/A6
-evaluate 3x2pt. In each pair the first uses NLA and the second uses TATT.
-These checks report their fiducial prediction distances. The numerical
-settings are defined by HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_ARGS.
-
-AX99 compares ordinary predictions with the saved pushed calculation on its
-historical bank of 50 named points. It reports distances throughout that bank.
-The native integration check compares level seven with a set of local
-and global quadrature settings at the 25 broad points of the 3x2pt Fisher
-folder; these broad-prior results select the postprocessing setting.
-
-The ordinary accuracy check uses 25 complete Fisher-focused draws per probe,
-in LCDM like the broad half: the frozen example evaluated at points drawn
-from its conditional LCDM Fisher (w0 = -1, wa = 0 fixed; the tables
-fisher_reference/lcdm_forecast/focused_native_<probe>.npz).
-The same draws select the MCMC native setting (the integration_accuracy
-level and probe multipliers the class yamls ship): the first candidate,
-in node-count order, with delta chi2 < 0.2 at every focused point. From
-the Cocoa directory, per probe P (shear or 3x2pt):
+From the Cocoa/ folder (start_cocoa.sh sourced), per probe P:
 
     python projects/lsst_y1/tests/data_vector/test_accuracy.py \\
         --select-focused-native --probe P --output NEW_FOLDER
     python projects/lsst_y1/tests/data_vector/test_accuracy.py \\
         --apply-focused-native NEW_FOLDER --probe P [--change-log FILE] \\
         [--write-yamls]
+    python projects/lsst_y1/tests/data_vector/test_accuracy.py \\
+        --check-reference-store [--dry-run]
 
-The second command reports the yaml lines the selection changes in the
-class yamls and in every example or benchmark yaml that pins the keys
-(lines that start with "RECOMMENDED"; nothing is written). With
---write-yamls it writes them and publishes the records into
-tests/data_vector/figures/.
-
-The level-7 references of the focused selection (and of the pytest check
-test_focused_native_accuracy), and the finer reference of the native scan
-(--native-mpi), come from the project's reference store,
-tests/data_vector/references/ (shared_test_units.reference_store), when an
-entry with the same key exists; otherwise they are computed and written
-into it. --recompute-references (with --select-focused-native or
---native-mpi) computes them again. --check-reference-store recomputes the
-first row of one stored reference and compares it with the store
-(--dry-run: checks the stored files only, no model).
-
-Test the cost of a refinement separately with the timing thread count
-(five OpenMP threads, or every core of a machine with fewer than five;
-shared_test_units.common.TIMING_OMP_THREADS) and single-threaded BLAS,
-from the Cocoa directory:
+The cost search (timing thread count, single-threaded BLAS):
 
     OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
         python -m pytest -s \\
         projects/lsst_y1/tests/data_vector/test_accuracy.py -k native_cost_search
 
-The cost search uses the LCDM points of the native check: the 25 focused
-rows of the probe (u.NATIVE_FOCUSED) and the 25 broad points, scored
-against the reference of Table 2 (NATIVE_EXTENDED_REFERENCE); it writes
-cost_shear.txt and cost_3x2pt.txt. If level zero and unit local factors
-cover both groups, it stops.
-Otherwise it measures the relevant shear, galaxy–shear and clustering
-factors separately, then tries combined local factors and a global
-refinement as needed. Each stage ranks passing choices by their measured
-mean native time on ten changing points. The focused rows set the ordinary
-accuracy requirement. Results for the broader prior are saved separately
-under chains/native_integration.
-
-A high-accuracy evaluation takes minutes, not seconds: the whole file
-is far slower than the rest of the suite. To run only this file (from
-the Cocoa/ folder, cocoa environment active, start_cocoa.sh sourced):
-
-    python -m pytest ./projects/lsst_y1/tests/data_vector/test_accuracy.py
-
-and to run the rest of the suite without it:
+The file is far slower than the rest of the suite. To run the rest
+without it:
 
     python -m pytest ./projects/lsst_y1/tests --ignore \\
         ./projects/lsst_y1/tests/data_vector/test_accuracy.py
@@ -180,24 +129,11 @@ TestAccuracyAdvisory = u.accuracy_suite(
 class TestAccuracyBoundaries(unittest.TestCase):
     """Check the accepted range of integration_accuracy, with no cosmology.
 
-    integration_accuracy is an accuracy level, not a node count. Every
-    quadrature of the shared core reads its magnitude |level| and picks
-    a fixed number of Gauss-Legendre nodes from a table; level 0 already
-    uses a nonzero number of nodes. Negative levels are accepted because
-    the emulated-vector route of the likelihood (use_emulator = 1) asks
-    for level -1, which therefore behaves as level 1.
-
-    Most node tables stop growing at level 7 (8192 nodes). The rule of
-    the cross-bin galaxy-clustering pairs grows more slowly, 128 + 64
-    |level| nodes per panel, and reaches the same 8192-node cap at level
-    126. init_accuracy_boost (cosmolike_core, generic_interface.cpp)
-    therefore accepts [-126, 126] and exits the process outside it.
-
-    Each trial imports the compiled project library in a separate
-    process, so a refused level ends that process and not pytest.
-    A failure means that guard changed: an accepted level exits, or
-    +-127 is accepted or exits without the "must be in [-126, 126]"
-    message.
+    init_accuracy_boost accepts levels in [-126, 126] (the cross-bin
+    clustering rule reaches the 8192-node cap at 126; the emulated-vector
+    route asks for -1) and exits the process outside it. Each trial imports
+    the compiled library in its own process, so a refused level ends that
+    process and not pytest.
     """
 
     def test_integration_levels(self):
@@ -432,16 +368,10 @@ def install_native(
 ):
     """Install a native scan's records and compare its postprocessing choice.
 
-    Steps:
-      1. read the published selection (the gray band of Figure 2);
-      2. copy the six per-likelihood tables, the selection table and
-         the figure (png, pdf) from directory into published;
-      3. compare the new selected setting with the one of step 1.
-
-    The selected setting is a postprocessing setting, not a yaml default:
-    the installed selection table is its record (the cost diagnostic
-    reads it with --native-selection; the README conclusion of "The
-    17-setting scan" quotes it).
+    Copies the per-likelihood tables, the selection table and the figure
+    from directory into published, then compares the new selected setting
+    with the published one. The installed selection table is the record of
+    the postprocessing setting (not a yaml default).
 
     Returns:
       0. A changed setting is printed on a line that starts with
@@ -547,26 +477,18 @@ def check_reference_store(
 ):
     """Recompute the first row of one stored reference and compare it with the store.
 
-    A reused reference must give the numbers a new computation gives.
-    This check reads the stored level-7 reference of AGREEMENT_FAMILY on
-    its focused points (when the store holds one with today's key),
-    evaluates its first point again in this process, and prints
-
-        delta chi2 = (v_new - v_stored)^T C^-1 (v_new - v_stored)
-
-    for that row. Before that, and alone with dry_run, every manifest
-    entry is checked against its file without any model
-    (reference_store.verify_store); an entry that would not be reused
-    (a Git LFS pointer, other numbers) is listed, not counted as a
-    failure: the run computes it again.
+    First every manifest entry is checked against its file (alone with
+    dry_run). Then the first point of the stored level-7 reference of
+    AGREEMENT_FAMILY is evaluated again and
+    delta chi2 = (v_new - v_stored)^T C^-1 (v_new - v_stored) is printed.
 
     Arguments:
       dry_run = True checks the stored files only.
 
     Returns:
       0 when the row agrees to delta chi2 < AGREEMENT_LIMIT, when the
-      store holds no entry with today's key (nothing to compare), or with
-      dry_run; 1 when the row differs by more.
+      store holds no entry with today's key, or with dry_run; 1 when the
+      row differs by more.
 
     Raises:
       ValueError when the manifest cannot be read or the stored entry
@@ -650,22 +572,15 @@ def select_focused_native(
 ):
     """Select the MCMC native setting of one probe on its 25 focused points.
 
-    The points and the model are LCDM (_native_focused_table): the frozen
-    example at 25 draws of its conditional LCDM Fisher. Every control
-    other than the native keys is the MCMC example's. The NLA and TATT
-    families of the probe walk the candidates of
-    projection_suites.NATIVE_EXTENDED_CANDIDATES in node-count order and
-    stop at the first one with delta chi2 < 0.2 at every focused point,
-    against level 7 with multipliers 2 and against the finer reference
-    (multipliers 4) (projection_suites.select_focused_native_setting).
-    Both references come from the project's reference store when their
-    key matches, and are written into it otherwise
-    (recompute_references=True computes them again).
+    The NLA and TATT families walk the native candidates in node-count order
+    and stop at the first with delta chi2 < 0.2 at every focused point against
+    the reference and the finer reference
+    (projection_suites.select_focused_native_setting). References come from
+    the reference store when their key matches.
 
     Returns:
       0. The records go to output (focused_native_selection_<probe>.txt,
-      focused_<family>.txt); apply_focused_native reports the selection
-      (or, with write=True, writes it into the yamls).
+      focused_<family>.txt).
 
     Raises:
       RuntimeError when the reference is unstable or no candidate passes.
@@ -703,22 +618,11 @@ def apply_focused_native(
 ):
     """Make a focused native selection the MCMC default and publish its records.
 
-    With write=False (the default) steps 2 and 3 only report: the yaml
-    lines are printed as recommendations and logged, and nothing is
-    written. With yamls (a test run), step 2 writes the working copies of
-    the run instead (apply_selected_settings.apply_working) and step 3 is
-    left out: the records stay in the run folder.
-
-    Steps:
-      1. read the selected setting of directory/focused_native_selection_
-         <probe>.txt;
-      2. write it into the class yamls of FOCUSED_NATIVE_DEFAULTS[probe]
-         and into every example or benchmark yaml that pins one of the
-         keys for those classes (apply_selected_settings.apply_defaults;
-         the w0wa examples and the snapshots of PINNED_EXCLUDED keep
-         their values);
-      3. copy the selection record and the per-family records into
-         figures (the README links figures/focused_<family>.txt).
+    The selected setting goes into the class yamls of
+    FOCUSED_NATIVE_DEFAULTS[probe] and every pinning yaml (apply_defaults),
+    and the records are copied into figures. With write=False it only
+    reports; with yamls (a test run) it writes the working copies and
+    publishes nothing.
 
     Returns:
       0. A changed default is printed on a line that starts with
@@ -890,17 +794,12 @@ def cost_point_seed(
 ):
     """Return the seed of the cost-diagnostic point that a rule selects.
 
-    The record is the broad score record of the N-random-models check
-    (EXAMPLES["example2"]["nmodels_broad_scores"]; in a test run the
-    run's copy, which stage 4 of run_end_to_end.sh writes at today's
-    defaults). Its row i is the broad point of seed seeds[i] of the
-    broad point table, and its third column is the delta chi2 of the
-    MCMC settings. The diagnosis reads the same row as its expected
-    ordinary distance.
+    The record is the broad score record of the N-random-models check; its
+    row i belongs to the broad point of seed seeds[i], and its third column
+    is the delta chi2 of the MCMC settings.
 
     Arguments:
-      rule = "largest": the row with the largest delta chi2 (on a tie,
-             the first row; numpy.argmax returns the first maximum).
+      rule = "largest": the row with the largest delta chi2 (first on a tie).
 
     Returns:
       (seed, row, delta chi2, record path relative to tests/).

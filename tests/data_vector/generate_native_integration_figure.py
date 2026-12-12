@@ -1,30 +1,17 @@
 """Redraw the native integration figure from a saved selection table.
 
-The native integration check (test_accuracy.py,
-TestNativeIntegrationAccuracy) writes native_integration_selection.txt:
-one row per candidate quadrature setting with the largest delta chi2 of
-each likelihood against the level-7 reference, the CosmoLike time per
-evaluation and the selection flags. This script draws
-native_integration_candidates.png and .pdf from that table alone, with
-plot_native_integration of test_accuracy.py; no likelihood is evaluated.
+It draws native_integration_candidates.png and .pdf from the table
+native_integration_selection.txt (written by test_accuracy.py) alone; no
+likelihood is evaluated. The figure and a copy of the table go to --output
+(default projects/lsst_y1/chains/generate_native_integration_figure/).
 
-The figure goes to --output (default
-projects/lsst_y1/chains/generate_native_integration_figure/, which git
-does not track), with a copy of the table it was drawn from. To run (from
-the Cocoa/ folder, cocoa environment active, start_cocoa.sh sourced),
-with the published table in tests/data_vector/figures:
-
-    python ./projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py
-
-or with the table of a fresh test run:
+Run from the Cocoa/ folder with start_cocoa.sh sourced:
 
     python ./projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py \\
-        ./projects/lsst_y1/chains/native_integration
+        [TABLE_DIR] [--output ./projects/lsst_y1/tests/data_vector/figures]
 
-To redraw the published figure, name its folder:
-
-    python ./projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py \\
-        --output ./projects/lsst_y1/tests/data_vector/figures
+TABLE_DIR defaults to tests/data_vector/figures (the published table);
+--output with that folder redraws the published figure.
 """
 
 import argparse

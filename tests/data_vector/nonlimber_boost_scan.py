@@ -1,56 +1,20 @@
 """Scan nonlimber_accuracyboost on the N-random-models points.
 
-What is scanned. The non-Limber galaxy clustering and galaxy-galaxy
-lensing spectra sample their radial kernels on a log-spaced grid in
-comoving distance chi. The likelihood key nonlimber_accuracyboost sets the
-density of that grid: cosmolike uses NL_Nchi = 511 m + 1 nodes, with m the
-product accuracyboost x nonlimber_accuracyboost rounded up to a power of
-two (512 nodes at m = 1). The FFTLog zero padding grows with the grid, so
-the padded band keeps its length in ln chi. The key changes nothing else:
-the early-exit tolerances read only accuracyboost, and this script reads
-them back at every value to show it.
+nonlimber_accuracyboost sets the density of the radial chi grid of the
+non-Limber spectra (NL_Nchi = 511 m + 1 nodes). The candidates 1, 2 and 4
+and the reference 8 (finer reference 16) differ only in that key, at the
+example's MCMC settings, and are scored with
+delta chi2 = (d - d_ref)^T C^-1 (d - d_ref). --bank focused (25 focused
+N-models points) chooses the MCMC setting: the first candidate with
+delta chi2 < 0.2 at every point. --bank broad (50 broad points) chooses
+the postprocessing setting: the first at least as large that passes every
+point. Times are reported, never used to select.
 
-The comparison. Every row runs at the example's MCMC settings (read back
-from the initialized likelihood and printed in the record): the
-candidates 1, 2 and 4 and the reference 8 differ only in
-nonlimber_accuracyboost. The finer reference, 16, is scored against the
-reference as well; its row reports the error of the reference itself,
-with no limit. The score at each point is
-
-    delta chi2 = (d - d_ref)^T C^-1 (d - d_ref),
-
-with d the masked theory data vector and C^-1 the masked inverse
-covariance of the example's data set, as in nonlimber_settings_scan.py,
-whose loaders, model and vector reader this script reuses.
-
-The points. --bank focused: the 25 focused N-models points (they choose
-the MCMC setting); --bank broad: the 50 broad points, 25 drawn and 25 held
-(they choose the postprocessing setting). The configuration is example2
-(3x2pt, NLA, real space, Lambda-CDM) as the N-random-models check runs it.
-
-The selection, in the fixed order 1, 2, 4; it never reads a timing:
-  - MCMC setting: the first candidate with delta chi2 < 0.2 at every
-    focused point;
-  - postprocessing setting: the first candidate at least as large as the
-    MCMC setting with delta chi2 < 0.2 at every broad point. The MCMC
-    setting is read from the focused record in --output-dir; without it
-    the example's own value is the lower bound, and the record says so.
-When no candidate passes, nothing is selected and the record says so. The
-scan never edits a yaml. --apply-selection RECORD --yamls DIR (no model)
-writes the MCMC setting of a focused record into the working copies DIR
-of a test run of run_end_to_end.sh, as nonlimber_settings_scan.py
---apply-selection does for the cap and the early exits.
-
-The leftover-state check. The boost setter redraws cosmolike's table
-nonce (Ntable.random), so every cached table rebuilds. At the first point
-of each process the script evaluates boost 1, then 8, then 1 again (A/B/A):
-the two boost-1 vectors must be identical bit for bit, and the boost-8
-vector must differ from them. After every point the likelihood's own boost
-is restored and must give back the vector of the Cobaya evaluation.
-
-The reference vectors (8 and 16) go to the project's reference store
-(shared_test_units.reference_store), one entry per value and sample, so a
-rerun reuses them; --recompute-references computes them again.
+Outputs: the records in --output-dir and the references 8 and 16 in the
+reference store (--recompute-references computes them again).
+--apply-selection RECORD --yamls DIR writes the MCMC setting into the
+working copies of a test run. Rules and results: the radial grid density
+section of tests/data_vector/README.md.
 
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 
@@ -260,11 +224,9 @@ def apply_selection(
 ):
     """Write the MCMC setting of a focused record into the working copies.
 
-    The likelihoods are those of the non-Limber settings scan
-    (nonlimber_settings_scan.NONLIMBER_DEFAULTS, the classes with
-    non-Limber spectra); apply_selected_settings.apply_working writes
-    nonlimber_accuracyboost into every block of the working copies that
-    states it, so a later step of the run computes with the choice.
+    apply_selected_settings.apply_working writes nonlimber_accuracyboost into
+    every block of the classes with non-Limber spectra
+    (nonlimber_settings_scan.NONLIMBER_DEFAULTS).
 
     Arguments:
       source = the focused record (nonlimber_boost_scan_focused.txt).

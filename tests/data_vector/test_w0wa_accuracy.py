@@ -1,128 +1,39 @@
 """Select the numerical settings of the lsst_y1 w0wa MCMC examples by golden rule 1.
 
-What the script decides. The w0wa examples (mcmc/EXAMPLE_MCMC3.yaml for
-cosmic shear, mcmc/EXAMPLE_MCMC4.yaml for 3x2pt) compute the theory with
-CAMB and CosmoLike. The script computes with their baseline copies
-(tests/baseline_yamls/mcmc/), which a user's edit of an example does not
-change; it never writes a baseline copy. Both codes have accuracy
-controls: stricter values give
-a more accurate data vector and cost more time. The script chooses the
-values the MCMC examples ship, and the values a postprocessing run (the
-chains evaluated again, for example with Cobaya's post) should use.
+The w0wa examples (mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)
+are computed from their baseline copies (tests/baseline_yamls/mcmc/). A
+fixed candidate ladder (candidates()) runs from the LCDM example setting to
+"high"; "high" and "finer" are the references. Each candidate is scored at
+25 focused and 25 broad points with
+delta chi2 = (d - d_ref)^T C^-1 (d - d_ref).
+  - MCMC setting: the base (the first candidate below LIMIT at every
+    focused point), or a later passing candidate with small cost (from
+    timing.json) and large gain (GAIN_LIMIT).
+  - Postprocessing setting: the first candidate from the MCMC one on that
+    passes every broad point (postprocessing() has the fallback).
+Timings come from timing.json only, so a rerun selects the same settings.
+Rules and results: the w0waCDM sections of tests/data_vector/README.md.
 
-Terms.
-  - Focused points: 25 parameter points drawn inside the joint 95% region
-    of the Fisher forecast of the example, where the chains spend their
-    time (focused_25_joint.txt in the Fisher reference folder).
-  - Broad points: 25 parameter points drawn from the MCMC prior, far from
-    the fiducial cosmology included (prior_25.txt in the same folder).
-  - Candidate ladder: a fixed order of numerical settings, each stricter
-    than the one before it (candidates()). The first candidate is the
-    setting of the LCDM examples. The last candidate ("high") and one
-    stricter setting after it ("finer") are the references.
-  - Prediction distance: at one point, with d the data vector of a
-    candidate and d_ref the data vector of the reference,
+Stages, from Cocoa/ after `source start_cocoa.sh`:
+  --preflight     determinism checks of every candidate (MPI allowed)
+  --retime        CosmoLike and CAMB times at the timing thread count
+  --run           distances and selection (MPI; needs matching receipts)
+  --check-receipts  print "match" or "repeat" per receipt (no model)
+Other modes: --dry-run, --points, --plot, --validate-production,
+--apply-selection [--write-yamls], --replay, --cosmolike-postprocessing
+[--reselect]. References come from the reference store when their key
+matches (--recompute-references computes them again). Records go to
+w0wa_accuracy/<probe>/ (--output), evaluation files to
+chains/w0wa_accuracy/<probe>/ (--work).
 
-        delta chi2 = (d - d_ref)^T C^-1 (d - d_ref),
-
-    where C^-1 is the inverse of the full covariance of the data points
-    the scale cuts retain, so the correlations between data points count.
-    It is the chi2 that a model computed with the candidate scores against
-    data computed with the reference.
-  - Base: the first candidate of the ladder whose delta chi2 is below
-    LIMIT at every focused point.
-
-The selection rule (golden rule 1).
-  1. The MCMC setting is the base, unless a later candidate passes at
-     every focused point too and has both properties below:
-       - small cost: its added time over the base is under 10% of the
-         base time or under 0.01 s per evaluation, for CosmoLike and for
-         CAMB each, from the recorded times in timing.json;
-       - large gain: the base median delta chi2 minus its own median, over
-         the focused or over the broad points (the larger of the two), is
-         at least GAIN_LIMIT.
-     When several candidates qualify, the last in ladder order is chosen.
-  2. The postprocessing setting is the first candidate, from the selected
-     one toward stricter ones, whose delta chi2 is below LIMIT at every
-     broad point. When no candidate passes, it is the candidate with the
-     smallest largest broad delta chi2 (ties: the smaller median, then the
-     earlier candidate), and a warning lists the broad points still at or
-     above LIMIT.
-Step 1 reads the recorded times of timing.json, never a measurement made
-during --run, so a rerun selects the same settings.
-
-Stages, each from Cocoa/ after `source start_cocoa.sh`. --preflight and
---run accept any OMP_NUM_THREADS; --retime requires the timing count (five,
-or every core of a machine with fewer; shared_test_units.common
-TIMING_OMP_THREADS) and records it in timing.json:
-
-  1. --preflight: determinism checks of every candidate (MPI allowed).
-  2. --retime: CosmoLike and CAMB times, in one process (timing.json).
-  3. --run: focused and broad prediction distances and the selection
-     (MPI allowed; results.json and reference_stability.txt).
---run requires the preflight receipt and timing.json of the same
-computation identity (computation_identity: the compiled code, the
-likelihood, the data and the candidate ladder), and timing.json measured
-at the timing count. It
-reads them whether or not they are committed and prints a warning for a
-file that differs from the last commit; commit the reviewed records.
---check-receipts (no model) prints, per receipt, "match" or "repeat" with
-the reason: run_end_to_end.sh repeats --preflight and --retime only when
-it reads "repeat".
-
-The references of --run (high and finer at the focused points, finer at
-the broad points, which also serves the postprocessing choice) come from
-the project's reference store, tests/data_vector/references/
-(shared_test_units.reference_store), when an entry with the same key
-exists: the same likelihood, the same full setting, the same points and
-the same computation identity (the source files of the computation and
-the prior and physics hash; not the candidate ladder and not the thread
-count). Otherwise --run computes them and writes the entries.
---recompute-references computes every reference again. results.json
-lists each entry it used ('reference_store') and whether it was reused.
-
-MPI launch (N ranks with T threads each; mpi4py aborts every rank when one
-fails). macOS:
+MPI launch (N ranks with T threads each). macOS:
   OMP_NUM_THREADS=T mpirun -n N --bind-to none python -m mpi4py \
       projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe P --run --mpi
-Linux (each rank and its worker processes keep their own T cores):
+Linux:
   OMP_NUM_THREADS=T "${CONDA_PREFIX}"/bin/mpirun -n N --oversubscribe \
       --mca pml ob1 --mca btl vader,tcp,self \
       --bind-to core:overload-allowed --map-by numa:pe=T python -m mpi4py \
       projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe P --run --mpi
-
-Other modes: --dry-run prints the configuration and the ladder and
-evaluates nothing; --points rebuilds the point banks from a certified Fisher
-reference (--fisher-input); --plot draws the LCDM and w0wa 3x2pt records
-(the records on disk; a record that differs from the last commit gets a
-warning);
---validate-production checks that the baseline copy of the w0wa example
-(--yaml PATH for another file, such as the user's example
-mcmc/EXAMPLE_MCMC<n>.yaml) still holds the committed selection;
---apply-selection reports the selected controls of
-the record of --output (for example a new --run) that differ from the
-example yaml (lines that start with "RECOMMENDED"; --change-log FILE logs
-them), and with --write-yamls writes them into the example yaml (--yaml
-PATH for another file), since the selection is the new MCMC default;
---replay rebuilds the
-focused and broad banks from the certified reference and checks them
-against the committed banks (no model);
---cosmolike-postprocessing runs the CosmoLike postprocessing scan at the
-broad points (cosmolike_post_settings; MPI allowed; it writes
-cosmolike_postprocessing.txt and .json and never a yaml); a row of that scan
-is eligible only when it is at least as strict as the LCDM postprocessing
-setting in every key (lcdm_post_floor); with --reselect it evaluates nothing
-and picks the row again from the distances of its stored record with the
-current rules. The records go to
-w0wa_accuracy/<probe>/ (--output); the evaluation files of --preflight,
---retime and --run go to chains/w0wa_accuracy/<probe>/ (--work).
-
-Model inputs: --pairs "x1:y1,x2:y2" names the parameter planes of the
-record contours and of --plot (shared_test_units.figures.resolve_pairs;
-default omegam:As_1e9,w:wa, keeping the planes the points carry);
---lcdm-example replaces the LCDM example (the baseline copy of
-EXAMPLE_MCMC1/2) whose fixed
-values define the LCDM timing rows and whose controls start the ladder.
 """
 import argparse
 from copy import deepcopy
@@ -412,22 +323,10 @@ def lcdm_start_controls(probe, path=None):
 def candidates(info, like, probe, lcdm_path=None):
     """Build the candidate ladder and the finer reference setting.
 
-    Each candidate is a pair of dicts: the likelihood options and the CAMB
-    extra_args. The ladder starts at the LCDM example setting and raises
-    the controls cumulatively, so every candidate is at least as strict as
-    the one before it:
-      base            the LCDM example's controls (lcdm_start_controls),
-                      LCDM_CAMB, lmax by probe;
-      zero_early_exit (3x2pt only) non-Limber early exit off;
-      cap400          (3x2pt only) non-Limber multipole cap 400;
-      camb2           CAMB AccuracyBoost 2, k_per_logint 50, kmax 50;
-      high            CosmoLike boosts, integration level, lmax, kmax raised.
-    No candidate raises kmax_boltzmann alone: Cobaya's CAMB computes P(k)
-    up to the larger of kmax_boltzmann x accuracyboost (5 in base) and the
-    CAMB extra_args kmax (10 in base), so a raise to 10 changes nothing.
-    "high" is the last candidate and the stability reference. "finer"
-    raises kmax, the per-probe integration accuracy and CAMB once more; every
-    candidate is scored against it.
+    The ladder raises the controls cumulatively: base (the LCDM example's
+    controls), zero_early_exit and cap400 (3x2pt only), camb2, high. "high" is
+    the stability reference; "finer" raises kmax, the per-probe integration
+    accuracy and CAMB once more, and every candidate is scored against it.
 
     Arguments:
       info = Cobaya input from configuration().
@@ -949,14 +848,10 @@ def computation_identity(record):
 def worker(request, output):
     """Evaluate one setting at a list of points in this process and save it.
 
-    Runs in a fresh process started by evaluate(), so every setting starts
-    with empty CosmoLike and CAMB caches. Builds the Cobaya model with the
-    setting, runs one warm-up evaluation (first-time allocations stay out of
-    the timings), and checks the OpenMP thread count, the mask and the
-    precision matrix, and that the likelihood and CAMB really run with the
-    requested controls (readback). Then evaluates every row with
-    cached=False and records the data vector and the pair (CosmoLike
-    seconds, CAMB seconds) from Cobaya's timers.
+    Runs in a fresh process started by evaluate(), so caches start empty.
+    After one warm-up evaluation it checks the thread count, mask, precision
+    and the controls read back from the likelihood and CAMB, then evaluates
+    every row with cached=False.
 
     Arguments:
       request = {'probe', 'setting', 'rows', 'warmup'} read from the JSON
@@ -1235,21 +1130,16 @@ def reused_reference(probe, like, label, setting, rows, old_rows, store, work,
                      mpi_comm=None, root=True):
     """Return a broad reference from the rows an older bank shares, plus the new rows.
 
-    After rows of a broad bank were replaced (--reuse-rows-from OLD_TABLE),
-    the store entry of the old bank still holds the reference vector of
-    every kept row. The new rows are evaluated first, split over the MPI
-    ranks; they give the precision. reference_store.reuse_rows then returns
-    the kept rows, after the row check of an entry computed with older
-    sources (one old row evaluated again). When the old bank has no usable
-    entry, the kept rows are evaluated too. reference_result saves the
-    merged result under the key of the new bank.
+    With --reuse-rows-from the new rows are evaluated first (they give the
+    precision); reference_store.reuse_rows returns the kept rows of the old
+    entry, or they are evaluated when the old bank has no usable entry.
 
     Arguments:
       probe, like = as in stored_references.
       label = the reference label ('broad_finer', 'post_reference', ...).
       setting = the reference setting.
       rows = the broad points of this run.
-      old_rows = the broad points of the old bank (reference_store.read_point_table).
+      old_rows = the broad points of the old bank.
       store = the store context.
       work = folder of the evaluation files.
       mpi_comm, root = as in evaluate_all.
@@ -1748,30 +1638,25 @@ def postprocessing(probe, ladder, selected, points, broad_reference, broad_score
                    broad_costs, out, mpi_comm=None):
     """Choose the postprocessing setting: the first in ladder order below LIMIT.
 
+    The walk starts at the MCMC setting, evaluates missing candidates as many
+    at once as there are MPI ranks, and stops at the first that passes every
+    broad row. The choice reads distances only, never run times.
+
     Arguments:
       probe = 'shear' or '3x2pt'.
       ladder = (name, setting) pairs, cheapest first (candidates()).
-      selected = the MCMC setting chosen by select(); the walk starts there,
-                 so the postprocessing setting is never looser than it.
+      selected = the MCMC setting chosen by select().
       points = the focused and broad rows (bank()).
       broad_reference = the finer setting evaluated on the broad rows.
-      broad_scores = broad prediction distances already measured, by name;
-                     filled in place for every candidate this walk evaluates.
+      broad_scores = broad distances by name, filled in place.
       broad_costs = the matching measured seconds, filled in place.
       out = folder of the evaluation files.
       mpi_comm = MPI communicator, or None for serial execution.
 
     Returns:
-      (name, warning). name is the first ladder candidate whose broad
-      distance is below LIMIT at every broad row. When none is, name is the
-      candidate with the smallest largest broad distance (ties: the smaller
-      median, then the earlier candidate) and warning lists the rows still
-      at or above LIMIT; otherwise warning is empty. Postprocessing must
-      bring down the largest error, whatever it costs.
-
-    The walk evaluates missing candidates in ladder order, as many at once
-    as there are MPI ranks, and stops at the first that passes. The choice
-    depends only on the distances, never on run times.
+      (name, warning). When no candidate passes, name has the smallest
+      largest broad distance (ties: smaller median, then earlier) and
+      warning lists the rows still at or above LIMIT.
     """
     import numpy as np
     size = 1 if mpi_comm is None else mpi_comm.Get_size()
@@ -2104,32 +1989,13 @@ def lcdm_floor_problems(likelihood, floor):
 def cosmolike_post_settings(info, like, probe, finer):
     """Build the settings of the CosmoLike postprocessing scan.
 
-    The scan repeats the native integration study of test_accuracy.py at
-    the broad w0wa points. Every setting starts from the MCMC setting of
-    the w0wa example (its resolved likelihood block and CAMB extra_args),
-    and CAMB computes the same thing in every row and in both references
-    (post_rung keeps kmax_boltzmann x accuracyboost).
-      - Grid rows: the 20 settings of the native scan
-        (NATIVE_EXTENDED_CANDIDATES). Each changes only the integration
-        level and the ss, gs and gg multipliers of the MCMC setting.
-      - Rungs, after the grid rows in this fixed order: accuracyboost 2,
-        accuracyboost of finer (3), internal_accuracyboost of finer (2),
-        lmax of finer (200000), then the three of finer together ("all
-        three"). Each rung keeps the MCMC integration setting.
-      - Combined rows: "all three" with each of the 20 grid settings, so a
-        tail that needs both a raised control and more integration nodes
-        is found.
-      - 3x2pt only, non-Limber rows: the non-Limber cap c of
-        POST_NONLIMBER_CAPS with both early exits off, alone on the MCMC
-        setting, then "all three" + that cap with each grid setting. A
-        cap below the MCMC cap is left out.
-    The rows above keep the MCMC non-Limber cap and early exits.
-      - Reference: every CosmoLike control of NATIVE_NUMERICAL at its
-        value in finer (boosts, lmax), the integration setting
-        NATIVE_REFERENCE and, for 3x2pt, the largest cap of
-        POST_NONLIMBER_CAPS with both early exits off.
-      - Finer reference: the reference with NATIVE_FINER, for the
-        stability report only.
+    Every setting starts from the MCMC setting of the w0wa example, with CAMB
+    the same in every row: the 20 grid rows of the native scan, the rungs
+    (accuracyboost 2, the boosts and lmax of finer, then "all three"),
+    "all three" with each grid row, and for 3x2pt the non-Limber caps of
+    POST_NONLIMBER_CAPS alone and combined. The reference raises every
+    CosmoLike control to finer with NATIVE_REFERENCE; the finer reference uses
+    NATIVE_FINER (stability report only).
 
     Arguments:
       info = Cobaya input from configuration().
@@ -2138,17 +2004,9 @@ def cosmolike_post_settings(info, like, probe, finer):
       finer = the finer setting of the w0wa ladder (candidates()).
 
     Returns:
-      {'keys': the four integration keys, 'grid': list of (level, m_ss,
-       m_gs, m_gg) in the native row order, 'candidates': one setting per
-       grid row, 'rungs': list of (label, setting) in the rung order,
-       'three': {key: value} of "all three", 'combined': list of (label,
-       setting), one per grid row in the native row order, 'caps': the
-       non-Limber caps of the scan (empty for shear), 'nonlimber': list
-       of (label, setting), one per cap, 'nonlimber_combined': list of
-       (label, setting), the grid rows of each cap in turn, 'mcmc',
-       'reference', 'finer_reference': settings {'likelihood': dict,
-       'camb': dict}, 'floor': the MCMC integration controls, level as
-       absolute value}.
+      dict with 'keys', 'grid', 'candidates', 'rungs', 'three', 'combined',
+      'caps', 'nonlimber', 'nonlimber_combined', 'mcmc', 'reference',
+      'finer_reference' and 'floor' (the MCMC integration controls).
     """
     suites = native_helpers()
     keys = suites.NATIVE_KEYS
@@ -2252,44 +2110,22 @@ def cosmolike_post_settings(info, like, probe, finer):
 def cosmolike_post_choice(scores, grid, floor, groups=(), strict=None):
     """Choose the CosmoLike postprocessing setting from the broad distances.
 
-    The rule of the native scan, for one likelihood:
-      1. A row is eligible when no integration control is below the MCMC
-         floor (the level compared as an absolute value) and, when strict
-         is given, the row is at least as strict as the LCDM
-         postprocessing setting in every key.
-      2. The rows are walked in a fixed order: the grid rows in the order
-         of the native scan, fewest galaxy-rule, then shear-rule
-         Gauss-Legendre nodes first (projection_suites
-         ._native_selection_order), then each further group in turn: a
-         group of single settings in its own order, a group of grid
-         settings with other controls in the same node order as the grid.
-         The choice is the first eligible row with delta chi2 < LIMIT at
-         every broad row.
-      3. When none passes, the choice is the eligible row, among all of
-         them, with the smallest largest delta chi2 over the broad rows; on
-         a tie the smaller median, then the earlier row in the order.
-         Postprocessing must bring down the largest error, whatever it
-         costs. A warning names the rows tried and the failing broad rows:
-         another control limits them.
-    Timings never enter, so the same distances give the same choice.
+    A row is eligible when no integration control is below the MCMC floor
+    and, with strict, it is at least as strict as the LCDM postprocessing
+    setting. The rows are walked in a fixed node order (grid first, then each
+    group) and the first eligible row below LIMIT at every broad row is
+    chosen; otherwise the eligible row with the smallest largest distance,
+    with a warning. Timings never enter.
 
     Arguments:
-      scores = array (rows, broad rows) of delta chi2: one row per grid
-               entry, then one per row of each group, in the group order.
+      scores = array (rows, broad rows) of delta chi2, grid rows first.
       grid = list of (level, m_ss, m_gs, m_gg), one per grid row.
       floor = the MCMC integration controls in the same order.
-      groups = list of (name, rows, node_order): name = the group in the
-               warning; rows = list of (label, (level, m_ss, m_gs, m_gg));
-               node_order = True walks the rows in grid node order, False
-               in the given order. Empty for the grid rows alone.
-      strict = one bool per row, in the row order of scores: True when the
-               row passes lcdm_floor_problems; None counts every row.
+      groups = list of (name, rows, node_order) of the other row groups.
+      strict = one bool per row (lcdm_floor_problems), or None.
 
     Returns:
-      (order, eligible, passes, chosen, warning): order = row indices in
-      the walk order; eligible and passes = one bool per row (steps 1 and
-      2); chosen = the chosen row; warning = '' when the choice passes at
-      every broad row.
+      (order, eligible, passes, chosen, warning).
 
     Raises:
       ValueError when no row reaches the floor or the shapes differ.
@@ -2443,14 +2279,9 @@ def cosmolike_post_pick(scan, layout, scores):
 def cosmolike_post_reselect(probe, scan, rows, path):
     """Pick the postprocessing row again from the distances of a stored scan.
 
-    No model runs. The record of an earlier --cosmolike-postprocessing run
-    keeps the delta chi2 of every row at every broad point; this function
-    applies the current eligibility rules and the unchanged walk to them
-    (cosmolike_post_pick) and returns the record with the new choice.
-    The distances are reused only when the record holds the same scan:
-    the same probe, MCMC setting, references, raised controls, caps, MCMC
-    floor and broad points, and the same rows in the same order (label and
-    integration setting of every row).
+    No model runs. The stored distances are reused only when the record holds
+    the same scan (probe, settings, references, caps, floor, points and rows);
+    the current rules then choose again (cosmolike_post_pick).
 
     Arguments:
       probe = 'shear' or '3x2pt'.
@@ -2459,10 +2290,8 @@ def cosmolike_post_reselect(probe, scan, rows, path):
       path = the stored cosmolike_postprocessing.json.
 
     Returns:
-      the record with the new eligible and passes flags, the new choice,
-      'lcdm_floor' and 'reselected' (the sha256 of the stored record); the
-      distances, times, references and provenance stay those of the
-      stored run.
+      the record with the new flags, choice, 'lcdm_floor' and 'reselected'
+      (the sha256 of the stored record).
 
     Raises:
       ValueError when the record is missing or holds another scan.
@@ -2538,33 +2367,23 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
                         old_rows=None):
     """Evaluate the CosmoLike postprocessing scan at the broad rows.
 
-    The two references come from the project's reference store when an
-    entry with the same key exists (names test_w0wa_accuracy/<probe>/
-    <like>/post_reference and post_finer); otherwise they are evaluated
-    with the rows and written into the store by rank 0. Every row of scan
-    (grid, rungs, combined and, for 3x2pt, the non-Limber rows) runs in one
-    batch.
+    The two references come from the reference store when their key matches,
+    otherwise rank 0 writes them; every row of scan runs in one batch.
 
     Arguments:
       probe = 'shear' or '3x2pt'.
       like = likelihood name, from configuration().
-      scan = cosmolike_post_settings(), with 'lcdm_floor' = lcdm_post_floor()
-             added by main.
+      scan = cosmolike_post_settings() with 'lcdm_floor'.
       rows = the broad points (bank()['broad']).
       store = the store context (reference_store.open_store).
       work = folder of the evaluation files.
       mpi_comm = MPI communicator, or None for serial execution.
       root = True on MPI rank 0 (the only rank that prints and writes).
-      old_rows = the broad points of an older bank (--reuse-rows-from), or
-                 None: a missing reference then reuses the stored rows of
-                 the old bank and evaluates only the new rows.
+      old_rows = the broad points of an older bank (--reuse-rows-from), or None.
 
     Returns:
-      the record (see main): per row the distances, their maximum,
-      median and count at or above LIMIT and the mean CosmoLike seconds
-      per evaluation; the choice of cosmolike_post_choice over all rows;
-      the reference stability
-      (reference against the finer reference, no limit).
+      the record (see main): per-row distances and times, the choice of
+      cosmolike_post_choice and the reference stability.
     """
     import numpy as np
     from shared_test_units import reference_store
@@ -3249,20 +3068,12 @@ def saved_record_contours(record):
 def plot_records(paths, output, pairs=None):
     """Draw the delta chi2 of each record against x and in each parameter plane.
 
-    One figure row per record. Left panel: delta chi2 of the broad points
-    (circles, MCMC setting; squares, postprocessing setting) and of the
-    focused points (triangles) against the horizontal coordinate x of the
-    first plane, log scale, with LIMIT as a dashed line. Then one panel
-    per plane of --pairs (record_planes; default (Omega_m, 10^9 A_s), the
-    only default plane the LCDM points carry): the same points colored by
-    delta chi2, with the 68% and 95% Fisher contours when the record holds
-    them for that plane. The legend sits above the left panel; the script
-    fails if it overlaps it.
+    One figure row per record: delta chi2 against the first plane's x (log
+    scale, LIMIT dashed), then one panel per --pairs plane colored by
+    delta chi2, with Fisher contours when the record holds them.
 
     Arguments:
-      paths = list of results.json paths (read as they are on disk; one
-              that differs from the last commit gets a warning); None = the
-              saved LCDM record (lcdm_record()).
+      paths = list of results.json paths, or None for the saved LCDM record.
       output = figure file to write.
       pairs = the --pairs text, or None for the default planes.
 
@@ -3270,8 +3081,8 @@ def plot_records(paths, output, pairs=None):
       nothing. Writes output.
 
     Raises:
-      ValueError when a score is nonfinite or negative, the point counts differ, a plane does not resolve, or the
-      legend covers the data.
+      ValueError when a score is nonfinite or negative, the point counts
+      differ, a plane does not resolve, or the legend covers the data.
     """
     import numpy as np
     import matplotlib

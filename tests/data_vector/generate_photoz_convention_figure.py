@@ -1,23 +1,15 @@
 """Draw the photo-z convention figures.
 
-The machinery and its documentation live in
-cosmolike_core/shared_test_units/figures.py (photoz_convention_figures):
-the frozen cosmic-shear fiducial is evaluated under the four runtime
-photo-z settings and the fractional data-vector differences against
-the default are plotted per tomographic pair. This script keeps the
-survey data: the binning, the scale-cut mask of the frozen contract,
-and the panel grid.
-
-To run (from the Cocoa/ folder, cocoa environment active,
-start_cocoa.sh sourced):
+The machinery is cosmolike_core/shared_test_units/figures.py
+(photoz_convention_figures); this script keeps the survey binning, the
+scale-cut mask and the panel grid. Run from the Cocoa/ folder with
+start_cocoa.sh sourced:
 
     python ./projects/lsst_y1/tests/data_vector/generate_photoz_convention_figure.py
 
-The two PNGs go to projects/lsst_y1/chains/generate_photoz_convention_figure/,
-which git does not track. To redraw the published PNGs, name their folder:
-
-    python ./projects/lsst_y1/tests/data_vector/generate_photoz_convention_figure.py \\
-        --output-dir ./projects/lsst_y1/tests/data_vector/figures
+The two PNGs go to projects/lsst_y1/chains/generate_photoz_convention_figure/.
+To redraw the published PNGs, add
+--output-dir ./projects/lsst_y1/tests/data_vector/figures.
 """
 
 import os

@@ -1,56 +1,20 @@
 """Write the settings a selection chose into a yaml, keeping its comments.
 
-A test run writes no yaml of the repository. It copies the baseline
-yamls of the tests (tests/baseline_yamls/) into its run folder
-(chains/mpi_accuracy/<run>/yamls/, the working copies), and each
-selection writes its choice into those working copies (apply_working),
-so a later step of the run computes with it. At the end the run compares
-the working copies with the baseline yamls (compare_yamls) and writes the
-difference into recommended_settings.tsv. The user applies that report
-to the project yamls with --from-report (apply_report, below). The
-baseline yamls are never written here: they change only by reviewed
-developer edits (apply_settings refuses them).
+A test run writes no yaml of the repository. Each selection writes its
+choice into the run's working copies of the baseline yamls (apply_working);
+at the end the run compares them with the baseline yamls (compare_yamls)
+and writes recommended_settings.tsv. The user applies that report to the
+project yamls with --from-report (apply_report). Baseline yamls are never
+written here (apply_settings refuses them).
 
-A selection step of the tests ends with a record of the chosen values:
-test_w0wa_accuracy.py --run chooses the numerical settings of the w0wa
-MCMC examples; test_accuracy.py --select-focused-native and
-nonlimber_settings_scan.py --bank focused choose the MCMC native and
-non-Limber settings of the Lambda-CDM examples. The chosen values are the
-new defaults: apply_settings writes them into the yaml where the setting
-lives, so no person edits a yaml by hand.
-
-Where a Lambda-CDM default lives (apply_defaults). The class yaml of each
-likelihood (likelihood/<class>.yaml) holds the defaults; the selected
-values replace them there. An example or benchmark yaml that pins one of
-the keys in its likelihood block overrides the class default, so that
-pin gets the selected value too (pinned_blocks finds every such block).
-Folders and files listed in PINNED_EXCLUDED are never written: run
-outputs, resolved snapshots, published study configurations and the w0wa
-examples, which keep the settings their own selection chose.
-
-How a value is written. The yaml is edited as text, so every comment and
-every other line stays as it is:
-  - a key that the block already states gets its new value on its own
-    line;
-  - a key that the block does not state is added at the end of the block,
-    with a one-line comment naming the selection: every setting is pinned
-    explicitly, even at its default.
-After the edit the text is read back with Cobaya's yaml reader, and every
-value must equal the chosen one; otherwise nothing is written.
-
-What is printed and logged. Each changed key prints one line (file, block,
-key, old -> new) and the unified diff of the file. With change_log, the
-same facts are appended as one tab-separated line per key:
-file, block, key, old, new, selection. The file is written relative to
-the current folder (the Cocoa/ folder of a run), so the log carries no
-folder of the machine.
-
-Report mode (write=False). The same changes are computed, checked and
-printed, each line starting with "RECOMMENDED", but no yaml is written.
-The log (the run's recommended_settings.tsv) gets the same columns, named
-file, block, key, current, recommended, selection. A test that only
-reports leaves every yaml as it was; the person who reads the report
-decides whether to apply it.
+The yaml is edited as text, so comments and other lines stay: a stated
+key gets its new value on its own line, a missing key is added at the end
+of the block with a one-line comment. The result is read back with Cobaya's
+yaml reader and must hold the chosen values; otherwise nothing is written.
+Each change prints one line and the unified diff; change_log gets one
+tab-separated line per key (file, block, key, old, new, selection). In
+report mode (write=False) the lines start with "RECOMMENDED" and no yaml
+is written.
 
 Applying a report, from the Cocoa/ folder (no model, no scan):
 
@@ -58,13 +22,9 @@ Applying a report, from the Cocoa/ folder (no model, no scan):
         --from-report RUN_FOLDER/recommended_settings.tsv \\
         [--change-log RUN_FOLDER/yaml_changes.tsv]
 
-Each line of the report is written into its yaml (apply_report), with
-the same text edit, read-back check, diff and log as a selection. A file
-with a line whose current value is no longer the value in the yaml (the
-file was edited after the run) is left unchanged, with a message naming
-the key and the three values; the other files are written and the
-command exits with status 1. Nothing is lost: the line stays in the
-report, to apply by hand.
+A file whose current value changed after the run is left unchanged, with a
+message naming the key and the three values; the command then exits with
+status 1 and the line stays in the report, to apply by hand.
 """
 
 import difflib
@@ -396,14 +356,10 @@ def pinned_blocks(
 ):
     """Find every yaml whose likelihood block pins one of the keys.
 
-    An example or benchmark yaml that states a key in its likelihood block
-    overrides the class default for that example, so a new default must
-    reach that line too. The walk visits the project folder in sorted
-    order (the same list on every machine), skips hidden folders and the
-    paths of excluded, reads only the yamls whose text names one of the
-    keys, and parses them with Cobaya's yaml file reader (a class yaml
-    may use the !defaults directive, which only the file reader accepts).
-    Symbolic links to folders are not followed.
+    A yaml that states a key in its likelihood block overrides the class
+    default, so a new default must reach that line too. The walk is sorted,
+    skips hidden folders, excluded paths and symbolic links to folders, and
+    parses with Cobaya's yaml file reader (it accepts !defaults).
 
     Arguments:
       project = the project folder (text or Path).
@@ -413,9 +369,8 @@ def pinned_blocks(
                  a folder, any other one a file.
 
     Returns:
-      list of (path, block, present): path = the yaml (text), block =
-      ("likelihood", name), present = the keys the block states, in the
-      order of keys. Sorted by path, then by likelihood name.
+      list of (path, block, present), sorted by path and likelihood name;
+      block = ("likelihood", name), present = the keys the block states.
 
     Raises:
       ValueError naming a yaml that names a key but cannot be parsed.
@@ -484,17 +439,9 @@ def apply_defaults(
 ):
     """Write selected Lambda-CDM defaults into the class yamls and every pin.
 
-    Steps:
-      1. check that each class yaml (likelihood/<class>.yaml, the text
-         after the last dot of the likelihood name) states every key: a
-         class yaml pins every option its likelihood reads, so a missing
-         key is an error, never an addition;
-      2. find the example and benchmark yamls that pin a key
-         (pinned_blocks);
-      3. write all keys into each class yaml (top level), then the
-         pinned keys only into each pinning block: a block that leaves a
-         key to the class default keeps doing so.
-    Steps 1 and 2 finish before the first file is written.
+    Each class yaml must state every key (a missing key is an error). All keys
+    go into each class yaml; only the pinned keys go into each pinning block
+    (pinned_blocks). Every check finishes before the first write.
 
     Arguments:
       project = the project folder.
@@ -562,14 +509,9 @@ def apply_working(
 ):
     """Write a selection into the working copies of a test run.
 
-    Every working copy states every option of its likelihood, so each
-    likelihood block of likelihoods gets every key (pinned_blocks); the
-    w0wa copies of WORKING_EXCLUDED keep their own selection. In a test
-    run (COCOA_TEST_RUN) the run's copies of WORKING_BENCHMARKS get the
-    keys too; a key a benchmark leaves to the class yaml is added only
-    when the selection changes the class default. No file
-    of the repository is written (apply_settings refuses a baseline yaml,
-    and a benchmark is written only below the run folder).
+    Every likelihood block of likelihoods gets every key; the w0wa copies of
+    WORKING_EXCLUDED keep their own selection. In a test run the run's copies
+    of WORKING_BENCHMARKS get the keys too. No repository file is written.
 
     Arguments:
       folder = the working copies (RUN/yamls).
@@ -738,12 +680,9 @@ def _translate_working_rows(
 ):
     """Turn the lines of a compare_yamls report into lines naming the yaml to write.
 
-    A setting of a likelihood block goes into the user's example when the
-    example states the key, or when the example is a w0wa example
-    (WORKING_EXCLUDED: its own selection pins its controls); otherwise
-    into the likelihood class yaml, which holds the default the example
-    uses. A theory setting goes into the example. Two lines that give one
-    class-yaml key different values are refused.
+    A likelihood setting goes into the user's example when the example states
+    the key or is a w0wa example, else into the class yaml; a theory setting
+    goes into the example.
 
     Arguments:
       rows = the report lines (example, block, key, baseline,
@@ -753,8 +692,7 @@ def _translate_working_rows(
 
     Returns:
       list of lines in the form apply_report reads (file, block, key,
-      current, recommended, selection), file relative to the current
-      folder.
+      current, recommended, selection), file relative to the current folder.
 
     Raises:
       ValueError when a line has not six fields, an example is missing,
@@ -806,26 +744,11 @@ def apply_report(
 ):
     """Write every recommendation of a report into its yaml.
 
-    Steps:
-      1. read the report: one line per key (file, block, key, current,
-         recommended, selection); file is relative to the current folder
-         (Cocoa/, where the run started), block is "(top level)" or the
-         keys joined by "/". A report of compare_yamls (example, block,
-         key, baseline, recommended, selection) is first turned into
-         that form (_translate_working_rows: the example, or the class
-         yaml of a key the example leaves to it);
-      2. check every line before any write: the yaml exists and the key
-         still holds the current value of the report (absent when the
-         report says None). A key that already holds the recommended
-         value is reported and skipped. A file with a line that fails
-         (another value, or a block removed after the run) is refused:
-         it is not written, a message names the file, the key, the value
-         found, the run's value and the recommended value, and the other
-         files go on;
-      3. write the recommended values of every other file, one
-         apply_settings call per file, block and selection, in the order
-         of the report (the text edit, the read-back check, the diff and
-         the change_log of the selections).
+    Every line is checked before any write: the yaml exists and the key still
+    holds the report's current value. A file with a failing line is refused
+    and named; the other files are written with apply_settings, in report
+    order. A compare_yamls report is first translated
+    (_translate_working_rows).
 
     Arguments:
       report = the report file.
@@ -834,8 +757,7 @@ def apply_report(
 
     Returns:
       (made, refused): made = list of (file, block, key, old text, new
-      text), every change made; refused = sorted list of the files left
-      unchanged.
+      text); refused = sorted list of the files left unchanged.
 
     Raises:
       ValueError when the report is not a report, a line has not six

@@ -1,74 +1,20 @@
 """Scan one CosmoLike grid refinement on the points of the native check.
 
-What is scanned. CosmoLike keeps the global accuracyboost at 1 in the
-MCMC and postprocessing settings when each grid it refines passes on its
-own. This script tests one grid at a time (one effect):
-  - pk_z: the z nodes of the P(k, z) tables (pk_z_refinement, Python);
-  - pk_k: the k nodes of the same tables (pk_k_refinement, Python);
-  - lensing_efficiency: the scale-factor grid of the lensing-efficiency
-    tables, Ntable.N_a (lensing_efficiency_refinement, C);
-  - fastpt: the output k grid of C FAST-PT (fastpt_refinement, C) with the
-    internal convolution grid (internal_accuracyboost).
-Each key is an integer r that multiplies the number of grid intervals
-with the endpoints fixed, so every grid contains the nodes of every
-coarser one, and r = 1 is the grid of accuracyboost 1 bit for bit.
-
-The comparison. Every row runs at the MCMC settings of the native
-integration check (the frozen example, the class yaml's non-Limber cap,
-early exits and native integration keys) and differs from the others
-only in the keys of the effect. The candidates are 1, 2 and 4, the
-reference 8 and the finer reference 16; FAST-PT walks the pairs
-(fastpt_refinement, internal_accuracyboost) (1, 1), (1, 2), (2, 1),
-(2, 2), (4, 1), with reference (8, 1) and finer reference (16, 1). The
-finer reference is scored against the reference: its row reports the
-error of the reference itself, with no limit. The score at each point is
-
-    delta chi2 = (d - d_ref)^T C^-1 (d - d_ref),
-
-with d the masked theory data vector and C^-1 the masked inverse
-covariance of the example's data set.
-
-The points. The points of the native integration check: --bank focused,
-the 25 focused points of the probe (fisher_reference/lcdm_forecast/
-focused_native_<probe>.npz); --bank broad, the 25 broad points
-(fisher_reference/3x2pt/prior_25_joint.txt), each likelihood keeping the
-parameters it samples. --likelihood shear or 3x2pt. P(k, z) and the
-lensing efficiencies run on the NLA likelihoods; FAST-PT runs only for
-TATT and one-loop terms, so its effect runs on the TATT likelihoods, and
-a null check evaluates the NLA likelihood of the probe at r = 1 and at
-the reference (bit for bit equal when NLA never calls FAST-PT).
-
-The selection, in the fixed order of the candidates; it never reads a
-timing:
-  - MCMC setting: the first candidate with delta chi2 < 0.2 at every
-    focused point;
-  - postprocessing setting: the first candidate at or after the MCMC
-    setting in that order with delta chi2 < 0.2 at every broad point.
-    The MCMC setting is read from the focused record in --output-dir;
-    without it the first candidate is the lower bound, and the record
-    says so.
-When no candidate passes, nothing is selected and the record says so.
-The script never edits a yaml.
-
-The leftover-state check. At the first point of each process the script
-evaluates the MCMC setting, the reference, then the MCMC setting again
-(A/B/A): the two MCMC vectors must be identical bit for bit, and the
-reference vector must differ from them. After every point the MCMC
-setting is restored and must give back the vector of the Cobaya
-evaluation bit for bit.
-
-Times. A row's time is one table refresh plus one data vector (for the
-Python keys the refresh includes set_cosmo_related, where the P(k, z)
-tables are filled). Times are measured only at the timing thread count,
-min(5, cores) (shared_test_units.common.TIMING_OMP_THREADS); they are
+An effect is one grid key r that multiplies the number of grid intervals
+with the endpoints fixed (r = 1 equals accuracyboost 1 bit for bit): pk_z,
+pk_k, lensing_efficiency, or fastpt (with internal_accuracyboost).
+Candidates 1, 2 and 4 are scored against the reference 8 (finer reference
+16) with delta chi2 = (d - d_ref)^T C^-1 (d - d_ref) at the focused or
+broad points of the native check. The MCMC setting is the first candidate
+with delta chi2 < 0.2 at every focused point; the postprocessing setting
+the first at or after it that passes every broad point. Times are
 reported, never used to select.
 
-Outputs, in --output-dir (default chains/accuracy_grid_scan): the record
-<effect>_<probe>_<bank>.txt and the vectors <effect>_<probe>_<bank>.npz.
---install DIR copies the records of DIR into tests/data_vector/figures/.
---apply-selection RECORD --yamls DIR writes the MCMC setting of a focused
-record into the working copies of a test run (run_end_to_end.sh): the
-cosmic-shear class for shear, the 3x2pt and 2x2pt classes for 3x2pt.
+Outputs in --output-dir (default chains/accuracy_grid_scan): the record
+<effect>_<probe>_<bank>.txt and the vectors .npz. --install DIR copies the
+records into tests/data_vector/figures/; --apply-selection RECORD --yamls
+DIR writes the MCMC setting into the working copies of a test run. Rules
+and results: the grid-check section of tests/data_vector/README.md.
 
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 

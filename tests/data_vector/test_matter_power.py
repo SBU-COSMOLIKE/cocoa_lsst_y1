@@ -18,25 +18,15 @@ import cocoa_test_utils as u
 
 # Baryonic feedback accuracy checks BF0-BF7: default vs high accuracy.
 #
-# The class these checks live in is built by the shared factory
-# baryon_accuracy_suite (cosmolike_core/shared_test_units/suites.py), and
-# what each check means physically is documented in the cosmolike_core
-# README's shared data-vector checks, baryonic-feedback section. In
-# short: each check evaluates this project's example1 configuration
-# (cosmic shear, NLA) with the bfmt theory block computing one feedback
-# method and reports the advisory delta
+# Built by baryon_accuracy_suite (cosmolike_core/shared_test_units/suites.py;
+# the physics is in the cosmolike_core README, baryonic-feedback section).
+# Each check evaluates example1 (cosmic shear, NLA) with one bfmt feedback
+# method and reports an advisory delta chi2 between default and high
+# accuracy; BF0 scans the accuracy knobs one at a time. Methods and points:
+# cocoa_test_utils.BARYON_METHODS and BARYON_POINT_OVERRIDES. Expect minutes
+# per check.
 #
-#     delta chi2 = chi2(high accuracy) - chi2(default)
-#
-# against a vector the default-settings model generated on the fly, and
-# BF0 scans the accuracy knobs one at a time with the Akino SP(k)
-# method on. The methods and their fixed parameter points live in
-# cocoa_test_utils.BARYON_METHODS and BARYON_POINT_OVERRIDES.
-#
-# This file adds to test_accuracy.py and does not replace or modify
-# it. Two evaluations per check, one of them at high accuracy: expect
-# minutes per check. To run only this file (from the Cocoa/ folder,
-# cocoa environment active, start_cocoa.sh sourced):
+# To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 #
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_matter_power.py::TestBaryonAccuracyAdvisory
 
@@ -48,28 +38,13 @@ TestBaryonAccuracyAdvisory = u.baryon_accuracy_suite(u)
 
 # Baryonic feedback drift tests and the EMUL2 provider check.
 #
-# The class these tests live in is built by the shared factory
-# baryon_drift_suite (cosmolike_core/shared_test_units/suites.py), and what
-# each test means physically is documented in the cosmolike_core
-# README's shared data-vector checks, baryonic-feedback section. In
-# short: each test evaluates this project's example1 configuration
-# (cosmic shear, NLA) with the bfmt theory block computing one feedback
-# method, against that method's frozen data vector (written at freeze
-# time by generate_frozen_reference.py --baryons, when the chi2 against
-# it was zero by construction), so the assertion
+# Built by baryon_drift_suite (cosmolike_core/shared_test_units/suites.py).
+# Each test evaluates example1 with one bfmt feedback method against that
+# method's frozen data vector (generate_frozen_reference.py --baryons) and
+# asserts chi2 <= chi2_tolerance. The EMUL2 check injects a theory block to
+# test how the likelihood applies the factors and handles an invalid result.
 #
-#     chi2 <= chi2_tolerance
-#
-# pins the whole feedback pipeline against drift. The methods and their
-# fixed parameter points live in cocoa_test_utils.BARYON_METHODS and
-# BARYON_POINT_OVERRIDES.
-#
-# The EMUL2 check uses an injected theory block to isolate how the likelihood
-# applies the factors to nonlinear power and handles an invalid result.
-#
-# One evaluation per drift test: expect minutes per test. To run only this
-# file (from the Cocoa/ folder, cocoa environment active,
-# start_cocoa.sh sourced):
+# To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 #
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_matter_power.py -k "TestBaryonDrift or test_emul2_applies_external_baryon_suppression"
 
@@ -171,42 +146,20 @@ def test_emul2_applies_external_baryon_suppression():
         assert ci.Pdelta(k=k, a=a) == nonlinear
 
 
-# Unit tests 18-19: the Cocoa modifications of EuclidEmulator2.
+# Unit tests 18-19: the Cocoa modifications of EuclidEmulator2 (EE2_GIT_COMMIT
+# of set_installation_options.sh: OpenMP, 1,010 redshifts, get_boost2, leak
+# and interpolation fixes).
+#  18. the installed EE2 against the original code (commit ff59f66), built
+#      side by side from the local clone with a compatibility patch
+#      (EE2_ORIGINAL_SHIM): delta^T C^-1 delta of the cosmic-shear NLA vector
+#      below CHI2_TOLERANCE at NONLINEAR_COMPARISON_POINTS. It skips when
+#      the clone lacks the original commit.
+#  19. race check with EE2 on: the fiducial fresh and as the 10th of 10
+#      cosmologies must agree within RACE_TOLERANCE.
 #
-# Cocoa pins a modified EuclidEmulator2 (the EE2_GIT_COMMIT of
-# set_installation_options.sh): OpenMP threading, a 1,010-redshift
-# capacity, the get_boost2 API with a pre-built emulator, memory-leak
-# fixes, and a bilinear interpolation with a border fix (the
-# repository's README documents them). These tests pin the
-# modifications two ways:
-#
-#  18. the installed, modified EE2 against the pre-modification code
-#      (commit ff59f66), built side by side into a temporary prefix
-#      from the local clone (offline; --ignore-installed protects
-#      .local). Both builds evaluate the cosmic-shear NLA data vector
-#      with non_linear_emul: 1 at the ten shared cosmologies
-#      (NONLINEAR_COMPARISON_POINTS), and the per-cosmology
-#      delta^T C^-1 delta of the original against the modified build
-#      must stay below CHI2_TOLERANCE (0.2). The original cannot run
-#      inside Cocoa as-is (it lacks get_boost2 and overflows beyond
-#      101 redshifts), so its worker carries the compatibility patch
-#      (EE2_ORIGINAL_SHIM: a get_boost2 adapter plus 100-redshift
-#      chunking) that leaves its numerics untouched.
-#  19. the race check with EE2 on: the fiducial evaluated fresh and
-#      again as the 10th of 10 cosmologies on one model instance,
-#      with the nonlinear P(k) from EE2 (non_linear_emul: 1). EE2's
-#      compute is OpenMP-threaded, so leaked state or a thread race
-#      inside it shifts the second fiducial value; the two must agree
-#      within RACE_TOLERANCE (1e-4).
-#
-# To run (from the Cocoa/ folder, cocoa environment active,
-# start_cocoa.sh sourced):
+# To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 #
 #     python -m pytest ./projects/lsst_y1/tests/data_vector/test_matter_power.py::TestEE2Modifications
-#
-# Test 18 compiles the original EE2 once per run (about half a
-# minute); it skips, rather than fails, when the local euclidemu2
-# clone does not carry the original commit.
 
 # The shared factories (cosmolike_core/shared_test_units/suites.py) build
 # the classes; assigning each return value to the usual module-level

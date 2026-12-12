@@ -1,35 +1,22 @@
 """Draw the points of the non-Limber checks in LCDM.
 
-Two figures, in the style of Figure 1 (one triangle, the diagonal
-hidden, the regions the prior excludes shaded):
+Two figures in the style of Figure 1 (one triangle, prior exclusions and
+sigma8 < 0.6 or > 1 shaded):
+  - nonlimber_bias_points.png: the 25 broad and 25 focused draws of the
+    low-rank clustering study (figures/nonlimber_bias250/), over its
+    Fisher regions, with the second-order biases of the first and last
+    lens bins;
+  - nonlimber_tolerance_points.png: the N-random-models points and the
+    three boundary points of the joint refinement, over the LCDM 3x2pt
+    Fisher regions.
 
-  - nonlimber_bias_points.png: the 25 broad and 25 focused draws
-    of the low-rank clustering study (figures/nonlimber_bias250/
-    bias_points.npz), over the 68% and 95% regions of the Fisher matrix
-    the focused draws come from (figures/nonlimber_bias250/fisher.npz).
-    The panels add the second-order biases of the first and last lens
-    bins, which this study varies and the other checks do not.
-  - nonlimber_tolerance_points.png: the points of the settings
-    scan and the joint refinement, which are the N-random-models points
-    (25 focused, 25 broad, 25 held; tests/nmodels_*_example2.npz) plus
-    the three boundary points of the joint refinement
-    (figures/nonlimber_cap_reference.json), over the LCDM 3x2pt Fisher
-    regions of the focused draws.
-
-Every check runs in LCDM, so the panels leave out w0 and w0 + wa. The
-panels of cosmological parameters also shade where sigma8 < 0.6 and where
-sigma8 > 1 (the Eisenstein & Hu approximation, the other parameters at
-the Fisher center).
-
-Both figures go to --output (default
-projects/PROJECT/chains/plot_nonlimber_points/, which git does not track).
-In a run of run_end_to_end.sh (COCOA_TEST_RUN set) the inputs are read
-from the run's copy of tests/ (RUN/tests/) where it holds them.
-To run (from the Cocoa/ folder, cocoa environment active):
+Both go to --output (default projects/PROJECT/chains/plot_nonlimber_points/).
+Under run_end_to_end.sh the inputs come from the run's copy of tests/.
+From the Cocoa/ folder, cocoa environment active:
 
     python projects/PROJECT/tests/data_vector/plot_nonlimber_points.py
 
-and to redraw the published figures in tests/data_vector/figures:
+To redraw the published figures in tests/data_vector/figures:
 
     python projects/PROJECT/tests/data_vector/plot_nonlimber_points.py \\
         --output projects/PROJECT/tests/data_vector/figures

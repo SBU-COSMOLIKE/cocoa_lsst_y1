@@ -17,64 +17,16 @@ import cocoa_test_utils as u
 
 # Unit test: sector-wise cache invalidation (the parameter ladder).
 #
-# cosmolike keeps the result of every expensive stage in memory (a
-# cache) and recomputes it only when an input it depends on changed.
-# Each group of parameters (a sector) has its own change marker, a key
-# the cached tables compare: cosmology (distances, growth,
-# power-spectrum tables), intrinsic alignment (FAST-PT tables under
-# TATT), photo-z shifts (n(z) splines, lens efficiencies), and the
-# shear calibrations (a pure data-vector rescale). Invalidation is the
-# step that marks a cached table stale when its sector changes. A
-# partial-invalidation bug (one sector's update path failing to rebuild
-# a cached C static variable that another sector reads) produces wrong
-# data vectors only in mixed update sequences, which the per-point
-# tests never exercise.
+# CosmoLike caches each expensive stage behind the change marker of its
+# parameter sector (cosmology, intrinsic alignment, photo-z shifts, shear
+# calibrations). The test walks a fixed ladder of one-sector steps in one
+# process, visits a scramble point, and returns to the ladder's end; a
+# second instance walks the mirrored ladder. In NLA and TATT it asserts:
+# every step changes the vector, M-only steps rescale by the analytic
+# (1+m_i)(1+m_j) factors, a no-op update changes nothing, and both returns
+# reproduce the recorded vector bit for bit. Cobaya's cache is bypassed.
 #
-# The test walks a deterministic ladder in one process, evaluating the
-# model after every step (each sector's later steps keep the earlier
-# sectors at their last values, so the ladder ends at one well-defined
-# point):
-#
-#     3 x cosmology-only steps   (omegam, H0, As_1e9)
-#     3 x IA-only steps          (A1; under TATT also A2 and BTA)
-#     3 x source-photo-z steps   (every DZ_S shift)
-#     3 x lens-photo-z steps     (every DZ_L shift)
-#     3 x shear-calibration steps (every M)
-#
-# (a sector the configuration samples no parameters in drops out of the
-# ladder: separate DZ_L shifts when the lenses are the source sample, IA
-# amplitudes where the configuration fixes them; this harness is shared
-# with projects where those cases occur)
-#
-# It records the final data vector, then evaluates one scramble point
-# (every sector moved at once, galaxy bias included; the chi2 is
-# discarded) and returns to the ladder's final point: the pipeline must
-# reproduce the recorded vector bit for bit. A second model instance
-# walks the mirrored ladder (M -> DZ_L -> DZ_S -> IA -> cosmology) to
-# the same final point: the answer must depend on the point, never on
-# the invalidation history.
-#
-# Assertions, in each intrinsic-alignment model (NLA and TATT; the
-# TATT ladder exercises the FAST-PT rebuild machinery NLA never
-# touches):
-#   1. every ladder step changes the data vector (a dead sector flag
-#      would pass the later checks vacuously);
-#   2. each M-only step rescales the masked vector by the analytic
-#      (1+m_i)(1+m_j) block factors to 1e-12 relative (cosmic shear by
-#      both bins' factors, gamma_t by the source factor, w by nothing);
-#   3. a no-op update (re-sending the current M values) leaves the
-#      vector bitwise unchanged;
-#   4. after the scramble, returning to the ladder's final point
-#      reproduces the recorded vector and chi2 bit for bit;
-#   5. the mirrored-order instance lands on the same final vector bit
-#      for bit.
-#
-# Every evaluation forces a full recomputation (cobaya's cache is
-# bypassed), so each assertion tests cosmolike's own invalidation, not
-# cobaya's memoization.
-#
-# To run (from the Cocoa/ folder, cocoa environment active,
-# start_cocoa.sh sourced):
+# To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 #
 #     python -m pytest -s -v ./projects/lsst_y1/tests/data_vector/test_cache_consistency.py::TestCacheConsistency
 
@@ -87,18 +39,12 @@ TestCacheConsistency = u.cache_ladder_suite(
 
 # Setting sequences: settings changed in one process vs a fresh process.
 #
-# A notebook changes cosmolike settings between evaluations without
-# restarting the kernel. Each sequence below changes one kind of setting
-# in one process and compares the result, bit for bit, with a process
-# that saw only the final settings, or expects the named error where the
-# change is refused. The shared sequences come from common_sequences and
-# the class from setting_sequence_suite (both in
-# cosmolike_core/shared_test_units/suites.py, which documents every sequence
-# and the two worker legs); the project adds the sequences of its own
-# features below them.
+# Each sequence changes one kind of setting in one process and compares the
+# result bit for bit with a process that saw only the final settings (or
+# expects the named error). The shared sequences are documented in
+# cosmolike_core/shared_test_units/suites.py; the project adds its own below.
 #
-# To run (from the Cocoa/ folder, cocoa environment active,
-# start_cocoa.sh sourced):
+# To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 #
 #     python -m pytest -s -v ./projects/lsst_y1/tests/data_vector/test_cache_consistency.py::TestSettingSequences
 

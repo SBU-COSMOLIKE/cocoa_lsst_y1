@@ -1,52 +1,20 @@
 """Compare the candidate matter emulator with CAMB at saved LSST Y1 cosmologies.
 
-Run from activated Cocoa (one project at a time):
+Run from activated Cocoa:
     python projects/lsst_y1/tests/compare_emulator_camb.py
     mpirun -n 2 --bind-to none python -m mpi4py \
       projects/lsst_y1/tests/compare_emulator_camb.py --mpi
 
-MPI assigns independent parameter points or Fisher columns to each rank;
-OpenMP accelerates each rank's model evaluations. Keep BLAS at one thread.
+At each saved point both routes predict the masked data vector m; the score
+is delta_chi2 = (m_EMUL2 - m_CAMB)^T C^-1 (m_EMUL2 - m_CAMB), and a point
+passes when delta_chi2 < --limit (default 1). The points are prior_25_joint.txt
+and focused_25_joint.txt in the probe's folder of tests/fisher_reference/.
+EMULATOR_CODE_DIR and EMULATOR_DATA_DIR select candidate checkouts.
 
-The shared Cocoa test uses the numbered example's cosmological priors,
-restricted to 0.2 < Omega_m < 0.475 and 0.89 <= ns <= 1.04. The physical
-baryon density satisfies Omega_b*(H0/100)^2 < 0.035, with mnu fixed at
-0.06 eV. Each saved point varies cosmology and nuisance parameters
-together. Both calculations use plain mead2020 (the HMCode2020
-nonlinear model) as the nonlinear matter power. The EMUL2 candidate
-uses emulated distances and spectra.
-
-At each cosmology both routes predict the masked data vector m. The
-score is the prediction distance
-
-    delta_chi2 = (m_EMUL2 - m_CAMB)^T C^-1 (m_EMUL2 - m_CAMB),
-
-with C the benchmark covariance (only the rows kept by the mask
-count): the error of the emulated prediction in units of the
-measurement noise. It is not the difference between two
-fits to the measured data. A point passes when delta_chi2 < --limit
-(default 1). Failed and nonfinite points are kept and counted, never
-redrawn. With the default arguments the points are the saved tables in
-the probe's folder of tests/fisher_reference/: prior_25_joint.txt (25 broad
-points drawn from the prior) and focused_25_joint.txt (25 joint draws from
-the saved bounded Fisher Gaussian, retaining nuisance correlations).
-
-Use EMULATOR_CODE_DIR and EMULATOR_DATA_DIR to select candidate checkouts.
-COCOA_TEST_INTERFACE_DIR optionally selects an independently built native
-interface. Results, including failed points, go under chains/.
-
-The normal command compares fixed broad and focused cosmologies and uses a
-saved Fisher reference for the contour when available. The vector test is
-independent of the Fisher diagnostic. Run check_fom_convergence.py
-separately to assess CAMB Fisher numerical settings.
-
-The process exits with status 1 when any comparison failed, else 0.
-With --advisory, large delta_chi2 values are only reported, and the run
-fails only on an incomplete calculation (a missing CAMB prediction, no
-valid vector, or an incomplete Fisher calculation). Look
-first at status.txt and summary.txt in the run folder below chains/.
-The procedure itself is shared_test_units.run_matter_emulator_prior_check
-(cosmolike_core); this file only selects the project's benchmark.
+Outputs: a run folder under chains/ (status.txt, summary.txt). Exit status 1
+when a comparison failed; with --advisory only an incomplete calculation
+fails. Physics and rules: the hybrid-emulator section of
+tests/data_vector/README.md.
 """
 
 import argparse
@@ -88,18 +56,9 @@ def fisher_calibration_columns(
 ):
     """Return exact derivatives of cosmic shear with respect to m_i.
 
-    m_i is the multiplicative shear calibration of source bin i: the
-    pair (i, j) of xi+ and xi- is multiplied by (1 + m_i)(1 + m_j), so
-    its derivative with respect to m_i is xi_ij/(1 + m_i), twice that
-    for the auto-pair i = j. The shared Fisher driver calls this at
-    the fiducial state, so the native vector read here is the fiducial
-    prediction and no CAMB call is made. The LSST_M<i> columns then
-    replace five-point stencils.
-
-    Only the cosmic-shear likelihood (probe "xi") without baryon
-    principal components qualifies: in the other probes, and with the
-    additive baryon PCs, the calibration factor does not multiply the
-    whole vector. Those cases return {} and keep numerical derivatives.
+    The pair (i, j) of xi+ and xi- scales as (1 + m_i)(1 + m_j), so its
+    derivative is xi_ij/(1 + m_i), twice that for i = j. Only cosmic shear
+    without baryon PCs qualifies; other cases return {} and keep stencils.
 
     Arguments:
       model, likelihood = the initialized Cobaya model and its likelihood.
@@ -108,8 +67,8 @@ def fisher_calibration_columns(
       mpi_comm = unused; part of the shared driver's call signature.
 
     Returns:
-      {name: (derivative, derivative)}: the h and h/2 slots of the
-      shared driver hold the same exact column.
+      {name: (derivative, derivative)}: the same exact column in the h and
+      h/2 slots of the shared driver.
     """
     if ("xi" != likelihood.probe or likelihood.use_baryon_pca
             or likelihood.create_baryon_pca):
@@ -178,17 +137,11 @@ def standard_fisher_center(
 ):
     """Return the center of the standard FoM screen of one probe.
 
-    The screen opens the dark-energy coordinates at the Evaluate fiducial
-    (w0 = -1, wa = 0): the benchmark's evaluate override, updated with the
-    Evaluate example's override and its fixed w and w0pwa. The example is
-    read from its baseline copy (tests/baseline_yamls/, or the working
-    copy of a test run: baseline_yamls.yaml_path), so an edit of the
-    user's example does not move the center. Its full CPL matrix also gives
-    the conditional LCDM amplitude-matter target.
+    The Evaluate fiducial (w0 = -1, wa = 0): the benchmark's evaluate override
+    updated with the Evaluate example's override, read from its baseline copy.
 
     Arguments:
-      probe = "shear" (tests/baseline_yamls/EXAMPLE_EVALUATE1.yaml) or "3x2pt"
-              (tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml).
+      probe = "shear" (EXAMPLE_EVALUATE1.yaml) or "3x2pt" (EXAMPLE_EVALUATE2.yaml).
 
     Returns:
       {parameter name: value} of the center.
@@ -220,13 +173,8 @@ def standard_fom_inputs(
 ):
     """Return what the standard FoM screen of one probe is computed from.
 
-    No model is built. The inputs are those main() passes to the Fisher
-    check for the standard benchmark: the resolved benchmark input
-    (Cobaya's update_info fills every class default, so a new MCMC
-    default of the class yaml shows here), the finite-difference steps,
-    the FoM pairs, the center, the declared amplitude-bias cuts and the
-    accuracy ladder. A test driver hashes them into the receipt of the
-    published screen (fisher_region.py).
+    No model is built. A test driver hashes these inputs into the receipt of
+    the published screen (fisher_region.py).
 
     Arguments:
       probe = "shear" or "3x2pt".

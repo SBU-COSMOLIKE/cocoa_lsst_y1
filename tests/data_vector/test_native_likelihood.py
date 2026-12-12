@@ -1,32 +1,15 @@
 """Check the likelihood's data wiring independently of the compiled code.
 
-The frozen-reference tests compare chi2 with values stored at freeze
-time. A reader bug that was already present when the references were
-frozen passes all of them. These two checks rebuild the same numbers
-from the files with numpy instead:
+A reader bug present at freeze time passes every frozen-reference test, so
+these checks rebuild the numbers from the files with numpy:
+  1. the mask, data vector and covariance the .dataset file names give
+     residual^T C^-1 residual on the retained block, which must equal
+     -2 ln L of the compiled likelihood;
+  2. the vector get_datavector returns, scored again with compute_logp,
+     must reproduce the Cobaya log-likelihood at the same point.
+The model is the frozen 3x2pt configuration (example2, NLA).
 
-  1. Mask, data and covariance. Read the mask, the data vector and the
-     covariance that the ".dataset" file names (the small text file
-     listing which data files the likelihood reads), keep the retained
-     rows, and compare residual^T C^-1 residual (numpy.linalg.solve on
-     the retained block) with -2 ln L from the compiled likelihood. A
-     failure means the likelihood reads a file wrongly, or inverts the
-     full covariance instead of the retained block (the inverse of a
-     block differs from the block of the inverse).
-  2. The scored vector. The data vector get_datavector returns at the
-     frozen point, scored again with compute_logp, must reproduce the
-     log-likelihood of the Cobaya evaluation at the same point.
-
-The model is the frozen 3x2pt configuration (example2, NLA): its
-dataset reads tests/frozen/data/, the pinned copy of the LSST Y1 data
-files. The covariance file uses the 10-column CosmoLike format
-(i, j, theta_i, theta_j, four bin indices, Gaussian part,
-non-Gaussian part); the likelihood's covariance is the sum of the last
-two columns, as the C reader (IP::set_inv_cov, cosmolike_core,
-generic_interface.cpp) forms it.
-
-To run (from the Cocoa/ folder, cocoa environment active,
-start_cocoa.sh sourced):
+To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 
     python -m pytest -s ./projects/lsst_y1/tests/data_vector/test_native_likelihood.py
 """
@@ -102,15 +85,10 @@ def _read_covariance(
 ):
     """Rebuild the full covariance matrix from a CosmoLike covariance file.
 
-    Each line of the file holds one matrix entry. The supported formats
-    are the three the C reader accepts:
-      - 3 columns: i, j, value;
-      - 4 columns: i, j, Gaussian part, non-Gaussian part;
-      - 10 columns: i, j, theta_i, theta_j, four bin indices, Gaussian
-        part, non-Gaussian part (this project's lsst_y1_cov).
-    The value of an entry is the sum of its parts. Filling both (i, j)
-    and (j, i) rebuilds the symmetric matrix whether the file lists one
-    triangle or both.
+    One entry per line, in the three formats the C reader accepts: 3 columns
+    (i, j, value), 4 (i, j, Gaussian, non-Gaussian) or 10 (i, j, theta_i,
+    theta_j, four bin indices, Gaussian, non-Gaussian). The value is the sum
+    of the parts; both (i, j) and (j, i) are filled.
 
     Arguments:
       path  = the covariance file the dataset names.

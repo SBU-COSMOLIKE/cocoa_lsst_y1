@@ -1,25 +1,18 @@
 """Draw the grid checks: the largest delta chi2 of each refinement.
 
-One panel per effect of accuracy_grid_scan.py (the P(k, z) z nodes, the
-P(k, z) k nodes, the lensing-efficiency scale-factor grid and the C
-FAST-PT grids), stacked with a shared y axis. The x axis lists the
-candidates and the reference of the effect. At a candidate the marker is
-the largest delta chi2 over the points of a record against the
-reference; at the reference it is the largest delta chi2 between the
-reference and the finer reference (the reference's own error). Color,
-line width and marker separate cosmic shear from 3x2pt; solid lines are
-the focused points and dashed lines the broad points. The gray
-horizontal line is the limit 0.2.
+One panel per effect of accuracy_grid_scan.py, with a shared y axis: at a
+candidate the largest delta chi2 over the points against the reference,
+at the reference its own error against the finer reference. Solid lines
+are focused points, dashed lines broad points; the gray line is 0.2.
 
-The script reads the records <effect>_<probe>_<bank>.txt of a scan
-folder (default projects/lsst_y1/chains/accuracy_grid_scan, which git
-does not track) and writes accuracy_grid_scans.png to --output (default:
-the same folder). A missing record leaves its line out. From the Cocoa/
-folder, cocoa environment active:
+It reads the records <effect>_<probe>_<bank>.txt of --input (default
+projects/lsst_y1/chains/accuracy_grid_scan) and writes
+accuracy_grid_scans.png to --output (default: the same folder). From the
+Cocoa/ folder, cocoa environment active:
 
     python projects/lsst_y1/tests/data_vector/plot_accuracy_grid_scans.py
 
-and to redraw the published figure from the installed records:
+To redraw the published figure from the installed records:
 
     python projects/lsst_y1/tests/data_vector/plot_accuracy_grid_scans.py \\
         --input projects/lsst_y1/tests/data_vector/figures --prefix accuracy_grid_ \\

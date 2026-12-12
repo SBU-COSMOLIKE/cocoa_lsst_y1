@@ -1,32 +1,19 @@
 """Plot the CosmoLike postprocessing scan of both w0wa probes.
 
-The scan (test_w0wa_accuracy.py --cosmolike-postprocessing) writes
-w0wa_accuracy/<probe>/cosmolike_postprocessing.json. This script draws
-one figure per probe from those records alone (no likelihood is
-evaluated). Each figure has one pair of panels per section of rows:
-  - a delta chi2 panel: the largest (large marker) and the median (small
-    triangle) delta chi2 over the broad points of each row against the
-    reference, joined by a thin gray line (log scale; dashed line = the
-    0.2 limit);
-  - a time panel: the mean CosmoLike time per evaluation of each row,
-    divided by the time of the MCMC setting (the grid row with the MCMC
-    integration controls).
-The rows are the integration grid (filled markers), the control rungs
-(open markers), the combined rows, "all three" raised controls with each
-grid setting (open hexagons) and, for 3x2pt, in a second section, the
-non-Limber caps alone (open squares) and with all three on each grid
-setting (open pentagons); each block of rows after the first follows a
-thin divider and is named once above it. The light gray band marks the
-row the scan selected.
+It draws one figure per probe from
+w0wa_accuracy/<probe>/cosmolike_postprocessing.json alone (written by
+test_w0wa_accuracy.py --cosmolike-postprocessing). Each section of rows
+has a delta chi2 panel (largest and median over the broad points; dashed
+line = 0.2) and a time panel (relative to the MCMC setting); a gray band
+marks the selected row.
 
     python projects/lsst_y1/tests/data_vector/plot_cosmolike_postprocessing.py \
       [--records FOLDER] [--output FOLDER]
 
---records is the folder that holds <probe>/cosmolike_postprocessing.json
-(default w0wa_accuracy next to this script); the figures go to
+--records defaults to w0wa_accuracy next to this script; the figures go to
 --output/cosmolike_postprocessing_<probe>.png and .pdf (default
-projects/lsst_y1/chains/plot_cosmolike_postprocessing, which git does not
-track). To redraw the published figures, name their folder:
+projects/lsst_y1/chains/plot_cosmolike_postprocessing). To redraw the
+published figures:
 
     python projects/lsst_y1/tests/data_vector/plot_cosmolike_postprocessing.py \\
       --output projects/lsst_y1/tests/data_vector/w0wa_accuracy
@@ -209,13 +196,9 @@ def log_range(values, include, margin):
 def plot_probe(entry, probe, output):
     """Draw the figure of one probe from load() and write it.
 
-    One pair of panels per section: the delta chi2 panel (largest and
-    median) and the time panel below it, sharing the row axis of the
-    section, with tick labels under the time panel. Each block of rows
-    after the first starts after a thin divider and is named once above
-    the delta chi2 panel (names that would touch go one level up); the
-    probe name stands to the right of each pair. The width is 18 in, or
-    0.4 in per row of the longest section when that is wider.
+    One pair of panels (delta chi2 above, time below) per section of rows,
+    with block names above the delta chi2 panel and the probe name to the
+    right. The width is 18 in, or 0.4 in per row when that is wider.
 
     Arguments:
       entry = load() of the probe's record.

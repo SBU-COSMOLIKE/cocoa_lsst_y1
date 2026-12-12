@@ -1,25 +1,16 @@
 """Print the table of the postprocessing search at the cost-diagnostic point.
 
-The search (README section "Finding the postprocessing CAMB, k-range,
-`lmax` and accuracy-boost settings") saves every configuration in
-figures/accuracy_diagnostic/diagnostic.json: its delta chi2 against the
-refined reference (local multipliers x4) and against the finer check
-(x8), and the mean wall and CosmoLike time of its timed evaluation. This
-script prints those rows as the README's Markdown table, so the table is
-regenerated from the record and never typed by hand.
-
-Rows: the MCMC settings; the postprocessing integration setting alone;
-that setting with each non-integration setting raised alone, then with
-all of them raised; the reference last. Integration-only
-configurations of older records are left out: the native integration
-check covers them.
+The cost diagnostic saves every configuration in
+figures/accuracy_diagnostic/diagnostic.json. This script prints its rows
+as the Markdown table of the README section "Finding the postprocessing
+CAMB, k-range, `lmax` and accuracy-boost settings", so the table is never
+typed by hand.
 
 To run (from the Cocoa/ folder, cocoa environment active):
 
     python projects/PROJECT/tests/data_vector/cost_diagnostic_table.py
 
---record names another diagnostic.json, for example the copy a run of
-run_end_to_end.sh installs in its run folder.
+--record names another diagnostic.json, for example a run folder's copy.
 """
 
 import argparse

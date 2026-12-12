@@ -1,48 +1,12 @@
 """Unit test: the FoM-noise estimate of cosmolike_notebook_utils.fisher.
 
-Three functions of the shared Fisher module estimate how the numerical
-noise of the data vector moves a figure of merit (the method of the
-Fisher note of the lssty1xdesi project,
-projects/lssty1xdesi/notes/fisher_machinery, section "Derivative
-accuracy"):
-
-  get_stencil_noise      measures the noise sigma of one evaluation
-                         from the five stencil points (the fourth
-                         difference, whitened by the data covariance),
-                         the average spurious addition
-                         a = (130/144) (sigma/eps)^2 it makes to the
-                         diagonal of F, and the five-point derivative;
-  get_fom_noise_weights  R_j^2 (the squared multiple correlation of
-                         p_j with the pair), sigma_j^2 = (F^-1)_jj and
-                         the lever R_j^2 sigma_j^2/eps_j^2;
-  predict_fom_noise      the first-order change
-                         dlnFoM = 1/2 sum_j R_j^2 a_j sigma_j^2 and the
-                         exact ratio FoM(F + diag(a))/FoM(F).
-
-The checks are pure numpy: no cosmolike, no CAMB. They use
-  - the 3x3 toy Fisher matrix of the note, whose numbers are worked
-    out by hand there (R_o^2 = 1/3, the quadratic form 1/6, the three
-    noise cases of its table);
-  - a random positive-definite F, for the agreement of the first order
-    with the exact ratio as a -> 0 (their difference is second order);
-  - a synthetic data vector: a smooth function of three parameters
-    plus independent Gaussian noise of known whitened size sigma0 per
-    evaluation, with a known correlated covariance. Whitened size means
-    sqrt(n^T C^-1 n) for one evaluation's noise n: the noise is drawn
-    as n = (sigma0/sqrt(N)) L z, with C = L L^T (Cholesky) and z a
-    vector of N independent unit normals, so <n^T C^-1 n> = sigma0^2.
-
-The last five tests cover two helpers of the FoM convergence check
-(tests/check_fom_convergence.py), also without cosmolike or CAMB:
-
-  - shear_calibration_derivatives (cosmolike_notebook_utils.fisher),
-    the exact derivative of cosmic shear with respect to the shear
-    calibration m_i, checked against a five-point stencil on a toy
-    vector and for its refusal of vectors that contain other probes;
-  - sample_matter_emulator_fisher (cosmolike_core, shared_test_units/),
-    the sampler of the bounded Fisher contours, checked against the
-    variance of a truncated Gaussian, a flat prior direction and a
-    coupled amplitude-bias cut.
+Pure numpy checks (no CosmoLike, no CAMB) of get_stencil_noise,
+get_fom_noise_weights and predict_fom_noise: the hand-worked 3x3 toy
+Fisher matrix of the lssty1xdesi fisher_machinery note, a random
+positive-definite F (first order against the exact ratio), and a synthetic
+data vector with noise of known whitened size. The last five tests cover
+shear_calibration_derivatives and sample_matter_emulator_fisher, helpers
+of tests/check_fom_convergence.py.
 
 To run (from the Cocoa/ folder, cocoa environment active):
 

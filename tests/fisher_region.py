@@ -1,157 +1,33 @@
 """Draw the focused test samples from the saved Fisher summaries, or recompute them.
 
 A focused sample is the 25 points near the fiducial at which the accuracy
-tests compare a calculation with a more accurate one: 13 points inside
-the joint 68% region of a Fisher Gaussian and 12 between its 68% and 95%
-regions (shared_test_units.common.draw_focused_rows). The region is
-defined by a small committed Fisher summary, never by a large Fisher
-archive:
-  - E5 (EMUL2 versus CAMB): reference.json (names, center, bounds) and
-    bounded_covariance.txt in tests/fisher_reference/ (cosmic shear) and
-    tests/fisher_reference/3x2pt/;
-  - N-models (example2): tests/fisher_reference/lcdm_forecast/3x2pt.json
-    (names, center, conditional precision), pinned in cocoa_test_utils;
-  - native integration check, focused half (example1, example2): the
-    conditional LCDM summaries tests/fisher_reference/lcdm_forecast/
-    shear.json and 3x2pt.json (u.NATIVE_FOCUSED);
-  - w0wa MCMC banks: the certified folders tests/fisher_reference/mcmc_w0wa/.
+tests compare a calculation with a more accurate one: 13 inside the joint
+68% region of a Fisher Gaussian and 12 between its 68% and 95% regions.
+Each region comes from a small committed Fisher summary in
+tests/fisher_reference/ (E5, N-models, native, w0wa banks); pins.json
+holds the digest of every pinned table.
 
-Modes (run from the activated Cocoa/ folder):
+Usage (from the activated Cocoa/ folder):
+    python projects/lsst_y1/tests/fisher_region.py MODE [options]
 
-  draw       redraw the focused tables from the committed summaries:
-                 python projects/lsst_y1/tests/fisher_region.py draw [--install]
-             --tables e5,nmodels,native,w0wa selects tables (default
-             e5,nmodels; the w0wa banks already hold 13 + 12 rows).
-             native writes lcdm_forecast/focused_native_<probe>.npz, the
-             focused points of the native integration check, from the
-             pinned LCDM summary of each probe (seed 20137,
-             shared_test_units.suites.write_native_focused_table). The E5
-             draw builds a CAMB model for the sigma8 window (minutes); the
-             others run no model. The e5, nmodels and native tables and
-             their pin file pins.json go to chains/fisher_region/draw/
-             (--output DIR: into DIR); no committed file changes.
-             --install writes the committed tables instead and every new
-             digest into the pin file tests/fisher_reference/pins.json,
-             which the readers read. The w0wa banks are redrawn in place,
-             so --tables w0wa needs --install.
+Modes:
+  draw               redraw the focused tables (--tables e5,nmodels,native,w0wa;
+                     --install writes the committed tables and pins)
+  dry-run            check summarize and draw without a model (--output DIR)
+  compute            recompute a Fisher summary (--kind e5|nmodels|w0wa,
+                     --model tatt, --launcher, --install); hours
+  summarize          the conditional LCDM summary of a Fisher archive
+                     (--probe, --fisher, --model tatt, --install)
+  matched-benchmark  write the matched w0wa benchmark (--probe, --install)
+  joint-points       write a missing joint_points.json of each E5 folder
+  publish            copy the text records of an E5 comparison or FoM
+                     screen (--kind e5|fom --probe --run); --kind run
+                     --run RUN publishes a test run into tests/ (developer)
+  check-receipt      print whether a FoM screen's receipt matches today's
+                     (--kind fom --probe)
 
-  dry-run    check the cheap paths of summarize and draw without a model,
-             into a new folder (seconds):
-                 python projects/lsst_y1/tests/fisher_region.py dry-run \\
-                     --output /tmp/fisher_region_check
-             1. summary round trip: a Fisher archive made from the
-                committed N-models summary is summarized again, and the
-                result must equal the committed summary;
-             2. the N-models draw from the committed summary into the
-                folder, with its pin file;
-             3. the pin read back from that file must equal the digest
-                of the drawn table; the contours written from the
-                committed summary must agree with the committed contours;
-             4. the state of every committed pin is printed (the E5 draw
-                needs CAMB, so it is not run here);
-             5. the native draws into DIR/native, each digest compared
-                with its committed pin.
-
-  compute    recompute a Fisher summary with the existing Fisher routes
-             (check_fom_convergence.py), for example for a new w(z) model:
-                 python projects/lsst_y1/tests/fisher_region.py compute \\
-                     --kind e5 --probe 3x2pt --configuration MY.yaml \\
-                     --output projects/lsst_y1/chains/my_fisher \\
-                     --launcher "mpirun -n 2 --bind-to none"
-             --kind e5      Fisher plus bounded contours (hours);
-             --kind nmodels the forecast Fisher at the example's fiducial,
-                            then its summary (hours);
-                            --model tatt: the same forecast with TATT
-                            and the TATT coefficients free
-                            (u.TATT_PRIORS, centered at u.TATT_POINT),
-                            for shear or 3x2pt; its summary
-                            (u.NATIVE_FOCUSED_TATT) defines the focused
-                            points of the TATT variants;
-             --kind w0wa    the matched w0wa MCMC Fisher (hours; the
-                            project MCMC yaml only, no --configuration);
-                            it writes the matched benchmark first
-                            (matched-benchmark).
-             Results stay in --output. --install copies the summary into
-             tests/fisher_reference/ and writes its pin (then run draw);
-             without it no committed file changes.
-
-  summarize  write the conditional LCDM summary of an existing Fisher
-             archive of a probe (w and w0pwa fixed at the Fisher center),
-             and for the N-models probe (3x2pt) its Omega_m-10^9 A_s
-             contours (write_focused_contours):
-                 python projects/lsst_y1/tests/fisher_region.py summarize \\
-                     --probe shear \\
-                     --fisher projects/lsst_y1/chains/<run>/fisher/fisher.npz [--install]
-             --install writes the committed summary (u.NATIVE_FOCUSED), its
-             pin and, for 3x2pt, the committed contours (EXAMPLES
-             nmodels_focused_fisher). --model tatt summarizes a TATT
-             Fisher into u.NATIVE_FOCUSED_TATT (no contours).
-
-  matched-benchmark
-             write the matched w0wa benchmark the w0wa Fisher and its bank
-             read, from the w0wa MCMC example (seconds, no model):
-                 python projects/<project>/tests/fisher_region.py \
-                     matched-benchmark --probe 3x2pt [--install]
-             It goes to chains/fisher_region/matched-benchmark/<probe>/
-             benchmark.yaml (--output PATH: to PATH); --install writes
-             tests/fisher_reference/mcmc_w0wa/<probe>/benchmark.yaml.
-             compute --kind w0wa --install writes it first (matched_benchmark).
-
-  joint-points
-             write joint_points.json, the provenance file of the two point
-             tables of an E5 folder, for each E5 folder that has none
-             (seconds, no model):
-                 python projects/lsst_y1/tests/fisher_region.py joint-points \\
-                     [--install]
-             It records the columns and the digest of the committed broad
-             table prior_25_joint.txt (whose header must name the sampled
-             parameters of the folder's benchmark.yaml) and the digest of
-             benchmark.yaml; draw then adds the focused table. The files
-             go to chains/fisher_region/joint-points/<probe>/
-             joint_points.json (--output DIR: DIR/<probe>/); --install
-             writes them into the E5 folders. An existing file is never
-             replaced.
-
-  publish    copy the small text records of a finished E5 comparison or
-             FoM screen (compare_emulator_camb.py / check_fom_convergence.py
-             --output RUN) into the project, where the README links them:
-                 python projects/lsst_y1/tests/fisher_region.py publish \\
-                     --kind e5 --probe shear --run RUN
-             --kind e5   -> tests/data_vector/figures/e5_<probe>/
-             --kind fom  -> tests/fisher_reference/forecast_<probe>/
-             (in a run of run_end_to_end.sh: the run's copy, RUN/tests/...)
-             --kind run --run RUN  (the developer's step, never run by a
-             test run) copies the run's reference-store entries into the
-             committed store and every new or changed file of RUN/tests/
-             into tests/, printing each file. It refuses the files of
-             RUN/tests/ while the run's baseline or benchmark yamls differ
-             from the committed ones (records at other settings); those
-             yamls change only by reviewed edits.
-             Text records only (.txt, .tsv, .yaml, .json), in the folder
-             layout of the run; arrays (.npy, .npz) and figures stay in the
-             run folder. The published folder is replaced as a whole, so
-             no file of an older run remains; it holds published_from.txt
-             (the run folder relative to Cocoa/ and the digest of every
-             file). --published DIR writes elsewhere (dry runs). The
-             contour calibrations (--save-fisher-contours) are not
-             published here: they define the E5 Fisher region, which
-             compute --kind e5 --install replaces before any draw.
-             A FoM publish also writes receipt.json (fom_receipt_parts).
-
-  check-receipt
-             no model: print "fom_<probe> receipt: match" when every part
-             of the receipt of the published FoM screen equals today's,
-             else "fom_<probe> receipt: repeat" with the parts that differ:
-                 python projects/lsst_y1/tests/fisher_region.py \
-                     check-receipt --kind fom --probe shear
-             run_end_to_end.sh reruns a screen only after "repeat".
-
-Pins: tests/fisher_reference/pins.json maps each pinned file (path
-relative to tests/) to its digest: the N-models summary (file SHA-256),
-the N-models table and the two E5 focused_nuisance_25.npz (payload
-digests: names, values and seed, shared_test_units.common.
-focused_table_digest; the receipts inside a table may change while its
-points stay the same). cocoa_test_utils.read_focused_pins reads it.
+Without --install no committed file changes. Details: the FAQs of
+tests/data_vector/README.md and the function of each mode.
 """
 
 import os
@@ -430,19 +306,9 @@ JOINT_TABLES = ("prior_25_joint.txt", "focused_25_joint.txt")
 def write_joint_points(output=None):
     """Write joint_points.json for every E5 folder that has none.
 
-    joint_points.json is the provenance file of the point tables of an E5
-    folder: their columns, row count and SHA-256 digests. draw
-    (shared_test_units.focused_tables.redraw_e5_focused_tables) reads it,
-    checks its columns against the new focused table and adds the focused
-    part, so a project needs one before its first draw. This function
-    writes that first file from the committed broad table and benchmark,
-    without a model:
-      1. the columns are the header of prior_25_joint.txt, which must be
-         the sorted names of the sampled parameters (those with a prior)
-         of the folder's benchmark.yaml, the columns draw writes;
-      2. the digests of the tables present (prior_25_joint.txt always,
-         focused_25_joint.txt when the folder has one) and of
-         benchmark.yaml are recorded.
+    joint_points.json records the columns, row counts and SHA-256 digests of
+    the point tables of an E5 folder; draw needs it. This function builds the
+    first file from prior_25_joint.txt and benchmark.yaml, without a model.
     An existing file is kept as it is.
 
     Arguments:
@@ -578,20 +444,10 @@ def split_amplitude_cut(prior):
 def matched_benchmark(probe, output=None):
     """Write the matched w0wa benchmark of one probe from its MCMC example.
 
-    The benchmark is the w0wa MCMC example (MATCHED_EXAMPLES) written out
-    for the Fisher route (mcmc_w0wa_fisher.configuration):
-      1. the top-level options, the theory block and the order of the
-         example are kept;
-      2. the likelihood block is the class yaml (every option written
-         out, in its order, its params block included) updated with the
-         example's options;
-      3. params are the class yaml's parameter defaults updated with the
-         example's params (an example entry replaces its default whole);
-      4. the max-over-bins amplitude cut is split per bin
-         (split_amplitude_cut);
-      5. sampler.evaluate.override is the Evaluate example's override
-         with w0pwa and w after omegam, at the values the Evaluate
-         example fixes; output names a folder below chains/.
+    The w0wa MCMC example written out for the Fisher route: the class-yaml
+    likelihood block and params updated with the example's, the amplitude
+    cut split per bin (split_amplitude_cut), and the Evaluate example's
+    override as sampler.evaluate.override.
 
     Arguments:
       probe = "shear" or "3x2pt".
@@ -670,18 +526,10 @@ PUBLISH_RECORD = "published_from.txt"
 def publish(kind, probe, run, published=None):
     """Copy the text records of a finished E5 comparison or FoM screen.
 
-    Steps:
-      1. check the run folder: it must hold summary.txt (E5) or
-         fisher/fom_accuracy.tsv (FoM), the files that exist only after
-         the run finished;
-      2. list the files with a suffix of PUBLISH_SUFFIXES below run, in
-         sorted order, and refuse one above PUBLISH_LARGEST_FILE;
-      3. replace the published folder: an existing folder is removed only
-         when it holds PUBLISH_RECORD (it was written by publish);
-      4. copy the files with their layout and write PUBLISH_RECORD;
-         for kind e5, also copy the run's fisher/emulator_fisher.png to
-         E5_FIGURES[probe] beside the published folder (a note when the
-         run has no figure).
+    The published folder is replaced as a whole and gets PUBLISH_RECORD;
+    files with a suffix of PUBLISH_SUFFIXES are copied with their layout.
+    For kind e5 the run's fisher/emulator_fisher.png also goes to
+    E5_FIGURES[probe].
 
     Arguments:
       kind = "e5" or "fom".
@@ -792,27 +640,10 @@ RUN_SETTINGS_FILES = (
 def publish_run(run):
     """Copy the published files of a finished test run into tests/ (developer step).
 
-    A run of run_end_to_end.sh writes only into its folder: RUN/tests/
-    holds its copies of the published files (the tests/ layout),
-    RUN/tests/data_vector/references/ its own reference store, and
-    RUN/yamls/ the working copies of the baseline yamls. This command,
-    never run by a test run:
-      1. compares the run's settings with the committed ones: every
-         working copy in RUN/yamls/ with tests/baseline_yamls/ and the
-         run's RUN_SETTINGS_FILES with tests/. When one differs, the
-         run's records (the frozen N-models vectors, the scores, the
-         receipts and figures) were computed at settings the tests do
-         not start from, so no file of RUN/tests/ is copied; the command
-         lists the differing yamls and stops. Edit the baseline and
-         benchmark yamls to the run's values first (a reviewed edit),
-         then publish;
-      2. copies the run store's entries into the committed store
-         (reference_store.publish_store), in both cases: an entry is
-         keyed by its full setting, so it is valid whatever the
-         baseline;
-      3. when the settings agree, copies every new or changed file below
-         RUN/tests/ (the store folder left out) into tests/, printing
-         one line per file.
+    The run's reference-store entries always go into the committed store.
+    The new or changed files of RUN/tests/ are copied only when the run's
+    working copies equal tests/baseline_yamls/ and its RUN_SETTINGS_FILES
+    equal the committed ones; otherwise the differing yamls are listed.
     Review the result with git diff before committing.
 
     Arguments:
@@ -896,22 +727,10 @@ def publish_run(run):
 def fom_receipt_parts(probe):
     """Return the digest of every part the standard FoM screen is computed from.
 
-    No model is built. The parts:
-      store_identity     = the source files of the computation (CosmoLike,
-                           Cobaya, CAMB, the likelihood, the interface and
-                           the survey data: covariance, mask and scale
-                           cuts) and the model physics of the resolved
-                           benchmark (params with the priors, prior block,
-                           theory options);
-      numerical_settings = the resolved likelihood block and CAMB
-                           extra_args of the benchmark (the ordinary MCMC
-                           settings the screen starts from);
-      fisher             = the accuracy ladder, the finite-difference
-                           steps, the FoM pairs, the center and the
-                           amplitude-bias cuts (compare_emulator_camb.
-                           standard_fom_inputs).
-    Thread counts and timings are not parts: they change no Fisher number
-    beyond the run-to-run noise the screen itself measures.
+    No model is built. The parts are store_identity (source files and model
+    physics), numerical_settings (the resolved likelihood block and CAMB
+    extra_args) and fisher (compare_emulator_camb.standard_fom_inputs).
+    Thread counts and timings are not parts.
 
     Arguments:
       probe = "shear" or "3x2pt".
@@ -982,7 +801,7 @@ def check_fom_receipt(probe, published=None):
 def dry_run(output):
     """Run the cheap paths of summarize, draw and the pins into output.
 
-    Steps (no cosmological model; see the module docstring):
+    Steps (no cosmological model):
       1. summary round trip through write_nmodels_fisher_summary;
       2. the N-models draw into output, with output/pins.json;
       3. the pin read back with read_focused_pins against the table;

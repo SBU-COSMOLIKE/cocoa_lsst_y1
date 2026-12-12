@@ -1,73 +1,23 @@
 """The joint refinement of the non-Limber cap and the integration level.
 
-What it measures. The MCMC setting of the 3x2pt example computes the
-non-Limber galaxy clustering and galaxy-galaxy lensing spectra below the
-cap lmax_nonlimber = 225, with the early exits of the class yaml, at
-integration level 0 (integration_accuracy). The question: when the
-setting is refined, does the error come from the cap (with its exits) or
-from the integration level? Every row compares two settings at the same
-point,
+When the MCMC non-Limber setting of the 3x2pt example is refined, does the
+error come from the cap (with its early exits) or from the integration
+level? Every row compares two settings at the same point with
+delta chi2 = (d_a - d_b)^T C^-1 (d_a - d_b). The candidate is the MCMC
+setting read back from the likelihood (MCMC_KEYS); the reference is level 7
+at cap 400 with both exits off. The rows (Tables 8 and 9 of the README):
+joint, cap only, level only at either cap, and extra caps at level 0.
+The points are the 50 broad N-models points and three boundary points
+near Omega_m = 0.475 (rows 51-53).
 
-    delta chi2 = (d_a - d_b)^T C^-1 (d_a - d_b),
-
-with d the masked theory data vector and C^-1 the masked inverse
-covariance of the example's data set (as in nonlimber_settings_scan.py).
-
-The settings. The candidate is the MCMC setting, read back from the
-initialized likelihood (MCMC_KEYS): the integration level, the cap, the
-exits gg and gs and nonlimber_accuracyboost of the example yaml, which
-in a run of run_end_to_end.sh holds the selections of the earlier steps
-(the shipped yaml: level 0, cap 225, exits gg 0.001 and gs 0.0002,
-boost 1). The projection must be FKEM (REQUIRED_PROJECTION). The
-reference is level 7 at cap 400 with both early exits off. The rows
-(Table 8 of the README):
-  - joint: the candidate against the reference;
-  - cap only: level 7 at cap 225 (MCMC exits) against the reference;
-  - level only at the MCMC cap: level 0 against level 7, both at cap 225
-    with the MCMC exits;
-  - level only at the reference cap: level 0 against level 7, both at
-    cap 400 with the exits off.
-At level 0 the script also evaluates caps 400, 500 and 600 (exits off)
-and caps 400 and 600 with nonlimber_accuracyboost 2 (Table 9 compares
-cap 225 with each of them).
-
-The points. The 50 broad N-models points (25 drawn, 25 held; the
-nmodels_draw of nonlimber_settings_scan.load_scan_inputs) and the three
-boundary points of BOUNDARY_POINTS near Omega_m = 0.475 (rows 51-53),
-whose Gaussian-prior values are drawn from their priors (boundary_points).
-The detail rows of the record are the sample row with the largest joint
-delta chi2 and the three boundary rows; the record keeps their vectors
-and their delta chi2 split into the galaxy-galaxy lensing (gs) block,
-the clustering (gg) block and the cross term.
-
-How one model serves every setting. As in nonlimber_settings_scan.py,
-CAMB runs once per point; the compiled setters (init_accuracy_boost,
-init_nonlimber_accuracy_boost, init_nonlimber_tolerance, then
-init_lmax_nonlimber, which redraws the table nonce) change the setting,
-and every vector comes from rebuilt tables. Three checks guard this path
-in every process:
-  - at the first point, the vector of the likelihood's own
-    initialization (read before any setter call) must equal the vector
-    of the setter path at the MCMC setting, bit for bit;
-  - at the first point, the candidate, the reference and the candidate
-    again (A/B/A) must give two identical candidate vectors;
-  - after every point, the MCMC setting must give back the vector of the
-    point's Cobaya evaluation, bit for bit.
-
-The level-7 vectors (the reference and the cap-only setting) go to the
-project's reference store, one entry per setting, so a rerun reuses
-them; --recompute-references computes them again. After rows of the
-broad table were replaced, --reuse-rows-from OLD_TABLE (the previous
-nmodels_points_example2.npz) takes the level-7 vectors of the kept rows
-from the entries of the old points (reference_store.reuse_rows) and
-computes them only at the new rows.
-
-Output, in --output-dir (default projects/<project>/chains/
-nonlimber_joint_refinement/, which git does not track):
-nonlimber_cap_reference.json (the record plot_nonlimber_points.py reads),
-nonlimber_cap_reference.npz (the detail vectors and the precision) and
-nonlimber_cap_reference.txt (the tables as text). The published records
-change only with --output-dir projects/<project>/tests/data_vector/figures.
+Outputs in --output-dir (default
+projects/<project>/chains/nonlimber_joint_refinement/):
+nonlimber_cap_reference.json (read by plot_nonlimber_points.py), .npz
+(detail vectors) and .txt (the tables). The level-7 vectors go to the
+reference store (--recompute-references computes them again;
+--reuse-rows-from OLD_TABLE reuses the rows a new table keeps). The
+section "The joint refinement" of tests/data_vector/README.md has the
+physics and results.
 
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 
@@ -76,10 +26,8 @@ Run from the Cocoa/ folder with start_cocoa.sh sourced:
     OMP_NUM_THREADS=5 mpirun -n 2 --bind-to none python -m mpi4py \\
         projects/lsst_y1/tests/data_vector/nonlimber_joint_refinement.py --mpi
 
---dry-run checks the configuration and the CAMB physics, runs the
-initialization and A/B/A checks, reads the block layout, times one
-evaluation of every setting at the first point, prints the plan and the
-estimated cost, and writes nothing.
+--dry-run runs the configuration, initialization and A/B/A checks, times
+one evaluation of every setting, prints the plan and writes nothing.
 """
 
 import os
@@ -977,15 +925,13 @@ def look_up_references(
       inputs, points, settings = the inputs of the run.
       precision = the masked inverse covariance of the model.
       recompute = True turns every lookup into a miss.
-
-      old_points = with --reuse-rows-from, the 53 points of the old table;
-                   a missing entry then takes the stored vectors of the
-                   rows both tables share (reference_store.reuse_rows).
+      old_points = with --reuse-rows-from, the points of the old table; a
+                   missing entry then reuses the rows both tables share.
 
     Returns:
       (store, keys, stored, partial): the store context, {name: key},
-      {name: entry or None} and {name: {row index: vector}} of the rows
-      reused from the old entries (empty without old_points).
+      {name: entry or None} and {name: {row index: vector}} of the reused
+      rows (empty without old_points).
 
     Raises:
       ValueError from reference_store.check_entry when a stored entry

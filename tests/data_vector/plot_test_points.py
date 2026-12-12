@@ -1,40 +1,20 @@
 """Draw the test points of the native integration checks.
 
-For each probe (cosmic shear and 3x2pt) one triangle of the figure shows the 25 focused
-points and the 25 broad points that the check evaluates, over the 68%
-and 95% regions of the Fisher forecast the focused points are drawn
-from. The panels are the cosmological parameters and the two NLA
-intrinsic-alignment parameters (amplitude and redshift slope).
+For each probe (cosmic shear lower triangle, 3x2pt upper) the 25 focused
+and 25 broad points over the 68% and 95% Fisher regions of the focused
+draws; panels with sigma8 shade sigma8 < 0.6 or > 1 (Eisenstein & Hu).
+  - test_points.png (Lambda-CDM): from
+    tests/fisher_reference/lcdm_forecast/focused_native_<probe>.npz and
+    tests/fisher_reference/3x2pt/prior_25_joint.txt;
+  - test_points_w0wa.png: from tests/fisher_reference/mcmc_w0wa/.
 
-Figure 1, test_points.png (Lambda-CDM): the focused points and
-the Fisher regions come from the focused tables
-tests/fisher_reference/lcdm_forecast/focused_native_<probe>.npz (rows,
-Fisher center and the conditional Lambda-CDM Fisher precision, whose
-inverse is the drawn covariance); the broad points of both triangles
-are the 3x2pt broad table tests/fisher_reference/3x2pt/prior_25_joint.txt,
-which every likelihood of the check evaluates at w0 = -1, wa = 0.
-
-Second figure, test_points_w0wa.png: the points of the w0wa
-checks over the w0wa Fisher regions, from tests/fisher_reference/mcmc_w0wa/
-(reference.json, bounded_covariance.txt, focused_25_joint.txt and the
-broad table prior_25.txt).
-
-Cosmic shear is in the lower triangle and 3x2pt in the upper triangle.
-
-Every panel with a parameter that sigma8 depends on also shades where
-sigma8 < 0.6 and where sigma8 > 1, the window the broad draws apply. That
-sigma8 is the Eisenstein & Hu approximation of sigma8_eisenstein_hu.py,
-on a grid over the panel with every other parameter at the Fisher center.
-
-Both figures go to --output (default
-projects/PROJECT/chains/plot_test_points/, which git does not track).
-In a run of run_end_to_end.sh (COCOA_TEST_RUN set) the tables are read
-from the run's copy of tests/ (RUN/tests/), which holds the run's points.
-To run (from the Cocoa/ folder, cocoa environment active):
+Both go to --output (default projects/PROJECT/chains/plot_test_points/).
+Under run_end_to_end.sh the tables come from the run's copy of tests/.
+From the Cocoa/ folder, cocoa environment active:
 
     python projects/PROJECT/tests/data_vector/plot_test_points.py
 
-and to redraw the published figures in tests/data_vector/figures:
+To redraw the published figures in tests/data_vector/figures:
 
     python projects/PROJECT/tests/data_vector/plot_test_points.py \\
         --output projects/PROJECT/tests/data_vector/figures

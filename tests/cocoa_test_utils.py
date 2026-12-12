@@ -1,25 +1,14 @@
 """Shared harness for the lsst_y1 unit tests: the project's data
 bound to the shared Cocoa test machinery.
 
-The machinery itself (frozen-state verification, the chi2 pipeline,
-worker-subprocess isolation, the race and baryon checks, the
-CFASTPT-vs-FASTPT comparison, the N-random-models check, the EE2
-modification comparison, and the terminal reports) lives in
-external_modules/code/cosmolike_core/shared_test_units/. This file
-carries what is lsst_y1's alone: the examples table (cosmic shear,
-the 3x2pt/2x2pt combinations, and the two EMUL2 emulator
-configurations), the TATT point, the accuracy knobs, the dataset
-names, the scale-cut mask variants, and the CFASTPT-vs-FASTPT
-comparison contract (tolerance and pinned FAST-PT settings). It binds
-them to a single shared_test_units.CocoaTestHarness instance and
-re-exports the instance's methods, and the core's functions, as
-module-level names, so the test modules and generate_frozen_reference.py
-import everything from this module.
+The machinery lives in cosmolike_core/shared_test_units/. This file holds
+the project's part: the examples table, the TATT point, the accuracy knobs,
+the dataset names, the scale-cut masks and the CFASTPT-vs-FASTPT contract.
+It binds them to one shared_test_units.CocoaTestHarness and re-exports its
+methods, so the test modules import everything from here.
 
-Frozen state: everything a test evaluates lives under tests/frozen/,
-pinned byte for byte by tests/manifest_sha256.json and verified before
-any model is built; refreshing the frozen state is a deliberate
-maintainer action (generate_frozen_reference.py --overwrite).
+Everything a test evaluates lives under tests/frozen/, pinned by
+tests/manifest_sha256.json (refresh: generate_frozen_reference.py --overwrite).
 """
 
 import os
@@ -175,42 +164,20 @@ FASTPT_MASK_DATASETS = {
 
 # ---- configurations ---------------------------------------------------------
 
-# The frozen configurations. Field meanings:
-#   "likelihood"        = the cobaya component name, needed to reach that
-#                         block inside the loaded info dictionary;
-#   "provenance"        = the evaluate yaml of the configuration, relative
-#                         to the project: the baseline copy of the
-#                         example (test_yaml below: tests/baseline_yamls/,
-#                         or the working copies of a test run), never the user's
-#                         example; the freeze, the N-models check, the
-#                         native and non-Limber scans and the cost
-#                         diagnostic read it;
-#   "nmodels_fisher"    = contours.json of the matching hybrid-emulator
-#                         benchmark (tests/fisher_reference/); its saved
-#                         Omega_m-10^9 A_s Fisher contours are drawn on the
-#                         N-random-models figure;
-#   "frozen_module"     = the file, under frozen/, holding the frozen
-#                         configuration and point;
-#   "source_likelihood" = when the frozen configuration is derived from an
-#                         example that ships a different likelihood (the
-#                         2x2pt entry reuses example2 with the likelihood
-#                         swapped), the generator renames this block;
-#   "fastpt_reference"  = also freeze a TATT reference computed with the
-#                         python FAST-PT theory block (IA_code: 1) so the
-#                         FASTPT tests have their own baseline;
-#   "emulator"          = an EMUL2 configuration: machine-learning
-#                         emulators replace the Boltzmann code. These are
-#                         advisory (no pass/fail; see test_emul2.py);
-#                         "exact_example" names the non-emulated
-#                         counterpart whose frozen layout the harness
-#                         copies, and "exact_reference" the non-emulated
-#                         reference chi2 their agreement is judged
-#                         against.
-# The N-random-models check (test_accuracy.py, test_ax99_nmodels): the
-# default settings against the pushed accuracy settings at 50 fixed
-# points of the prior (seed 137 + m for model m).
-# generate_frozen_reference.py --nmodels stores the pushed vectors in
-# frozen/nmodels_<example>.npz and reads these same draw settings.
+# The frozen configurations. Fields:
+#   "likelihood"        = the Cobaya component name of the likelihood block;
+#   "provenance"        = the baseline copy of the evaluate yaml
+#                         (tests/baseline_yamls/ or a run's working copies);
+#   "nmodels_fisher"    = contours.json drawn on the N-random-models figure;
+#   "frozen_module"     = the file under frozen/ with configuration and point;
+#   "source_likelihood" = the block the generator renames (2x2pt reuses example2);
+#   "fastpt_reference"  = also freeze a TATT reference with Python FAST-PT;
+#   "emulator"          = an EMUL2 configuration (advisory, see test_emul2.py);
+#                         "exact_example" and "exact_reference" name its
+#                         non-emulated counterpart.
+# The N-random-models check compares the default settings with the pushed
+# settings at 50 prior points (seed 137 + m); generate_frozen_reference.py
+# --nmodels stores the pushed vectors in frozen/nmodels_<example>.npz.
 NMODELS_EXAMPLES = (("example2", "LSST Y1 - 3x2pt"),)
 # None keeps the check advisory: it reports every delta and draws the
 # figure, and fails only on a non-finite delta

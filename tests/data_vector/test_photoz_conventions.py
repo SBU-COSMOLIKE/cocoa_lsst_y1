@@ -1,44 +1,15 @@
 """Unit test: the runtime n(z) photo-z conventions.
 
-The likelihood exposes two runtime knobs that control how the n(z)
-table files are turned into the smooth distributions the Limber
-integrals consume (both settable per likelihood in its yaml, both
-defaulting to 0, the convention of the frozen references):
+Two likelihood keys (default 0) set how the n(z) tables are read:
+photoz_interpolation_type (0 cubic spline, 1 linear, 2+ Steffen monotone)
+and photoz_zmid_convention (0: the z column holds left bin edges, 1: bin
+centers). In one process the test evaluates the frozen cosmic-shear
+fiducial at the default, each alternative and the default again: every
+alternative must give delta chi2 = delta^T C^-1 delta > 0 against the
+default, and the return must reproduce the first vector, so the n(z)
+caches must rebuild on a runtime flag change.
 
-  photoz_interpolation_type - the stage-1 interpolant of the two-stage
-      n(z) scheme: 0 = cubic spline (the default), 1 = linear,
-      2+ = Steffen monotone (no overshoot: n(z) can never ring below
-      zero around a sharp feature in the table).
-  photoz_zmid_convention - how the z column of the n(z) file is read:
-      0 = Z_LOW (the default; the column holds left bin edges, so the
-      tabulated value belongs at the cell center z + dz/2), 1 = Z_MID
-      (the column holds the sample points themselves). The two
-      readings differ by a rigid dz/2 shift of every distribution,
-      which is percent-level in cosmic shear.
-
-This test evaluates the frozen cosmic-shear fiducial under five
-settings in one process: the default, each alternative, and the
-default again. For each alternative it measures
-
-    delta chi2 = delta^T C^-1 delta,
-    delta = dv(alternative) - dv(default),
-
-with C^-1 the masked inverse covariance from the compiled interface:
-the same second-order construction the CFASTPT-vs-FASTPT sweep uses
-(the chi2 the alternative would score against a dataset whose data
-vector is the default prediction), which never rides the slope of the
-distance to the shipped data.
-
-Running everything in one process is the point, not a convenience:
-the n(z) table caches inside the compiled interface must notice a
-runtime flag change and rebuild. A stale cache would make every
-delta exactly zero (the alternatives assert delta chi2 > 0), and the
-final return to the default must reproduce the first vector (the
-round-trip assertion), so a cache that over- or under-invalidates
-fails loudly here.
-
-To run (from the Cocoa/ folder, cocoa environment active,
-start_cocoa.sh sourced):
+To run (from the Cocoa/ folder, start_cocoa.sh sourced):
 
     python -m pytest ./projects/lsst_y1/tests/data_vector/test_photoz_conventions.py
 """
