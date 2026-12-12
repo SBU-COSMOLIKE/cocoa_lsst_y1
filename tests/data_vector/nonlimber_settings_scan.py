@@ -148,10 +148,13 @@ measured); otherwise the scan computes the row and writes the entry.
 whether it was reused.
 
 Output: a text record with the settings of the run, the table and the
-choice; the same text is printed. The default record of each sample:
-tests/data_vector/figures/nonlimber_settings_scan_focused.txt (focused)
-and tests/data_vector/figures/nonlimber_settings_scan.txt (broad);
---record PATH writes another file (for example in a run folder).
+choice; the same text is printed. A scan writes it into
+projects/<project>/chains/nonlimber_settings_scan/ (git does not track
+it): nonlimber_settings_scan_focused.txt (focused) or
+nonlimber_settings_scan.txt (broad); --record PATH writes another file
+(for example in a run folder). The published records, the files of the
+same names in tests/data_vector/figures/, are written only by the two
+publishing modes below.
 
 Publishing without a copy step (no scan, no model):
   - --apply-selection PATH: compares the MCMC setting of a focused record
@@ -294,6 +297,14 @@ RECORDED_LIKELIHOOD_KEYS = (
     "nonlimber_tolerance_gg",
 )
 
+# A scan without --record writes into this folder of the project's
+# chains/, which git does not track; the publishing modes write
+# RECORD_FILES.
+SCAN_OUTPUT = os.path.join(
+    os.path.dirname(TESTS_DIR),
+    "chains",
+    "nonlimber_settings_scan",
+)
 # The published record of each test sample, in figures/ beside this
 # script.
 RECORD_FILES = {
@@ -1417,7 +1428,8 @@ def write_record(
                         "chosen" and "passing" fill the last two columns.
       reference_index = position of the reference in settings.
       footer          = list of lines after the table.
-      record          = path of the record (RECORD_FILES[bank] by default).
+      record          = path of the record (by default the file of
+                        RECORD_FILES[bank] with the same name in SCAN_OUTPUT).
 
     Returns:
       nothing. Side effect: record is rewritten.
@@ -1863,9 +1875,10 @@ def main():
     parser.add_argument(
         "--record",
         default=None,
-        help="record to write (default tests/data_vector/figures/"
+        help="record to write (scan default chains/nonlimber_settings_scan/"
              "nonlimber_settings_scan_focused.txt for --bank focused, "
-             "nonlimber_settings_scan.txt for --bank broad)",
+             "nonlimber_settings_scan.txt for --bank broad; publishing modes "
+             "default to the published record in tests/data_vector/figures)",
     )
     parser.add_argument(
         "--install-record",
@@ -1946,9 +1959,13 @@ def main():
     if args.recompute_references and (args.install_record is not None
                                       or args.apply_selection is not None):
         parser.error("--recompute-references belongs to a scan")
+    # a scan writes into chains/ unless --record names a file; only
+    # --install-record and --apply-selection write the published records
     record = args.record
     if record is None:
-        record = RECORD_FILES[args.bank]
+        name = os.path.basename(RECORD_FILES[args.bank])
+        record = os.path.join(SCAN_OUTPUT, name)
+        os.makedirs(SCAN_OUTPUT, exist_ok=True)
     communicator = None
     rank = 0
     size = 1

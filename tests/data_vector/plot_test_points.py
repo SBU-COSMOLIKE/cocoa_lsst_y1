@@ -6,7 +6,7 @@ and 95% regions of the Fisher forecast the focused points are drawn
 from. The panels are the cosmological parameters and the two NLA
 intrinsic-alignment parameters (amplitude and redshift slope).
 
-Figure 1, figures/test_points.png (Lambda-CDM): the focused points and
+Figure 1, test_points.png (Lambda-CDM): the focused points and
 the Fisher regions come from the focused tables
 tests/fisher_reference/lcdm_forecast/focused_native_<probe>.npz (rows,
 Fisher center and the conditional Lambda-CDM Fisher precision, whose
@@ -14,7 +14,7 @@ inverse is the drawn covariance); the broad points of both triangles
 are the 3x2pt broad table tests/fisher_reference/3x2pt/prior_25_joint.txt,
 which every likelihood of the check evaluates at w0 = -1, wa = 0.
 
-Second figure, figures/test_points_w0wa.png: the points of the w0wa
+Second figure, test_points_w0wa.png: the points of the w0wa
 checks over the w0wa Fisher regions, from tests/fisher_reference/mcmc_w0wa/
 (reference.json, bounded_covariance.txt, focused_25_joint.txt and the
 broad table prior_25.txt).
@@ -26,9 +26,16 @@ sigma8 < 0.6 and where sigma8 > 1, the window the broad draws apply. That
 sigma8 is the Eisenstein & Hu approximation of sigma8_eisenstein_hu.py,
 on a grid over the panel with every other parameter at the Fisher center.
 
+Both figures go to --output (default
+projects/PROJECT/chains/plot_test_points/, which git does not track).
 To run (from the Cocoa/ folder, cocoa environment active):
 
     python projects/PROJECT/tests/data_vector/plot_test_points.py
+
+and to redraw the published figures in tests/data_vector/figures:
+
+    python projects/PROJECT/tests/data_vector/plot_test_points.py \\
+        --output projects/PROJECT/tests/data_vector/figures
 """
 
 import json
@@ -69,6 +76,9 @@ matplotlib.rcParams['savefig.format'] = 'pdf'
 # The folders of this file and of the saved point tables.
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(HERE)
+# The default folder of the figures, in the project's chains/ (git does
+# not track it); --output names the published folder to redraw those.
+OUTPUT = os.path.join(os.path.dirname(TESTS), "chains", "plot_test_points")
 
 # The cosmological parameters of the panels and their labels; the two
 # intrinsic-alignment parameters are found by name (..._A1_1, ..._A1_2).
@@ -373,18 +383,29 @@ def draw(shear_folder, joint_folder, output, broad_table="prior_25_joint.txt",
 
 
 if "__main__" == __name__:
-    os.makedirs(os.path.join(HERE, "figures"), exist_ok=True)
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--output",
+        default=OUTPUT,
+        help="folder of the two figures (default chains/plot_test_points in "
+             "the project; tests/data_vector/figures redraws the published "
+             "figures)",
+    )
+    args = parser.parse_args()
+    os.makedirs(args.output, exist_ok=True)
     # Figure 1: the Lambda-CDM native check; both triangles take the 3x2pt
     # broad points, which every likelihood of the check evaluates
     lcdm = os.path.join(TESTS, "fisher_reference", "lcdm_forecast")
     draw(shear_folder=os.path.join(TESTS, "fisher_reference"),
          joint_folder=os.path.join(TESTS, "fisher_reference", "3x2pt"),
-         output=os.path.join(HERE, "figures", "test_points.png"),
+         output=os.path.join(args.output, "test_points.png"),
          focused_tables=(os.path.join(lcdm, "focused_native_shear.npz"),
                          os.path.join(lcdm, "focused_native_3x2pt.npz")))
     # the w0waCDM checks: the points of the w0wa examples over the w0wa
     # Fisher regions (fisher_reference/mcmc_w0wa/; broad table prior_25.txt)
     draw(shear_folder=os.path.join(TESTS, "fisher_reference", "mcmc_w0wa", "shear"),
          joint_folder=os.path.join(TESTS, "fisher_reference", "mcmc_w0wa", "3x2pt"),
-         output=os.path.join(HERE, "figures", "test_points_w0wa.png"),
+         output=os.path.join(args.output, "test_points_w0wa.png"),
          broad_table="prior_25.txt")

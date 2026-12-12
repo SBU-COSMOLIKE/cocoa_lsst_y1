@@ -58,10 +58,12 @@ nmodels_points_example2.npz) takes the level-7 vectors of the kept rows
 from the entries of the old points (reference_store.reuse_rows) and
 computes them only at the new rows.
 
-Output, in --output-dir (default tests/data_vector/figures/):
+Output, in --output-dir (default projects/<project>/chains/
+nonlimber_joint_refinement/, which git does not track):
 nonlimber_cap_reference.json (the record plot_nonlimber_points.py reads),
 nonlimber_cap_reference.npz (the detail vectors and the precision) and
-nonlimber_cap_reference.txt (the tables as text).
+nonlimber_cap_reference.txt (the tables as text). The published records
+change only with --output-dir projects/<project>/tests/data_vector/figures.
 
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 
@@ -1101,9 +1103,11 @@ def main():
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--output-dir",
-                        default=os.path.join(scan.TESTS_DIR, "data_vector", "figures"),
-                        help="folder of the three records "
-                             "(default tests/data_vector/figures)")
+                        default=os.path.join(os.path.dirname(scan.TESTS_DIR), "chains",
+                                             "nonlimber_joint_refinement"),
+                        help="folder of the three records (default "
+                             "chains/nonlimber_joint_refinement in the project; "
+                             "tests/data_vector/figures writes the published records)")
     parser.add_argument("--recompute-references", action="store_true",
                         help="compute the level-7 vectors again")
     parser.add_argument("--dry-run", action="store_true",

@@ -3,13 +3,13 @@
 Two figures, in the style of Figure 1 (one triangle, the diagonal
 hidden, the regions the prior excludes shaded):
 
-  - figures/nonlimber_bias_points.png: the 25 broad and 25 focused draws
+  - nonlimber_bias_points.png: the 25 broad and 25 focused draws
     of the low-rank clustering study (figures/nonlimber_bias250/
     bias_points.npz), over the 68% and 95% regions of the Fisher matrix
     the focused draws come from (figures/nonlimber_bias250/fisher.npz).
     The panels add the second-order biases of the first and last lens
     bins, which this study varies and the other checks do not.
-  - figures/nonlimber_tolerance_points.png: the points of the settings
+  - nonlimber_tolerance_points.png: the points of the settings
     scan and the joint refinement, which are the N-random-models points
     (25 focused, 25 broad, 25 held; tests/nmodels_*_example2.npz) plus
     the three boundary points of the joint refinement
@@ -21,9 +21,16 @@ panels of cosmological parameters also shade where sigma8 < 0.6 and where
 sigma8 > 1 (the Eisenstein & Hu approximation, the other parameters at
 the Fisher center).
 
+Both figures go to --output (default
+projects/PROJECT/chains/plot_nonlimber_points/, which git does not track).
 To run (from the Cocoa/ folder, cocoa environment active):
 
     python projects/PROJECT/tests/data_vector/plot_nonlimber_points.py
+
+and to redraw the published figures in tests/data_vector/figures:
+
+    python projects/PROJECT/tests/data_vector/plot_nonlimber_points.py \\
+        --output projects/PROJECT/tests/data_vector/figures
 """
 
 import json
@@ -64,6 +71,9 @@ from plot_test_points import allowed_region, EXCLUDED_COLOR, shade_sigma8, sigma
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(HERE)
+# The default folder of the figures, in the project's chains/ (git does
+# not track it); --output names the published folder to redraw those.
+OUTPUT = os.path.join(os.path.dirname(TESTS), "chains", "plot_nonlimber_points")
 
 # The LCDM cosmology of the panels, then parameters found by suffix.
 COSMOLOGY = (("omegam", r"\Omega_m"), ("As_1e9", r"10^9 A_s"), ("ns", r"n_s"),
@@ -154,8 +164,12 @@ def triangle(params, labels, center, covariance, sets, handles, output, bounds=N
     print(f"wrote {output}", flush=True)
 
 
-def bias_points():
-    """Draw the 50 points of the low-rank clustering study."""
+def bias_points(output):
+    """Draw the 50 points of the low-rank clustering study.
+
+    Arguments:
+      output = folder of nonlimber_bias_points.png.
+    """
     folder = os.path.join(HERE, "figures", "nonlimber_bias250")
     with np.load(os.path.join(folder, "bias_points.npz"), allow_pickle=False) as table:
         names = table["names"].tolist()
@@ -179,11 +193,15 @@ def bias_points():
                Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior"),
                *sigma8_handles()]
     triangle(params, labels, center_all[index], covariance, sets, handles,
-             os.path.join(HERE, "figures", "nonlimber_bias_points.png"), bounds=bounds)
+             os.path.join(output, "nonlimber_bias_points.png"), bounds=bounds)
 
 
-def tolerance_points():
-    """Draw the N-random-models points and the three boundary points."""
+def tolerance_points(output):
+    """Draw the N-random-models points and the three boundary points.
+
+    Arguments:
+      output = folder of nonlimber_tolerance_points.png.
+    """
     with np.load(os.path.join(TESTS, "nmodels_points_example2.npz"), allow_pickle=False) as table:
         names = table["names"].tolist()
         values = table["values"]
@@ -212,7 +230,7 @@ def tolerance_points():
                Patch(color=EXCLUDED_COLOR, alpha=0.18, label="excluded by the prior"),
                *sigma8_handles()]
     triangle(params, labels, center_all[index], covariance, sets, handles,
-             os.path.join(HERE, "figures", "nonlimber_tolerance_points.png"))
+             os.path.join(output, "nonlimber_tolerance_points.png"))
 
 
 def _legend(style):
@@ -222,5 +240,17 @@ def _legend(style):
 
 
 if "__main__" == __name__:
-    bias_points()
-    tolerance_points()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--output",
+        default=OUTPUT,
+        help="folder of the two figures (default chains/plot_nonlimber_points "
+             "in the project; tests/data_vector/figures redraws the published "
+             "figures)",
+    )
+    args = parser.parse_args()
+    os.makedirs(args.output, exist_ok=True)
+    bias_points(output=args.output)
+    tolerance_points(output=args.output)

@@ -1,4 +1,15 @@
-"""Score the Lambda-CDM MCMC controls at the saved broad w0wa draws."""
+"""Score the Lambda-CDM MCMC controls at the saved broad w0wa draws.
+
+The script reads the w0wa record <output>/<probe>/results.json (default
+--output: w0wa_accuracy beside this script) and writes
+base_broad_results.json into the work folder <work>/<probe>/ (default
+chains/w0wa_accuracy in the project, which git does not track). With
+--install it writes the record beside results.json instead, which is the
+published place when --output is the committed w0wa_accuracy folder:
+
+    python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py \\
+        --probe shear --install
+"""
 
 import argparse
 import json
@@ -9,7 +20,12 @@ import numpy as np
 import test_w0wa_accuracy as accuracy
 
 
-def score(probe, output_root, work_root):
+def score(
+    probe,  # "shear" or "3x2pt"
+    output_root,  # folder of <probe>/results.json
+    work_root,  # folder of the evaluation file (and of the record without install)
+    install,  # True writes the record beside results.json
+):
     info, like = accuracy.configuration(probe)
     ladder, finer = accuracy.candidates(info, like, probe)
     accuracy.verify_lcdm_start(probe)
@@ -76,8 +92,13 @@ def score(probe, output_root, work_root):
         "largest_delta_chi2_increase": float(np.max(selected_distance - distance)),
         "delta_chi2": distance.tolist(),
     }
-    output = folder / "base_broad_results.json"
+    # the record goes beside the evaluation file, in the work folder
+    # (chains/, outside git); install writes it beside results.json
+    output = work / "base_broad_results.json"
+    if install:
+        output = folder / "base_broad_results.json"
     output.write_text(json.dumps(record, indent=2) + "\n")
+    print(f"wrote {output}", flush=True)
     print(probe, "broad baseline:", record["failures"], "of", len(points["broad"]), "above",
           accuracy.LIMIT, "; maximum", record["maximum_delta_chi2"])
 
@@ -85,8 +106,19 @@ def score(probe, output_root, work_root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--probe", choices=tuple(accuracy.PROBES), required=True)
-    parser.add_argument("--output", type=Path, default=accuracy.OUTPUT)
+    parser.add_argument("--output", type=Path, default=accuracy.OUTPUT,
+                        help="Folder of <probe>/results.json (default w0wa_accuracy "
+                             "beside this script)")
     parser.add_argument("--work", type=Path, default=accuracy.WORK,
-                        help="Folder of the evaluation file (default chains/w0wa_accuracy)")
+                        help="Folder of the evaluation file and of the record "
+                             "(default chains/w0wa_accuracy)")
+    parser.add_argument("--install", action="store_true",
+                        help="Write base_broad_results.json beside results.json "
+                             "in --output instead of the work folder")
     arguments = parser.parse_args()
-    score(arguments.probe, arguments.output, arguments.work)
+    score(
+        probe=arguments.probe,
+        output_root=arguments.output,
+        work_root=arguments.work,
+        install=arguments.install,
+    )

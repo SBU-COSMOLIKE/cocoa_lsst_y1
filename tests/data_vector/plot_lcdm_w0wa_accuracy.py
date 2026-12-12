@@ -12,6 +12,11 @@ stored) are computed here from the committed Fisher summaries
 
     python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py \
       [--pairs omegam:As_1e9] [--w0wa-record PATH] [--output PATH]
+
+The figure goes to --output (default projects/lsst_y1/chains/
+plot_lcdm_w0wa_accuracy/lcdm_w0wa_accuracy.png, which git does not
+track); --output projects/lsst_y1/tests/data_vector/w0wa_accuracy/3x2pt/
+lcdm_w0wa_accuracy.png redraws the published figure.
 """
 
 import argparse
@@ -251,8 +256,15 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--w0wa-record', type=Path,
                         default=HERE / 'w0wa_accuracy/3x2pt/results.json')
+    # the default figure goes to the project's chains/, which git does
+    # not track; the published one changes only when --output names it
     parser.add_argument('--output', type=Path,
-                        default=HERE / 'w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png')
+                        default=(HERE.parents[1] / 'chains' / 'plot_lcdm_w0wa_accuracy'
+                                 / 'lcdm_w0wa_accuracy.png'),
+                        help='Figure path (default chains/plot_lcdm_w0wa_accuracy/'
+                             'lcdm_w0wa_accuracy.png in the project; w0wa_accuracy/'
+                             '3x2pt/lcdm_w0wa_accuracy.png beside this script redraws '
+                             'the published figure)')
     parser.add_argument('--pairs', default=None,
                         help='Parameter planes x:y,... (default omegam:As_1e9,w:wa, '
                              'planes the points of a record lack left out, then the '

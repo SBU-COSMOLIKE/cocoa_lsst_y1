@@ -14,11 +14,17 @@ broad and held draws), nmodels_focused_example2.npz (the focused draws,
 with the Fisher center and precision they were drawn from) and
 fisher_reference/benchmark.yaml (the prior box).
 
-Output: tests/data_vector/figures/nmodels_points.png.
+Output: nmodels_points.png in --output (default
+projects/PROJECT/chains/plot_nmodels_points/, which git does not track).
 
 To run (from the Cocoa/ folder, cocoa environment active):
 
     python projects/PROJECT/tests/data_vector/plot_nmodels_points.py
+
+and to redraw the published figure in tests/data_vector/figures:
+
+    python projects/PROJECT/tests/data_vector/plot_nmodels_points.py \\
+        --output projects/PROJECT/tests/data_vector/figures
 """
 
 import json
@@ -59,6 +65,9 @@ from plot_test_points import allowed_region, EXCLUDED_COLOR, shade_sigma8, sigma
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(HERE)
+# The default folder of the figure, in the project's chains/ (git does not
+# track it); --output names the published folder to redraw that one.
+OUTPUT = os.path.join(os.path.dirname(TESTS), "chains", "plot_nmodels_points")
 
 # The panel parameters and labels: the LCDM cosmology and the NLA pair,
 # found by suffix (..._A1_1, ..._A1_2).
@@ -71,8 +80,15 @@ BROAD_COLOR = "#E69F00"
 HELD_COLOR = "black"
 
 
-def main():
-    """Draw the broad, held and focused points over the LCDM Fisher regions."""
+def main(output):
+    """Draw the broad, held and focused points over the LCDM Fisher regions.
+
+    Arguments:
+      output = folder of nmodels_points.png (created when missing).
+
+    Returns:
+      nothing; writes output/nmodels_points.png.
+    """
     # Step 1: the point tables.
     with np.load(os.path.join(TESTS, "nmodels_points_example2.npz"),
                  allow_pickle=False) as table:
@@ -175,10 +191,22 @@ def main():
     right = g.subplots[-1, -1].get_position().x1
     g.fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(right, top),
                  frameon=False, fontsize=11)
-    output = os.path.join(HERE, "figures", "nmodels_points.png")
-    g.fig.savefig(output, dpi=150, bbox_inches="tight")
-    print(f"wrote {output}", flush=True)
+    os.makedirs(output, exist_ok=True)
+    path = os.path.join(output, "nmodels_points.png")
+    g.fig.savefig(path, dpi=150, bbox_inches="tight")
+    print(f"wrote {path}", flush=True)
 
 
 if "__main__" == __name__:
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--output",
+        default=OUTPUT,
+        help="folder of nmodels_points.png (default chains/plot_nmodels_points "
+             "in the project; tests/data_vector/figures redraws the published "
+             "figure)",
+    )
+    args = parser.parse_args()
+    main(output=args.output)

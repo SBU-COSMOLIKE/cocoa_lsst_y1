@@ -882,12 +882,13 @@ if begin_stage 1 "samples"; then
     inputs "$RT/fisher_reference/prior_25_joint.txt" "$RT/fisher_reference/benchmark.yaml" \
       "$RT/fisher_reference/3x2pt/prior_25_joint.txt" "$RT/fisher_reference/3x2pt/benchmark.yaml"
     check "$python" "$T/fisher_region.py" joint-points --output "$dry/joint_points"
-    run_step setup joint_points "$python" "$T/fisher_region.py" joint-points
+    run_step setup joint_points "$python" "$T/fisher_region.py" joint-points --install
     writes joint_points "$RT/fisher_reference/joint_points.json" \
       "$RT/fisher_reference/3x2pt/joint_points.json"
   fi
   # The focused redraws: E5 builds one CAMB model per probe (sigma8
-  # window); N-models runs no model. The new digests go to the pin file.
+  # window); N-models runs no model. --install writes the tables and the
+  # new digests of the pin file into the run's copy of tests/.
   inputs "$RT/fisher_reference/reference.json" "$RT/fisher_reference/bounded_covariance.txt" \
     "$RT/fisher_reference/benchmark.yaml" "$RT/fisher_reference/joint_points.json" \
     "$RT/fisher_reference/3x2pt/reference.json" "$RT/fisher_reference/3x2pt/bounded_covariance.txt" \
@@ -895,7 +896,8 @@ if begin_stage 1 "samples"; then
     "$RT/fisher_reference/lcdm_forecast/3x2pt.json" "$RT/fisher_reference/pins.json" \
     "$T/nmodels_points_example2.npz"
   check "$python" "$T/fisher_region.py" dry-run --output "$dry/fisher_region"
-  run_step setup focused_draws "$python" "$T/fisher_region.py" draw --tables e5,nmodels
+  run_step setup focused_draws "$python" "$T/fisher_region.py" draw --tables e5,nmodels \
+    --install
   writes focused_draws "$RT/nmodels_focused_example2.npz" \
     "$RT/fisher_reference/focused_nuisance_25.npz" \
     "$RT/fisher_reference/3x2pt/focused_nuisance_25.npz"
@@ -1403,11 +1405,12 @@ EOF
       "$w0wa_out/$probe/cosmolike_postprocessing.json"
     check "$python" "$D/score_w0wa_broad_baseline.py" --help
     # the baseline scores the working copy of the example against the w0wa
-    # record of this run (it checks that the copy holds that selection) and
-    # writes base_broad_results.json next to the record, in the run folder
+    # record of this run (it checks that the copy holds that selection);
+    # --install writes base_broad_results.json next to the record, in the
+    # run folder
     needs "w0wa_run_$probe" "w0wa_apply_$probe"
     run_step test "w0wa_lcdm_baseline_$probe" "$python" "$D/score_w0wa_broad_baseline.py" \
-      --probe "$probe" --output "$w0wa_out"
+      --probe "$probe" --output "$w0wa_out" --install
   done
 fi
 
@@ -1612,7 +1615,7 @@ if begin_stage 10 "plots"; then
   fi
   needs w0wa_cosmolike_post_shear w0wa_cosmolike_post_3x2pt
   run_step test plot_cosmolike_post "$python" "$D/plot_cosmolike_postprocessing.py" \
-    --records "$w0wa_out"
+    --records "$w0wa_out" --output "$w0wa_out"
   writes plot_cosmolike_post "$w0wa_out/cosmolike_postprocessing_shear.png" \
     "$w0wa_out/cosmolike_postprocessing_shear.pdf" \
     "$w0wa_out/cosmolike_postprocessing_3x2pt.png" \
