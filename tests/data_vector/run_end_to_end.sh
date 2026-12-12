@@ -733,7 +733,7 @@ if begin_stage 1 "samples"; then
 
   # the native focused tables (no model): NLA rows from the LCDM summaries,
   # TATT rows from the TATT summaries, same seed
-  run_step stop native_draws "${PYTHON:?}" "${REGION:?}" draw \
+  run_step stop integration_draws "${PYTHON:?}" "${REGION:?}" draw \
     --tables native --install || return;
 
 fi
@@ -763,14 +763,14 @@ if begin_stage 2 "selections"; then
   # the native MCMC setting of each probe on its 25 focused E5 points
   for PROBE in shear 3x2pt; do
 
-    run_step stop "focused_native_${PROBE:?}" \
-      --fresh "${RUN_DIR:?}/focused_native_${PROBE:?}" \
+    run_step stop "integration_focused_${PROBE:?}" \
+      --fresh "${RUN_DIR:?}/integration_focused_${PROBE:?}" \
       "${PYTHON:?}" "${ACCURACY:?}" --select-focused-native \
-      --probe "${PROBE:?}" --output "${RUN_DIR:?}/focused_native_${PROBE:?}" \
+      --probe "${PROBE:?}" --output "${RUN_DIR:?}/integration_focused_${PROBE:?}" \
       ${RECOMPUTE_OPTION} || return;
 
-    run_step stop "native_default_${PROBE:?}" "${PYTHON:?}" "${ACCURACY:?}" \
-      --apply-focused-native "${RUN_DIR:?}/focused_native_${PROBE:?}" \
+    run_step stop "integration_default_${PROBE:?}" "${PYTHON:?}" "${ACCURACY:?}" \
+      --apply-focused-native "${RUN_DIR:?}/integration_focused_${PROBE:?}" \
       --probe "${PROBE:?}" \
       --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
 
@@ -781,12 +781,12 @@ if begin_stage 2 "selections"; then
   # the native scan: the postprocessing setting at the broad points (timed)
   STEP_THREADS="${TIMING_THREADS:?}"
 
-  run_step go native_scan --fresh "${RUN_DIR:?}/native" \
+  run_step go integration_scan --fresh "${RUN_DIR:?}/native" \
     run_mpi "${RANKS:?}" "${ACCURACY:?}" \
     --native-mpi --native-output "${RUN_DIR:?}/native" \
     ${RECOMPUTE_OPTION} || return;
 
-  run_step stop native_install "${PYTHON:?}" "${ACCURACY:?}" \
+  run_step stop integration_install "${PYTHON:?}" "${ACCURACY:?}" \
     --install-native "${RUN_DIR:?}/native" || return;
 
   # the non-Limber scan at the broad points: the postprocessing choice
@@ -805,13 +805,13 @@ if begin_stage 2 "selections"; then
 
   LIMBER_OUT="${RUN_DIR:?}/nonlimber_limber_scan"
 
-  run_step go limber_focused run_mpi "${RANKS:?}" "${LIMBER:?}" --mpi \
+  run_step go nonlimber_limber_focused run_mpi "${RANKS:?}" "${LIMBER:?}" --mpi \
     --bank focused --output-dir "${LIMBER_OUT:?}" || return;
 
-  run_step go limber_broad run_mpi "${RANKS:?}" "${LIMBER:?}" --mpi \
+  run_step go nonlimber_limber_broad run_mpi "${RANKS:?}" "${LIMBER:?}" --mpi \
     --bank broad --output-dir "${LIMBER_OUT:?}" || return;
 
-  run_step stop limber_install "${PYTHON:?}" "${LIMBER:?}" --install \
+  run_step stop nonlimber_limber_install "${PYTHON:?}" "${LIMBER:?}" --install \
     --output-dir "${LIMBER_OUT:?}" || return;
 
   # the joint refinement of the cap and the integration level (Tables 6
@@ -823,15 +823,15 @@ if begin_stage 2 "selections"; then
   # goes into the working copies, then the broad points
   STEP_THREADS="${TIMING_THREADS:?}"
 
-  run_step go boost_focused run_mpi "${RANKS:?}" "${BOOST:?}" --mpi \
+  run_step go nonlimber_boost_focused run_mpi "${RANKS:?}" "${BOOST:?}" --mpi \
     --bank focused --output-dir "${RUN_FIGURES_DIR:?}" \
     ${RECOMPUTE_OPTION} || return;
 
-  run_step stop boost_default "${PYTHON:?}" "${BOOST:?}" \
+  run_step stop nonlimber_boost_default "${PYTHON:?}" "${BOOST:?}" \
     --apply-selection "${RUN_FIGURES_DIR:?}/nonlimber_boost_scan_focused.txt" \
     --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
 
-  run_step go boost_broad run_mpi "${RANKS:?}" "${BOOST:?}" --mpi \
+  run_step go nonlimber_boost_broad run_mpi "${RANKS:?}" "${BOOST:?}" --mpi \
     --bank broad --output-dir "${RUN_FIGURES_DIR:?}" \
     ${RECOMPUTE_OPTION} || return;
 
