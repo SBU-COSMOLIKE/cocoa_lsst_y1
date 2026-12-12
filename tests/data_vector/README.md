@@ -87,15 +87,14 @@ focused settings (for example, the non-Limber checks), aiming to keep
   likelihood changes between sensible physics choices.
     - HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
 
-Related calculations share a test, and the appendix section
-[FAQ: What does each test file do?](#test_files) describes each Python script.
-
 The end-to-end run records failures, goes on with the other tests, and skips every step
 that would write a yaml or a record from the failed result. A few
 checks are advisory: they report their distances and never fail.
 
 Run times in this guide are measured after one warm-up evaluation, and 
-they only indicate the cost. No check selects a setting by a measured
+they only indicate the cost. 
+
+No check selects a setting by a measured
 time, with one exception: the affordable upgrade of the w0waCDM check
 replaces the selected setting by a stricter one when the stricter one
 does not make the run significantly slower (increase robustness even more at a negligible cost).
