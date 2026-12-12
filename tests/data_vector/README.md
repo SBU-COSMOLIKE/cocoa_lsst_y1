@@ -121,6 +121,13 @@ repository does not track. After the run, a user can apply its
 recommended settings to the project yamls (see
 appendix section [FAQ: What happens after a cluster run?](#hpc_details)).
 
+Publishing a record or a figure into `tests/` needs an explicit flag,
+such as `--install`, `--install-record`, `--write-yamls`, or an
+`--output` that names the published folder. The reference store
+`tests/data_vector/references/` is the one exception: outside a test
+run, a check adds its new entries there, because the store is a cache
+keyed and checked by content.
+
 Passing `--yamls FOLDER` tells pytest to load examples from a different folder with the same layout. 
 For example, `--yamls projects/lsst_y1` runs checks, like the hybrid-emulator tests in `test_emul2.py`,
 against the user's own files. To check that their own w0wa MCMC examples use the selected settings, 
@@ -294,7 +301,10 @@ environment activated.
 source start_cocoa.sh
 ```
 
-**Step :two:**: Set four OpenMP threads and one BLAS thread.
+**Step :two:**: Set the OpenMP threads and one BLAS thread. The
+accuracy checks accept any thread count (four below). The steps that
+measure times need five OpenMP threads (or every core of a machine with
+fewer); their sections say so.
 
 - Linux
 
@@ -508,20 +518,22 @@ this far-out point does not require raising them.
 ### Running the native integration check <a name="native_integration_running"></a>
 
 Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
-(`source start_cocoa.sh`). The timing comparison uses eight
-OpenMP threads and one BLAS thread.
+(`source start_cocoa.sh`). Steps three and four measure times, so they
+use five OpenMP threads (or every core of a machine with fewer) and one
+BLAS thread; the cost search of Step three refuses another count. Step
+two accepts any count.
 
 **Step :one:**: Set the OpenMP threads and one BLAS thread.
 
 - Linux
 
-      export OMP_NUM_THREADS=8 COCOA_TEST_OMP_THREADS=8 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=8 COCOA_TEST_OMP_THREADS=8 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
@@ -540,7 +552,8 @@ COCOA_NATIVE_COST_SEARCH=1 python -m pytest -s -v \
   projects/lsst_y1/tests/data_vector/test_accuracy.py -k test_native_cost_search
 ```
 
-Each probe uses its first ten focused points. The reports
+The search scores the candidates of each probe at its focused points
+and at the broad points, against the reference of Table 2. The reports
 `cost_shear.txt` and `cost_3x2pt.txt` record the native likelihood
 costs for NLA and TATT, in `projects/lsst_y1/chains/native_integration/`.
 
@@ -560,8 +573,16 @@ python projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py 
   projects/lsst_y1/chains/native_integration
 ```
 
-Without an argument, the script redraws the published Figure 2 from
-`tests/data_vector/figures`.
+The figure and a copy of its table go to
+`projects/lsst_y1/chains/generate_native_integration_figure/`. Without
+an argument, the script draws the published table of
+`tests/data_vector/figures` into the same folder. To redraw the
+published Figure 2, name its folder:
+
+```bash
+python projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py \
+  --output projects/lsst_y1/tests/data_vector/figures
+```
 
 ## Limited N-random-models check in ΛCDM <a name="nmodels_check"></a>
 
@@ -689,8 +710,8 @@ The configurations:
 - that setting with all of them raised together;
 - the reference.
 
-Each configuration is evaluated twice, with four OpenMP threads and one
-BLAS thread. The first evaluation gives its
+Each configuration is evaluated twice, with five OpenMP threads (or
+every core of a machine with fewer) and one BLAS thread. The first evaluation gives its
 $`\Delta\chi^2`$ and also pays the one-time costs (the first CAMB
 call, the CosmoLike tables). The second, at a different fixed point, 
 is the timed one (to avoid caching). No $`\Delta\chi^2`$ is
@@ -740,7 +761,9 @@ references, read the appendix section
 [FAQ: Where does the N-random-models check read its settings?](#nmodels_settings).
 
 Run every command from the `Cocoa/` folder with Cocoa activated
-(`source start_cocoa.sh`), four OpenMP threads and one BLAS thread:
+(`source start_cocoa.sh`) and one BLAS thread. The checks accept any
+OpenMP thread count (four below); the postprocessing search at the end
+of this section needs five.
 
 - Linux
 
@@ -830,8 +853,15 @@ Every level in $`[-126,126]`$ must be accepted; $`\pm127`$ must stop
 with `must be in [-126, 126]`. Each level runs in its own process, so a
 crash for another reason fails the check.
 
-**Run the complete postprocessing search** with the threads set above (the section
+**Run the complete postprocessing search** (the section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost)).
+The diagnosis and its refinement measure times, so they need five
+OpenMP threads (or every core of a machine with fewer) and refuse
+another count. Change the two counts set above:
+
+```bash
+export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5
+```
 
 **Step :one:**: Measure every configuration at the point of the rule,
 against the reference of Table 3, into a new folder. To list the
@@ -1498,7 +1528,8 @@ test_nonlimber_endpoint.py::TestNonLimberEndpoint::test_default_and_accuracy_ind
 **Run the radial grid density scan** (the section
 [Radial grid density](#nonlimber_density)).
 
-**Step :one:**: Set five OpenMP threads and one BLAS thread.
+**Step :one:**: Set the OpenMP threads and one BLAS thread. Any
+count gives the same Δχ²; five keeps the times comparable between runs.
 
 <details><summary>Linux</summary>
 
@@ -1545,8 +1576,9 @@ installed copies are in `figures/`. Each ends with the selected setting:
 
 Use Bash in the main `Cocoa/` directory with Cocoa activated.
 
-**Step :one:**: Set five OpenMP threads per MPI process and one BLAS
-thread.
+**Step :one:**: Set the OpenMP threads per MPI process and one BLAS
+thread. Any count gives the same Δχ²; five keeps the times comparable
+between runs.
 
 <details><summary>Linux</summary>
 
@@ -1591,6 +1623,20 @@ mpirun -n 2 --bind-to none python -m mpi4py \
 
 </details>
 
+The scan runs the focused points, then the broad points. It writes
+`nonlimber_settings_scan_focused.txt` and `nonlimber_settings_scan.txt`
+to `projects/lsst_y1/chains/nonlimber_settings_scan/`. To publish the
+broad record:
+
+```bash
+python projects/lsst_y1/tests/data_vector/nonlimber_settings_scan.py \
+  --install-record projects/lsst_y1/chains/nonlimber_settings_scan/nonlimber_settings_scan.txt
+```
+
+The focused record is published together with the MCMC default, by
+`--apply-selection` with `--write-yamls` (the docstring of
+[nonlimber_settings_scan.py](nonlimber_settings_scan.py)).
+
 **Step :three:**: Check the configuration of the joint refinement of
 the cap and the integration level (Tables 8 and 9). `--dry-run` runs
 in one process, times one evaluation of every setting at the first
@@ -1601,7 +1647,9 @@ python projects/lsst_y1/tests/data_vector/nonlimber_joint_refinement.py --dry-ru
 ```
 
 **Step :four:**: Reproduce the joint refinement. The script writes its
-three records to `figures/` (`--output-dir` changes the folder).
+three records to `projects/lsst_y1/chains/nonlimber_joint_refinement/`.
+Add `--output-dir projects/lsst_y1/tests/data_vector/figures` to write
+the published records.
 
 <details><summary>Linux</summary>
 
@@ -1747,10 +1795,16 @@ The scan walks its candidates in this fixed order:
    each integration setting of the grid.
 
 The candidates that do not raise the cap keep the MCMC non-Limber cap
-and early exits. For each probe the scan selects with the
-postprocessing rule of the [Overview](#the_tests); if no candidate
-passes, it keeps the candidate with the smallest largest
-$`\Delta\chi^2`$ (ties: the smaller median, then the earlier
+and early exits. A candidate is eligible only when it is at least as
+strict, key by key, as both the MCMC setting and the ΛCDM
+postprocessing setting of Table 1. The scan compares `kmax_boltzmann`
+as `kmax_boltzmann` × `accuracyboost`, the k range a candidate requests
+from CAMB.
+
+For each probe the scan selects among the eligible candidates with the
+postprocessing rule of the [Overview](#the_tests). If no eligible
+candidate passes, it keeps the eligible candidate with the smallest
+largest $`\Delta\chi^2`$ (ties: the smaller median, then the earlier
 candidate) and prints a warning.
 
 **Conclusion.** In w0waCDM neither the integration settings nor the
@@ -1771,8 +1825,9 @@ the CAMB settings from the section
 ### Running the native integration check in w0waCDM <a name="cosmolike_postprocessing_running"></a>
 
 Run every command from the `Cocoa/` folder with Cocoa activated
-(`source start_cocoa.sh`), five OpenMP threads per MPI process and one
-BLAS thread:
+(`source start_cocoa.sh`) and one BLAS thread. The scan accepts any
+OpenMP thread count per MPI process; five keeps its times comparable
+between runs.
 
 - Linux
 
@@ -1809,6 +1864,23 @@ In an end-to-end run, `--resume DIR --from-step w0wa_cosmolike_post_shear`
 (or `w0wa_cosmolike_post_3x2pt`) makes
 [run_end_to_end.sh](run_end_to_end.sh) run this scan again in the run
 folder `DIR`.
+
+**Step :two:**: (optional) Apply the selection rule again to the
+distances of the stored records, without evaluating a model.
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py \
+  --probe shear --cosmolike-postprocessing --reselect
+```
+
+```bash
+python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py \
+  --probe 3x2pt --cosmolike-postprocessing --reselect
+```
+
+The command rewrites the records of Table 13 with the new choice. It
+refuses a record of another scan, for example other broad points,
+other candidates or other references; that scan needs Step one again.
 
 ## Limited N-random-models check in w0waCDM <a name="lcdm_w0wa_accuracy"></a>
 
@@ -1944,7 +2016,8 @@ show the w0wa broad points at the last candidate of Table 14 (all raised).
 ### Running the limited N-random-models check in w0waCDM <a name="lcdm_w0wa_running"></a>
 
 Run every command from the `Cocoa/` folder with Cocoa activated
-(`source start_cocoa.sh`), five OpenMP threads and one BLAS thread:
+(`source start_cocoa.sh`) and one BLAS thread. The steps below accept
+any OpenMP thread count; five keeps the times comparable between runs.
 
 - Linux
 
@@ -1969,6 +2042,14 @@ score command first checks the determinism record of its probe.
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py
 ```
 
+The figure goes to `projects/lsst_y1/chains/plot_lcdm_w0wa_space/`. To
+redraw the published Figure 9, name it:
+
+```bash
+python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py \
+  --output projects/lsst_y1/tests/data_vector/figures/lcdm_w0wa_space.png
+```
+
 **Step :two:**: For each probe, check the settings and the determinism
 of repeated evaluations, score the candidates, then score the ΛCDM
 setting at the same broad points.
@@ -1976,14 +2057,17 @@ setting at the same broad points.
 ```bash
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --preflight
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear --run
-python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe shear
+python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe shear --install
 ```
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --preflight
 python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --run
-python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe 3x2pt
+python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe 3x2pt --install
 ```
+
+`--install` writes the scorer's record beside `results.json`; without
+it, the record goes to `projects/lsst_y1/chains/w0wa_accuracy/<probe>/`.
 
 **Step :three:**: Draw Figure 10 from the saved records.
 
@@ -1991,11 +2075,21 @@ python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe 3
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py
 ```
 
+The figure goes to `projects/lsst_y1/chains/plot_lcdm_w0wa_accuracy/`.
+To redraw the published Figure 10, name it:
+
+```bash
+python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py \
+  --output projects/lsst_y1/tests/data_vector/w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png
+```
+
 To plot a run in another folder, pass its `results.json` to
 `--w0wa-record` and give `--output`; the baseline broad scorer accepts
 the same `--output`. The separate `--retime` mode refreshes the paired
 costs; it is not part of this order, because the scoring run reads the
-committed timing record.
+committed timing record. It measures times, so it needs five OpenMP
+threads (or every core of a machine with fewer), and `--run` reads
+`timing.json` only when it was measured at that count.
 
 # Hybrid-emulator accuracy test <a name="hybrid-emulator-accuracy-test"></a>
 
@@ -2075,7 +2169,10 @@ same MCMC settings.
 | 3×2pt, broad | 0.61 | 3.78 | 3 | 15 |
 | 3×2pt, focused | 0.08 | 0.15 | 25 | 25 |
 
-[Prediction distances, table hashes and figure inputs](figures/emulator_precision.json)
+[Cosmic shear, broad](figures/e5_shear/summary.txt) ·
+[Cosmic shear, focused](figures/e5_shear/local/summary.txt) ·
+[3×2pt, broad](figures/e5_3x2pt/summary.txt) ·
+[3×2pt, focused](figures/e5_3x2pt/local/summary.txt)
 
 **Figure 11.** Distances between the EMUL2 and CAMB cosmic-shear
 predictions at the broad and focused points. The Fisher contours
@@ -2325,10 +2422,13 @@ The larger request wins, so the effective limits are 10, 10, 15 and
 Each probe checks the three FoM targets of Table 20 separately (the
 section [What the FoM measures](#fom_definition)).
 
-**Table 19.** The FoM ladder. The bold row is the Fisher setting. The
+**Table 19.** The FoM ladder. The bold row is the Fisher setting, the
+`# selected Fisher setting` line of each probe's record. The
 CAMB column gives `AccuracyBoost` / `k_per_logint`. The last two
 columns give the largest absolute estimated FoM change relative to the
 previous row, over the three targets.
+[Cosmic shear record](../fisher_reference/forecast_shear/fisher/fom_accuracy.tsv) ·
+[3×2pt record](../fisher_reference/forecast_3x2pt/fisher/fom_accuracy.tsv)
 
 | CosmoLike `accuracyboost` | Integration level | CAMB | Shear, largest FoM change | 3×2pt, largest FoM change |
 | ---: | ---: | ---: | ---: | ---: |
@@ -2351,7 +2451,6 @@ likelihood predictions at five $`\Omega_{\rm m}`$ values spaced by
 implementation. For both probes the two implementations returned the
 same stencils. Both
 notebook wrappers restored the MCMC level-0 predictions bit for bit.
-[Forecast settings and per-target results](../fisher_reference/forecast_accuracy.json)
 
 The forecast samples $`(w_0,w_0+w_a)`$, and the notebooks use
 $`(w_0,w_a)`$; the derivative stencils point in different directions
@@ -2556,7 +2655,8 @@ global ladder.
 
 Each run writes its derivative settings, selected columns and
 estimates to `fisher/fom_accuracy.tsv` and to the settings files next
-to it.
+to it. The `# selected Fisher setting` line of the table names the
+selected setting.
 
 **Run the stencil check** (the section
 [Non-Limber early exits inside a derivative stencil](#fom_stencil)):
@@ -2948,18 +3048,21 @@ PASSED
 ============================== 1 passed in 13.15s ==============================
 ```
 
-**Step :two:**: (optional) Regenerate Figures 13 and 14 in a new
-output folder, which keeps the published images intact.
+**Step :two:**: (optional) Regenerate Figures 13 and 14.
+
+```bash
+python projects/lsst_y1/tests/data_vector/generate_photoz_convention_figure.py
+```
+
+The command writes `photoz_zmid_dxi.png` and `photoz_interp_dxi.png` to
+`projects/lsst_y1/chains/generate_photoz_convention_figure/`;
+`--output-dir` names another folder. To overwrite the two published
+PNGs, name their folder:
 
 ```bash
 python projects/lsst_y1/tests/data_vector/generate_photoz_convention_figure.py \
-  --output-dir /tmp/lsst_photoz
+  --output-dir projects/lsst_y1/tests/data_vector/figures
 ```
-
-- The command writes `/tmp/lsst_photoz/photoz_zmid_dxi.png` and
-  `/tmp/lsst_photoz/photoz_interp_dxi.png`.
-- Without `--output-dir`, it overwrites the two published PNGs in
-  `tests/data_vector/figures/`.
 
 The command builds four NLA cosmic-shear models at the same frozen
 fiducial: the default cubic spline with left bin edges, the
@@ -3360,8 +3463,10 @@ PASSED
 
 The two files in `projects/lsst_y1/chains/nonlinear_comparison/frozen/`
 store $`\Omega_m`$, $`n_s`$, $`10^9 A_s`$ and both distances for each
-cosmology. The option `--mask=ones` repeats the check with every
-data-vector element and writes a separate pair of tables under `ones/`.
+cosmology. In a run of [run_end_to_end.sh](run_end_to_end.sh), they go
+to `nonlinear_comparison/frozen/` of the run folder. The option
+`--mask=ones` repeats the check with every data-vector element and
+writes a separate pair of tables under `ones/`.
 
 **Step :two:**: Redraw the prediction distances from the two saved
 tables.
