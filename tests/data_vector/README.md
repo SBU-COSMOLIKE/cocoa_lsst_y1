@@ -51,6 +51,10 @@ Any numerical accuracy scan goes through candidate settings in a fixed
 order, generally from the "cheapest" to the most "expensive". The MCMC setting is the first candidate that passes 
 the accuracy criteria at every focused point. The postprocessing setting is the first candidate that passes at every 
 broad point of every likelihood, among the candidates at least as strict as the MCMC setting in every key.
+When scoring every broad point is too expensive, a test decides the
+postprocessing setting at one point, the broad point with the largest
+MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
+that fixes this point also fixes the milder ones.
 
 Some tests also define the following additional set of points:
 
