@@ -3,15 +3,15 @@
 #SBATCH --output=%x-%j.out
 #SBATCH --error=%x-%j.err
 #SBATCH --nodes=1
-#SBATCH --ntasks=12
-#SBATCH --ntasks-per-node=12
-#SBATCH --cpus-per-task=7
+#SBATCH --ntasks=14
+#SBATCH --ntasks-per-node=14
+#SBATCH --cpus-per-task=6
 #SBATCH --exclusive
 #SBATCH --time=48:00:00
 #SBATCH --export=ALL
 
 # The lsst_y1 end-to-end test run on one 96-core node of the University of
-# Arizona cluster: 12 MPI ranks x 7 OpenMP threads where a step scales.
+# Arizona cluster: 14 MPI ranks x 6 OpenMP threads where a step scales.
 # Submit from the activated Cocoa/ folder (source start_cocoa.sh first):
 #
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
@@ -39,7 +39,7 @@
   # Step two of "Running the tests" in tests/data_vector/README.md (Linux):
   # OpenMP settings and one thread per BLAS library. The steps that scale
   # use COCOA_RANKS MPI ranks of OMP_NUM_THREADS threads each
-  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-7}" \
+  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-6}" \
     COCOA_RANKS="${SLURM_NTASKS:?}" \
     OMP_DYNAMIC=FALSE \
     OMP_PROC_BIND=close \
