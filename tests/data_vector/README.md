@@ -140,11 +140,21 @@ Without `--yaml`, the command checks the baseline copy instead.
 
 ## Regression against a frozen snapshot <a name="test_snapshots"></a>
 
-Development must not drift the results over time, so the tests compare
-their results with a saved snapshot of the project, kept in
-`tests/frozen/`. A $`\chi^2`$ check fails only when the $`\chi^2`$
-moves from its frozen value by 0.2 or more: development may drift the
-results by less without a failure. The snapshot holds complete Cobaya 
+Development must not drift the results over time. The regression
+checks compare results with a saved snapshot of the project, kept in
+`tests/frozen/`:
+
+- the $`\chi^2`$ checks of `test_examples.py`, `test_fastpt.py` and
+  `test_emul2.py`, at the snapshot's fixed points. They run in a plain
+  pytest of this folder and in the fiducial-checks stage of
+  [run_end_to_end.sh](run_end_to_end.sh);
+- the N-random-models check, which compares its predictions with the
+  reference vectors stored in the snapshot (its own stage of the
+  end-to-end script).
+
+A $`\chi^2`$ check fails only when the $`\chi^2`$ moves from its frozen
+value by 0.2 or more: development may drift the results by less without
+a failure. The snapshot holds complete Cobaya 
 configurations, each with its evaluation point; the data they
 read; the reference $`\chi^2`$; and the reference vectors of the points of the section
 [Limited N-random-models check in ΛCDM](#nmodels_check). The appendix section
