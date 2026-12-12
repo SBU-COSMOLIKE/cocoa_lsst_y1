@@ -573,8 +573,13 @@ the non-integration part at one of the broad points.
 The check is limited in three ways:
 
 - The test runs only on 3×2pt with NLA;
-- The test's reference keeps the non-Limber settings at their MCMC
-  values, so it does not test them (see section [The non-Limber checks in ΛCDM](#nonlimber_checks));
+- The test's reference keeps the non-Limber keys at their MCMC values,
+  but its global `accuracyboost` of 3 still tightens the non-Limber
+  calculation: it divides both early-exit tolerances by 5 and makes the
+  non-Limber radial grid four times denser. The global boost changes
+  many parts of the code at once; the section
+  [The non-Limber checks in ΛCDM](#nonlimber_checks) studies the
+  non-Limber settings one at a time and in more depth;
 - Parameters with Gaussian priors are fixed at the centers of those priors.
   
 The CosmoLike core README explains the shared mechanism
@@ -589,7 +594,8 @@ reference; every one changes at once.
 **Table 3.** The MCMC settings of the baseline copies, the reference and
 the finer reference. The finer reference raises only the integration
 multipliers; the reference's distance from it checks that the reference
-has converged.
+has converged. In parentheses, the value the code uses after the global
+`accuracyboost`.
 [Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
 
 | Setting | MCMC value | Reference | Finer reference |
@@ -601,9 +607,9 @@ has converged.
 | `lmax` (CosmoLike) | 50000 (shear); 65000 (3×2pt) | 200000 | 200000 |
 | `kmax_boltzmann` (CosmoLike) | 5 | 40 | 40 |
 | `lmax_nonlimber` (CosmoLike) | 225 | 225 | 225 |
-| `nonlimber_tolerance_gg` (CosmoLike) | 0.001 | 0.001 | 0.001 |
-| `nonlimber_tolerance_gs` (CosmoLike) | 0.0002 | 0.0002 | 0.0002 |
-| `nonlimber_accuracyboost` (CosmoLike) | 1 | 1 | 1 |
+| `nonlimber_tolerance_gg` (CosmoLike) | 0.001 | 0.001 (0.0002) | 0.001 (0.0002) |
+| `nonlimber_tolerance_gs` (CosmoLike) | 0.0002 | 0.0002 (0.00004) | 0.0002 (0.00004) |
+| `nonlimber_accuracyboost` (CosmoLike) | 1 | 1 (radial grid ×4) | 1 (radial grid ×4) |
 | `nonlimber_zmax` (CosmoLike) | 4.5 | 4.5 | 4.5 |
 | `AccuracyBoost` (CAMB) | 1.05 | 2 | 2 |
 | `k_per_logint` (CAMB) | 10 | 50 | 50 |
