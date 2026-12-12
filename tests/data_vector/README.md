@@ -1051,7 +1051,10 @@ points of Figure 3 and the boundary points (stars). [Generator](plot_nonlimber_p
 
 #### Finding the MCMC and postprocessing non-Limber settings <a name="nonlimber_tolerance_results"></a>
 
-The settings scan goes through the candidates cheapest first and
+The settings scan walks the candidates in a fixed order: first by the
+number of early exits turned off (fewest first), then by the cap
+(lowest first), then by the tolerances (largest first). The order
+stands for the expected cost; it is not a measured ranking. The scan
 selects with the rule of the [Overview](#the_tests). "At least as
 strict" means a cap no lower and tolerances no larger. The
 postprocessing setting must pass at the held points as well as at the
