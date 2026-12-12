@@ -18,6 +18,10 @@
 #                      steps without a successful marker, in order
 #   --from-step NAME   with --resume: rerun the step NAME even when it
 #                      succeeded; every step before it must have a marker
+#   --with-fisher      compute the Fisher matrices and FoMs again (the
+#                      Fisher summaries of stage 1 and the FoM screens of
+#                      stage 9); without it the run reuses the saved
+#                      Fisher and FoM records
 #   --recompute-references
 #                      compute every stored reference again (the steps
 #                      that read the reference store, see below), rewrite
@@ -37,9 +41,10 @@
 #                   run_uofa.sbatch passes the SLURM job ID)
 #   LAST_STAGE      last stage to run (default 10)
 #   DRY_RUN=1       the same as --dry-run
+#   RUN_FISHER=1    the same as --with-fisher
 #   RECOMPUTE_FISHER_SUMMARIES=1  recompute the N-models and E5 Fisher
 #                   summaries (hours) before the draws; default: the
-#                   committed summaries
+#                   committed summaries (--with-fisher also recomputes them)
 #   RECOMPUTE_REFERENCES=1  the same as --recompute-references (all or
 #                   nothing); a SLURM user sets it at submission:
 #                     RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
@@ -60,7 +65,11 @@
 #      copies (RUN/yamls/) before the next one runs; then the
 #      postprocessing settings at the broad points: the native scan
 #      (records installed into tests/data_vector/figures/) and the
-#      non-Limber settings scan (record installed into tests/data_vector/figures/)
+#      non-Limber settings scan (record installed into tests/data_vector/figures/);
+#      then the grid checks (accuracy_grid_scan.py): per grid and probe,
+#      the MCMC setting on the focused points (written into the working
+#      copies), the postprocessing setting on the broad points, the
+#      records installed into tests/data_vector/figures/ and their figure
 #   3  fiducial checks: pytest of tests/data_vector without the long
 #      classes, at the settings of the working copies
 #   4  the N-random-models check and its figure (Figure 8), after the
@@ -86,7 +95,7 @@
 #      the published receipt differs from today's computation
 #   8  E5: EMUL2 versus CAMB, cosmic shear and 3x2pt (text records
 #      published into figures/e5_<probe>/)
-#   9  FoM convergence screens (text records published into
+#   9  only with --with-fisher: FoM convergence screens (text records published into
 #      tests/fisher_reference/forecast_<probe>/ with their receipt); a
 #      screen runs only when its published receipt differs from today's
 #      computation; the contour calibrations that define the E5 Fisher
@@ -230,7 +239,7 @@ set -euo pipefail
 
 # ---- options and placement ----------------------------------------------------
 
-usage="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]] [--recompute-references]"
+usage="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]] [--recompute-references] [--with-fisher]"
 dry_run="${DRY_RUN:-0}"
 resume=""
 from_step=""
@@ -243,6 +252,16 @@ case "${RECOMPUTE_REFERENCES:-0}" in
   1) recompute_option="--recompute-references" ;;
   *)
     echo "RECOMPUTE_REFERENCES=${RECOMPUTE_REFERENCES} is not 0 or 1" >&2
+    exit 2
+    ;;
+esac
+# with_fisher: 1 computes the Fisher matrices and FoMs again; 0 (the
+# default) reuses the saved Fisher and FoM records
+with_fisher="${RUN_FISHER:-0}"
+case "$with_fisher" in
+  0|1) ;;
+  *)
+    echo "RUN_FISHER=${RUN_FISHER} is not 0 or 1" >&2
     exit 2
     ;;
 esac
@@ -270,6 +289,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --recompute-references)
       recompute_option="--recompute-references"
+      shift
+      ;;
+    --with-fisher)
+      with_fisher=1
       shift
       ;;
     *)
@@ -573,6 +596,16 @@ begin_stage() {
   return 0
 }
 
+# fisher_on STAGE: true with --with-fisher; otherwise prints that the
+# stage reuses the saved Fisher and FoM records (in a dry run too).
+fisher_on() {
+  if [ "$with_fisher" = 1 ]; then
+    return 0
+  fi
+  echo "-- [$1] skipped: the saved Fisher and FoM records are reused (--with-fisher or RUN_FISHER=1 recomputes them)"
+  return 1
+}
+
 # needs STEP...: the next run_step reads the output of these steps.
 needs() {
   step_needs="$*"
@@ -860,7 +893,7 @@ fi
 
 if begin_stage 1 "samples"; then
   use_threads "$threads"
-  if [ "${RECOMPUTE_FISHER_SUMMARIES:-0}" = 1 ]; then
+  if [ "${RECOMPUTE_FISHER_SUMMARIES:-0}" = 1 ] || [ "$with_fisher" = 1 ]; then
     # The Fisher routes of check_fom_convergence.py; --install replaces the
     # committed summaries and writes their pins.
     set_launcher "$ranks"
@@ -1100,6 +1133,56 @@ if begin_stage 2 "selections"; then
   run_step apply nonlimber_install "$python" "$D/nonlimber_settings_scan.py" \
     --install-record "$run_dir/nonlimber_settings_scan.txt" \
     --record "$RF/nonlimber_settings_scan.txt"
+
+  # The grid checks: one grid at a time (accuracy_grid_scan.py), at the
+  # selections above. Per grid and probe, the MCMC setting on the 25
+  # focused points of the native check, written into the working copies
+  # before the next grid runs; then the postprocessing setting on the 25
+  # broad points, which reads the MCMC setting from the focused record.
+  # The scans time their rows at the timing thread count.
+  use_threads "$timing_threads"
+  grid="$D/accuracy_grid_scan.py"
+  grid_out="$run_dir/accuracy_grid_scan"
+  check "$python" "$grid" --help
+  check "$python" "$D/plot_accuracy_grid_scans.py" --help
+  if dry_only; then
+    # the writer on a copy of the working copies, with a synthetic
+    # focused record that raises the redshift nodes of P(k, z)
+    cp -R "$yamls" "$dry/grid_yamls"
+    printf '%s\n' "# selected MCMC setting: pk_z_refinement 2" > "$dry/pk_z_3x2pt_focused.txt"
+  fi
+  check --expect "working copies" "$python" "$grid" --apply-selection \
+    "$dry/pk_z_3x2pt_focused.txt" --yamls "$dry/grid_yamls" \
+    --change-log "$dry/grid_working_changes.tsv"
+  grid_broad=""
+  for effect in pk_z pk_k lensing_efficiency fastpt; do
+    for probe in shear 3x2pt; do
+      focused_record="$grid_out/${effect}_${probe}_focused.txt"
+      run_step setup "grid_focused_${effect}_$probe" run_mpi "$ranks" "$grid" --mpi \
+        --effect "$effect" --likelihood "$probe" --bank focused --output-dir "$grid_out"
+      writes "grid_focused_${effect}_$probe" "$focused_record"
+      inputs "$focused_record"
+      needs "grid_focused_${effect}_$probe"
+      run_step apply "grid_default_${effect}_$probe" "$python" "$grid" \
+        --apply-selection "$focused_record" --yamls "$yamls" --change-log "$working_log"
+      standing_needs="$standing_needs grid_default_${effect}_$probe"
+    done
+  done
+  for effect in pk_z pk_k lensing_efficiency fastpt; do
+    for probe in shear 3x2pt; do
+      needs "grid_focused_${effect}_$probe"
+      run_step test "grid_broad_${effect}_$probe" run_mpi "$ranks" "$grid" --mpi \
+        --effect "$effect" --likelihood "$probe" --bank broad --output-dir "$grid_out"
+      grid_broad="$grid_broad grid_broad_${effect}_$probe"
+    done
+  done
+  # the records go to tests/data_vector/figures/ (the run's copy), then
+  # their figure is drawn there
+  needs $grid_broad
+  run_step apply grid_install "$python" "$grid" --install "$grid_out"
+  needs grid_install
+  run_step test grid_plot "$python" "$D/plot_accuracy_grid_scans.py" --input "$RF" \
+    --prefix accuracy_grid_ --output "$RF"
 fi
 
 # ---- stage 3: fiducial checks -------------------------------------------------
@@ -1537,7 +1620,7 @@ fi
 
 # ---- stage 9: FoM convergence -------------------------------------------------
 
-if begin_stage 9 "FoM convergence"; then
+if begin_stage 9 "FoM convergence" && fisher_on 9; then
   # The FoM convergence screens at the Evaluate fiducial. The contour
   # calibrations (check_fom_convergence.py --save-fisher-contours) are no
   # step of this run: they define the E5 Fisher region of the focused

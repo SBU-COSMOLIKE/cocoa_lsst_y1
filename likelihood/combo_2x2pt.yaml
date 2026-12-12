@@ -34,6 +34,15 @@ nonlimber_zmax: 4.5
 # (CAMB is unchanged). Fourier-space C_ell feel the interpolation error most:
 # roman_fourier uses 2, real-space projects 1
 pk_z_refinement: 1
+# pk_k_refinement: integer multiplier of the P(k, z) k nodes (1500 at accuracyboost 1)
+pk_k_refinement: 1
+# fastpt_refinement: integer multiplier of the C FAST-PT output k grid (TATT, one-loop
+# bias), on top of accuracyboost
+fastpt_refinement: 1
+# lensing_efficiency_refinement: integer multiplier of the scale-factor grid of the
+# lensing efficiencies, on top of accuracyboost; it also sizes the halo-model
+# scale-factor tables (unused in lsst_y1)
+lensing_efficiency_refinement: 1
 # For each lens bin (gg) or lens-source pair (gs), the real-space
 # calculation can switch to Limber once the fractional difference in
 # C_ell drops below the tolerance. Fisher derivatives use zero to keep

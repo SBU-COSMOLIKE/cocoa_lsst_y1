@@ -243,7 +243,7 @@ evaluation relative to the MCMC settings. For the w0waCDM columns, each
 of the 25 broad w0wa points is timed once, in the same evaluations
 that give its Δχ² (CosmoLike: the ratio of the mean times; CAMB and the
 total: the median of the per-point ratios; five OpenMP threads). The
-ΛCDM ratios are approximate, from the one timed call of Table 12. The
+ΛCDM ratios are approximate, from the one timed call of Table 17. The
 times are reported only; no setting is chosen by them. The table concerns numerical
 accuracy only: the columns keep the physics of the baseline copies
 (HMCode2020 for the nonlinear matter power and $`N_{\rm eff}=3.046`$),
@@ -261,6 +261,10 @@ so the non-Limber keys do not apply (n/a).
 | `lmax_nonlimber` | n/a | n/a | n/a | 225 | 225 | 400 |
 | `nonlimber_tolerance_gg` | n/a | n/a | n/a | 0.001 | 0.0002 | 0 |
 | `nonlimber_tolerance_gs` | n/a | n/a | n/a | 0.0002 | 0.0002 | 0 |
+| `pk_z_refinement` | – | – | 1 | – | – | 1 |
+| `pk_k_refinement` | – | – | 1 | – | – | 1 |
+| `lensing_efficiency_refinement` | – | – | 1 | – | – | 1 |
+| `fastpt_refinement` | – | – | 1 | – | – | 1 |
 | `kmax_boltzmann` | 5 | 5 | 40 | 5 | 5 | 40 |
 | CAMB `AccuracyBoost` | 1.05 | 1.05 | 2 | 1.05 | 1.05 | 2 |
 | CAMB `k_per_logint` | 10 | 10 | 50 | 10 | 10 | 50 |
@@ -272,18 +276,18 @@ so the non-Limber keys do not apply (n/a).
 **The ΛCDM postprocessing columns.** Each key comes from the ΛCDM check
 that chooses it: `integration_accuracy_ss` from the native integration
 check (Table 2) and the clustering early exit from the non-Limber
-transition test (Table 5). The cost diagnostic (Table 12) finds that at
+transition test (Table 5). The cost diagnostic (Table 17) finds that at
 the worst broad point the integration change alone brings
 $`\Delta\chi^2`$ below 0.2, so the CAMB, k-range, `lmax` and
 `accuracyboost` settings stay at their MCMC values, and the time stays
-close to the MCMC time (Table 12). Each change passes in its own check;
+close to the MCMC time (Table 17). Each change passes in its own check;
 the column as a whole is not scored as one setting.
 
 **The w0waCDM postprocessing columns.** The CosmoLike keys come from
-the native integration check in w0waCDM (Table 13); the CAMB keys and
+the native integration check in w0waCDM (Table 18); the CAMB keys and
 `kmax_boltzmann` from the last candidate (all raised) of the limited
-N-random-models check in w0waCDM (Table 14). Each column is scored as one setting at
-the broad w0wa points against the reference of Table 14. The
+N-random-models check in w0waCDM (Table 19). Each column is scored as one setting at
+the broad w0wa points against the reference of Table 19. The
 w0waCDM column is at least as strict, key by key, as the ΛCDM one, so
 it also serves ΛCDM chains, at a higher cost.
 [Producer](score_w0wa_table1_post.py) ·
@@ -364,7 +368,8 @@ difference.
 
 1. Test line-of-sight integration settings (section [Native integration accuracy in ΛCDM](#native_integration_accuracy)).
 2. Test non-Limber settings (section [The non-Limber checks in ΛCDM](#nonlimber_checks)).
-3. Test several non-line-of-sight-integration related settings (section [Limited N-random-models check in ΛCDM](#nmodels_check)).
+3. Test the lookup-table grids one at a time (section [Grid checks in ΛCDM](#grid_checks)).
+4. Test several non-line-of-sight-integration related settings together (section [Limited N-random-models check in ΛCDM](#nmodels_check)).
 
 The section [Numerical accuracy in w0waCDM](#numerical_accuracy_w0wa)
 repeats this series of checks with $`w_0`$ and $`w_a`$ parameters free.
@@ -768,7 +773,7 @@ $`\Omega_m = 0.475`$, where the non-Limber projection is hardest
 
 **Figure 3.** The points of the settings scan and the joint
 refinement over the ΛCDM 3×2pt Fisher regions: the N-random-models
-points of Figure 6 and the boundary points (stars). [Generator](plot_nonlimber_points.py)
+points of Figure 7 and the boundary points (stars). [Generator](plot_nonlimber_points.py)
 
 <img src="figures/nonlimber_tolerance_points.png" width="750" alt="LSST Y1: the N-random-models points and the three boundary points of the non-Limber tolerance checks">
 
@@ -1376,10 +1381,256 @@ PASSED
 ...
 ```
 
+## Grid checks in ΛCDM <a name="grid_checks"></a>
+
+CosmoLike fills several lookup tables before it integrates along the
+line of sight. The global `accuracyboost` refines all of these tables
+at once. The grid checks refine one table at a time. If each table
+passes on its own, the MCMC and postprocessing settings can keep
+`accuracyboost` at its MCMC value.
+
+Each check changes one key (Table 11). The key is an integer that
+multiplies the number of intervals of one grid. The grid keeps its
+endpoints, so a finer grid contains the nodes of each coarser grid.
+The key multiplies the grid that `accuracyboost` sets: raising
+`accuracyboost` still refines the grid, and the key refines it further.
+The smallest value of the key reproduces the grid of `accuracyboost`
+alone, bit for bit.
+
+The checks follow the native integration check. They use its
+likelihoods, its points and its selection rule (section
+[How accurate is accurate enough](#accuracy_rule)):
+
+- The other settings stay at their MCMC values: the native integration
+  keys, the non-Limber keys and the CAMB settings. A difference between
+  two candidates therefore comes from the grid alone.
+- The MCMC setting is the first candidate that passes at the focused
+  points.
+- The postprocessing setting is the first candidate, at or after the
+  MCMC setting, that passes at the broad points.
+- The finer reference scores the reference itself. A reference is used
+  only when it agrees with the finer reference.
+
+The points are those of the native integration check (section
+[Cosmologies and nuisance parameters](#native_integration_points)):
+the focused points of each probe and the broad points that both probes
+share.
+
+**Table 11.** The grid keys. Candidates are listed in the order the
+selection walks them. The FAST-PT settings are pairs
+(`fastpt_refinement`, `internal_accuracyboost`).
+
+| Key | Grid | Likelihoods | Candidates, in order | Reference | Finer reference |
+| --- | --- | --- | :---: | :---: | :---: |
+| `pk_z_refinement` | redshift nodes of P(k, z) | NLA | 1, 2, 4 | 8 | 16 |
+| `pk_k_refinement` | wavenumber nodes of P(k, z) | NLA | 1, 2, 4 | 8 | 16 |
+| `lensing_efficiency_refinement` | scale-factor grid of the lensing efficiencies | NLA | 1, 2, 4 | 8 | 16 |
+| `fastpt_refinement`, `internal_accuracyboost` | FAST-PT output and convolution grids | TATT | (1, 1), (1, 2), (2, 1), (2, 2), (4, 1) | (8, 1) | (16, 1) |
+
+**Figure 6.** The grid checks: the largest Δχ² of each candidate
+against the reference, one panel per grid. Blue circles: cosmic shear;
+orange squares: 3×2pt. Solid lines with filled markers: the focused
+points; dashed lines with open markers: the broad points. The last
+entry of each panel scores the reference against the finer reference.
+The gray line marks the accuracy limit.
+
+<img src="figures/accuracy_grid_scans.png" width="900" alt="LSST Y1: largest delta chi2 of each grid refinement against the reference, one panel per grid">
+
+The records of a run are
+`projects/lsst_y1/chains/accuracy_grid_scan/<effect>_<probe>_<bank>.txt`;
+the installed records are
+`tests/data_vector/figures/accuracy_grid_<effect>_<probe>_<bank>.txt`.
+
+### Redshift nodes of P(k, z) <a name="grid_pk_z"></a>
+
+CosmoLike receives the linear and nonlinear matter power on a grid of
+redshifts and wavenumbers. It interpolates linearly in redshift between
+the nodes. The key `pk_z_refinement` multiplies the number of redshift
+intervals. CAMB keeps its own redshifts: the finer nodes read the same
+CAMB spline at more redshifts.
+
+**Table 12.** Redshift nodes of P(k, z): the selected settings and their
+largest Δχ² against the reference. A dash: the run fills the cell. An
+empty cell: the column's setting is the reference, so the distance is
+not defined.
+
+| | MCMC | Postprocessing | Reference | Finer reference |
+| --- | :---: | :---: | :---: | :---: |
+| `pk_z_refinement`, cosmic shear | – | – | 8 | 16 |
+| `pk_z_refinement`, 3×2pt | – | – | 8 | 16 |
+| **Largest Δχ², 25 focused points** | | | | |
+| Cosmic shear, NLA | – | – | | – |
+| 3×2pt, NLA | – | – | | – |
+| **Largest Δχ², 25 broad points** | | | | |
+| Cosmic shear, NLA | – | – | | – |
+| 3×2pt, NLA | – | – | | – |
+
+### Wavenumber nodes of P(k, z) <a name="grid_pk_k"></a>
+
+The same tables are uniform in the logarithm of the wavenumber, and
+CosmoLike interpolates linearly between their nodes. The key
+`pk_k_refinement` multiplies the number of wavenumber intervals. CAMB
+is unchanged: the finer nodes read the same CAMB interpolator.
+
+**Table 13.** Wavenumber nodes of P(k, z): the selected settings and
+their largest Δχ² against the reference. A dash: the run fills the
+cell. An empty cell: the column's setting is the reference.
+
+| | MCMC | Postprocessing | Reference | Finer reference |
+| --- | :---: | :---: | :---: | :---: |
+| `pk_k_refinement`, cosmic shear | – | – | 8 | 16 |
+| `pk_k_refinement`, 3×2pt | – | – | 8 | 16 |
+| **Largest Δχ², 25 focused points** | | | | |
+| Cosmic shear, NLA | – | – | | – |
+| 3×2pt, NLA | – | – | | – |
+| **Largest Δχ², 25 broad points** | | | | |
+| Cosmic shear, NLA | – | – | | – |
+| 3×2pt, NLA | – | – | | – |
+
+### Scale-factor grid of the lensing efficiencies <a name="grid_lensing_efficiency"></a>
+
+CosmoLike tabulates the lensing efficiency of each source bin on a grid
+in the scale factor and interpolates linearly between its nodes. The
+key `lensing_efficiency_refinement` multiplies the number of intervals
+of this grid. The same grid also sets the scale-factor tables of the
+halo model, which lsst_y1 does not use.
+
+**Table 14.** Scale-factor grid of the lensing efficiencies: the
+selected settings and their largest Δχ² against the reference. A dash:
+the run fills the cell. An empty cell: the column's setting is the
+reference.
+
+| | MCMC | Postprocessing | Reference | Finer reference |
+| --- | :---: | :---: | :---: | :---: |
+| `lensing_efficiency_refinement`, cosmic shear | – | – | 8 | 16 |
+| `lensing_efficiency_refinement`, 3×2pt | – | – | 8 | 16 |
+| **Largest Δχ², 25 focused points** | | | | |
+| Cosmic shear, NLA | – | – | | – |
+| 3×2pt, NLA | – | – | | – |
+| **Largest Δχ², 25 broad points** | | | | |
+| Cosmic shear, NLA | – | – | | – |
+| 3×2pt, NLA | – | – | | – |
+
+### FAST-PT grids <a name="grid_fastpt"></a>
+
+The C FAST-PT code computes the one-loop spectra of the TATT intrinsic
+alignments and of the nonlinear galaxy bias. It writes them on an output
+grid in the wavenumber, which the projections read by linear
+interpolation. The key `fastpt_refinement` multiplies the number of
+intervals of this output grid. The key `internal_accuracyboost` sets
+the grid of the convolutions as a fraction of the output grid. The
+check varies both keys together, as pairs.
+
+Only the TATT likelihoods read these tables, so the check runs on them.
+A null check confirms that the NLA likelihoods do not read them: the NLA
+likelihood of each probe gives the same data vector, bit for bit, at the
+first candidate and at the reference. The record of each run states the
+result.
+
+**Table 15.** FAST-PT grids: the selected settings and their largest
+Δχ² against the reference. A dash: the run fills the cell. An empty
+cell: the column's setting is the reference.
+
+| | MCMC | Postprocessing | Reference | Finer reference |
+| --- | :---: | :---: | :---: | :---: |
+| `fastpt_refinement`, cosmic shear | – | – | 8 | 16 |
+| `internal_accuracyboost`, cosmic shear | – | – | 1 | 1 |
+| `fastpt_refinement`, 3×2pt | – | – | 8 | 16 |
+| `internal_accuracyboost`, 3×2pt | – | – | 1 | 1 |
+| **Largest Δχ², 25 focused points** | | | | |
+| Cosmic shear, TATT | – | – | | – |
+| 3×2pt, TATT | – | – | | – |
+| **Largest Δχ², 25 broad points** | | | | |
+| Cosmic shear, TATT | – | – | | – |
+| 3×2pt, TATT | – | – | | – |
+
+### Running the grid checks <a name="grid_checks_running"></a>
+
+Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
+(`source start_cocoa.sh`). Set the threads as in Step :one: of the
+section [Running the native integration check](#native_integration_running).
+The scans report times only at the timing thread count; their
+accuracy does not depend on the thread count.
+
+**Step :one:**: Test the four keys: the node counts with
+`accuracyboost` alone and with each key on top, the refusal of invalid
+values, and the return to the same data vector after a change.
+
+```bash
+python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_grid_refinements.py
+```
+
+**Step :two:**: Check one grid at the first point. The dry run checks
+that a change of the key reaches CosmoLike and leaves no state behind,
+times each setting once and writes nothing.
+
+```bash
+OMP_NUM_THREADS=5 python projects/lsst_y1/tests/data_vector/accuracy_grid_scan.py \
+  --effect pk_z --likelihood 3x2pt --bank focused --dry-run
+```
+
+The options `--effect` (`pk_z`, `pk_k`, `lensing_efficiency`,
+`fastpt`) and `--likelihood` (`shear`, `3x2pt`) select the check.
+
+**Step :three:**: Select the MCMC settings on the focused points. Each
+run writes its record to `projects/lsst_y1/chains/accuracy_grid_scan/`.
+
+<details><summary>Linux</summary>
+
+```bash
+for effect in pk_z pk_k lensing_efficiency fastpt; do
+  for probe in shear 3x2pt; do
+    OMP_NUM_THREADS=5 "${CONDA_PREFIX}"/bin/mpirun -n 2 --oversubscribe \
+      --mca pml ob1 --mca btl vader,tcp,self \
+      --bind-to core:overload-allowed --map-by numa:pe=5 \
+      python -m mpi4py projects/lsst_y1/tests/data_vector/accuracy_grid_scan.py \
+      --mpi --effect "$effect" --likelihood "$probe" --bank focused
+  done
+done
+```
+
+</details>
+
+<details><summary>macOS (arm)</summary>
+
+```bash
+for effect in pk_z pk_k lensing_efficiency fastpt; do
+  for probe in shear 3x2pt; do
+    OMP_NUM_THREADS=5 mpirun -n 2 --bind-to none python -m mpi4py \
+      projects/lsst_y1/tests/data_vector/accuracy_grid_scan.py \
+      --mpi --effect "$effect" --likelihood "$probe" --bank focused
+  done
+done
+```
+
+</details>
+
+**Step :four:**: Select the postprocessing settings on the broad
+points. Repeat Step :three: with `--bank broad`. Each broad run reads
+the MCMC setting from the focused record in the same folder.
+
+**Step :five:**: Draw Figure 6 from the records of the run.
+
+```bash
+python projects/lsst_y1/tests/data_vector/plot_accuracy_grid_scans.py
+```
+
+**Step :six:** (developers): Install the records into
+`tests/data_vector/figures/` and redraw the published Figure 6 from
+them.
+
+```bash
+python projects/lsst_y1/tests/data_vector/accuracy_grid_scan.py \
+  --install projects/lsst_y1/chains/accuracy_grid_scan
+python projects/lsst_y1/tests/data_vector/plot_accuracy_grid_scans.py \
+  --input projects/lsst_y1/tests/data_vector/figures --prefix accuracy_grid_ \
+  --output projects/lsst_y1/tests/data_vector/figures
+```
+
 ## Limited N-random-models check in ΛCDM <a name="nmodels_check"></a>
 
-The focused checks before this one, the native integration and the
-non-Limber checks, each change one family of settings. This check
+The focused checks before this one, the native integration, the
+non-Limber and the grid checks, each change one family of settings. This check
 raises several numerical settings simultaneously, including the global
 `accuracyboost`. That boost refines many grids and tables at once, so
 the check tests any setting the focused checks did not cover. Its MCMC
@@ -1387,7 +1638,7 @@ and postprocessing settings inherit the selections of the focused checks.
 
 The N-random-models check compares the MCMC settings against a reference,
 in which several CAMB and CosmoLike settings 
-are raised (Table 11), at several points.
+are raised (Table 16), at several points.
 
 The test reports failed points with their distances. Every
 setting changes at once, so the check cannot tell which setting caused
@@ -1411,12 +1662,12 @@ The CosmoLike core README explains the shared mechanism
 in its section
 [The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
 
-**The settings it tests.** Table 11 lists the raised settings of the
+**The settings it tests.** Table 16 lists the raised settings of the
 reference; they change simultaneously.
 
 <a name="accuracy_raised_settings"></a>
 
-**Table 11.** The MCMC settings of the baseline copies, the reference and
+**Table 16.** The MCMC settings of the baseline copies, the reference and
 the finer reference. The finer reference raises only the integration
 multipliers; the reference's distance from it checks that the reference
 has converged. In parentheses, the value the code uses after the global
@@ -1443,11 +1694,11 @@ has converged. In parentheses, the value the code uses after the global
 ### Cosmologies and nuisance parameters <a name="nmodels_draw"></a>
 
 This test set of focused, held and broad points is shown in
-Figure 6. The tables record each row's seed, and the tables' checksums are verified by the loader.
+Figure 7. The tables record each row's seed, and the tables' checksums are verified by the loader.
 [50 broad and held inputs](../nmodels_points_example2.npz) ·
 [25 focused inputs](../nmodels_focused_example2.npz)
 
-**Figure 6.** Points of the N-random-models check over the 68%
+**Figure 7.** Points of the N-random-models check over the 68%
 and 95% regions of the ΛCDM 3×2pt Fisher matrix of the focused draws,
 in the cosmological parameters and the NLA alignment parameters
 $`A_1^1`$ and $`A_1^2`$. Hatched: the regions with $`\sigma_8 < 0.6`$ or $`\sigma_8 > 1`$, from
@@ -1463,7 +1714,7 @@ Records are saved at
 [Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
 [Reference focused vectors and precision](../frozen/nmodels_focused_example2.npz)
 
-**Figure 7.** $`\Delta\chi^2`$ of the 3×2pt MCMC predictions at the
+**Figure 8.** $`\Delta\chi^2`$ of the 3×2pt MCMC predictions at the
 focused, broad and held points.
 The bottom-right panel shows why broad points fail: the clustering
 signal grows as $`A_s b_i^2`$ while the covariance stays at its fiducial
@@ -1505,7 +1756,7 @@ The configurations:
 - the MCMC settings, for comparison;
 - the postprocessing integration setting alone;
 - that setting with one of the settings above raised to its value in
-  Table 11, one at a time (`accuracyboost` also at 1.5 and 2);
+  Table 16, one at a time (`accuracyboost` also at 1.5 and 2);
 - that setting with all of them raised together;
 - the reference.
 
@@ -1517,10 +1768,10 @@ is the timed one (to avoid caching). No $`\Delta\chi^2`$ is
 computed at the timed point. The times are reported only; no
 setting is chosen by them.
 
-**Table 12.** The configurations of the search scored against the
+**Table 17.** The configurations of the search scored against the
 search's reference and finer reference, with the full and CosmoLike
 times as a percentage of the reference's. The search's reference is the
-reference of Table 11 with integration multipliers 4 instead of 1; its
+reference of Table 16 with integration multipliers 4 instead of 1; its
 finer reference raises them to 8. [Generator](cost_diagnostic_table.py).
 
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference | Full time | CosmoLike time |
@@ -1551,7 +1802,7 @@ brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remain
 the largest single gain is `lmax`; `internal_accuracyboost`
 changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
 away. Raising all of them together brings it far below 0.2, at a much
-higher cost, most of it in CAMB (Table 12).
+higher cost, most of it in CAMB (Table 17).
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
 
@@ -1586,7 +1837,7 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py -k nm
 ```
 
 `COCOA_ACCURACY_NMODELS_FIGURES` sets the folder this step draws
-Figure 7 into; unset, it goes to the system temporary folder.
+Figure 8 into; unset, it goes to the system temporary folder.
 
 **Refresh the saved vectors** (on purpose only). The commands evaluate
 the saved points; they never draw new ones.
@@ -1604,7 +1855,7 @@ inputs.
 python projects/lsst_y1/tests/generate_frozen_reference.py --nmodels-focused example2
 ```
 
-**Redraw Figure 7** from its saved measurements, without running CAMB
+**Redraw Figure 8** from its saved measurements, without running CAMB
 or CosmoLike.
 
 ```bash
@@ -1663,7 +1914,7 @@ export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5
 ```
 
 **Step :one:**: Measure every configuration at the point of the rule,
-against the reference of Table 11, into a new folder. To list the
+against the reference of Table 16, into a new folder. To list the
 configurations first, use `--dry-run` without `--output`.
 
 ```bash
@@ -1720,7 +1971,7 @@ with $`w_0`$ and $`w_a`$ free, for cosmic shear and 3×2pt with NLA,
 at the broad w0wa points. The focused points already pass at the
 MCMC settings (the section
 [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy),
-Table 15), so only the broad tail needs a postprocessing setting.
+Table 20), so only the broad tail needs a postprocessing setting.
 In w0waCDM the integration settings alone
 do not bring every broad point below 0.2, so the scan also raises the
 other CosmoLike settings: `accuracyboost`, `internal_accuracyboost`,
@@ -1735,9 +1986,9 @@ The reference raises the integration to level 7 with multipliers
 to 200000 and, for 3×2pt, the non-Limber cap to 800 with both early
 exits off; the finer reference raises the multipliers to 4. The two
 agree far below the 0.2 limit, so the reference has converged; the
-records of Table 13 give the distance.
+records of Table 18 give the distance.
 
-**Table 13.** The largest Δχ² at the broad w0wa points, with the number
+**Table 18.** The largest Δχ² at the broad w0wa points, with the number
 of points at or above 0.2 in parentheses. An integration setting is
 written as the four values (`integration_accuracy`,
 `integration_accuracy_ss`, `integration_accuracy_gs`,
@@ -1758,7 +2009,7 @@ turns both early exits off.
 
 The w0waCDM checks use the points of the w0wa examples, drawn inside
 the exact priors of `mcmc/EXAMPLE_MCMC4.yaml` (the 3×2pt w0wa MCMC
-example), with $`w_0`$ and $`w_a`$ varying with the point (Figure 8):
+example), with $`w_0`$ and $`w_a`$ varying with the point (Figure 9):
 
 - **Focused points** of each probe, from that probe's w0wa Fisher
   matrix. Each Fisher matrix was computed with CAMB and HMCode2020
@@ -1778,7 +2029,7 @@ the section
 [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy) uses
 both sets.
 
-**Figure 8.** The focused and broad points of the
+**Figure 9.** The focused and broad points of the
 w0waCDM checks over the 68% and 95% regions of each probe's w0wa Fisher
 forecast: cosmic shear in the lower triangle, 3×2pt in the upper
 triangle. Shaded: what the prior excludes inside the axis ranges.
@@ -1818,14 +2069,14 @@ candidate) and prints a warning.
 
 **Conclusion.** In w0waCDM neither the integration settings nor the
 other CosmoLike settings bring every broad point below 0.2 on their
-own (Table 13). Together they do, with the same integration setting as
+own (Table 18). Together they do, with the same integration setting as
 in ΛCDM; 3×2pt also needs the non-Limber cap at 400 with both early
 exits off. The broad tail comes mainly from the line-of-sight
 integration: raising `accuracyboost`, `internal_accuracyboost` and
 `lmax` without the integration leaves it in place and can enlarge the
 worst distance, while the integration-only row lowers it. For 3×2pt
 the grid rows from integration level 3 up barely differ from the
-integration-only row (records of Table 13): the points still above 0.2
+integration-only row (records of Table 18): the points still above 0.2
 do not respond to more integration nodes.
 These are the CosmoLike postprocessing settings of Table 1, which takes
 the CAMB settings from the section
@@ -1887,14 +2138,14 @@ python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py \
   --probe 3x2pt --cosmolike-postprocessing --reselect
 ```
 
-The command rewrites the records of Table 13 with the new choice. It
+The command rewrites the records of Table 18 with the new choice. It
 refuses a record of another scan, for example other broad points,
 other candidates or other references; that scan needs Step one again.
 
 ## Limited N-random-models check in w0waCDM <a name="lcdm_w0wa_accuracy"></a>
 
 This check compares the MCMC prediction in w0waCDM with a reference
-that raises several numerical settings simultaneously (Table 14), the
+that raises several numerical settings simultaneously (Table 19), the
 non-Limber cap and early exits included. The check is limited in two ways:
 
 - it runs only on cosmic shear and 3×2pt with NLA;
@@ -1911,7 +2162,7 @@ the CosmoLike k range, the CAMB accuracy and the other CosmoLike boosts
 at their MCMC values, with the non-Limber early exits on. A w0waCDM cosmology changes the expansion history and the
 growth of structure, so the check raises these settings again. Each
 candidate of the ladder adds one family of settings to the candidate
-before it (Table 14):
+before it (Table 19):
 
 1. non-Limber early exits off: galaxy clustering and galaxy–galaxy
    lensing use the exact (non-Limber) projection at low multipoles. By
@@ -1941,7 +2192,7 @@ scored against the reference, which raises the integration multipliers,
 agrees with the reference far below the 0.2 limit at the focused
 points, so the reference has converged.
 
-**Table 14.** Settings of the w0wa scan: the ΛCDM numerical setting,
+**Table 19.** Settings of the w0wa scan: the ΛCDM numerical setting,
 the candidates of the ladder in order, and the reference. Where `lmax` has
 two values, the first is for cosmic shear and the second for 3×2pt.
 The records name the columns `base`, `zero_early_exit`, `cap400`,
@@ -1971,11 +2222,11 @@ The records name the columns `base`, `zero_early_exit`, `cap400`,
 
 The check uses the focused and broad points of the section
 [Cosmologies and nuisance parameters](#native_w0wa_points) of the
-native integration check in w0waCDM (Figure 8). Figure 9 compares the
+native integration check in w0waCDM (Figure 9). Figure 10 compares the
 focused points of ΛCDM and w0waCDM.
 [Plotted coordinates](figures/lcdm_w0wa_space_focused_points.npz)
 
-**Figure 9.** The ΛCDM and w0wa focused points over each model's
+**Figure 10.** The ΛCDM and w0wa focused points over each model's
 Fisher ellipses. Gray: the prior ranges $`-2<w_0\leq-0.01`$ and
 $`-3\leq w_0+w_a<-0.4`$.
 
@@ -1984,9 +2235,9 @@ $`-3\leq w_0+w_a<-0.4`$.
 ### Results <a name="lcdm_w0wa_results"></a>
 
 For both probes the ΛCDM numerical setting passes at every focused
-point, so it stays the MCMC setting in w0waCDM (Table 15).
+point, so it stays the MCMC setting in w0waCDM (Table 20).
 
-**Table 15.** The selected w0wa MCMC settings at the focused and broad
+**Table 20.** The selected w0wa MCMC settings at the focused and broad
 points; in parentheses, the number of broad points at or above 0.2.
 
 | Likelihood | Selected setting | 25 focused: largest $`\Delta\chi^2`$ | 25 broad: largest $`\Delta\chi^2`$ (points ≥ 0.2) |
@@ -2001,10 +2252,10 @@ lowers the median $`\Delta\chi^2`$ of the focused or the broad rows by
 at least 0.1. No candidate qualified for either probe. The timings
 cover CosmoLike and CAMB, not the whole Cobaya step.
 
-The last candidate of Table 14 (all raised), the source of the CAMB keys and
+The last candidate of Table 19 (all raised), the source of the CAMB keys and
 `kmax_boltzmann` of the postprocessing setting in Table 1, brings the
 broad points of both probes far below 0.2 (the score records below; for
-3×2pt, the squares of Figure 10):
+3×2pt, the squares of Figure 11):
 raising the other settings together with the integration closes the
 broad tail that integration alone leaves open (the section
 [Native integration accuracy in w0waCDM](#cosmolike_postprocessing)).
@@ -2015,10 +2266,10 @@ broad tail that integration alone leaves open (the section
 [3×2pt ΛCDM-setting broad scores](w0wa_accuracy/3x2pt/base_broad_results.json) ·
 [3×2pt paired times](w0wa_accuracy/3x2pt/timing.json)
 
-**Figure 10.** Distances of the ΛCDM and w0wa MCMC predictions from the
-reference of Table 14 at the broad and focused points of each model, in
+**Figure 11.** Distances of the ΛCDM and w0wa MCMC predictions from the
+reference of Table 19 at the broad and focused points of each model, in
 the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes. Squares
-show the w0wa broad points at the last candidate of Table 14 (all raised).
+show the w0wa broad points at the last candidate of Table 19 (all raised).
 
 ![LSST Y1 ΛCDM and w0wa 3×2pt accuracy](w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png)
 
@@ -2045,14 +2296,14 @@ any OpenMP thread count; five keeps the times comparable between runs.
 The saved Fisher points and paired timings are committed inputs. Each
 score command first checks the determinism record of its probe.
 
-**Step :one:**: Redraw Figure 9 from the saved points.
+**Step :one:**: Redraw Figure 10 from the saved points.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py
 ```
 
 The figure goes to `projects/lsst_y1/chains/plot_lcdm_w0wa_space/`. To
-redraw the published Figure 9, name it:
+redraw the published Figure 10, name it:
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_space.py \
@@ -2078,14 +2329,14 @@ python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py --probe 3
 `--install` writes the scorer's record beside `results.json`; without
 it, the record goes to `projects/lsst_y1/chains/w0wa_accuracy/<probe>/`.
 
-**Step :three:**: Draw Figure 10 from the saved records.
+**Step :three:**: Draw Figure 11 from the saved records.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py
 ```
 
 The figure goes to `projects/lsst_y1/chains/plot_lcdm_w0wa_accuracy/`.
-To redraw the published Figure 10, name it:
+To redraw the published Figure 11, name it:
 
 ```bash
 python projects/lsst_y1/tests/data_vector/plot_lcdm_w0wa_accuracy.py \
@@ -2124,11 +2375,11 @@ it.
 ## Analysis and emulator bounds <a name="emulator_training_range"></a>
 
 Each comparison keeps only points that satisfy the sampled priors, the
-analysis limits of Table 16 and the emulator support cuts (the
+analysis limits of Table 21 and the emulator support cuts (the
 parameter range in which the emulators were trained). Saved points and
 plots keep the ranges recorded when they were made.
 
-**Table 16.** Analysis limits of the comparison points, with the EMUL2
+**Table 21.** Analysis limits of the comparison points, with the EMUL2
 caps on the dark-energy parameters.
 
 | Parameter | Range |
@@ -2168,7 +2419,7 @@ Both benchmarks use the MCMC settings of the examples (the section
 early-exit tolerances of each example. Every pair of predictions was
 finite and inside the support cuts.
 
-**Table 17.** Distance between the EMUL2 and CAMB predictions at the
+**Table 22.** Distance between the EMUL2 and CAMB predictions at the
 same MCMC settings.
 
 | Probe and draws | Median Δχ² | Maximum Δχ² | Draws with Δχ² < 0.2 | Draws with Δχ² < 1 |
@@ -2183,13 +2434,13 @@ same MCMC settings.
 [3×2pt, broad](figures/e5_3x2pt/summary.txt) ·
 [3×2pt, focused](figures/e5_3x2pt/local/summary.txt)
 
-**Figure 11.** Distances between the EMUL2 and CAMB cosmic-shear
+**Figure 12.** Distances between the EMUL2 and CAMB cosmic-shear
 predictions at the broad and focused points. The Fisher contours
 marginalize the nuisance parameters.
 
 ![LSST Y1 cosmic-shear EMUL2 prediction distances](figures/emulator_precision.png)
 
-**Figure 12.** Distances between the EMUL2 and CAMB full 3×2pt
+**Figure 13.** Distances between the EMUL2 and CAMB full 3×2pt
 predictions at the broad and focused points. The Fisher contours
 marginalize the nuisance parameters.
 
@@ -2389,12 +2640,12 @@ the ladder above the MCMC settings whose more accurate settings change
 every estimated FoM by less than 1%.
 
 **Result: which setting Fisher forecasts use.** Every Fisher forecast
-of this project uses the bold row of Table 19. The ladder of Table 19
+of this project uses the bold row of Table 24. The ladder of Table 24
 is a sequence of increasingly accurate settings, one per table row,
-starting from the ΛCDM example settings. Table 18 compares the bold row
+starting from the ΛCDM example settings. Table 23 compares the bold row
 with the examples.
 
-**Table 18.** Controls of the ΛCDM examples (MCMC) and of the Fisher
+**Table 23.** Controls of the ΛCDM examples (MCMC) and of the Fisher
 forecasts.
 
 | Control | ΛCDM examples (MCMC) | Fisher |
@@ -2407,7 +2658,7 @@ forecasts.
 | Non-Limber early exit (`nonlimber_tolerance_gg`, `_gs`) | 3×2pt 0.001, 0.0002; shear 0.0001, 0.0001 | off (0, 0) |
 
 **How the Fisher setting differs from the examples.** The Fisher
-setting raises the CosmoLike and CAMB settings together (Table 18). It
+setting raises the CosmoLike and CAMB settings together (Table 23). It
 also turns the non-Limber early exit off for every derivative: a switch
 multipole that moves with the parameters puts steps into the
 finite-difference derivatives
@@ -2428,10 +2679,10 @@ The larger request wins, so the effective limits are 10, 10, 15 and
 
 ## FoM changes along the ladder <a name="fom_ladder_results"></a>
 
-Each probe checks the three FoM targets of Table 20 separately (the
+Each probe checks the three FoM targets of Table 25 separately (the
 section [What the FoM measures](#fom_definition)).
 
-**Table 19.** The FoM ladder. The bold row is the Fisher setting, the
+**Table 24.** The FoM ladder. The bold row is the Fisher setting, the
 `# selected Fisher setting` line of each probe's record. The
 CAMB column gives `AccuracyBoost` / `k_per_logint`. The last two
 columns give the largest absolute estimated FoM change relative to the
@@ -2474,9 +2725,9 @@ vary. It is the inverse area scale
 $`1/\sqrt{\det C_{\mathrm{pair}}}`$. Here $`C_{\mathrm{pair}}`$ is the
 $`2\times2`$ block of the inverse Fisher matrix for that pair, with
 nuisance parameters marginalized in the Gaussian approximation. Each
-run reports the three targets of Table 20 from the same Fisher matrix.
+run reports the three targets of Table 25 from the same Fisher matrix.
 
-**Table 20.** The three FoM targets.
+**Table 25.** The three FoM targets.
 
 | Target | Pair | Other dark-energy parameters |
 | --- | --- | --- |
@@ -2567,7 +2818,7 @@ An early-exit switch inside the stencil shows up there. Pass: the
 norm divided by $`\sqrt{70}`$ stays below 0.002, and rank-five SVD
 stays within 15% (plus $`10^{-6}`$) of FKEM at the same cap.
 
-**Table 21.** Stencil check: fourth-difference norm divided by
+**Table 26.** Stencil check: fourth-difference norm divided by
 $`\sqrt{70}`$, level 0, both exits off (bound 0.002).
 [Record](figures/nonlimber_stencil_level0.json)
 
@@ -2780,7 +3031,7 @@ Here $`m_i`$ and $`m_j`$ are the multiplicative shear calibrations of
 source bins $`i`$ and $`j`$. Setting the parameters to the values they
 already have must keep the vector the same bit for bit.
 
-**Table 22.** The two 3×2pt models of the sector ladder.
+**Table 27.** The two 3×2pt models of the sector ladder.
 
 | 3×2pt model | Configuration |
 | --- | --- |
@@ -2982,9 +3233,9 @@ The test changes one convention for reading the source and lens
 redshift distributions and compares the prediction with the default
 using $`\Delta\chi^2`$. The cosmology and nuisance parameters stay
 fixed. Restoring the default must recover the original vector bit for
-bit in the same process. Table 23 lists the conventions.
+bit in the same process. Table 28 lists the conventions.
 
-**Table 23.** Redshift-distribution conventions: the default and the
+**Table 28.** Redshift-distribution conventions: the default and the
 tested alternatives.
 
 | Setting | LSST Y1 default | Alternative tested |
@@ -2999,9 +3250,9 @@ bin. The sample-point alternative places each value at the listed
 redshift, half a bin width lower.
 
 The check evaluates the frozen cosmic-shear fiducial under the default,
-each alternative and the default again (Table 24).
+each alternative and the default again (Table 29).
 
-**Table 24.** Fit χ² of the default convention and distance of each
+**Table 29.** Fit χ² of the default convention and distance of each
 alternative from it, at the frozen cosmic-shear fiducial.
 
 | Convention | Result |
@@ -3013,13 +3264,13 @@ alternative from it, at the frozen cosmic-shear fiducial.
 
 [Saved measured values](figures/photoz_conventions_example1.json)
 
-**Figure 13.** Change of the cosmic-shear prediction when the code
+**Figure 14.** Change of the cosmic-shear prediction when the code
 reads the z column of the n(z) files as sample points (`Z_MID`) instead
 of left bin edges (`Z_LOW`).
 
 ![The Z_LOW vs Z_MID reading of the n(z) z column](figures/photoz_zmid_dxi.png)
 
-**Figure 14.** Change of the cosmic-shear prediction with linear and
+**Figure 15.** Change of the cosmic-shear prediction with linear and
 Steffen interpolation of n(z), against the cubic spline.
 
 ![Linear and Steffen n(z) interpolation vs cubic spline](figures/photoz_interp_dxi.png)
@@ -3057,7 +3308,7 @@ PASSED
 ============================== 1 passed in 13.15s ==============================
 ```
 
-**Step :two:**: (optional) Regenerate Figures 13 and 14.
+**Step :two:**: (optional) Regenerate Figures 14 and 15.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/generate_photoz_convention_figure.py
@@ -3259,7 +3510,7 @@ matter power at each wavenumber, per logarithmic wavenumber and
 normalized. The cumulative response is the fraction of the *absolute*
 response below a chosen wavenumber.
 
-**Figure 15.** Fourier and angular shear responses to the matter power at
+**Figure 16.** Fourier and angular shear responses to the matter power at
 each scale. Top: signed responses, each divided by its largest absolute
 value over the plotted range; bottom: cumulative fraction of the
 absolute response, from low to high wavenumber.
@@ -3273,7 +3524,7 @@ changes the interpolated signed curves, so the grid has converged.
 
 For source bins 1 and 2 at 54 arcmin,
 modes up to $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give most of the absolute
-$`\xi_+`$ response and almost none of the $`\xi_-`$ response (Figure 15,
+$`\xi_+`$ response and almost none of the $`\xi_-`$ response (Figure 16,
 bottom).
 [Saved curves](figures/scale_cut_responses.npz)
 
@@ -3290,19 +3541,19 @@ low-rank SVD (the section [The non-Limber checks in ΛCDM](#nonlimber_checks)
 defines them).
 
 **Which modes contribute to clustering at a nonzero quadratic bias?**
-Figure 16 evaluates FKEM and rank-16 SVD at the fiducial of the section
+Figure 17 evaluates FKEM and rank-16 SVD at the fiducial of the section
 [The quadratic-bias study](#nonlimber_bias_study), with both multipole
 caps at 250 and both early exits off (the section
 [The non-Limber to Limber transition](#nonlimber_projection)).
 
-**Figure 16.** High-wavenumber (UV) fraction of the clustering power and
+**Figure 17.** High-wavenumber (UV) fraction of the clustering power and
 of the angular correlation in the third lens bin, for FKEM and rank-16
 SVD with both multipole caps at 250.
 
 ![High-wavenumber fraction of clustering power and angular correlation with matched non-Limber caps](figures/nonlimber_bias250/clustering_windows.png)
 
 For each cutoff $`k_{\rm cut}`$, the native code splits the signal
-into the IR and UV terms, and Figure 16 plots the fraction
+into the IR and UV terms, and Figure 17 plots the fraction
 $`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$ at 513 logarithmically spaced
 cutoffs. The survey mask stays fixed.
 [Arrays for all five lens bins](figures/nonlimber_bias250/clustering_windows.npz)
@@ -3382,7 +3633,7 @@ the same lines):
 PASSED
 ```
 
-**Step :two:**: Recompute the window curves and Figure 16 in a fresh
+**Step :two:**: Recompute the window curves and Figure 17 in a fresh
 directory.
 
 ```bash
@@ -3413,9 +3664,9 @@ must change the prediction.
 full 3×2pt data vector, at the same cosmologies. At each point,
 three calculations of the nonlinear matter power use the same linear
 CAMB power, intrinsic alignments, redshift distributions and scale
-cuts. Table 25 lists the three calculations.
+cuts. Table 30 lists the three calculations.
 
-**Table 25.** The three nonlinear prescriptions.
+**Table 30.** The three nonlinear prescriptions.
 
 | Nonlinear prescription | Matter power used in the prediction |
 | --- | --- |
@@ -3430,7 +3681,7 @@ mask. The feedback
 comparison includes two effects: the change of gravity-only
 prescription and the response to feedback.
 
-**Table 26.** Distance of each HMCode2020 prediction from EE2: median
+**Table 31.** Distance of each HMCode2020 prediction from EE2: median
 and range over the cosmologies, with the frozen survey mask.
 
 | Probe | Gravity-only HMCode2020 Δχ², median (range) | HMCode2020 with feedback Δχ², median (range) |
@@ -3438,8 +3689,8 @@ and range over the cosmologies, with the frozen survey mask.
 | Cosmic shear | 44 (1.04–77) | 1.6×10² (28–230) |
 | 3×2pt | 46 (1.50–83) | 1.7×10² (29–250) |
 
-**Figure 17.** Distances of the HMCode2020 predictions from the
-EuclidEmulator2 prediction at the cosmologies of Table 26.
+**Figure 18.** Distances of the HMCode2020 predictions from the
+EuclidEmulator2 prediction at the cosmologies of Table 31.
 [Cosmic shear values](figures/nonlinear_example1.txt) ·
 [3×2pt values](figures/nonlinear_example2.txt) ·
 [PDF figure](figures/hmcode2020_vs_ee2.pdf)
@@ -3519,12 +3770,12 @@ the files `data/lsst_y1_M1_GGLOLAP0.05.mask` to
 
 The saved comparison keeps the projection settings fixed and varies
 the TATT parameters over points shared by both implementations. Each
-entry of Table 27 is the largest prediction distance from CFASTPT over
+entry of Table 32 is the largest prediction distance from CFASTPT over
 those points, with the frozen mask. The refined calculation doubles
 both FAST-PT grid boosts, the factors that multiply the sizes of the
 FAST-PT FFT grids.
 
-**Table 27.** Largest distance from CFASTPT over the TATT points, with
+**Table 32.** Largest distance from CFASTPT over the TATT points, with
 the default and the refined FAST-PT grids.
 
 | Probe | Default FAST-PT grids, max Δχ² | Refined FAST-PT grids, max Δχ² |
@@ -3535,7 +3786,7 @@ the default and the refined FAST-PT grids.
 
 [Saved 30-point distances at both CAMB and CosmoLike settings](figures/fastpt_grid_comparison.json)
 
-**Figure 18.** CFASTPT against the default and the refined FAST-PT grids
+**Figure 19.** CFASTPT against the default and the refined FAST-PT grids
 at the TATT points, at the MCMC and at the raised numerical settings.
 Values recorded as zero are drawn at $`5\times10^{-7}`$.
 
@@ -3587,7 +3838,7 @@ python external_modules/code/cosmolike_core/shared_test_units/plot_fastpt_sweep.
 Cocoa runs a modified EuclidEmulator2 build, loading the emulator
 once and interpolating in parallel. These tests compare that build
 with the unmodified EE2 code in the final shear prediction: the
-distance is far below the 0.2 limit (Figure 19), and the repeated-evaluation check requires the same
+distance is far below the 0.2 limit (Figure 20), and the repeated-evaluation check requires the same
 result after nine other cosmologies. The CosmoLike core README
 explains the shared mechanism in its section
 [The EE2 modification tests](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2).
@@ -3608,7 +3859,7 @@ same grid of 111 redshifts by 1,500 wavenumbers. CAMB and the survey
 projection are outside the timer. Each implementation runs one warm-up
 evaluation and then ten different cosmologies, with one BLAS thread.
 
-**Table 28.** Change in mean EE2 boost time relative to the serial
+**Table 33.** Change in mean EE2 boost time relative to the serial
 unmodified code; negative values mean faster execution.
 
 | EE2 implementation | OpenMP threads | Change in mean boost time |
@@ -3623,7 +3874,7 @@ this grid, the boost differs only slightly from the unmodified boost;
 the [timing record](figures/ee2_modifications/ee2_timing.json) holds
 the largest difference.
 
-**Figure 19.** Shear comparisons of the Cocoa EE2 build against the
+**Figure 20.** Shear comparisons of the Cocoa EE2 build against the
 unmodified EE2 code, across matter density and primordial amplitude.
 Color: the shear prediction distance Δχ², computed after the projection
 with the survey covariance.
@@ -3689,7 +3940,9 @@ From the main `Cocoa/` directory with Cocoa activated
 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
 ```
 
-The job runs every stage of [run_end_to_end.sh](run_end_to_end.sh).
+The job runs every stage of [run_end_to_end.sh](run_end_to_end.sh). It reuses
+the saved Fisher and FoM records unless `RUN_FISHER=1` (or `--with-fisher`)
+is given.
 [run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
 University of Arizona (UofA) cluster. It runs every test on a single
 node; we have not adapted it to run on several nodes. Pass your account
@@ -3834,9 +4087,9 @@ of the run folder), and `publish --kind run` copies them into the
 committed store.
 
 **Any change the key cannot see is the user's responsibility.**
-Table 29 sorts the usual changes.
+Table 34 sorts the usual changes.
 
-**Table 29.** What a change does to the stored references.
+**Table 34.** What a change does to the stored references.
 
 | Computed again automatically | Checked on one row, then reused or computed again (the sources change) | Needs `RECOMPUTE_REFERENCES=1` (nothing sees it) | No recompute needed |
 | --- | --- | --- | --- |
@@ -3866,7 +4119,7 @@ its receipt differs from the current state, or with
 
 ## :interrobang: FAQ: What does each test file do? <a name="test_files"></a>
 
-**Table 30.** What each test file does.
+**Table 35.** What each test file does.
 
 | File | What it does |
 | --- | --- |
@@ -3876,6 +4129,8 @@ its receipt differs from the current state, or with
 | [test_accuracy.py](test_accuracy.py) | Compare the default numerical settings with the reference at focused and broad points; score each difference with $`\Delta\chi^2`$ and check the accepted range of `integration_accuracy`. |
 | [test_w0wa_accuracy.py](test_w0wa_accuracy.py) | Score the full MCMC settings against the reference at 25 focused and 25 broad w0wa points for shear and 3×2pt. |
 | [score_w0wa_broad_baseline.py](score_w0wa_broad_baseline.py) | Score the ΛCDM MCMC settings on the same 25 broad w0wa points and compare them with the selected w0wa settings. |
+| [accuracy_grid_scan.py](accuracy_grid_scan.py) | Refine one lookup-table grid at a time and select its MCMC and postprocessing settings (Tables 11 to 15). |
+| [test_grid_refinements.py](test_grid_refinements.py) | Check the node counts of the four grid keys with `accuracyboost`, the refusal of invalid values and the return to the same prediction after a change. |
 | [test_fastpt.py](test_fastpt.py) | Compare the C and Python perturbation (FAST-PT) calculations. |
 | [test_matter_power.py](test_matter_power.py) | Compare HMCode2020 with EuclidEmulator2 and the Cocoa EE2 build with the unmodified EE2 code. |
 | [test_matter_power.py](test_matter_power.py) | Compare the baryonic-feedback routes with refined settings and with their frozen predictions. |
@@ -3984,10 +4239,10 @@ reads its settings from a different place.
   [tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml](../baseline_yamls/EXAMPLE_EVALUATE2.yaml).
   In a run of `run_end_to_end.sh`, it reads the run's working copy
   instead.
-- **The reference** uses the raised settings of Table 11. The
+- **The reference** uses the raised settings of Table 16. The
   CosmoLike values are set by `HIGH_ACCURACY_LIKELIHOOD` in
   [the project test settings](../cocoa_test_utils.py); the CAMB values
-  by the shared high-accuracy CAMB settings. Keep both equal to Table 11,
+  by the shared high-accuracy CAMB settings. Keep both equal to Table 16,
   which quotes them.
 
 Who changes them:
@@ -4016,9 +4271,9 @@ What to check in the output:
 describe how the snapshot is protected. Each `frozen_config_*.py`
 stores a complete resolved Cobaya configuration and its evaluation
 point. The YAML copies let users compare the snapshot with the live
-examples. Table 31 lists the saved files.
+examples. Table 36 lists the saved files.
 
-**Table 31.** Saved files of the snapshot.
+**Table 36.** Saved files of the snapshot.
 
 | Saved files under `frozen/` | Purpose |
 | --- | --- |
