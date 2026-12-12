@@ -67,8 +67,10 @@ focused settings (for example, the non-Limber checks), aiming to keep
 Some tests also define the following additional set of points:
 
 - *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
-  vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the two NLA parameters. With the clustering amplitude
+  vary $`H_0`$, $`\Omega_b`$, $`n_s`$, the two NLA parameters and the parameters with Gaussian priors. With the clustering amplitude
   $`A_s b_i^2`$ at its fiducial value, their accuracy values show what the other parameters do to the accuracy.
+
+Every point set draws the parameters with Gaussian priors (the shear calibrations and the photo-z shifts) from those priors.
 
 2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
@@ -271,7 +273,7 @@ close to the MCMC time (Table 17). Each change passes in its own check;
 the column as a whole is not scored as one setting.
 
 **The w0waCDM post columns.** The CosmoLike keys come from
-the native integration check in w0waCDM (Table 13); the CAMB keys and
+the native integration check in w0waCDM (Table 18); the CAMB keys and
 `kmax_boltzmann` from the last candidate (all raised) of the limited
 N-random-models check in w0waCDM (Table 19). Each column is scored as one setting at
 the broad w0wa points against the reference of Table 19. The
@@ -546,203 +548,11 @@ python projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py 
   projects/lsst_y1/chains/native_integration
 ```
 
-Without an argument, the script redraws the published Figure 2 from
-`tests/data_vector/figures`.
-
-## Limited N-random-models check in ΛCDM <a name="nmodels_check"></a>
-
-The N-random-models check compares the MCMC settings against a reference,
-in which several CAMB and CosmoLike settings 
-are raised (Table 3), at several points.
-
-The test reports failed points with their distances. Every
-setting changes at once, so the check cannot tell which setting caused
-a discrepancy. The section
-[Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) separates
-the non-integration part at one of the broad points.
-
-The check is limited in three ways:
-
-- The test runs only on 3×2pt with NLA;
-- The test's reference keeps the non-Limber keys at their MCMC values,
-  but its global `accuracyboost` of 3 still tightens the non-Limber
-  calculation: it divides both early-exit tolerances by 5 and makes the
-  non-Limber radial grid four times denser. The global boost changes
-  many parts of the code at once; the section
-  [The non-Limber checks in ΛCDM](#nonlimber_checks) studies the
-  non-Limber settings one at a time and in more depth;
-- Parameters with Gaussian priors are fixed at the centers of those priors.
-  
-The CosmoLike core README explains the shared mechanism
-in its section
-[The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
-
-**The settings it tests.** Table 3 lists the raised settings of the
-reference; they change simultaneously.
-
-<a name="accuracy_raised_settings"></a>
-
-**Table 3.** The MCMC settings of the baseline copies, the reference and
-the finer reference. The finer reference raises only the integration
-multipliers; the reference's distance from it checks that the reference
-has converged. In parentheses, the value the code uses after the global
-`accuracyboost`.
-[Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
-
-| Setting | MCMC value | Reference | Finer reference |
-| --- | :---: | :---: | :---: |
-| `accuracyboost` (CosmoLike) | 1 | 3 | 3 |
-| `integration_accuracy` (CosmoLike) | 0 | 10 | 10 |
-| `integration_accuracy_ss`, `_gs`, `_gg` (CosmoLike) | 1 | 1 | 4 |
-| `internal_accuracyboost` (CosmoLike) | 1 | 2 | 2 |
-| `lmax` (CosmoLike) | 50000 (shear); 65000 (3×2pt) | 200000 | 200000 |
-| `kmax_boltzmann` (CosmoLike) | 5 | 40 | 40 |
-| `lmax_nonlimber` (CosmoLike) | 225 | 225 | 225 |
-| `nonlimber_tolerance_gg` (CosmoLike) | 0.001 | 0.001 (0.0002) | 0.001 (0.0002) |
-| `nonlimber_tolerance_gs` (CosmoLike) | 0.0002 | 0.0002 (0.00004) | 0.0002 (0.00004) |
-| `nonlimber_accuracyboost` (CosmoLike) | 1 | 1 (radial grid ×4) | 1 (radial grid ×4) |
-| `nonlimber_zmax` (CosmoLike) | 4.5 | 4.5 | 4.5 |
-| `AccuracyBoost` (CAMB) | 1.05 | 2 | 2 |
-| `k_per_logint` (CAMB) | 10 | 50 | 50 |
-| `kmax` (CAMB) | 10 | 50 | 50 |
-
-### Cosmologies and nuisance parameters <a name="nmodels_draw"></a>
-
-This test set of focused, held and broad points is shown in
-Figure 3. The tables record each row's seed, and the tables' checksums are verified by the loader.
-[50 broad and held inputs](../nmodels_points_example2.npz) ·
-[25 focused inputs](../nmodels_focused_example2.npz)
-
-**Figure 3.** Points of the N-random-models check over the 68%
-and 95% regions of the ΛCDM 3×2pt Fisher matrix of the focused draws,
-in the cosmological parameters and the NLA alignment parameters
-$`A_1^1`$ and $`A_1^2`$. Hatched: the regions with $`\sigma_8 < 0.6`$ or $`\sigma_8 > 1`$, from
-Eisenstein & Hu with the parameters not drawn at the Fisher center. [Generator](plot_nmodels_points.py)
-
-<img src="figures/nmodels_points.png" width="700" alt="LSST Y1: the 25 focused, 25 broad and 25 held points of the N-random-models check over the LCDM 3x2pt Fisher regions">
-
-### Results <a name="nmodels_results"></a>
-
-Records are saved at
-[All 75 distances](figures/accuracy_nmodels75_example2_seed137.txt) ·
-[50-point record](figures/accuracy_nmodels_example2_seed137.txt) ·
-[Focused vectors at MCMC settings](figures/accuracy_nmodels75_example2_seed137_ordinary.npz) ·
-[Reference focused vectors and precision](../frozen/nmodels_focused_example2.npz)
-
-**Figure 4.** $`\Delta\chi^2`$ of the 3×2pt MCMC predictions at the
-focused, broad and held points.
-The bottom-right panel shows why broad points fail: the clustering
-signal grows as $`A_s b_i^2`$ while the covariance stays at its fiducial
-value, so a numerical error that is a fixed fraction of the signal gives
-a $`\Delta\chi^2`$ that grows with the amplitude.
-
-![Distances for 50 prior and 25 focused LSST Y1 3×2pt predictions](figures/accuracy_nmodels75_example2_seed137.png)
-
-### Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings <a name="accuracy_cost"></a>
-
-The native integration check (the section
-[Finding the MCMC and postprocessing integration settings](#native_setting_scan))
-already chose the post integration setting. What is left is the tuning of 
-settings not related to CosmoLike integration. Here, we test the following:
-  
-  - CosmoLike `accuracyboost`, `internal_accuracyboost`, `lmax` and `kmax_boltzmann`;
-  - CAMB `AccuracyBoost`, `k_per_logint` and `kmax`.
-
-This search finds which of them must be raised for postprocessing, and at what cost.
-
-The N-random-models check finds broad points where the MCMC settings
-fail. Scoring every candidate setting at all broad points is too expensive. 
-This search therefore takes one point: the broad
-point with the largest MCMC distance in the N-random-models record 
-(`test_accuracy.py diagnose --cost-point largest`). 
-
-The worst point is chosen when the search runs: the end-to-end script first
-reruns the N-random-models check, then studies the broad point with the
-largest $`\Delta\chi^2`$ in that new record, so the search always
-follows the current worst point. A configuration that passes here is likely 
-to pass at the milder broad points too; confirming that would mean scoring 
-it at every broad point.
-
-The search starts from the MCMC settings with the post
-integration setting of the native integration check (the gray band of Figure 2,
-read from its [selection record](figures/native_integration_selection.txt)).
-The configurations:
-
-- the MCMC settings, for comparison;
-- the post integration setting alone;
-- that setting with one of the settings above raised to its value in
-  Table 3, one at a time (`accuracyboost` also at 1.5 and 2);
-- that setting with all of them raised together;
-- the reference.
-
-Each configuration is evaluated twice, with four OpenMP threads and one
-BLAS thread. The first evaluation gives its
-$`\Delta\chi^2`$ and also pays the one-time costs (the first CAMB
-call, the CosmoLike tables). The second, at a different fixed point, 
-is the timed one (to avoid caching). No $`\Delta\chi^2`$ is
-computed at the timed point. The times are reported only; no
-setting is chosen by them.
-
-**Table 4.** The configurations of the search scored against the
-search's reference and finer reference, with the full and CosmoLike
-times as a percentage of the reference's. The search's reference is the
-reference of Table 3 with integration multipliers 4 instead of 1; its
-finer reference raises them to 8. [Generator](cost_diagnostic_table.py).
-
-| Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference | Full time | CosmoLike time |
-| --- | ---: | ---: | ---: | ---: |
-| MCMC settings | 5.8 | 5.8 | 5% | 1% |
-| post integration setting (PIS)| 0.0527 | 0.0527 | 5% | 1% |
-| PIS + `accuracyboost=1.5` | 0.0545 | 0.0545 | 5% | 1% |
-| PIS + `accuracyboost=2` | 0.0549 | 0.0549 | 5% | 1% |
-| PIS + `accuracyboost=3` | 0.0567 | 0.0567 | 6% | 2% |
-| PIS + `internal_accuracyboost=2` | 0.0527 | 0.0527 | 5% | 1% |
-| PIS + `lmax=200000` | 0.0358 | 0.0358 | 5% | 1% |
-| PIS + `kmax_boltzmann=40` | 0.0434 | 0.0434 | 7% | 1% |
-| PIS + `AccuracyBoost=2` | 0.0427 | 0.0427 | 12% | 1% |
-| PIS + `k_per_logint=50` | 0.0534 | 0.0534 | 8% | 1% |
-| PIS + `kmax=50` | 0.0433 | 0.0433 | 8% | 1% |
-| PIS + the other settings of the search raised | 0.00136 | 0.00136 | 60% | 2% |
-| reference (all raised, level 10, ×4) | 0 | 3.86e-10 | 100% | 100% |
-
-**Results.**
-
-Records are saved at
-[Record](figures/accuracy_diagnostic/diagnostic.json) ·
-[Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
-[Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
-
-The post integration setting alone brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remaining error:
-the largest single gain is `lmax`; `internal_accuracyboost`
-changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
-away. Raising all of them together brings it far below 0.2, at a much
-higher cost, most of it in CAMB (Table 4).
-
-### Running the N-random-models check <a name="nmodels_running"></a>
-
-Before changing a setting of this check or regenerating its
-references, read the appendix section
-[FAQ: Where does the N-random-models check read its settings?](#nmodels_settings).
-
-Run every command from the `Cocoa/` folder with Cocoa activated
-(`source start_cocoa.sh`), four OpenMP threads and one BLAS thread:
-
-- Linux
-
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
-        OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
-        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
-        NUMEXPR_NUM_THREADS=1
-
-- macOS (arm)
-
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
-        OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
-        OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
-        NUMEXPR_NUM_THREADS=1
-
-**Step :one:**: Compare predictions at the MCMC settings with the saved
-vectors.
+The figure and a copy of its table go to
+`projects/lsst_y1/chains/generate_native_integration_figure/`. Without
+an argument, the script draws the published table of
+`tests/data_vector/figures` into the same folder. To redraw the
+published Figure 2, name its folder:
 
 ```bash
 python projects/lsst_y1/tests/data_vector/generate_native_integration_figure.py \
@@ -1003,11 +813,11 @@ exits off, all at the MCMC integration level 0.
 | cap 600, `nonlimber_accuracyboost` 2 | 0.27 |
 
 **Conclusion.** At the broad points the error of the MCMC setting comes
-from the integration level, not the cap (Table 8). This is the broad
+from the integration level, not the cap (Table 6). This is the broad
 tail of the native integration check, which its post
 integration setting removes (Table 2). The cap and the early exits
 alone reach the value of the MCMC broad row of the settings scan
-(Table 7), which the post early exits bring below 0.2. At the
+(Table 5), which the post early exits bring below 0.2. At the
 most sensitive boundary point, cap 225 with the MCMC early exits stays
 above 0.2 against every higher cap (Table 7): an inference at that prior
 edge needs a stricter non-Limber setting than the MCMC one. This record
@@ -1883,7 +1693,7 @@ a $`\Delta\chi^2`$ that grows with the amplitude.
 
 The native integration check (the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan))
-already chose the postprocessing integration setting. What is left is the tuning of 
+already chose the post integration setting. What is left is the tuning of 
 settings not related to CosmoLike integration. Here, we test the following:
   
   - CosmoLike `accuracyboost`, `internal_accuracyboost`, `lmax` and `kmax_boltzmann`;
@@ -1904,13 +1714,13 @@ follows the current worst point. A configuration that passes here is likely
 to pass at the milder broad points too; confirming that would mean scoring 
 it at every broad point.
 
-The search starts from the MCMC settings with the postprocessing
+The search starts from the MCMC settings with the post
 integration setting of the native integration check (the gray band of Figure 2,
 read from its [selection record](figures/native_integration_selection.txt)).
 The configurations:
 
 - the MCMC settings, for comparison;
-- the postprocessing integration setting alone;
+- the post integration setting alone;
 - that setting with one of the settings above raised to its value in
   Table 16, one at a time (`accuracyboost` also at 1.5 and 2);
 - that setting with all of them raised together;
@@ -1933,7 +1743,7 @@ finer reference raises them to 8. [Generator](cost_diagnostic_table.py).
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference | Full time | CosmoLike time |
 | --- | ---: | ---: | ---: | ---: |
 | MCMC settings | 5.8 | 5.8 | 5% | 1% |
-| postprocessing integration setting (PIS)| 0.0527 | 0.0527 | 5% | 1% |
+| post integration setting (PIS)| 0.0527 | 0.0527 | 5% | 1% |
 | PIS + `accuracyboost=1.5` | 0.0545 | 0.0545 | 5% | 1% |
 | PIS + `accuracyboost=2` | 0.0549 | 0.0549 | 5% | 1% |
 | PIS + `accuracyboost=3` | 0.0567 | 0.0567 | 6% | 2% |
@@ -1953,8 +1763,7 @@ Records are saved at
 [Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
 [Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
 
-The postprocessing integration setting alone 
-brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remaining error:
+The post integration setting alone brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remaining error:
 the largest single gain is `lmax`; `internal_accuracyboost`
 changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
 away. Raising all of them together brings it far below 0.2, at a much
@@ -2127,7 +1936,7 @@ with $`w_0`$ and $`w_a`$ free, for cosmic shear and 3×2pt with NLA,
 at the broad w0wa points. The focused points already pass at the
 MCMC settings (the section
 [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy),
-Table 15), so only the broad tail needs a post setting.
+Table 20), so only the broad tail needs a post setting.
 In w0waCDM the integration settings alone
 do not bring every broad point below 0.2, so the scan also raises the
 other CosmoLike settings: `accuracyboost`, `internal_accuracyboost`,
@@ -2408,7 +2217,7 @@ lowers the median $`\Delta\chi^2`$ of the focused or the broad rows by
 at least 0.1. No candidate qualified for either probe. The timings
 cover CosmoLike and CAMB, not the whole Cobaya step.
 
-The last candidate of Table 14 (all raised), the source of the CAMB keys and
+The last candidate of Table 19 (all raised), the source of the CAMB keys and
 `kmax_boltzmann` of the post setting in Table 1, brings the
 broad points of both probes far below 0.2 (the score records below; for
 3×2pt, the squares of Figure 11):
