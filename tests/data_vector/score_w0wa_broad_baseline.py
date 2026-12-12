@@ -9,6 +9,12 @@ published place when --output is the committed w0wa_accuracy folder:
 
     python projects/lsst_y1/tests/data_vector/score_w0wa_broad_baseline.py \\
         --probe shear --install
+
+Before any evaluation it checks the determinism record of the probe, the
+preflight receipt <output>/<probe>/preflight/runtime_preflight.json
+(test_w0wa_accuracy.py --preflight), as the scoring run (--run) does.
+--dry-run runs the checks and looks up the reference; it evaluates
+nothing and writes nothing.
 """
 
 import argparse
@@ -25,6 +31,7 @@ def score(
     output_root,  # folder of <probe>/results.json
     work_root,  # folder of the evaluation file (and of the record without install)
     install,  # True writes the record beside results.json
+    dry_run=False,  # True stops after the checks and the reference lookup
 ):
     info, like = accuracy.configuration(probe)
     ladder, finer = accuracy.candidates(info, like, probe)
@@ -36,16 +43,20 @@ def score(
     accuracy.validate_production(probe, info, like, selected)
     if selected["points"]["broad"] != points["broad"]:
         raise ValueError("The committed broad rows differ from the current bank")
-    # The thread counts are left out: a data vector does not depend on
-    # them (the preflight checks this bitwise), so a resume with other
-    # threads may score the same record. Only the timings depend on them.
+    # The thread counts are left out of the identity: a data vector does
+    # not depend on them (the preflight checks this bitwise), so a resume
+    # with other threads may score the same record. Only the timings
+    # depend on them.
+    source = accuracy.provenance(probe, info, ladder, finer)
     recorded = accuracy.computation_identity(selected["provenance"])
-    current = accuracy.computation_identity(accuracy.provenance(probe, info, ladder, finer))
-    for key in ("omp_threads", "blas_threads"):
-        recorded.pop(key)
-        current.pop(key)
+    current = accuracy.computation_identity(source)
     if recorded != current:
         raise ValueError("The scored model or candidate settings changed")
+    # the determinism record of the probe, as the scoring run (--run) checks it
+    problem = accuracy.receipt_problem(
+        folder / "preflight" / "runtime_preflight.json", source, ladder, finer)
+    if problem is not None:
+        raise ValueError(problem)
 
     # The broad reference (the finer setting at the broad rows) comes from
     # the project's reference store, where test_w0wa_accuracy.py --run put
@@ -61,6 +72,10 @@ def score(
             f"computation ({stored['key']['reason']}); run "
             "test_w0wa_accuracy.py --run first"
         )
+    print(f"{probe}: results.json, preflight receipt and broad reference "
+          f"({stored['entry']['file']}) match the current computation", flush=True)
+    if dry_run:
+        return
 
     # The evaluation file is not a record: it goes to the work folder.
     work = work_root.resolve() / probe
@@ -115,10 +130,14 @@ if __name__ == "__main__":
     parser.add_argument("--install", action="store_true",
                         help="Write base_broad_results.json beside results.json "
                              "in --output instead of the work folder")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Run the checks and look up the reference; evaluate "
+                             "and write nothing")
     arguments = parser.parse_args()
     score(
         probe=arguments.probe,
         output_root=arguments.output,
         work_root=arguments.work,
         install=arguments.install,
+        dry_run=arguments.dry_run,
     )

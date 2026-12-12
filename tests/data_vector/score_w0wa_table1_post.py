@@ -31,8 +31,12 @@ To run (from Cocoa/, start_cocoa.sh sourced, OMP_NUM_THREADS set):
     python projects/lsst_y1/tests/data_vector/score_w0wa_table1_post.py --probe shear
     python projects/lsst_y1/tests/data_vector/score_w0wa_table1_post.py --probe 3x2pt
 
---dry-run builds the setting and looks up the references; it evaluates
-nothing and writes nothing.
+Before any evaluation the script checks the determinism record of the
+probe, the preflight receipt <output>/<probe>/preflight/runtime_preflight.json
+(test_w0wa_accuracy.py --preflight), as the scoring run (--run) does.
+
+--dry-run builds the setting, checks the receipt and looks up the
+references; it evaluates nothing and writes nothing.
 
 After rows of the broad bank were replaced, --reuse-rows-from OLD_TABLE
 (the previous prior_25.txt) keeps the rows of the existing record whose
@@ -180,6 +184,12 @@ def score(probe, output_root, work_root, dry_run, old_table=None):
         raise ValueError(f"The Table 1 setting has the non-Limber cap {cap}, above the "
                          f"cap {reference_cap} of the finer reference; the score would "
                          "measure the reference's truncation, not the setting.")
+    # the determinism record of the probe, as the scoring run (--run) checks it
+    problem = accuracy.receipt_problem(
+        output_root / probe / "preflight" / "runtime_preflight.json",
+        accuracy.provenance(probe, info, ladder, finer), ladder, finer)
+    if problem is not None:
+        raise ValueError(problem)
 
     # Step 2: the finer references of the scan at both banks, from the
     # store: "finer" at the focused rows, "broad_finer" at the broad rows.

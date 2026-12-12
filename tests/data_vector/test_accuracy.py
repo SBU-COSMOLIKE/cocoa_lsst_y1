@@ -51,14 +51,20 @@ into it. --recompute-references (with --select-focused-native or
 first row of one stored reference and compares it with the store
 (--dry-run: checks the stored files only, no model).
 
-Test the cost of a refinement separately with eight OpenMP threads and
-single-threaded BLAS, from the Cocoa directory:
+Test the cost of a refinement separately with the timing thread count
+(five OpenMP threads, or every core of a machine with fewer than five;
+shared_test_units.common.TIMING_OMP_THREADS) and single-threaded BLAS,
+from the Cocoa directory:
 
-    COCOA_TEST_OMP_THREADS=8 COCOA_NATIVE_COST_SEARCH=1 python -m pytest -s \\
+    OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
+        python -m pytest -s \\
         projects/lsst_y1/tests/data_vector/test_accuracy.py -k native_cost_search
 
-The cost search uses 25 focused and 25 broad joint cosmology and nuisance
-rows. If level zero and unit local factors cover both groups, it stops.
+The cost search uses the LCDM points of the native check: the 25 focused
+rows of the probe (u.NATIVE_FOCUSED) and the 25 broad points, scored
+against the reference of Table 2 (NATIVE_EXTENDED_REFERENCE); it writes
+cost_shear.txt and cost_3x2pt.txt. If level zero and unit local factors
+cover both groups, it stops.
 Otherwise it measures the relevant shear, galaxy–shear and clustering
 factors separately, then tries combined local factors and a global
 refinement as needed. Each stage ranks passing choices by their measured
@@ -392,36 +398,6 @@ def _native_focused_table(
     """
     relative = u.NATIVE_FOCUSED[example][1]
     return u.test_input(relative), u.focused_pin(relative)
-
-
-def _native_reference(
-    example,  # example key selecting the probe's Fisher reference
-):
-    """Return the directory and pin of the probe's 25 saved w0wa joint draws.
-
-    These are the E5 focused draws of the w0wa Fisher benchmark; of the
-    native checks only the cost search (test_native_cost_search) reads
-    them. The pin keeps every quadrature candidate at the same cosmologies and
-    nuisance parameters. It is the digest of the table's payload (names,
-    values, seed; shared_test_units.common.focused_table_digest), not of
-    its file bytes. The returned directory holds the full draws and the
-    Fisher summary (reference.json, bounded_covariance.txt) that defines
-    their region; tests/fisher_region.py draw writes the draws and their
-    pins into tests/fisher_reference/pins.json.
-    """
-    # the run's copy in a run of run_end_to_end.sh (its benchmark yamls
-    # follow the run's selections), else the committed folder
-    directory = u.test_input("fisher_reference")
-    if "example2" == example:
-        return (
-            os.path.join(directory, "3x2pt"),
-            u.focused_pin("fisher_reference/3x2pt/focused_nuisance_25.npz"),
-        )
-    assert "example1" == example
-    return (
-        directory,
-        u.focused_pin("fisher_reference/focused_nuisance_25.npz"),
-    )
 
 
 # The published place of the native scan records (Figure 2 of the README);
@@ -829,7 +805,9 @@ def test_native_cost_search(
     for ia in ("nla", "tatt"):
         family = f"{probe}_{ia}"
         families[family] = NATIVE_FAMILIES[family]
-    directory, table_hash = _native_reference(families[f"{probe}_nla"]["example"])
+    # the LCDM points of the native check: the probe's focused table and
+    # the 25 broad points, scored against the reference of Table 2
+    table, table_hash = _native_focused_table(families[f"{probe}_nla"]["example"])
     active = ("integration_accuracy_ss",)
     if "3x2pt" == probe:
         active = projection_suites.NATIVE_KEYS[1:]
@@ -837,8 +815,12 @@ def test_native_cost_search(
         u=u,
         families=families,
         active_keys=active,
-        directory=directory,
+        directory=None,
         table_hash=table_hash,
+        table=table,
+        broad_points=_native_points(),
+        reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
+        report_name=probe,
     )
 
 
