@@ -269,7 +269,7 @@ the column as a whole is not scored as one setting.
 
 **The w0waCDM postprocessing columns.** The CosmoLike keys come from
 the native integration check in w0waCDM (Table 13); the CAMB keys and
-`kmax_boltzmann` from the last rung (all raised) of the limited
+`kmax_boltzmann` from the last candidate (all raised) of the limited
 N-random-models check in w0waCDM (Table 14). Each column is scored as one setting at
 the broad w0wa points against the reference of Table 14. The
 w0waCDM column is at least as strict, key by key, as the ΛCDM one, so
@@ -1817,8 +1817,8 @@ keeps the non-Limber cap, the CosmoLike k range, the CAMB accuracy and
 the CosmoLike boosts at their MCMC values, with the non-Limber early
 exits on. A w0waCDM cosmology changes the expansion history and the
 growth of structure, so the check raises these settings again. Each
-rung of the ladder adds one family of settings to the rung before
-(Table 14):
+candidate of the ladder adds one family of settings to the candidate
+before it (Table 14):
 
 1. non-Limber early exits off: the non-Limber sums run up to the cap
    at every point;
@@ -1828,16 +1828,16 @@ rung of the ladder adds one family of settings to the rung before
 5. all raised: the CosmoLike boosts, the integration level, `lmax` and
    `kmax_boltzmann` raised as well.
 
-The rungs go from the cheapest change to the most expensive, so the
-first rung that passes is also the cheapest. Every rung is scored
-against the reference, which raises the integration multipliers,
-`kmax_boltzmann` and the CAMB accuracy once more. The last rung differs
+The candidates go from the cheapest change to the most expensive, so
+the first candidate that passes is also the cheapest. Every candidate is
+scored against the reference, which raises the integration multipliers,
+`kmax_boltzmann` and the CAMB accuracy once more. The last candidate differs
 from the reference by at most $`3.3\times10^{-6}`$ (shear) and
 $`2.8\times10^{-5}`$ (3×2pt) at the focused points, so the reference
 has converged at the scale of the 0.2 limit.
 
 **Table 14.** Settings of the w0wa scan: the ΛCDM numerical setting,
-the rungs of the ladder in order, and the reference. Where `lmax` has
+the candidates of the ladder in order, and the reference. Where `lmax` has
 two values, the first is for cosmic shear and the second for 3×2pt.
 The records name the columns `base`, `zero_early_exit`, `cap400`,
 `kmax10`, `camb2`, `high` and `finer`.
@@ -1896,7 +1896,7 @@ lowers the median $`\Delta\chi^2`$ of the focused or the broad rows by
 at least 0.1. No candidate qualified for either probe. The timings
 cover CosmoLike and CAMB, not the whole Cobaya step.
 
-The last rung of Table 14 (all raised), the source of the CAMB keys and
+The last candidate of Table 14 (all raised), the source of the CAMB keys and
 `kmax_boltzmann` of the postprocessing setting in Table 1, brings the
 largest broad $`\Delta\chi^2`$ to 0.0024 in shear and
 $`3.3\times10^{-4}`$ in 3×2pt:
@@ -1913,7 +1913,7 @@ broad tail that integration alone leaves open (the section
 **Figure 10.** Distances of the ΛCDM and w0wa MCMC predictions from the
 reference of Table 14 at the broad and focused points of each model, in
 the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes. Squares
-show the w0wa broad points at the last rung of Table 14 (all raised).
+show the w0wa broad points at the last candidate of Table 14 (all raised).
 
 ![LSST Y1 ΛCDM and w0wa 3×2pt accuracy](w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png)
 
@@ -2254,9 +2254,9 @@ nearby predictions, so numerical steps that the likelihood tolerates
 can still bias it; the Fisher settings are therefore selected
 separately from the MCMC settings. Because a derivative amplifies the
 numerical noise of the predictions it subtracts, the MCMC settings are
-never used for derivatives: the Fisher setting is the first rung above
-the MCMC settings whose more accurate rungs change every estimated FoM
-by less than 1%.
+never used for derivatives: the Fisher setting is the first setting of
+the ladder above the MCMC settings whose more accurate settings change
+every estimated FoM by less than 1%.
 
 **Result: which setting Fisher forecasts use.** Every Fisher forecast
 of this project uses the bold row of Table 19. The ladder of Table 19
