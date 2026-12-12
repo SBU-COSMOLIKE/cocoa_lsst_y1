@@ -49,6 +49,12 @@ These tests recommend the numerical settings to use with this project, and look 
       $`\big(10^9 A_s/2.1\big) \,\max_{i=1,\dots,5}\big(b_1^{(i)}/b_{1,\rm fid}^{(i)}\big)^2 \le 8`$. **The broad points select
       the so-called postprocessing settings** (Here and thereafter, *post* stands for postprocessing).  
 
+Some numerical tests also define the following additional set of points:
+
+- *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
+  vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the two NLA parameters. With the clustering amplitude
+  $`A_s b_i^2`$ at its fiducial value, their accuracy values show what the other parameters do to the accuracy.
+  
 Any numerical accuracy scan goes through candidate settings in a fixed
 order, generally from the "cheapest" to the most "expensive" (the ordering may not be an exact ranking of runtimes, but general expectations of cost). 
 The MCMC setting is the first candidate that passes the accuracy criteria at every focused point. 
@@ -63,12 +69,6 @@ CosmoLike's global `accuracyboost` refines many grids and tables at
 once, so raising it is expensive. Several sections therefore test more
 focused settings (for example, the non-Limber checks), aiming to keep
 `accuracyboost` low in both the MCMC and post settings.
-
-Some tests also define the following additional set of points:
-
-- *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
-  vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the two NLA parameters. With the clustering amplitude
-  $`A_s b_i^2`$ at its fiducial value, their accuracy values show what the other parameters do to the accuracy.
 
 2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
