@@ -4088,19 +4088,36 @@ edit those yamls in a reviewed commit first. Until then,
 `test_w0wa_accuracy.py --validate-production` reports a mismatch for
 the w0wa examples.
 
-### Files that track the run
+### How the run works
 
-- Each completed step writes `markers/<step>` to the run folder, with
-  its exit status.
-- `cost_base/complete.rc` and `cost_refined/complete.rc` mark the two
-  stages of the cost diagnosis.
+- **Dry run** (`--dry-run`): builds no model; checks each step's command
+  and inputs, runs the cheap steps for real, and ends with the number of
+  failures.
+- **Resume** (`--resume RUN_FOLDER`): reruns a step without a successful
+  marker, or whose input step finished after it; `--from-step NAME`
+  repeats one step. A rerun step's old output folder becomes
+  `<folder>.attempt-<n>`.
+- **What stops the run**: a failing step of stages 0–1 or a failing
+  record writer. A failing test is recorded and the run goes on.
+- **Settings**: `COCOA_RANKS` and `COCOA_THREADS` (the steps that scale),
+  `COCOA_NATIVE_RANKS` (the native scan, at least 2), `COCOA_RUN_NAME`,
+  `LAST_STAGE`; the header of [run_end_to_end.sh](run_end_to_end.sh)
+  lists them.
+- **Run folder**: `logs/<step>.log`; `markers/<step>` (status, end time,
+  git revisions); `summary.txt` (one line per step); `yamls/` (the
+  working copies) with `working_changes.tsv`; `recommended_settings.tsv`;
+  `baseline_report.tsv`; `tests/` (the run's copy of the published
+  records).
+- **Working copies**: the scripts read the yamls from `COCOA_TEST_YAMLS`
+  and the published records from `COCOA_TEST_RUN` (the run folder), so
+  the run writes no file of the repository; at its end it checks that
+  `git status` under `tests/` did not change.
+- **One run per project**: the run takes the lock folder
+  `projects/lsst_y1/chains/.uofa_project_test.lock`; its `owner.txt` names
+  the host, process and run. A lock left by a finished process on the
+  same host is removed by the next run; one from another host is removed
+  by hand once its job has ended.
 - The SLURM log file name contains the job ID.
-
-Only one run of a project can go at a time. The job takes the lock
-folder `projects/lsst_y1/chains/.uofa_project_test.lock`, created with an
-atomic `mkdir`; its `owner.txt` names the host, process and run. Pytest
-can write to the project's files, so do not run it by hand while the
-job runs.
 
 ### Redrawing the figures after the run
 
