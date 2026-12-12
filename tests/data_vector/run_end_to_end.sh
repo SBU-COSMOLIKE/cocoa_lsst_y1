@@ -272,7 +272,7 @@ set_launcher () {
 
   # Every other rank gets STEP_THREADS cores of one NUMA domain, one per
   # OpenMP thread (the Cocoa README line). Choose ranks and threads that
-  # fit the domains: on Puma, 14 ranks x 6 threads.
+  # fit the domains: on Puma, 13 ranks x 6 threads.
   MPIRUN="${MPIRUN} --bind-to core:overload-allowed"
   MPIRUN="${MPIRUN} --report-bindings"
   MPIRUN="${MPIRUN} --rank-by slot"

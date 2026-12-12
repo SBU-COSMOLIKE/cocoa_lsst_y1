@@ -3,15 +3,15 @@
 #SBATCH --output=%x-%j.out
 #SBATCH --error=%x-%j.err
 #SBATCH --nodes=1
-#SBATCH --ntasks=14
-#SBATCH --ntasks-per-node=14
+#SBATCH --ntasks=13
+#SBATCH --ntasks-per-node=13
 #SBATCH --cpus-per-task=6
 #SBATCH --exclusive
 #SBATCH --time=48:00:00
 #SBATCH --export=ALL
 
 # The lsst_y1 end-to-end test run on one 96-core node of the University of
-# Arizona cluster: 14 MPI ranks x 6 OpenMP threads where a step scales.
+# Arizona cluster: 13 MPI ranks x 6 OpenMP threads where a step scales.
 # Submit from the activated Cocoa/ folder (source start_cocoa.sh first):
 #
 #   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
