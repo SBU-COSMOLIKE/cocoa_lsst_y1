@@ -3669,10 +3669,20 @@ pointer is computed again.
 
 A scan reuses a stored entry only when four parts of its key match: the
 likelihood and step, the full numerical setting of the reference, the
-parameter points, and the computation identity (the CosmoLike, Cobaya,
-CAMB, likelihood and data source files, and the model physics).
-Otherwise it computes and writes the entry. Each scan's record lists
-the entries it used and whether it reused them.
+parameter points, and the model physics (the params, prior and theory
+blocks). Otherwise it computes and writes the entry.
+
+The source files (CosmoLike, the project likelihood and interface,
+Cobaya, CAMB and the survey data) are not part of the key: any commit
+there, even a README edit, would discard every reference. Instead, an
+entry computed with other source files is checked before it is reused.
+The scan computes one row again, the stored point with the largest
+signal, and reuses the entry when the two rows differ by
+$`\Delta\chi^2 < 10^{-4}`$; otherwise it computes the whole reference
+again. A passed check is recorded, so the next run reuses the entry at
+no cost. The check covers one parameter point: a change that is small
+there but larger at another stored point goes unnoticed. Each scan's
+record lists the entries it used and whether it reused them.
 
 To recompute the stored references, set `RECOMPUTE_REFERENCES=1` (for
 `run_end_to_end.sh` and `run_uofa.sbatch`) or pass
@@ -3689,17 +3699,19 @@ Table 29 sorts the usual changes.
 
 **Table 29.** What a change does to the stored references.
 
-| Recomputed automatically (the key changes) | Needs `RECOMPUTE_REFERENCES=1` (the key cannot see it) | No recompute needed |
-| --- | --- | --- |
-| An edit of the CosmoLike C code or the project interface | A rebuild with another compiler or other library versions | An edit of a test or plot script |
-| An update of CAMB or Cobaya | Any other change outside the key that can move the numbers | An edit of a README, comment or notebook |
-| New data files, covariance, scale cuts or masks | | A comment in a yaml file |
-| A physics setting: HMCode version, $`N_{\rm eff}`$, dark-energy model | | A selection rule or threshold (candidates are always computed again) |
-| A reference setting of a scan | | A file of another project |
-| A new sample (a focused or broad table) | | |
+| Computed again automatically | Checked on one row, then reused or computed again (the sources change) | Needs `RECOMPUTE_REFERENCES=1` (nothing sees it) | No recompute needed |
+| --- | --- | --- | --- |
+| A physics setting: HMCode version, $`N_{\rm eff}`$, dark-energy model | An edit of the CosmoLike C code or the project interface | A rebuild with another compiler or other library versions | An edit of a test or plot script |
+| A reference setting of a scan | An update of CAMB or Cobaya | Any other change outside the key and the sources that can move the numbers | An edit of a README, comment or notebook |
+| A new sample (a focused or broad table) | New data files (redshift distributions) | | A comment in a yaml file |
+| A new covariance, scale cuts or masks (the precision matrix changes) | | | A selection rule or threshold (candidates are always computed again) |
+| | | | A file of another project |
 
-A reused vector is not always bit-identical to a new calculation; it agrees within the cross-process computation noise of the store
-(about $`10^{-11}`$ in $`\Delta\chi^2`$ for a TATT vector), far below
+A reused vector is not always bit-identical to a new calculation. One
+computed with today's sources agrees within the cross-process
+computation noise of the store (about $`10^{-11}`$ in
+$`\Delta\chi^2`$ for a TATT vector); one computed with older sources
+agrees within the check limit at the check row. Both are far below
 every test limit.
 This command re-evaluates the first point of one stored reference and
 prints the difference as a Δχ²:
