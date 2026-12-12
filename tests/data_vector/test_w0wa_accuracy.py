@@ -420,9 +420,11 @@ def candidates(info, like, probe, lcdm_path=None):
                       LCDM_CAMB, lmax by probe;
       zero_early_exit (3x2pt only) non-Limber early exit off;
       cap400          (3x2pt only) non-Limber multipole cap 400;
-      kmax10          CosmoLike kmax_boltzmann 10;
       camb2           CAMB AccuracyBoost 2, k_per_logint 50, kmax 50;
       high            CosmoLike boosts, integration level, lmax, kmax raised.
+    No candidate raises kmax_boltzmann alone: Cobaya's CAMB computes P(k)
+    up to the larger of kmax_boltzmann x accuracyboost (5 in base) and the
+    CAMB extra_args kmax (10 in base), so a raise to 10 changes nothing.
     "high" is the last candidate and the stability reference. "finer"
     raises kmax, the per-probe integration accuracy and CAMB once more; every
     candidate is scored against it.
@@ -450,8 +452,6 @@ def candidates(info, like, probe, lcdm_path=None):
         ladder.append(('zero_early_exit', deepcopy(base)))
         base['likelihood']['lmax_nonlimber'] = 400
         ladder.append(('cap400', deepcopy(base)))
-    base['likelihood']['kmax_boltzmann'] = 10.0
-    ladder.append(('kmax10', deepcopy(base)))
     base['camb'].update(AccuracyBoost=2, k_per_logint=50, kmax=50)
     ladder.append(('camb2', deepcopy(base)))
     base['likelihood'].update(accuracyboost=3, internal_accuracyboost=2,
@@ -1824,21 +1824,21 @@ def postprocessing(probe, ladder, selected, points, broad_reference, broad_score
 def test_ladder_postprocessing_fallback():
     """The --run postprocessing walk: first passing candidate, else smallest largest."""
     import numpy as np
-    ladder = [('base', {}), ('kmax10', {}), ('camb2', {}), ('high', {})]
+    ladder = [('base', {}), ('cap400', {}), ('camb2', {}), ('high', {})]
     # every candidate already scored, so the walk evaluates nothing
     scores = {'base': np.array([0.5, 0.01, 0.01]),
-              'kmax10': np.array([0.3, 0.3, 0.3]),
+              'cap400': np.array([0.3, 0.3, 0.3]),
               'camb2': np.array([0.1, 0.1, 0.1]),
               'high': np.array([0.0, 0.0, 0.0])}
-    name, warning = postprocessing('shear', ladder, 'kmax10', {'broad': []}, None,
+    name, warning = postprocessing('3x2pt', ladder, 'cap400', {'broad': []}, None,
                                    scores, {}, None)
     assert 'camb2' == name and '' == warning
     # none passes: base has the smallest median but the larger largest
-    # value; kmax10 and camb2 share the largest value 0.3 and camb2 has the
+    # value; cap400 and camb2 share the largest value 0.3 and camb2 has the
     # smaller median; high comes later with the same pair as camb2
     scores['camb2'] = np.array([0.3, 0.05, 0.05])
     scores['high'] = np.array([0.3, 0.05, 0.05])
-    name, warning = postprocessing('shear', ladder, 'base', {'broad': []}, None,
+    name, warning = postprocessing('3x2pt', ladder, 'base', {'broad': []}, None,
                                    scores, {}, None)
     assert 'camb2' == name
     assert warning.startswith('WARNING') and 'smallest largest' in warning
