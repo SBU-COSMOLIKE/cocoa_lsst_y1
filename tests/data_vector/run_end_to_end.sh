@@ -114,6 +114,7 @@ unset_env_vars () {
   unset -v PYTHON RANKS THREADS
   unset -v STOP_STAGE RUN_NAME TESTS_DIR DATA_VECTOR_DIR CORE_DIR
   unset -v OUTPUT_ROOT RUN_DIR YAMLS
+  unset -v PROJECT_COMMIT CORE_COMMIT
   unset -v SUMMARY WORKING_LOG SETTINGS_LOG RUN_TESTS_DIR RUN_DATA_VECTOR_DIR
   unset -v RUN_FIGURES_DIR FISHER_DIR RUN_W0WA_DIR ITEM RECOMPUTED
   unset -v STAGE_NUMBER STEP_THREADS PROGRESS MPIRUN PROBE STAGE STEP
@@ -201,18 +202,12 @@ read_options () {
   done
 }
 
-# revision FOLDER: the git commit of FOLDER for summary.txt, with "+dirty"
-# when tracked files have uncommitted changes
+# revision FOLDER: the git commit of FOLDER for summary.txt
 revision () {
   local COMMIT
 
   COMMIT="$(git -C "${1:?}" rev-parse HEAD)" \
-    || { error "GIT REV-PARSE: ${1}"; return 1; }
-
-  # git diff --quiet fails when a tracked file has uncommitted changes
-  if ! git -C "${1:?}" diff --quiet HEAD; then
-    COMMIT="${COMMIT}+dirty"
-  fi
+    || { error "GIT REV-PARSE: ${1}"; return 1; } >&2
 
   echo "${COMMIT}"
 }
@@ -583,6 +578,10 @@ WORKING_LOG="${RUN_DIR:?}/working_changes.tsv"
 
 SETTINGS_LOG="${RUN_DIR:?}/recommended_settings.tsv"
 
+# Check each lookup separately because printf reports only its own status.
+PROJECT_COMMIT="$(revision "${PROJECT_DIR:?}")" || { unset_all; return 1; }
+CORE_COMMIT="$(revision "${CORE_DIR:?}")" || { unset_all; return 1; }
+
 if [ ! -f "${SUMMARY:?}" ]; then
   # \t is a tab, \n a new line
   printf 'stage\tstep\tstatus\tseconds\n' > "${SUMMARY:?}" \
@@ -597,8 +596,8 @@ fi
 
 # date +%Y-%m-%dT%H:%M:%S prints the date and time, e.g. 2026-12-11T23:10:05
 printf '# %s project %s core %s recompute-references %s\n' \
-  "$(date +%Y-%m-%dT%H:%M:%S)" "$(revision "${PROJECT_DIR:?}")" \
-  "$(revision "${CORE_DIR:?}")" "${RECOMPUTED}" >> "${SUMMARY:?}" \
+  "$(date +%Y-%m-%dT%H:%M:%S)" "${PROJECT_COMMIT:?}" "${CORE_COMMIT:?}" \
+  "${RECOMPUTED}" >> "${SUMMARY:?}" \
   || { error "WRITE ${SUMMARY}"; return 1; }
 
 echo "RUN FOLDER: ${RUN_DIR}"
