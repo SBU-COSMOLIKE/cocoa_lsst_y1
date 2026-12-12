@@ -1709,22 +1709,31 @@ reference; they change simultaneously.
 the finer reference. The finer reference raises only the integration
 multipliers; the reference's distance from it checks that the reference
 has converged. In parentheses, the value the code uses after the global
-`accuracyboost`.
+`accuracyboost`. The bold rows name the check that selects each group of
+keys; "–" marks values the grid checks have not yet set.
 [Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
 
 | Setting | MCMC value | Reference | Finer reference |
 | --- | :---: | :---: | :---: |
-| `accuracyboost` (CosmoLike) | 1 | 3 | 3 |
+| **[Native integration](#native_integration_accuracy)** | | | |
 | `integration_accuracy` (CosmoLike) | 0 | 10 | 10 |
 | `integration_accuracy_ss`, `_gs`, `_gg` (CosmoLike) | 1 | 1 | 4 |
-| `internal_accuracyboost` (CosmoLike) | 1 | 2 | 2 |
-| `lmax` (CosmoLike) | 50000 (shear); 65000 (3×2pt) | 200000 | 200000 |
-| `kmax_boltzmann` (CosmoLike) | 5 | 40 | 40 |
+| **[Non-Limber checks](#nonlimber_checks)** | | | |
 | `lmax_nonlimber` (CosmoLike) | 225 | 225 | 225 |
 | `nonlimber_tolerance_gg` (CosmoLike) | 0.001 | 0.001 (0.0002) | 0.001 (0.0002) |
 | `nonlimber_tolerance_gs` (CosmoLike) | 0.0002 | 0.0002 (0.00004) | 0.0002 (0.00004) |
 | `nonlimber_accuracyboost` (CosmoLike) | 1 | 1 (radial grid ×4) | 1 (radial grid ×4) |
 | `nonlimber_zmax` (CosmoLike) | 4.5 | 4.5 | 4.5 |
+| **[Grid checks](#grid_checks)** | | | |
+| `pk_z_refinement` (CosmoLike) | 1 | – | – |
+| `pk_k_refinement` (CosmoLike) | 1 | – | – |
+| `lensing_efficiency_refinement` (CosmoLike) | 1 | – | – |
+| `fastpt_refinement` (CosmoLike) | 1 | – | – |
+| `internal_accuracyboost` (CosmoLike) | 1 | 2 | 2 |
+| **Global settings of this check** | | | |
+| `accuracyboost` (CosmoLike) | 1 | 3 | 3 |
+| `lmax` (CosmoLike) | 50000 (shear); 65000 (3×2pt) | 200000 | 200000 |
+| `kmax_boltzmann` (CosmoLike) | 5 | 40 | 40 |
 | `AccuracyBoost` (CAMB) | 1.05 | 2 | 2 |
 | `k_per_logint` (CAMB) | 10 | 50 | 50 |
 | `kmax` (CAMB) | 10 | 50 | 50 |
