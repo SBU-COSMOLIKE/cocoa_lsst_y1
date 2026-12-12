@@ -1821,13 +1821,24 @@ growth of structure, so the check raises these settings again. Each
 candidate of the ladder adds one family of settings to the candidate
 before it (Table 14):
 
-1. non-Limber early exits off: the non-Limber sums run up to the cap
-   at every point;
-2. non-Limber cap 400;
-3. `kmax_boltzmann` 10: CosmoLike asks CAMB for a wider k range;
-4. CAMB accuracy: `AccuracyBoost`, `k_per_logint` and `kmax` raised;
-5. all raised: the CosmoLike boosts, the integration level, `lmax` and
-   `kmax_boltzmann` raised as well.
+1. non-Limber early exits off: galaxy clustering and galaxy–galaxy
+   lensing use the exact (non-Limber) projection at low multipoles. By
+   default it hands over to the Limber approximation as soon as the two
+   agree within a tolerance; this candidate removes that early
+   hand-over, so the exact projection runs up to its largest multipole;
+2. non-Limber cap: raises that largest multipole, so the exact
+   projection covers more multipoles before the Limber approximation
+   takes over;
+3. CosmoLike k range: CosmoLike asks CAMB for the matter power spectrum
+   up to a larger wavenumber;
+4. CAMB accuracy: CAMB computes the matter power spectrum with a higher
+   internal accuracy, more wavenumber samples and a larger maximum
+   wavenumber;
+5. all raised: CosmoLike also raises its accuracy boosts, which refine
+   many of its grids and tables at once, its integration level (more
+   nodes in the radial integrals), the largest multipole of the sums that
+   turn angular power spectra into correlation functions (`lmax`), and
+   its k range once more.
 
 The candidates go from the cheapest change to the most expensive, so
 the first candidate that passes is also the cheapest. Every candidate is
