@@ -49,28 +49,29 @@ These tests recommend the numerical settings to use with this project, and look 
       $`\big(10^9 A_s/2.1\big) \,\max_{i=1,\dots,5}\big(b_1^{(i)}/b_{1,\rm fid}^{(i)}\big)^2 \le 8`$. **The broad points select
       the so-called postprocessing settings** (Here and thereafter, *post* stands for postprocessing).  
 
-Any numerical accuracy scan goes through candidate settings in a fixed
-order, generally from the "cheapest" to the most "expensive" (the ordering may not be an exact ranking of runtimes, but general expectations of cost). 
-The MCMC setting is the first candidate that passes the accuracy criteria at every focused point. 
-The post setting is the first candidate that passes at every  broad point of every likelihood, 
-among the candidates at least as strict as the MCMC setting, key by key, in the keys the scan compares.
-When scoring every broad point is too expensive, a test decides the
-post setting at one point, the broad point with the largest
-MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
-that fixes this point also fixes the milder ones.
-
-CosmoLike's global `accuracyboost` refines many grids and tables at
-once, so raising it is expensive. Several sections therefore test more
-focused settings (for example, the non-Limber checks), aiming to keep
-`accuracyboost` low in both the MCMC and post settings.
-
-Some tests also define the following additional set of points:
+Some numerical tests also define the following additional set of points:
 
 - *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
   vary $`H_0`$, $`\Omega_b`$, $`n_s`$, the two NLA parameters and the parameters with Gaussian priors. With the clustering amplitude
   $`A_s b_i^2`$ at its fiducial value, their accuracy values show what the other parameters do to the accuracy.
 
 Every point set draws the parameters with Gaussian priors (the shear calibrations and the photo-z shifts) from those priors.
+
+Any numerical accuracy scan goes through candidate settings in a fixed
+order, generally from the "cheapest" to the most "expensive" (the ordering may not be an exact ranking of runtimes, but general expectations of cost). 
+The MCMC setting is the first candidate that passes the accuracy criteria at every focused point. 
+The post setting is the first candidate that passes at every  broad point of every likelihood, 
+among the candidates at least as strict as the MCMC setting, key by key, in the keys the scan compares.
+
+When scoring every broad point is too expensive, a test decides the
+post setting at the broad point with the largest
+MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
+that fixes it also fixes the milder ones.
+
+CosmoLike's global `accuracyboost` refines many grids and tables at
+once, so raising it is expensive. Several sections therefore test more
+focused settings (for example, the non-Limber checks), aiming to keep
+`accuracyboost` low in both the MCMC and post settings.
 
 2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
@@ -88,15 +89,14 @@ Every point set draws the parameters with Gaussian priors (the shear calibration
   likelihood changes between sensible physics choices.
     - HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
 
-Related calculations share a test, and the appendix section
-[FAQ: What does each test file do?](#test_files) describes each Python script.
-
 The end-to-end run records failures, goes on with the other tests, and skips every step
 that would write a yaml or a record from the failed result. A few
 checks are advisory: they report their distances and never fail.
 
 Run times in this guide are measured after one warm-up evaluation, and 
-they only indicate the cost. No check selects a setting by a measured
+they only indicate the cost. 
+
+No check selects a setting by a measured
 time, with one exception: the affordable upgrade of the w0waCDM check
 replaces the selected setting by a stricter one when the stricter one
 does not make the run significantly slower (increase robustness even more at a negligible cost).
