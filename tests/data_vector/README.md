@@ -1840,16 +1840,14 @@ before it (Table 14):
 2. non-Limber cap: raises that largest multipole, so the exact
    projection covers more multipoles before the Limber approximation
    takes over;
-3. CosmoLike k range: CosmoLike asks CAMB for the matter power spectrum
-   up to a larger wavenumber;
-4. CAMB accuracy: CAMB computes the matter power spectrum with a higher
+3. CAMB accuracy: CAMB computes the matter power spectrum with a higher
    internal accuracy, more wavenumber samples and a larger maximum
    wavenumber;
-5. all raised: CosmoLike also raises its accuracy boosts, which refine
+4. all raised: CosmoLike also raises its accuracy boosts, which refine
    many of its grids and tables at once, its integration level (more
    nodes in the radial integrals), the largest multipole of the sums that
    turn angular power spectra into correlation functions (`lmax`), and
-   its k range once more.
+   the k range it asks of CAMB.
 
 The order is fixed in the code. Each candidate adds settings to the
 one before, so a later candidate is at least as strict as an earlier
@@ -1866,27 +1864,27 @@ points, so the reference has converged.
 the candidates of the ladder in order, and the reference. Where `lmax` has
 two values, the first is for cosmic shear and the second for 3×2pt.
 The records name the columns `base`, `zero_early_exit`, `cap400`,
-`kmax10`, `camb2`, `high` and `finer`.
+`camb2`, `high` and `finer`.
 
-| Key | ΛCDM setting | Non-Limber early exits off | Non-Limber cap | CosmoLike k range | CAMB accuracy | All raised | Reference |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Integration** | | | | | | | |
-| `integration_accuracy` | 0 | 0 | 0 | 0 | 0 | 10 | 10 |
-| `integration_accuracy_ss` | 1 | 1 | 1 | 1 | 1 | 1 | 2 |
-| **CAMB, k range, `lmax` and boosts** | | | | | | | |
-| `accuracyboost` | 1 | 1 | 1 | 1 | 1 | 3 | 3 |
-| `internal_accuracyboost` | 1 | 1 | 1 | 1 | 1 | 2 | 2 |
-| `kmax_boltzmann` | 5 | 5 | 5 | 10 | 10 | 40 | 60 |
-| `lmax` | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 200000 | 200000 |
-| CAMB `AccuracyBoost` | 1.05 | 1.05 | 1.05 | 1.05 | 2 | 2 | 3 |
-| CAMB `k_per_logint` | 10 | 10 | 10 | 10 | 50 | 50 | 70 |
-| CAMB `kmax` | 10 | 10 | 10 | 10 | 50 | 50 | 70 |
-| **3×2pt only** | | | | | | | |
-| `integration_accuracy_gs` | 1 | 1 | 1 | 1 | 1 | 1 | 2 |
-| `integration_accuracy_gg` | 1 | 1 | 1 | 1 | 1 | 1 | 2 |
-| `lmax_nonlimber` | 225 | 225 | 400 | 400 | 400 | 400 | 400 |
-| `nonlimber_tolerance_gg` | 0.001 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `nonlimber_tolerance_gs` | 0.0002 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Key | ΛCDM setting | Non-Limber early exits off | Non-Limber cap | CAMB accuracy | All raised | Reference |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Integration** | | | | | | |
+| `integration_accuracy` | 0 | 0 | 0 | 0 | 10 | 10 |
+| `integration_accuracy_ss` | 1 | 1 | 1 | 1 | 1 | 2 |
+| **CAMB, k range, `lmax` and boosts** | | | | | | |
+| `accuracyboost` | 1 | 1 | 1 | 1 | 3 | 3 |
+| `internal_accuracyboost` | 1 | 1 | 1 | 1 | 2 | 2 |
+| `kmax_boltzmann` | 5 | 5 | 5 | 5 | 40 | 60 |
+| `lmax` | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 200000 | 200000 |
+| CAMB `AccuracyBoost` | 1.05 | 1.05 | 1.05 | 2 | 2 | 3 |
+| CAMB `k_per_logint` | 10 | 10 | 10 | 50 | 50 | 70 |
+| CAMB `kmax` | 10 | 10 | 10 | 50 | 50 | 70 |
+| **3×2pt only** | | | | | | |
+| `integration_accuracy_gs` | 1 | 1 | 1 | 1 | 1 | 2 |
+| `integration_accuracy_gg` | 1 | 1 | 1 | 1 | 1 | 2 |
+| `lmax_nonlimber` | 225 | 225 | 400 | 400 | 400 | 400 |
+| `nonlimber_tolerance_gg` | 0.001 | 0 | 0 | 0 | 0 | 0 |
+| `nonlimber_tolerance_gs` | 0.0002 | 0 | 0 | 0 | 0 | 0 |
 
 ### Cosmologies and nuisance parameters <a name="lcdm_w0wa_points"></a>
 
