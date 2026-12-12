@@ -1,551 +1,517 @@
 #!/bin/bash
 # ------------------------------------------------------------------------------
-# The lsst_y1 end-to-end test run: every step of tests/data_vector/README.md,
-# in order, with committed scripts only.
+# run_end_to_end.sh: the lsst_y1 end-to-end test run. It runs every step of
+# tests/data_vector/README.md in a fixed order, with committed scripts only.
+# It writes only into projects/lsst_y1/chains/mpi_accuracy/<run>/.
+# Run it locally or under SLURM from the activated Cocoa/ folder
+# (source start_cocoa.sh first):
 #
-# Launch it from the activated Cocoa/ folder (source start_cocoa.sh first):
-#
-#   bash projects/lsst_y1/tests/data_vector/run_end_to_end.sh          # local
-#   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch          # SLURM
-#
-# run_uofa.sbatch only maps the SLURM allocation to COCOA_RANKS and
-# COCOA_THREADS and calls this script with its own arguments, so a SLURM
-# run and a local run execute the same steps.
+#   bash projects/lsst_y1/tests/data_vector/run_end_to_end.sh [options]
+#   sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch [options]
 #
 # Options:
-#   --dry-run          build no model; check every step (see below)
-#   --resume DIR       continue the run in the run folder DIR: run only the
-#                      steps without a successful marker, in order
-#   --from-step NAME   with --resume: rerun the step NAME even when it
-#                      succeeded; every step before it must have a marker
-#   --with-fisher      compute the Fisher matrices and FoMs again (the
-#                      Fisher summaries of stage 1, the Fisher matrix of
-#                      the quadratic-bias study in stage 2 and the FoM
-#                      screens of stage 8); without it the run reuses the saved
-#                      Fisher and FoM records
-#   --recompute-references
-#                      compute every stored reference again (the steps
-#                      that read the reference store, see below), rewrite
-#                      its entries, and rerun the stages behind a receipt
-#                      (cost diagnostic, bias study, FoM screens) and the
-#                      w0wa preflight and retime. With --resume it acts
-#                      only on the steps that still run (no successful
-#                      marker): a full recompute needs a new run folder
+#   --dry-run               build no model; check every step, count failures
+#   --resume DIR            continue run folder DIR (unfinished steps only)
+#   --from-step NAME        with --resume: rerun step NAME even if it succeeded
+#   --with-fisher           compute the Fisher matrices and FoM screens again
+#   --recompute-references  recompute every stored reference and receipt stage
 #
 # Environment (all optional):
-#   COCOA_RANKS     MPI ranks of the steps that scale (default 2)
-#   COCOA_THREADS   OpenMP threads per rank of those steps (default 5)
-#   COCOA_NATIVE_RANKS  MPI ranks of the native scan, which runs at the
-#                   timing thread count per rank (default COCOA_RANKS; at
-#                   least 2: the scan's MPI mode needs a coordinating rank)
-#   COCOA_RUN_NAME  name of a new run folder (default local-<date>-<pid>;
-#                   run_uofa.sbatch passes the SLURM job ID)
-#   LAST_STAGE      last stage to run (default 9)
-#   DRY_RUN=1       the same as --dry-run
-#   RUN_FISHER=1    the same as --with-fisher
-#   RECOMPUTE_FISHER_SUMMARIES=1  recompute the N-models, E5 and TATT
-#                   Fisher summaries (hours) before the draws; default: the
-#                   committed summaries (--with-fisher also recomputes them);
-#                   a missing TATT summary is always computed
-#   RECOMPUTE_REFERENCES=1  the same as --recompute-references (all or
-#                   nothing); a SLURM user sets it at submission:
-#                     RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
+#   COCOA_RANKS, COCOA_THREADS  MPI ranks, OpenMP threads per rank (2, 5)
+#   COCOA_NATIVE_RANKS          native-scan ranks (COCOA_RANKS, at least 2)
+#   COCOA_RUN_NAME              name of a new run folder (local-<date>-<pid>)
+#   LAST_STAGE                  last stage to run (9)
+#   DRY_RUN, RUN_FISHER, RECOMPUTE_REFERENCES  =1: the options above
+#   RECOMPUTE_FISHER_SUMMARIES  =1: recompute the N-models, E5, TATT summaries
 #
-# Stages (a record "installed" or "published" below goes into the run's
-# copy of tests/, RUN/tests/; see "Published files"):
-#   0  checks: the baseline yamls of the tests (tests/baseline_yamls/:
-#      a missing copy or class option stops the run; the settings in
-#      which a user's example differs from its copy are reported only, in
-#      baseline_report.tsv), the unit tests of the focused draw, of the
-#      reference store and of the interpreter guard, the w0wa bank
-#      replays, the reference-store agreement check
-#   1  samples: the TATT Fisher of each probe when its summary is
-#      missing, then the focused redraws (E5, N-models and native, the
-#      native tables with their TATT rows) and their pins
-#   2  selections: the MCMC defaults on the 25 focused points (the
-#      non-Limber cap and tolerances, reporting the cap-600 against
-#      cap-800 reference stability, then the native integration setting of
-#      cosmic shear and of 3x2pt), each written into the working
-#      copies (RUN/yamls/) before the next one runs; then the
-#      postprocessing settings at the broad points: the native scan
-#      (records installed into tests/data_vector/figures/) and the
-#      non-Limber settings scan (record installed into tests/data_vector/figures/);
-#      then the other non-Limber checks: Limber at every multipole (its
-#      records installed into tests/data_vector/figures/), the joint
-#      refinement of the cap and the integration level and the radial
-#      grid density scan (records
-#      written into tests/data_vector/figures/ by --output-dir; the scan's
-#      MCMC choice written into the working copies), and the
-#      quadratic-bias engine study with its clustering windows and its
-#      radial check (installed into figures/nonlimber_bias250/ with its
-#      receipt; it runs only when the published receipt differs from
-#      today's computation; its Fisher matrix only with --with-fisher);
-#      then the grid checks (accuracy_grid_scan.py): per grid and probe,
-#      the MCMC setting on the focused points (written into the working
-#      copies), the postprocessing setting on the broad points, the
-#      records installed into tests/data_vector/figures/ and their figure
-#   3  fiducial checks: pytest of tests/data_vector without the long
-#      classes, at the settings of the working copies, and the FAST-PT
-#      comparison at raised settings (--high=1), both with
-#      --install-records (the photo-z, FAST-PT and HMCode2020 against EE2
-#      records go into tests/data_vector/figures/); the photo-z and
-#      shear-response figures, the HMCode2020 against EE2 figure and the
-#      EE2 benchmark (installed into figures/ee2_modifications/)
-#   4  the N-random-models check and its figure (Figure 8), after the
-#      refined vectors of the frozen state (broad and focused) are
-#      recomputed at the working-copy settings; its broad scores are the
-#      archived distances the cost diagnostic checks
-#   5  accuracy checks: the complete-model cost diagnostic (installed
-#      into figures/accuracy_diagnostic/ with its receipt); it runs only
-#      when the published receipt differs from today's computation; then
-#      the table of the search, printed from the installed record
-#   6  LCDM vs w0wa per probe: --preflight and --retime when their
-#      receipts no longer match the computation, then --run; the selected
-#      MCMC controls are written into the working copies of the w0wa
-#      examples; then the
-#      CosmoLike postprocessing scan on the broad w0wa
-#      points (the native integration grid, CAMB at the MCMC setting; it
-#      reports a setting in both modes and installs its records into
-#      w0wa_accuracy/<probe>/); then the LCDM baseline on the broad w0wa
-#      points (the working copy holds the selection); then the w0waCDM
-#      postprocessing setting of the README's summary table scored as one
-#      setting (table1_postprocessing.txt in w0wa_accuracy/<probe>/)
-#   7  E5: EMUL2 versus CAMB, cosmic shear and 3x2pt (text records
-#      published into figures/e5_<probe>/)
-#   8  only with --with-fisher: FoM convergence screens (text records published into
-#      tests/fisher_reference/forecast_<probe>/ with their receipt); a
-#      screen runs only when its published receipt differs from today's
-#      computation; the contour calibrations that define the E5 Fisher
-#      region are not a step: RECOMPUTE_FISHER_SUMMARIES=1 recomputes
-#      that region in stage 1
-#   9  the plot scripts on the new records: the point figures of the
-#      native, w0wa, N-random-models and non-Limber checks, the FAST-PT
-#      figure (from its record) and the w0wa figures
+# Stages:
+#   0  checks: baseline yamls, unit tests, w0wa replays, reference store
+#   1  samples: missing TATT Fisher summaries, focused redraws and pins
+#   2  selections: non-Limber, native, Limber, radial, bias study, grids
+#   3  fiducial checks: pytest, FAST-PT, photo-z, HMCode2020 against EE2
+#   4  the N-random-models check and its figure
+#   5  the complete-model cost diagnostic and its table
+#   6  LCDM against w0wa per probe, CosmoLike postprocessing, Table 1
+#   7  E5: EMUL2 against CAMB, cosmic shear and 3x2pt
+#   8  FoM convergence screens (only with --with-fisher)
+#   9  the plot scripts on the new records
 #
-# Working copies. The run computes with copies of the baseline yamls of
-# the tests (tests/baseline_yamls/), made in its run folder before the
-# first stage: RUN/yamls/. COCOA_TEST_YAMLS names that folder, and every
-# test script reads its example yamls from it
-# (shared_test_units/baseline_yamls.py yaml_path). No yaml of the
-# repository is written. A --resume reuses the working copies of its run
-# folder.
+# A failing step of stages 0-1 or a failing writer stops the run; a failing
+# test is recorded and the run goes on. The run never commits. Working
+# copies, published files, the reference store, receipts, resume, dry run:
+# tests/data_vector/README.md, "Running the tests" and the cluster FAQs.
 #
-# Published files. The run writes no file of the repository. Before the
-# first stage it copies into RUN/tests/ (the layout of tests/) every
-# published file or folder a step writes: frozen/ with manifest_sha256.json,
-# fisher_reference/ (the focused draws, their pins, the benchmark yamls
-# the selections update, the FoM screens), nmodels_focused_example2.npz,
-# data_vector/figures/ and data_vector/w0wa_accuracy/. COCOA_TEST_RUN
-# names the run folder: every test script reads such a file from the
-# run's copy when it exists and from tests/ otherwise
-# (baseline_yamls.test_input), and new reference-store entries go into
-# RUN/tests/data_vector/references/ (the committed store is read
-# second). The end of the run checks that git
-# status under tests/ did not change, and prints the developer's command
-# that publishes the run: fisher_region.py publish --kind run --run RUN
-# copies the run's store entries into the committed store and every new
-# or changed file of RUN/tests/ into tests/, listing each file; it refuses
-# the files while a working copy or a benchmark copy differs from the
-# committed yaml (edit those in a reviewed commit first). A --resume reuses
-# RUN/tests/.
-#
-# Selections. No person chooses a setting: each selection applies its
-# fixed rule and writes its choice into the working copies
-# (apply_selected_settings.py apply_working; the w0wa selection writes
-# RUN/yamls/mcmc/EXAMPLE_MCMC3.yaml and EXAMPLE_MCMC4.yaml), so a later
-# step computes with it: the native selection at the non-Limber choice,
-# the postprocessing scans and stages 3-9 at the MCMC choices. Every
-# working-copy change is logged in RUN/working_changes.tsv. At the end the
-# run writes RUN/recommended_settings.tsv, the settings in which the
-# working copies differ from the baseline yamls (apply_selected_settings.py
-# --compare-yamls), and prints the command that applies it to the
-# project yamls (apply_selected_settings.py --from-report, the user's
-# step: the class yaml of a key an example leaves to it, else the
-# example; it never writes a baseline yaml). A developer who accepts the
-# choices for the tests edits tests/baseline_yamls/ in a reviewed commit.
-# Postprocessing settings are not yaml defaults: their records are
-# installed where the README and the cost diagnostic read them, in the
-# run's copy (RUN/tests/). So are the records that set no default: the
-# samples and their pins (stage 1), the refined N-models vectors and
-# scores (stage 4), the cost diagnostic, the w0wa preflight receipts and
-# timings, the joint refinement, the records of the radial grid scan,
-# the bias study, the Table 1 score, E5, the FoM screens, the records and
-# figures of stages 3 and 9 and the reference store. A run folder of the
-# former apply mode (apply_mode yes), or one without working copies,
-# cannot be resumed. The script never commits.
-#
-# Reference store. The refined reference vectors (the w0wa high and finer
-# references, the two references of the w0wa CosmoLike postprocessing
-# scan, the level-7 references of the focused native selection, the
-# finer reference of the native scan, the reference rows of the
-# non-Limber scans, the level-7 vectors of the joint refinement, the
-# boost-8 and boost-16 vectors of the radial grid scan and the finer
-# grids of the cost diagnostic) are kept in
-# tests/data_vector/references/ (Git LFS; shared_test_units/
-# reference_store.py). A step reuses an entry whose key matches (the
-# likelihood, the full resolved setting, the points and the computation
-# identity: the source files of the computation and the model physics)
-# and computes the others, which go into the run's own store
-# (RUN/tests/data_vector/references/, read before the committed one). The
-# record of each step lists every
-# entry it used. Stage 0 recomputes one stored row and checks that it
-# agrees with the store to recorded noise, far below every limit.
-#
-# The key detects changed code, data, settings and samples by itself;
-# --recompute-references (RECOMPUTE_REFERENCES=1) is for a change it
-# cannot see, for example a rebuild with another compiler. summary.txt
-# records the choice of every invocation.
-#
-# Receipts. The cost diagnostic (stage 5), the quadratic-bias study
-# (stage 2) and the FoM screens (stage 8) publish a receipt with their
-# records: the digests of the computation identity, the resolved
-# numerical settings, the points or Fisher definitions and their
-# published inputs. A stage whose receipt equals today's is not run
-# (unless --recompute-references); otherwise its steps follow the
-# markers as every other step.
-#
-# What stops the run: a failing step of stages 0 and 1, or a failing
-# report or record writer (kind "apply"). A failing test step is recorded
-# and the run goes on. A writer whose input step failed is skipped (it
-# runs on --resume once that step succeeds).
-#
-# Records of a run (projects/lsst_y1/chains/mpi_accuracy/<run>/):
-#   summary.txt       one line per executed step: stage, step, status,
-#                     seconds; one comment line per invocation with the
-#                     recompute-references mode
-#   logs/<step>.log   the output of each step (appended on a rerun)
-#   markers/<step>    the completion marker: step, status, end time,
-#                     sequence number, git revisions of the project and of
-#                     cosmolike_core (+dirty when they hold changes)
-#   yamls/            the working copies of the baseline yamls
-#   working_changes.tsv  file, block, key, old, new, selection: every
-#                     change a selection made in the working copies
-#   recommended_settings.tsv  example, block, key, baseline, recommended,
-#                     selection: the working copies against the baseline
-#                     yamls, written at the end of the run
-#   baseline_report.tsv  example, block, key, example value, baseline
-#                     value: the settings in which a user's example
-#                     differs from the baseline yaml the tests use
-#   apply_mode        no: a folder of the former apply mode says yes
-#
-# Resume. A step reruns when it has no marker, when its marker holds a
-# non-zero status, or when a step it depends on finished after it. A step
-# of stages 0-1 depends on every earlier step of stages 0-1; every other
-# step depends on all steps of stages 0-1, on the steps it names with
-# "needs" (the steps whose output it reads, and the yaml writers before
-# it when it reads a yaml they change) and, after stage 2's default
-# writers, on those three writers. The w0wa preflight and retime steps
-# also rerun when their receipts no longer match the computation. A
-# rerun step whose output folder exists finds the old folder renamed to
-# <folder>.attempt-<n>.
-#
-# The dry run builds no model and writes only its own new run folder. It
-# walks every step in order, prints its command (and, with --resume,
-# whether the step would run), checks that its script and its input
-# files exist (or that an earlier step writes them), runs each script's
-# own option check, and runs every cheap path for real: the unit tests,
-# the bank replays, the N-models draw with its pins, the figures from the
-# committed records, the record installers and the yaml writer on copies,
-# with synthetic records. It ends with the number of failures; a check
-# that reads committed records which a step of the run rewrites is
-# listed as "records out of date" instead.
-#
-# mpirun binding: Linux keeps each rank on its own cores (--bind-to core
-# --map-by numa:pe=T); macOS has no such binding (--bind-to none).
-# Project lock: the folder projects/lsst_y1/chains/.uofa_project_test.lock
-# (atomic mkdir); owner.txt in it names the host, process and run. A
-# lock of a process that no longer runs on this host is removed; a lock
-# of another host is removed by hand after checking that its job ended.
+# Errors are handled the Cocoa way: every command that must succeed carries
+# its own `|| { error "..."; return 1; }`, and the script sets no shell
+# option. The run itself is a subshell (last lines of this file), so
+# sourcing the script never closes or changes the caller's shell.
 # ------------------------------------------------------------------------------
-set -euo pipefail
 
-# ---- options and placement ----------------------------------------------------
+# unset_env_funcs: forget every function defined below. A sourced script
+# shares the caller's shell, so its functions would leak into it. The run's
+# variables need no unset: they live only in the run's subshell.
+unset_env_funcs () {
+  unset -f error cdfolder
+  unset -f read_options read_placement make_run_folder
+  unset -f take_lock take_project_lock
+  unset -f set_threads_and_mpi use_threads at_most set_launcher run_mpi
+  unset -f marker_get revision write_marker
+  unset -f begin_stage fisher_on needs fresh force writes inputs check
+  unset -f must_run run_step dry_only
+  unset -f receipt_state receipts_state pack_yamls unpack_yamls
+  unset -f stage_checks stage_samples stage_selections stage_fiducial_checks
+  unset -f stage_nmodels stage_accuracy_checks stage_lcdm_w0wa stage_e5
+  unset -f stage_fom_convergence stage_plots
+  unset -f finish_run run_end_to_end
+  unset -f unset_env_funcs
+}
 
-usage="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]] [--recompute-references] [--with-fisher]"
-dry_run="${DRY_RUN:-0}"
-resume=""
-from_step=""
-# the option of every step that reads the reference store: empty, or
-# --recompute-references (one word, so the unquoted expansion below gives
-# zero or one word)
-recompute_option=""
-case "${RECOMPUTE_REFERENCES:-0}" in
-  0) ;;
-  1) recompute_option="--recompute-references" ;;
-  *)
-    echo "RECOMPUTE_REFERENCES=${RECOMPUTE_REFERENCES} is not 0 or 1" >&2
-    exit 2
-    ;;
-esac
-# with_fisher: 1 computes the Fisher matrices and FoMs again; 0 (the
-# default) reuses the saved Fisher and FoM records
-with_fisher="${RUN_FISHER:-0}"
-case "$with_fisher" in
-  0|1) ;;
-  *)
-    echo "RUN_FISHER=${RUN_FISHER} is not 0 or 1" >&2
-    exit 2
-    ;;
-esac
-# The run never writes a yaml: the selections only report. A variable of
-# the former apply mode stops the run, so a submission that expects its
-# yamls written learns at once that they are not.
-if [ -n "${APPLY_SELECTED_SETTINGS:-}" ] && [ "${APPLY_SELECTED_SETTINGS}" != 0 ]; then
-  echo "APPLY_SELECTED_SETTINGS is not an option: the run writes no yaml; apply its" >&2
-  echo "recommended_settings.tsv with apply_selected_settings.py --from-report" >&2
-  exit 2
-fi
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --dry-run)
-      dry_run=1
-      shift
+# unset_all: the single cleanup entry point: functions, then itself. It
+# returns its argument (the run's status), so the script ends with it.
+unset_all () {
+  unset_env_funcs
+  unset -f unset_all
+  return "${1:-0}"
+}
+
+# error MESSAGE...: print the failing step on stderr, one line per argument.
+# The caller then returns a non-zero status.
+error () {
+  printf '%s\n' "$@" >&2
+}
+
+# cdfolder: cd that reports the target on failure.
+cdfolder () {
+  cd "${1:?}" 2>"/dev/null" || { error "CD FOLDER: ${1}"; return 1; }
+}
+
+# Every helper that can stop the run returns non-zero, and its caller hands
+# that status up with `|| return;`. A return without a number returns the
+# status of the command that just failed: 2 for a usage error, the step's
+# own status for a failed writer.
+
+# ------------------------------------------------------------------------------
+# OPTIONS AND PLACEMENT --------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# read_options ARGS...: the options of the command line and the environment.
+read_options () {
+  USAGE="Usage: run_end_to_end.sh [--dry-run] [--resume RUN_FOLDER [--from-step NAME]] [--recompute-references] [--with-fisher]"
+
+  DRY_RUN="${DRY_RUN:-0}"
+
+  RESUME=""
+
+  FROM_STEP=""
+
+  # empty or --recompute-references; unquoted, it expands to zero or one word
+  RECOMPUTE_OPTION=""
+
+  case "${RECOMPUTE_REFERENCES:-0}" in
+    0)
       ;;
-    --resume)
-      resume="${2:?$usage}"
-      shift 2
-      ;;
-    --from-step)
-      from_step="${2:?$usage}"
-      shift 2
-      ;;
-    --recompute-references)
-      recompute_option="--recompute-references"
-      shift
-      ;;
-    --with-fisher)
-      with_fisher=1
-      shift
+    1)
+      RECOMPUTE_OPTION="--recompute-references"
       ;;
     *)
-      echo "$usage" >&2
-      exit 2
+      error "RECOMPUTE_REFERENCES=${RECOMPUTE_REFERENCES} is not 0 or 1"
+      return 2
       ;;
   esac
-done
-if [ -n "$from_step" ] && [ -z "$resume" ]; then
-  echo "--from-step needs --resume RUN_FOLDER" >&2
-  exit 2
-fi
 
-if [ ! -f projects/lsst_y1/tests/data_vector/run_end_to_end.sh ]; then
-  echo "Run this script from the Cocoa/ folder" >&2
-  exit 2
-fi
-: "${ROOTDIR:?Source start_cocoa.sh first}"
-: "${CONDA_PREFIX:?Activate the Cocoa Conda environment first}"
-test -x "$CONDA_PREFIX/bin/mpirun"
-# Python runs from the .local virtual environment that start_cocoa.sh
-# activates: its interpreter finds Cobaya and the packages Cocoa
-# installs. mpirun stays the one of the Conda environment.
-python="${ROOTDIR:?}/.local/bin/python"
-test -x "$python"
-ranks="${COCOA_RANKS:-2}"
-threads="${COCOA_THREADS:-5}"
-# The steps that measure times run at five OpenMP threads, or at every
-# core of a machine with fewer than five (shared_test_units.common
-# TIMING_OMP_THREADS); every other step accepts any thread count.
-# (one source: the constant itself; the last line skips any import notice)
-timing_threads="$(PYTHONPATH="$PWD/external_modules/code/cosmolike_core:${PYTHONPATH:-}" \
-  "$python" -c 'from shared_test_units.common import TIMING_OMP_THREADS; print(TIMING_OMP_THREADS)' \
-  | tail -n 1)"
-native_ranks="${COCOA_NATIVE_RANKS:-$ranks}"
-# the native scan's MPI mode needs at least two ranks (one coordinates)
-if [ "$native_ranks" -lt 2 ]; then
-  echo "COCOA_NATIVE_RANKS=$native_ranks raised to 2: the native scan needs two MPI ranks"
-  native_ranks=2
-fi
-run_name="${COCOA_RUN_NAME:-local-$(date +%Y%m%d-%H%M%S)-$$}"
-last_stage="${LAST_STAGE:-9}"
+  # 1 recomputes the Fisher matrices and FoMs; 0 reuses the saved records
+  WITH_FISHER="${RUN_FISHER:-0}"
 
-T="projects/lsst_y1/tests"
-D="$T/data_vector"
-F="$D/figures"
-core_dir="external_modules/code/cosmolike_core"
+  case "${WITH_FISHER}" in
+    0|1)
+      ;;
+    *)
+      error "RUN_FISHER=${RUN_FISHER} is not 0 or 1"
+      return 2
+      ;;
+  esac
 
-# ---- run folder and project lock ----------------------------------------------
-
-# A new run gets a new folder; --resume continues an existing one. A dry
-# run always writes its own new folder and reads the markers of --resume.
-output_root="$PWD/projects/lsst_y1/chains/mpi_accuracy"
-mkdir -p "$output_root"
-if [ -n "$resume" ]; then
-  if [ ! -d "$resume/markers" ]; then
-    echo "$resume is not a run folder of this script (no markers/)" >&2
-    exit 2
+  # The run writes no project yaml, so APPLY_SELECTED_SETTINGS is refused.
+  if [ -n "${APPLY_SELECTED_SETTINGS:-}" ] && [ "${APPLY_SELECTED_SETTINGS}" != 0 ]; then
+    error "APPLY_SELECTED_SETTINGS is not an option: the run writes no yaml; apply its" \
+      "recommended_settings.tsv with apply_selected_settings.py --from-report"
+    return 2
   fi
-  resume="$(cd "$resume" && pwd)"
-fi
-if [ "$dry_run" = 1 ]; then
-  run_dir="$output_root/dryrun-$(date +%Y%m%d-%H%M%S)-$$"
-  mkdir "$run_dir" "$run_dir/logs" "$run_dir/markers"
-elif [ -n "$resume" ]; then
-  run_dir="$resume"
-  run_name="$(basename "$run_dir")"
-else
-  run_dir="$output_root/$run_name"
-  mkdir "$run_dir" "$run_dir/logs" "$run_dir/markers"
-fi
-marker_dir="$run_dir/markers"
-if [ -n "$resume" ]; then
-  marker_dir="$resume/markers"
-fi
-summary="$run_dir/summary.txt"
-if [ ! -f "$summary" ]; then
-  printf 'stage\tstep\tstatus\tseconds\n' > "$summary"
-fi
-# one line per invocation: whether it recomputes the stored references
-recompute_text="no"
-if [ -n "$recompute_option" ]; then
-  recompute_text="yes"
-fi
-# the settings in which the working copies end up differing from the
-# baseline yamls (written at the end), and the log of every working-copy
-# change
-settings_log="$run_dir/recommended_settings.tsv"
-working_log="$run_dir/working_changes.tsv"
-if [ -n "$resume" ]; then
-  # a folder without apply_mode, or with "yes", comes from the former
-  # apply mode, whose later steps read yamls it wrote
-  resumed_mode="yes"
-  if [ -f "$resume/apply_mode" ]; then
-    resumed_mode="$(cat "$resume/apply_mode")"
-  fi
-  if [ "$resumed_mode" != "no" ]; then
-    echo "$resume was started in the former apply mode; start a new run" >&2
-    exit 2
-  fi
-fi
-# The working copies: made once per run folder, reused by --resume, read
-# by every test script through COCOA_TEST_YAMLS
-yamls="$run_dir/yamls"
-if [ "$dry_run" = 1 ] && [ -n "$resume" ] && [ -d "$resume/yamls" ]; then
-  # a dry run of --resume reads the run's working copies (it writes only
-  # its own folder)
-  yamls="$resume/yamls"
-elif [ "$dry_run" != 1 ] && [ -n "$resume" ] && [ ! -d "$yamls" ]; then
-  echo "$resume has no working copies (yamls/); start a new run" >&2
-  exit 2
-fi
-if [ ! -d "$yamls" ]; then
-  cp -R "$T/baseline_yamls" "$yamls"
-fi
-export COCOA_TEST_YAMLS="$yamls"
-# The run's copies of the published files (see Published files below):
-# made once per run folder, reused by --resume; COCOA_TEST_RUN makes every
-# test script read and write them (baseline_yamls.test_input) and send
-# new reference-store entries into RT/data_vector/references/
-RT="$run_dir/tests"
-if [ "$dry_run" = 1 ]; then
-  # a dry run reads the committed files (it writes only its own folder
-  # and runs no step): no copy, and COCOA_TEST_RUN stays unset
-  RT="$PWD/$T"
-elif [ -n "$resume" ] && [ ! -d "$RT" ]; then
-  echo "$resume has no copies of the published files (tests/); start a new run" >&2
-  exit 2
-elif [ ! -d "$RT" ]; then
-  # the state of tests/ before the run, to show at the end that the run
-  # changed nothing there
-  git -C "$T" status --porcelain -- . > "$run_dir/tests_status_before.txt"
-  mkdir -p "$RT/data_vector"
-  for item in frozen manifest_sha256.json fisher_reference nmodels_focused_example2.npz \
-      data_vector/figures data_vector/w0wa_accuracy; do
-    if [ -e "$T/$item" ]; then
-      cp -R "$T/$item" "$RT/$item"
-    fi
+
+  while [ "${#}" -gt 0 ]; do
+    case "${1}" in
+      --dry-run)
+        DRY_RUN=1
+        shift
+        ;;
+      --resume)
+        RESUME="${2:?${USAGE}}"
+        shift 2
+        ;;
+      --from-step)
+        FROM_STEP="${2:?${USAGE}}"
+        shift 2
+        ;;
+      --recompute-references)
+        RECOMPUTE_OPTION="--recompute-references"
+        shift
+        ;;
+      --with-fisher)
+        WITH_FISHER=1
+        shift
+        ;;
+      *)
+        error "${USAGE}"
+        return 2
+        ;;
+    esac
   done
-fi
-if [ "$dry_run" != 1 ]; then
-  export COCOA_TEST_RUN="$run_dir"
-fi
-RD="$RT/data_vector"
-RF="$RD/figures"
-# the folder of every w0wa record of the run (receipts, timings, --run,
-# the postprocessing scan): the run's copy of the published folder
-w0wa_out="$RD/w0wa_accuracy"
-printf 'no\n' > "$run_dir/apply_mode"
-printf '# %s recompute-references: %s\n' \
-  "$(date +%Y-%m-%dT%H:%M:%S)" "$recompute_text" >> "$summary"
-echo "Run folder: $run_dir (working copies of the yamls: $yamls)"
 
-# The tests write project files, so one run per project at a time. mkdir
-# is atomic: a second run finds the folder and stops. The dry run writes
-# only its run folder and takes no lock.
-lock_dir="$PWD/projects/lsst_y1/chains/.uofa_project_test.lock"
-host="$(uname -n)"
-take_lock() {
-  if mkdir "$lock_dir" 2>/dev/null; then
-    printf 'host %s\npid %s\nrun %s\nstarted %s\n' "$host" "$$" "$run_name" \
-      "$(date +%Y-%m-%dT%H:%M:%S)" > "$lock_dir/owner.txt"
-    return 0
+  if [ -n "${FROM_STEP}" ] && [ -z "${RESUME}" ]; then
+    error "--from-step needs --resume RUN_FOLDER"
+    return 2
   fi
+}
+
+# read_placement: the Cocoa/ folder, the environment, the interpreter, the
+# rank and thread counts, and the folders of the tests.
+read_placement () {
+  if [ ! -f projects/lsst_y1/tests/data_vector/run_end_to_end.sh ]; then
+    error "Run this script from the Cocoa/ folder"
+    return 2
+  fi
+
+  : "${ROOTDIR:?Source start_cocoa.sh first}"
+
+  : "${CONDA_PREFIX:?Activate the Cocoa Conda environment first}"
+
+  if [ ! -x "${CONDA_PREFIX:?}/bin/mpirun" ]; then
+    error "NO EXECUTABLE ${CONDA_PREFIX}/bin/mpirun"
+    return 1
+  fi
+
+  # Python of the .local environment (it finds Cobaya); mpirun of Conda
+  PYTHON="${ROOTDIR:?}/.local/bin/python"
+
+  if [ ! -x "${PYTHON:?}" ]; then
+    error "NO EXECUTABLE ${PYTHON}"
+    return 1
+  fi
+
+  RANKS="${COCOA_RANKS:-2}"
+
+  THREADS="${COCOA_THREADS:-5}"
+
+  # Timed steps use shared_test_units.common TIMING_OMP_THREADS; tail keeps
+  # the last line (it skips any import notice).
+  TIMING_THREADS="$(PYTHONPATH="${PWD}/external_modules/code/cosmolike_core:${PYTHONPATH:-}" \
+    "${PYTHON:?}" -c 'from shared_test_units.common import TIMING_OMP_THREADS; print(TIMING_OMP_THREADS)')" \
+    || { error "PYTHON: TIMING_OMP_THREADS of shared_test_units.common"; return 1; }
+
+  TIMING_THREADS="$(printf '%s\n' "${TIMING_THREADS}" | tail -n 1)"
+
+  NATIVE_RANKS="${COCOA_NATIVE_RANKS:-${RANKS}}"
+
+  # the native scan's MPI mode needs at least two ranks (one coordinates)
+  if [ "${NATIVE_RANKS}" -lt 2 ]; then
+    echo "COCOA_NATIVE_RANKS=${NATIVE_RANKS} raised to 2: the native scan needs two MPI ranks"
+    NATIVE_RANKS=2
+  fi
+
+  RUN_NAME="${COCOA_RUN_NAME:-local-$(date +%Y%m%d-%H%M%S)-$$}"
+
+  LAST_STAGE="${LAST_STAGE:-9}"
+
+  T="projects/lsst_y1/tests"
+
+  D="${T:?}/data_vector"
+
+  F="${D:?}/figures"
+
+  CORE_DIR="external_modules/code/cosmolike_core"
+}
+
+# ------------------------------------------------------------------------------
+# RUN FOLDER -------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# make_run_folder: a new run gets a new folder; --resume continues an
+# existing one. A dry run always writes its own new folder and reads the
+# markers of --resume.
+make_run_folder () {
+  local ITEM
+
+  OUTPUT_ROOT="${PWD}/projects/lsst_y1/chains/mpi_accuracy"
+
+  mkdir -p "${OUTPUT_ROOT:?}" || { error "MKDIR ${OUTPUT_ROOT}"; return 1; }
+
+  if [ -n "${RESUME}" ]; then
+
+    if [ ! -d "${RESUME}/markers" ]; then
+      error "${RESUME} is not a run folder of this script (no markers/)"
+      return 2
+    fi
+
+    RESUME="$(cd "${RESUME:?}" && pwd)" || { error "CD FOLDER: ${RESUME}"; return 1; }
+
+  fi
+
+  if [ "${DRY_RUN}" = 1 ]; then
+
+    RUN_DIR="${OUTPUT_ROOT:?}/dryrun-$(date +%Y%m%d-%H%M%S)-$$"
+
+    mkdir "${RUN_DIR:?}" "${RUN_DIR:?}/logs" "${RUN_DIR:?}/markers" \
+      || { error "MKDIR ${RUN_DIR}"; return 1; }
+
+  elif [ -n "${RESUME}" ]; then
+
+    RUN_DIR="${RESUME:?}"
+
+    RUN_NAME="$(basename "${RUN_DIR:?}")"
+
+  else
+
+    RUN_DIR="${OUTPUT_ROOT:?}/${RUN_NAME:?}"
+
+    mkdir "${RUN_DIR:?}" "${RUN_DIR:?}/logs" "${RUN_DIR:?}/markers" \
+      || { error "MKDIR ${RUN_DIR}"; return 1; }
+
+  fi
+
+  MARKER_DIR="${RUN_DIR:?}/markers"
+
+  if [ -n "${RESUME}" ]; then
+    MARKER_DIR="${RESUME:?}/markers"
+  fi
+
+  SUMMARY="${RUN_DIR:?}/summary.txt"
+
+  if [ ! -f "${SUMMARY:?}" ]; then
+    printf 'stage\tstep\tstatus\tseconds\n' > "${SUMMARY:?}" \
+      || { error "WRITE ${SUMMARY}"; return 1; }
+  fi
+
+  # one line per invocation: whether it recomputes the stored references
+  RECOMPUTE_TEXT="no"
+
+  if [ -n "${RECOMPUTE_OPTION}" ]; then
+    RECOMPUTE_TEXT="yes"
+  fi
+
+  # the settings report (written at the end) and the working-copy change log
+  SETTINGS_LOG="${RUN_DIR:?}/recommended_settings.tsv"
+
+  WORKING_LOG="${RUN_DIR:?}/working_changes.tsv"
+
+  if [ -n "${RESUME}" ]; then
+
+    # a folder without apply_mode "no" cannot be resumed
+    RESUMED_MODE="yes"
+
+    if [ -f "${RESUME:?}/apply_mode" ]; then
+      RESUMED_MODE="$(cat "${RESUME:?}/apply_mode")" \
+        || { error "READ ${RESUME}/apply_mode"; return 1; }
+    fi
+
+    if [ "${RESUMED_MODE}" != "no" ]; then
+      error "${RESUME} was started in the former apply mode; start a new run"
+      return 2
+    fi
+
+  fi
+
+  # The working copies, made once per run folder (COCOA_TEST_YAMLS)
+  YAMLS="${RUN_DIR:?}/yamls"
+
+  if [ "${DRY_RUN}" = 1 ] && [ -n "${RESUME}" ] && [ -d "${RESUME}/yamls" ]; then
+    # a dry run of --resume reads the run's working copies
+    YAMLS="${RESUME:?}/yamls"
+  elif [ "${DRY_RUN}" != 1 ] && [ -n "${RESUME}" ] && [ ! -d "${YAMLS}" ]; then
+    error "${RESUME} has no working copies (yamls/); start a new run"
+    return 2
+  fi
+
+  if [ ! -d "${YAMLS:?}" ]; then
+    cp -R "${T:?}/baseline_yamls" "${YAMLS:?}" \
+      || { error "CP FOLDER ${T}/baseline_yamls on ${YAMLS}"; return 1; }
+  fi
+
+  export COCOA_TEST_YAMLS="${YAMLS:?}"
+
+  # The run's copies of the published files, made once per run folder;
+  # COCOA_TEST_RUN makes every test script read and write them.
+  RT="${RUN_DIR:?}/tests"
+
+  if [ "${DRY_RUN}" = 1 ]; then
+
+    # a dry run reads the committed files: no copy, no COCOA_TEST_RUN
+    RT="${PWD}/${T:?}"
+
+  elif [ -n "${RESUME}" ] && [ ! -d "${RT}" ]; then
+
+    error "${RESUME} has no copies of the published files (tests/); start a new run"
+    return 2
+
+  elif [ ! -d "${RT:?}" ]; then
+
+    # git status of tests/ before the run, compared at the end
+    git -C "${T:?}" status --porcelain -- . > "${RUN_DIR:?}/tests_status_before.txt" \
+      || { error "GIT STATUS of ${T}"; return 1; }
+
+    mkdir -p "${RT:?}/data_vector" || { error "MKDIR ${RT}/data_vector"; return 1; }
+
+    for ITEM in frozen manifest_sha256.json fisher_reference nmodels_focused_example2.npz \
+        data_vector/figures data_vector/w0wa_accuracy; do
+
+      if [ -e "${T:?}/${ITEM:?}" ]; then
+        cp -R "${T:?}/${ITEM:?}" "${RT:?}/${ITEM:?}" \
+          || { error "CP ${T}/${ITEM} on ${RT}/${ITEM}"; return 1; }
+      fi
+
+    done
+
+  fi
+
+  if [ "${DRY_RUN}" != 1 ]; then
+    export COCOA_TEST_RUN="${RUN_DIR:?}"
+  fi
+
+  RD="${RT:?}/data_vector"
+
+  RF="${RD:?}/figures"
+
+  # the folder of every w0wa record of the run
+  W0WA_OUT="${RD:?}/w0wa_accuracy"
+
+  printf 'no\n' > "${RUN_DIR:?}/apply_mode" \
+    || { error "WRITE ${RUN_DIR}/apply_mode"; return 1; }
+
+  printf '# %s recompute-references: %s\n' \
+    "$(date +%Y-%m-%dT%H:%M:%S)" "${RECOMPUTE_TEXT}" >> "${SUMMARY:?}" \
+    || { error "WRITE ${SUMMARY}"; return 1; }
+
+  echo "Run folder: ${RUN_DIR} (working copies of the yamls: ${YAMLS})"
+}
+
+# ------------------------------------------------------------------------------
+# PROJECT LOCK -----------------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# take_lock: true when this run now owns the lock (mkdir is atomic).
+take_lock () {
+  if mkdir "${LOCK_DIR:?}" 2>/dev/null; then
+
+    printf 'host %s\npid %s\nrun %s\nstarted %s\n' "${THIS_HOST}" "$$" "${RUN_NAME}" \
+      "$(date +%Y-%m-%dT%H:%M:%S)" > "${LOCK_DIR:?}/owner.txt"
+
+    return 0
+
+  fi
+
   return 1
 }
-if [ "$dry_run" != 1 ]; then
-  if ! take_lock; then
-    owner_host="$(awk '$1 == "host" { print $2 }' "$lock_dir/owner.txt" 2>/dev/null || true)"
-    owner_pid="$(awk '$1 == "pid" { print $2 }' "$lock_dir/owner.txt" 2>/dev/null || true)"
-    # a lock of this host whose process is gone is stale (kill -0 only
-    # tests that the process exists)
-    if [ "$owner_host" = "$host" ] && [ -n "$owner_pid" ] \
-        && ! kill -0 "$owner_pid" 2>/dev/null; then
-      echo "Removing the stale lock of process $owner_pid on $host"
-      rm -rf "$lock_dir"
-    fi
-    if ! take_lock; then
-      echo "Another run of this project holds $lock_dir:" >&2
-      cat "$lock_dir/owner.txt" >&2 || true
-      echo "Remove the folder by hand only after checking that its run ended." >&2
-      exit 2
-    fi
+
+# take_project_lock: one run per project at a time; the dry run takes no
+# lock.
+take_project_lock () {
+  LOCK_DIR="${PWD}/projects/lsst_y1/chains/.uofa_project_test.lock"
+
+  THIS_HOST="$(uname -n)"
+
+  if [ "${DRY_RUN}" = 1 ]; then
+    return 0
   fi
-  trap 'rm -rf "$lock_dir"' EXIT
-  # bash runs no EXIT trap on an untrapped TERM or INT (a SLURM time
-  # limit, a kill): release the lock there too
-  trap 'rm -rf "$lock_dir"; exit 143' TERM
-  trap 'rm -rf "$lock_dir"; exit 130' INT
-fi
 
-# ---- threads and MPI ----------------------------------------------------------
+  if ! take_lock; then
 
-# PYTHONPATH stays as start_cocoa.sh sets it (set -u needs a value)
-export PYTHONPATH="${PYTHONPATH:-}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
-export COBAYA_NOMPI=1 OMP_DYNAMIC=FALSE OMP_PLACES=cores
-export OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1
-export MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 BLIS_NUM_THREADS=1
-export NUMEXPR_NUM_THREADS=1 TF_NUM_INTRAOP_THREADS=1 TF_NUM_INTEROP_THREADS=1
-unset OMPI_MCA_btl_tcp_if_include
-system="$(uname -s)"
-if [ "$system" = "Darwin" ]; then
-  export OMP_PROC_BIND=disabled
-else
-  export OMP_PROC_BIND=close
-fi
+    OWNER_HOST="$(awk '$1 == "host" { print $2 }' "${LOCK_DIR:?}/owner.txt" 2>/dev/null || true)"
+
+    OWNER_PID="$(awk '$1 == "pid" { print $2 }' "${LOCK_DIR:?}/owner.txt" 2>/dev/null || true)"
+
+    # remove a lock of this host whose process is gone (kill -0 tests that)
+    if [ "${OWNER_HOST}" = "${THIS_HOST}" ] && [ -n "${OWNER_PID}" ] \
+        && ! kill -0 "${OWNER_PID}" 2>/dev/null; then
+
+      echo "Removing the stale lock of process ${OWNER_PID} on ${THIS_HOST}"
+
+      rm -rf "${LOCK_DIR:?}" || { error "RM ${LOCK_DIR}"; return 1; }
+
+    fi
+
+    if ! take_lock; then
+      error "Another run of this project holds ${LOCK_DIR}:"
+      cat "${LOCK_DIR:?}/owner.txt" >&2 || true
+      error "Remove the folder by hand only after checking that its run ended."
+      return 2
+    fi
+
+  fi
+
+  # The lock goes when the run ends. bash runs no EXIT trap on TERM or INT
+  # (a SLURM time limit, a kill), hence the two other traps. Their exit ends
+  # the run's subshell only, never the caller's shell.
+  trap 'rm -rf "${LOCK_DIR:?}"' EXIT
+
+  trap 'rm -rf "${LOCK_DIR:?}"; exit 143' TERM
+
+  trap 'rm -rf "${LOCK_DIR:?}"; exit 130' INT
+}
+
+# ------------------------------------------------------------------------------
+# THREADS AND MPI --------------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# set_threads_and_mpi: one thread per BLAS-like library, OpenMP binding.
+set_threads_and_mpi () {
+  # PYTHONPATH and LD_LIBRARY_PATH stay as start_cocoa.sh sets them
+  # (exported even when empty: later lines expand them)
+  export PYTHONPATH="${PYTHONPATH:-}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
+
+  export COBAYA_NOMPI=1 OMP_DYNAMIC=FALSE OMP_PLACES=cores
+
+  export OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1
+
+  export MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 BLIS_NUM_THREADS=1
+
+  export NUMEXPR_NUM_THREADS=1 TF_NUM_INTRAOP_THREADS=1 TF_NUM_INTEROP_THREADS=1
+
+  unset OMPI_MCA_btl_tcp_if_include
+
+  SYSTEM="$(uname -s)"
+
+  if [ "${SYSTEM}" = "Darwin" ]; then
+    export OMP_PROC_BIND=disabled
+  else
+    export OMP_PROC_BIND=close
+  fi
+}
 
 # use_threads N: N OpenMP threads per process for the next steps.
-use_threads() {
-  export OMP_NUM_THREADS="$1" OMP_THREAD_LIMIT="$1" COCOA_TEST_OMP_THREADS="$1"
+use_threads () {
+  export OMP_NUM_THREADS="${1:?}" OMP_THREAD_LIMIT="${1:?}" COCOA_TEST_OMP_THREADS="${1:?}"
 }
 
 # at_most N: the smaller of N and the scaling rank count.
-at_most() {
-  if [ "$1" -lt "$ranks" ]; then
-    echo "$1"
+at_most () {
+  if [ "${1:?}" -lt "${RANKS:?}" ]; then
+    echo "${1}"
   else
-    echo "$ranks"
+    echo "${RANKS}"
   fi
 }
 
-# set_launcher R: the mpirun command of R ranks in the array launcher.
-set_launcher() {
-  launcher=("$CONDA_PREFIX/bin/mpirun" -n "$1" --oversubscribe)
-  if [ "$system" = "Darwin" ]; then
-    launcher=("${launcher[@]}" --bind-to none)
+# set_launcher R: the mpirun command of R ranks in the array LAUNCHER.
+set_launcher () {
+  LAUNCHER=("${CONDA_PREFIX:?}/bin/mpirun" -n "${1:?}" --oversubscribe)
+
+  if [ "${SYSTEM}" = "Darwin" ]; then
+    LAUNCHER=("${LAUNCHER[@]}" --bind-to none)
   else
-    launcher=("${launcher[@]}" --mca pml ob1 --mca btl vader,tcp,self
+    LAUNCHER=("${LAUNCHER[@]}" --mca pml ob1 --mca btl vader,tcp,self
       --mca mpi_yield_when_idle 1 --bind-to core --map-by "numa:pe=${OMP_NUM_THREADS}")
   fi
-  launcher=("${launcher[@]}"
+
+  LAUNCHER=("${LAUNCHER[@]}"
     -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX -x ROOTDIR
     -x COBAYA_NOMPI -x COCOA_TEST_OMP_THREADS -x OMP_NUM_THREADS
     -x OMP_THREAD_LIMIT -x OMP_DYNAMIC -x OMP_PROC_BIND -x OMP_PLACES
@@ -556,760 +522,1085 @@ set_launcher() {
 }
 
 # run_mpi R SCRIPT ARGS...: the script under mpi4py on R ranks.
-run_mpi() {
-  set_launcher "$1"
+run_mpi () {
+  set_launcher "${1:?}"
+
   shift
-  "${launcher[@]}" "$python" -m mpi4py "$@"
+
+  "${LAUNCHER[@]}" "${PYTHON:?}" -m mpi4py "$@"
 }
 
-# ---- markers ------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# MARKERS ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
 # marker_get STEP KEY: a value of the step's marker (empty when absent).
-marker_get() {
-  if [ -f "$marker_dir/$1" ]; then
-    awk -v key="$2" '$1 == key { print $2; exit }' "$marker_dir/$1"
+marker_get () {
+  if [ -f "${MARKER_DIR:?}/${1:?}" ]; then
+    awk -v key="${2:?}" '$1 == key { print $2; exit }' "${MARKER_DIR:?}/${1:?}"
   fi
 }
 
 # revision DIR: the git commit of DIR, with +dirty when files changed.
-revision() {
-  local commit
-  commit="$(git -C "$1" rev-parse HEAD 2>/dev/null || echo unknown)"
-  if [ "$commit" != "unknown" ] && ! git -C "$1" diff --quiet HEAD 2>/dev/null; then
-    commit="$commit+dirty"
+revision () {
+  local COMMIT
+
+  COMMIT="$(git -C "${1:?}" rev-parse HEAD 2>/dev/null || echo unknown)"
+
+  if [ "${COMMIT}" != "unknown" ] && ! git -C "${1:?}" diff --quiet HEAD 2>/dev/null; then
+    COMMIT="${COMMIT}+dirty"
   fi
-  echo "$commit"
+
+  echo "${COMMIT}"
 }
 
 # write_marker STEP STATUS: the next sequence number, then the marker.
-write_marker() {
-  local sequence=0
-  if [ -f "$marker_dir/sequence" ]; then
-    sequence="$(cat "$marker_dir/sequence")"
+write_marker () {
+  local SEQUENCE=0
+
+  if [ -f "${MARKER_DIR:?}/sequence" ]; then
+    SEQUENCE="$(cat "${MARKER_DIR:?}/sequence")" \
+      || { error "READ ${MARKER_DIR}/sequence"; return 1; }
   fi
-  sequence=$((sequence + 1))
-  echo "$sequence" > "$marker_dir/sequence"
+
+  SEQUENCE=$((SEQUENCE + 1))
+
+  echo "${SEQUENCE}" > "${MARKER_DIR:?}/sequence" \
+    || { error "WRITE ${MARKER_DIR}/sequence"; return 1; }
+
   printf 'step %s\nstatus %s\nend %s\nsequence %s\nproject %s\ncore %s\n' \
-    "$1" "$2" "$(date +%Y-%m-%dT%H:%M:%S)" "$sequence" \
-    "$(revision projects/lsst_y1)" "$(revision "$core_dir")" > "$marker_dir/$1"
+    "${1:?}" "${2:?}" "$(date +%Y-%m-%dT%H:%M:%S)" "${SEQUENCE}" \
+    "$(revision projects/lsst_y1)" "$(revision "${CORE_DIR:?}")" > "${MARKER_DIR:?}/${1:?}" \
+    || { error "WRITE ${MARKER_DIR}/${1}"; return 1; }
 }
 
-# ---- steps, inputs and dry-run checks -----------------------------------------
-
-stage_number=0
-failures=0
-produced=""
-setup_steps=""
-step_needs=""
-step_fresh=""
-step_force=""
-standing_needs=""
-reached_from=0
-reason=""
+# ------------------------------------------------------------------------------
+# STEPS, INPUTS AND DRY-RUN CHECKS ---------------------------------------------
+# ------------------------------------------------------------------------------
 
 # begin_stage N TITLE: true when stage N is at most LAST_STAGE.
-begin_stage() {
-  stage_number="$1"
-  if [ "$1" -gt "$last_stage" ]; then
-    echo "== stage $1: $2 (after LAST_STAGE, skipped)"
+begin_stage () {
+  STAGE_NUMBER="${1:?}"
+
+  if [ "${1:?}" -gt "${LAST_STAGE:?}" ]; then
+    echo "== stage ${1}: ${2} (after LAST_STAGE, skipped)"
     return 1
   fi
-  echo "== stage $1: $2"
+
+  echo "== stage ${1}: ${2}"
+
   return 0
 }
 
 # fisher_on STAGE: true with --with-fisher; otherwise prints that the
 # stage reuses the saved Fisher and FoM records (in a dry run too).
-fisher_on() {
-  if [ "$with_fisher" = 1 ]; then
+fisher_on () {
+  if [ "${WITH_FISHER}" = 1 ]; then
     return 0
   fi
-  echo "-- [$1] skipped: the saved Fisher and FoM records are reused (--with-fisher or RUN_FISHER=1 recomputes them)"
+
+  echo "-- [${1}] skipped: the saved Fisher and FoM records are reused (--with-fisher or RUN_FISHER=1 recomputes them)"
+
   return 1
 }
 
 # needs STEP...: the next run_step reads the output of these steps.
-needs() {
-  step_needs="$*"
+needs () {
+  STEP_NEEDS="$*"
 }
 
 # fresh FOLDER...: the next run_step writes these new folders; a rerun
 # renames an existing one to <folder>.attempt-<n> first.
-fresh() {
-  step_fresh="$*"
+fresh () {
+  STEP_FRESH="$*"
 }
 
 # force REASON: the next run_step runs even when its marker says done
-# (for example a receipt that no longer matches the computation). Steps
-# before --from-step still follow --from-step.
-force() {
-  step_force="$*"
+# (steps before --from-step still follow --from-step).
+force () {
+  STEP_FORCE="$*"
 }
 
 # writes STEP FILE...: the step writes these files (dry-run notes).
-writes() {
-  local step="$1"
+writes () {
+  local STEP="${1:?}"
+  local FILE
+
   shift
-  local path
-  for path in "$@"; do
-    produced="$produced$path=$step
+
+  for FILE in "$@"; do
+    PRODUCED="${PRODUCED}${FILE}=${STEP}
 "
   done
 }
 
 # inputs FILE...: every file must exist, or an earlier step writes it.
-inputs() {
-  local path writer
-  for path in "$@"; do
-    if [ -e "$path" ]; then
+inputs () {
+  local FILE
+  local WRITER
+
+  for FILE in "$@"; do
+
+    if [ -e "${FILE:?}" ]; then
       continue
     fi
-    writer="$(printf '%s' "$produced" | awk -F'=' -v p="$path" '$1 == p { print $2; exit }')"
-    if [ -n "$writer" ]; then
-      echo "   input $path: written by step $writer"
-    elif [ "$dry_run" = 1 ]; then
-      echo "   MISSING input $path"
-      failures=$((failures + 1))
+
+    WRITER="$(printf '%s' "${PRODUCED}" | awk -F'=' -v p="${FILE:?}" '$1 == p { print $2; exit }')" \
+      || { error "AWK (the writer of ${FILE})"; return 1; }
+
+    if [ -n "${WRITER}" ]; then
+      echo "   input ${FILE}: written by step ${WRITER}"
+    elif [ "${DRY_RUN}" = 1 ]; then
+      echo "   MISSING input ${FILE}"
+      FAILURES=$((FAILURES + 1))
     else
-      echo "Missing input $path" >&2
-      exit 2
+      error "Missing input ${FILE}"
+      return 2
     fi
+
   done
 }
 
-# check [--records STEP] [--expect TEXT] COMMAND...: dry run only; the
-# command must exit with status 0 and, with --expect, print TEXT. Its
-# output goes to logs/check-<n>.log. --records STEP marks a check that
-# reads committed records which step STEP of the run rewrites: its
-# failure is listed as "records out of date", not as a failure (the
-# records of the committed state before a run can predate the samples of
-# stage 1).
-check_count=0
-out_of_date=0
-check() {
-  local records="" expect=""
-  if [ "$1" = "--records" ]; then
-    records="$2"
+# check [--records STEP] [--expect TEXT] COMMAND...: dry run only; the command
+# must succeed (and print TEXT). With --records a failure is "out of date".
+# The log's last lines are shown through tail | sed: a pipeline reports only
+# its last command, so PIPESTATUS (one status per command, "0 0" when both
+# succeed) is tested.
+check () {
+  local RECORDS=""
+  local EXPECT=""
+  local LOG
+  local STATUS
+
+  if [ "${1:?}" = "--records" ]; then
+    RECORDS="${2:?}"
     shift 2
   fi
-  if [ "$1" = "--expect" ]; then
-    expect="$2"
+
+  if [ "${1:?}" = "--expect" ]; then
+    EXPECT="${2:?}"
     shift 2
   fi
-  if [ "$dry_run" != 1 ]; then
+
+  if [ "${DRY_RUN}" != 1 ]; then
     return 0
   fi
-  check_count=$((check_count + 1))
-  local log="$run_dir/logs/check-$check_count.log"
-  local status
-  set +e
-  "$@" > "$log" 2>&1
-  status=$?
-  set -e
-  if [ "$status" = 0 ] && [ -n "$expect" ] && ! grep -q -F -e "$expect" "$log"; then
-    status="no '$expect' in the output"
+
+  CHECK_COUNT=$((CHECK_COUNT + 1))
+
+  LOG="${RUN_DIR:?}/logs/check-${CHECK_COUNT}.log"
+
+  "$@" > "${LOG:?}" 2>&1
+  STATUS="${?}"
+
+  if [ "${STATUS}" = 0 ] && [ -n "${EXPECT}" ] && ! grep -q -F -e "${EXPECT}" "${LOG:?}"; then
+    STATUS="no '${EXPECT}' in the output"
   fi
-  if [ "$status" = 0 ]; then
-    echo "   check $check_count ok: $*"
-  elif [ -n "$records" ]; then
-    echo "   check $check_count: records out of date (status $status; step $records"
+
+  if [ "${STATUS}" = 0 ]; then
+
+    echo "   check ${CHECK_COUNT} ok: $*"
+
+  elif [ -n "${RECORDS}" ]; then
+
+    echo "   check ${CHECK_COUNT}: records out of date (status ${STATUS}; step ${RECORDS}"
     echo "     rewrites them): $*"
-    echo "     log: $log"
-    tail -n 2 "$log" | sed 's/^/     | /'
-    out_of_date=$((out_of_date + 1))
+    echo "     log: ${LOG}"
+
+    tail -n 2 "${LOG:?}" | sed 's/^/     | /'
+
+    if [ "${PIPESTATUS[*]}" != "0 0" ]; then
+      error "TAIL ${LOG}"
+      return 1
+    fi
+
+    OUT_OF_DATE=$((OUT_OF_DATE + 1))
+
   else
-    echo "   CHECK $check_count FAILED (status $status): $*"
-    echo "     log: $log"
-    tail -n 5 "$log" | sed 's/^/     | /'
-    failures=$((failures + 1))
+
+    echo "   CHECK ${CHECK_COUNT} FAILED (status ${STATUS}): $*"
+    echo "     log: ${LOG}"
+
+    tail -n 5 "${LOG:?}" | sed 's/^/     | /'
+
+    if [ "${PIPESTATUS[*]}" != "0 0" ]; then
+      error "TAIL ${LOG}"
+      return 1
+    fi
+
+    FAILURES=$((FAILURES + 1))
+
   fi
 }
 
-# must_run STEP DEPENDENCIES: true when the step has to run; sets reason.
-must_run() {
-  local name="$1" dependencies="$2" status sequence dependency later
-  if [ -n "$from_step" ] && [ "$reached_from" = 0 ]; then
-    if [ "$name" = "$from_step" ]; then
-      reached_from=1
-      reason="--from-step"
+# must_run STEP DEPENDENCIES: sets REASON and returns 0 when the step has to
+# run, 1 when it does not, 2 on an error that stops the run.
+must_run () {
+  local NAME="${1:?}"
+  local DEPENDENCIES="${2}"
+  local STATUS
+  local SEQUENCE
+  local DEPENDENCY
+  local LATER
+
+  if [ -n "${FROM_STEP}" ] && [ "${REACHED_FROM}" = 0 ]; then
+
+    if [ "${NAME}" = "${FROM_STEP}" ]; then
+      REACHED_FROM=1
+      REASON="--from-step"
       return 0
     fi
-    if [ ! -f "$marker_dir/$name" ]; then
-      echo "--from-step $from_step: the earlier step $name has no marker in" >&2
-      echo "$marker_dir (or $from_step is not a step of this script)" >&2
-      exit 2
+
+    if [ ! -f "${MARKER_DIR:?}/${NAME:?}" ]; then
+      error "--from-step ${FROM_STEP}: the earlier step ${NAME} has no marker in" \
+        "${MARKER_DIR} (or ${FROM_STEP} is not a step of this script)"
+      return 2
     fi
-    reason="before --from-step"
+
+    REASON="before --from-step"
+
     return 1
+
   fi
-  status="$(marker_get "$name" status)"
-  if [ -z "$status" ]; then
-    reason="no marker"
+
+  STATUS="$(marker_get "${NAME:?}" status)" \
+    || { error "READ the marker of ${NAME}"; return 2; }
+
+  if [ -z "${STATUS}" ]; then
+    REASON="no marker"
     return 0
   fi
-  if [ "$status" != 0 ]; then
-    reason="its marker holds status $status"
+
+  if [ "${STATUS}" != 0 ]; then
+    REASON="its marker holds status ${STATUS}"
     return 0
   fi
-  sequence="$(marker_get "$name" sequence)"
-  for dependency in $dependencies; do
-    later="$(marker_get "$dependency" sequence)"
-    if [ -n "$later" ] && [ "$later" -gt "$sequence" ]; then
-      reason="$dependency finished after it"
+
+  SEQUENCE="$(marker_get "${NAME:?}" sequence)" \
+    || { error "READ the marker of ${NAME}"; return 2; }
+
+  for DEPENDENCY in ${DEPENDENCIES}; do
+
+    LATER="$(marker_get "${DEPENDENCY:?}" sequence)" \
+      || { error "READ the marker of ${DEPENDENCY}"; return 2; }
+
+    if [ -n "${LATER}" ] && [ "${LATER}" -gt "${SEQUENCE}" ]; then
+      REASON="${DEPENDENCY} finished after it"
       return 0
     fi
+
   done
-  reason="done"
+
+  REASON="done"
+
   return 1
 }
 
-# run_step KIND NAME COMMAND...: run one step (print it in a dry run).
-#   KIND setup: stop the run on a non-zero status (stages 0-1);
-#        test:  record the status and go on;
-#        apply: a yaml or record writer; skipped while a step it needs
-#               has not succeeded, and stops the run when it fails.
-# The step's dependencies: the earlier steps of stages 0-1, and for test
-# and apply steps the steps named by the last "needs" and the standing
-# dependencies (standing_needs: the writers of the MCMC defaults, set
-# once they have run, so a step that reads a yaml reruns after a new
-# default).
-run_step() {
-  local kind="$1" name="$2"
+# run_step KIND NAME COMMAND...: run one step (print it in a dry run). KIND
+# setup and apply (writers) stop the run on failure; test records it.
+run_step () {
+  local KIND="${1:?}"
+  local NAME="${2:?}"
+
   shift 2
-  local dependencies="$setup_steps"
-  local needed="$step_needs"
-  if [ "$kind" = "setup" ]; then
-    setup_steps="$setup_steps $name"
+
+  local DEPENDENCIES="${SETUP_STEPS}"
+  local NEEDED="${STEP_NEEDS}"
+
+  if [ "${KIND}" = "setup" ]; then
+    SETUP_STEPS="${SETUP_STEPS} ${NAME}"
   else
-    dependencies="$dependencies $needed $standing_needs"
+    DEPENDENCIES="${DEPENDENCIES} ${NEEDED} ${STANDING_NEEDS}"
   fi
-  local folders="$step_fresh"
-  local forced="$step_force"
-  step_needs=""
-  step_fresh=""
-  step_force=""
-  local word
-  for word in "$@"; do
-    case "$word" in
+
+  local FOLDERS="${STEP_FRESH}"
+  local FORCED="${STEP_FORCE}"
+
+  STEP_NEEDS=""
+  STEP_FRESH=""
+  STEP_FORCE=""
+
+  local WORD
+
+  for WORD in "$@"; do
+    case "${WORD}" in
       projects/*.py)
-        if [ ! -f "$word" ]; then
-          echo "   MISSING script $word"
-          failures=$((failures + 1))
+        if [ ! -f "${WORD}" ]; then
+          echo "   MISSING script ${WORD}"
+          FAILURES=$((FAILURES + 1))
         fi
         ;;
     esac
   done
-  local shown="$*"
-  if [ "$1" = "run_mpi" ]; then
+
+  local SHOWN="$*"
+
+  if [ "${1:?}" = "run_mpi" ]; then
     # print the mpirun line that runs
-    set_launcher "$2"
-    shown="${launcher[*]} $python -m mpi4py ${*:3}"
+    set_launcher "${2:?}"
+    SHOWN="${LAUNCHER[*]} ${PYTHON} -m mpi4py ${*:3}"
   fi
-  # a forced step runs unless it comes before --from-step
-  if [ -n "$forced" ] && { [ -z "$from_step" ] || [ "$reached_from" = 1 ]; }; then
-    reason="$forced"
-  elif ! must_run "$name" "$dependencies"; then
-    echo "-- [$stage_number] $name ($reason, not rerun): $shown"
-    return 0
-  fi
-  echo "-- [$stage_number] $name ($reason): $shown"
-  if [ "$dry_run" = 1 ]; then
-    return 0
-  fi
-  local step
-  if [ "$kind" = "apply" ]; then
-    for step in $needed; do
-      if [ "$(marker_get "$step" status)" != 0 ]; then
-        echo "   skipped: $step has not succeeded; --resume runs it later"
-        printf '%s\t%s\tskipped\t0\n' "$stage_number" "$name" >> "$summary"
-        return 0
-      fi
-    done
-  fi
-  local folder attempt
-  for folder in $folders; do
-    if [ -e "$folder" ]; then
-      attempt=1
-      while [ -e "$folder.attempt-$attempt" ]; do
-        attempt=$((attempt + 1))
-      done
-      mv "$folder" "$folder.attempt-$attempt"
+
+  # A forced step runs unless it comes before --from-step. must_run returns
+  # 1 for a step that does not run and 2 for an error.
+  local MUST
+
+  if [ -n "${FORCED}" ] && { [ -z "${FROM_STEP}" ] || [ "${REACHED_FROM}" = 1 ]; }; then
+
+    REASON="${FORCED}"
+
+  else
+
+    must_run "${NAME}" "${DEPENDENCIES}"
+    MUST="${?}"
+
+    if [ "${MUST}" = 2 ]; then
+      return 2
     fi
-  done
-  local start status
-  start="$(date +%s)"
-  printf '== %s ==\n' "$(date +%Y-%m-%dT%H:%M:%S)" >> "$run_dir/logs/$name.log"
-  set +e
-  "$@" 2>&1 | tee -a "$run_dir/logs/$name.log"
-  status="${PIPESTATUS[0]}"
-  set -e
-  write_marker "$name" "$status"
-  printf '%s\t%s\t%s\t%s\n' "$stage_number" "$name" "$status" \
-    "$(($(date +%s) - start))" >> "$summary"
-  if [ "$status" = 0 ]; then
+
+    if [ "${MUST}" != 0 ]; then
+      echo "-- [${STAGE_NUMBER}] ${NAME} (${REASON}, not rerun): ${SHOWN}"
+      return 0
+    fi
+
+  fi
+
+  echo "-- [${STAGE_NUMBER}] ${NAME} (${REASON}): ${SHOWN}"
+
+  if [ "${DRY_RUN}" = 1 ]; then
     return 0
   fi
-  if [ "$kind" = "setup" ] || [ "$kind" = "apply" ]; then
-    echo "Step $name failed (status $status); see $run_dir/logs/$name.log." >&2
-    echo "After the fix: bash $D/run_end_to_end.sh --resume $run_dir" >&2
-    exit "$status"
+
+  local STEP
+
+  if [ "${KIND}" = "apply" ]; then
+
+    for STEP in ${NEEDED}; do
+
+      if [ "$(marker_get "${STEP:?}" status)" != 0 ]; then
+
+        echo "   skipped: ${STEP} has not succeeded; --resume runs it later"
+
+        printf '%s\t%s\tskipped\t0\n' "${STAGE_NUMBER}" "${NAME}" >> "${SUMMARY:?}" \
+          || { error "WRITE ${SUMMARY}"; return 1; }
+
+        return 0
+
+      fi
+
+    done
+
   fi
-  echo "Step $name failed (status $status); the run goes on." >&2
+
+  local FOLDER
+  local ATTEMPT
+
+  for FOLDER in ${FOLDERS}; do
+
+    if [ -e "${FOLDER:?}" ]; then
+
+      ATTEMPT=1
+
+      while [ -e "${FOLDER:?}.attempt-${ATTEMPT}" ]; do
+        ATTEMPT=$((ATTEMPT + 1))
+      done
+
+      mv "${FOLDER:?}" "${FOLDER:?}.attempt-${ATTEMPT}" \
+        || { error "MV ${FOLDER} to ${FOLDER}.attempt-${ATTEMPT}"; return 1; }
+
+    fi
+
+  done
+
+  local START
+  local STATUS
+
+  START="$(date +%s)"
+
+  printf '== %s ==\n' "$(date +%Y-%m-%dT%H:%M:%S)" >> "${RUN_DIR:?}/logs/${NAME:?}.log" \
+    || { error "WRITE ${RUN_DIR}/logs/${NAME}.log"; return 1; }
+
+  # PIPESTATUS[0]: the status of the step itself, not of tee
+  "$@" 2>&1 | tee -a "${RUN_DIR:?}/logs/${NAME:?}.log"
+  STATUS="${PIPESTATUS[0]}"
+
+  write_marker "${NAME}" "${STATUS}" || return;
+
+  printf '%s\t%s\t%s\t%s\n' "${STAGE_NUMBER}" "${NAME}" "${STATUS}" \
+    "$(($(date +%s) - START))" >> "${SUMMARY:?}" \
+    || { error "WRITE ${SUMMARY}"; return 1; }
+
+  if [ "${STATUS}" = 0 ]; then
+    return 0
+  fi
+
+  if [ "${KIND}" = "setup" ] || [ "${KIND}" = "apply" ]; then
+    error "Step ${NAME} failed (status ${STATUS}); see ${RUN_DIR}/logs/${NAME}.log." \
+      "After the fix: bash ${D}/run_end_to_end.sh --resume ${RUN_DIR}"
+    return "${STATUS}"
+  fi
+
+  error "Step ${NAME} failed (status ${STATUS}); the run goes on."
+
   return 0
 }
 
-# dry_only: true in a dry run. Its fixtures (copies of committed records
-# and yamls, synthetic records) and every output of its checks go to the
-# folder dry/ of its own run folder; the repository is not written.
-dry="$run_dir/dry"
-dry_only() {
-  [ "$dry_run" = 1 ]
+# dry_only: true in a dry run; its fixtures and outputs go to RUN/dry/.
+dry_only () {
+  [ "${DRY_RUN}" = 1 ]
 }
-if dry_only; then
-  mkdir "$dry"
-fi
 
-# ---- stage 0: checks ----------------------------------------------------------
+# ------------------------------------------------------------------------------
+# STAGE 0: CHECKS --------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
-if begin_stage 0 "checks"; then
+stage_checks () {
   use_threads 4
-  # The baseline yamls of the tests, which every later step reads: a
-  # missing copy, a class option a copy leaves out or a CAMB block
-  # without the pinned keys stops the run; the settings in which a user's
-  # example differs from its copy are printed and tabulated, never a
-  # failure (no model is built)
-  check "$python" "$T/generate_frozen_reference.py" --check-baseline-yamls \
-    --report-output "$dry/baseline_report.tsv"
-  run_step setup baseline_yamls "$python" "$T/generate_frozen_reference.py" \
-    --check-baseline-yamls --report-output "$run_dir/baseline_report.tsv"
+
+  # The baseline yamls of the tests: a missing copy or pinned key stops the
+  # run; differences from the user's examples are only reported.
+  check "${PYTHON:?}" "${T:?}/generate_frozen_reference.py" --check-baseline-yamls \
+    --report-output "${DRY:?}/baseline_report.tsv" || return 1;
+
+  run_step setup baseline_yamls "${PYTHON:?}" "${T:?}/generate_frozen_reference.py" \
+    --check-baseline-yamls --report-output "${RUN_DIR:?}/baseline_report.tsv" || return;
+
   # the unit tests import shared_test_units from cosmolike_core
-  units="$core_dir/shared_test_units/tests/test_matter_emulator_draws.py"
-  store_units="$core_dir/shared_test_units/tests/test_reference_store.py"
+  UNITS="${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py"
+
+  STORE_UNITS="${CORE_DIR:?}/shared_test_units/tests/test_reference_store.py"
+
   # no test driver may launch the Conda interpreter (the guard below)
-  guard_units="$core_dir/shared_test_units/tests/test_interpreter_guard.py"
-  inputs "$units" "$store_units" "$guard_units"
-  check env PYTHONPATH="$PWD/$core_dir:$PYTHONPATH" "$python" -m pytest -q \
-    -p no:cacheprovider "$units" "$store_units" "$guard_units"
-  run_step setup unit_tests env PYTHONPATH="$PWD/$core_dir:$PYTHONPATH" "$python" \
-    -m pytest -q -p no:cacheprovider "$units" "$store_units" "$guard_units"
-  # The reference store: every stored file against its manifest (dry run,
-  # no model), then the first row of the stored level-7 cosmic-shear TATT
-  # reference computed again in this process, which must agree with the
-  # store to delta chi2 < 1e-4 (nothing to compare when no entry has
-  # today's key).
-  check --expect "reference store:" "$python" "$D/test_accuracy.py" \
-    --check-reference-store --dry-run
-  run_step setup reference_store_agreement "$python" "$D/test_accuracy.py" \
-    --check-reference-store
-  for probe in shear 3x2pt; do
-    inputs "$RT/fisher_reference/mcmc_w0wa/$probe/reference.json" \
-      "$RT/fisher_reference/mcmc_w0wa/$probe/focused_25_joint.txt" \
-      "$RT/fisher_reference/mcmc_w0wa/$probe/prior_25.txt"
-    check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --replay
-    run_step setup "w0wa_replay_$probe" "$python" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --replay
+  GUARD_UNITS="${CORE_DIR:?}/shared_test_units/tests/test_interpreter_guard.py"
+
+  inputs "${UNITS:?}" "${STORE_UNITS:?}" "${GUARD_UNITS:?}" || return;
+
+  check env PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH}" "${PYTHON:?}" -m pytest -q \
+    -p no:cacheprovider "${UNITS:?}" "${STORE_UNITS:?}" "${GUARD_UNITS:?}" || return 1;
+
+  run_step setup unit_tests env PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH}" "${PYTHON:?}" \
+    -m pytest -q -p no:cacheprovider "${UNITS:?}" "${STORE_UNITS:?}" "${GUARD_UNITS:?}" || return;
+
+  # The reference store: files against the manifest, then one stored row
+  # computed again (delta chi2 < 1e-4).
+  check --expect "reference store:" "${PYTHON:?}" "${D:?}/test_accuracy.py" \
+    --check-reference-store --dry-run || return 1;
+
+  run_step setup reference_store_agreement "${PYTHON:?}" "${D:?}/test_accuracy.py" \
+    --check-reference-store || return;
+
+  for PROBE in shear 3x2pt; do
+
+    inputs "${RT:?}/fisher_reference/mcmc_w0wa/${PROBE:?}/reference.json" \
+      "${RT:?}/fisher_reference/mcmc_w0wa/${PROBE:?}/focused_25_joint.txt" \
+      "${RT:?}/fisher_reference/mcmc_w0wa/${PROBE:?}/prior_25.txt" || return;
+
+    check "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" --probe "${PROBE:?}" --replay || return 1;
+
+    run_step setup "w0wa_replay_${PROBE:?}" "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" \
+      --probe "${PROBE:?}" --replay || return;
+
   done
-fi
+}
 
-# ---- stage 1: samples ---------------------------------------------------------
+# ------------------------------------------------------------------------------
+# STAGE 1: SAMPLES -------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
-if begin_stage 1 "samples"; then
-  use_threads "$threads"
-  if [ "${RECOMPUTE_FISHER_SUMMARIES:-0}" = 1 ] || [ "$with_fisher" = 1 ]; then
-    # The Fisher routes of check_fom_convergence.py; --install replaces the
-    # committed summaries and writes their pins.
-    set_launcher "$ranks"
-    launcher_text="$(printf '%q ' "${launcher[@]}")"
-    check "$python" "$T/fisher_region.py" --help
-    fresh "$run_dir/fisher_nmodels"
-    run_step setup fisher_summary_nmodels "$python" "$T/fisher_region.py" compute \
-      --kind nmodels --probe 3x2pt --output "$run_dir/fisher_nmodels" \
-      --launcher "$launcher_text" --install
+stage_samples () {
+  use_threads "${THREADS:?}"
+
+  if [ "${RECOMPUTE_FISHER_SUMMARIES:-0}" = 1 ] || [ "${WITH_FISHER}" = 1 ]; then
+
+    # --install replaces the summaries in the run's copy and writes their pins
+    set_launcher "${RANKS:?}"
+
+    LAUNCHER_TEXT="$(printf '%q ' "${LAUNCHER[@]}")"
+
+    check "${PYTHON:?}" "${T:?}/fisher_region.py" --help || return 1;
+
+    fresh "${RUN_DIR:?}/fisher_nmodels"
+
+    run_step setup fisher_summary_nmodels "${PYTHON:?}" "${T:?}/fisher_region.py" compute \
+      --kind nmodels --probe 3x2pt --output "${RUN_DIR:?}/fisher_nmodels" \
+      --launcher "${LAUNCHER_TEXT:?}" --install || return;
+
     # --install also writes the summary's Omega_m-10^9 A_s contours
-    writes fisher_summary_nmodels "$RT/fisher_reference/lcdm_forecast/3x2pt.json" \
-      "$RT/fisher_reference/3x2pt/lcdm_accuracy_contours.json"
-    for probe in shear 3x2pt; do
-      fresh "$run_dir/fisher_e5_$probe"
-      run_step setup "fisher_summary_e5_$probe" "$python" "$T/fisher_region.py" compute \
-        --kind e5 --probe "$probe" --output "$run_dir/fisher_e5_$probe" \
-        --launcher "$launcher_text" --install
+    writes fisher_summary_nmodels "${RT:?}/fisher_reference/lcdm_forecast/3x2pt.json" \
+      "${RT:?}/fisher_reference/3x2pt/lcdm_accuracy_contours.json"
+
+    for PROBE in shear 3x2pt; do
+
+      fresh "${RUN_DIR:?}/fisher_e5_${PROBE:?}"
+
+      run_step setup "fisher_summary_e5_${PROBE:?}" "${PYTHON:?}" "${T:?}/fisher_region.py" compute \
+        --kind e5 --probe "${PROBE:?}" --output "${RUN_DIR:?}/fisher_e5_${PROBE:?}" \
+        --launcher "${LAUNCHER_TEXT:?}" --install || return;
+
     done
+
   fi
-  # The TATT Fisher of each frozen LCDM example: the standard forecast with
-  # TATT and LSST_A2_1, LSST_A2_2, LSST_BTA_1 free (u.TATT_PRIORS, centered
-  # at u.TATT_POINT). Its summary defines the focused points of every TATT
-  # variant. It runs when the summary is missing, or with the Fisher opt-in.
-  for probe in shear 3x2pt; do
-    if [ ! -f "$RT/fisher_reference/lcdm_forecast/${probe}_tatt.json" ] \
-        || [ "${RECOMPUTE_FISHER_SUMMARIES:-0}" = 1 ] || [ "$with_fisher" = 1 ]; then
-      set_launcher "$ranks"
-      launcher_text="$(printf '%q ' "${launcher[@]}")"
-      fresh "$run_dir/fisher_tatt_$probe"
-      run_step setup "fisher_summary_tatt_$probe" "$python" "$T/fisher_region.py" compute \
-        --kind nmodels --model tatt --probe "$probe" --output "$run_dir/fisher_tatt_$probe" \
-        --launcher "$launcher_text" --install
-      writes "fisher_summary_tatt_$probe" "$RT/fisher_reference/lcdm_forecast/${probe}_tatt.json"
+
+  # The TATT Fisher summary of each probe (the TATT focused points); it runs
+  # when the summary is missing, or with the Fisher opt-in.
+  for PROBE in shear 3x2pt; do
+
+    if [ ! -f "${RT:?}/fisher_reference/lcdm_forecast/${PROBE:?}_tatt.json" ] \
+        || [ "${RECOMPUTE_FISHER_SUMMARIES:-0}" = 1 ] || [ "${WITH_FISHER}" = 1 ]; then
+
+      set_launcher "${RANKS:?}"
+
+      LAUNCHER_TEXT="$(printf '%q ' "${LAUNCHER[@]}")"
+
+      fresh "${RUN_DIR:?}/fisher_tatt_${PROBE:?}"
+
+      run_step setup "fisher_summary_tatt_${PROBE:?}" "${PYTHON:?}" "${T:?}/fisher_region.py" compute \
+        --kind nmodels --model tatt --probe "${PROBE:?}" --output "${RUN_DIR:?}/fisher_tatt_${PROBE:?}" \
+        --launcher "${LAUNCHER_TEXT:?}" --install || return;
+
+      writes "fisher_summary_tatt_${PROBE:?}" "${RT:?}/fisher_reference/lcdm_forecast/${PROBE:?}_tatt.json"
+
     fi
+
   done
-  # An E5 folder without joint_points.json (the provenance file of its
-  # point tables, which the focused redraw updates) gets one from its
-  # committed broad table and benchmark (no model); an existing file is
-  # never replaced, so a project that has both files runs no step here.
-  if [ ! -f "$RT/fisher_reference/joint_points.json" ] \
-      || [ ! -f "$RT/fisher_reference/3x2pt/joint_points.json" ]; then
-    inputs "$RT/fisher_reference/prior_25_joint.txt" "$RT/fisher_reference/benchmark.yaml" \
-      "$RT/fisher_reference/3x2pt/prior_25_joint.txt" "$RT/fisher_reference/3x2pt/benchmark.yaml"
-    check "$python" "$T/fisher_region.py" joint-points --output "$dry/joint_points"
-    run_step setup joint_points "$python" "$T/fisher_region.py" joint-points --install
-    writes joint_points "$RT/fisher_reference/joint_points.json" \
-      "$RT/fisher_reference/3x2pt/joint_points.json"
+
+  # joint_points.json of each E5 folder, built when missing (no model); an
+  # existing file is never replaced.
+  if [ ! -f "${RT:?}/fisher_reference/joint_points.json" ] \
+      || [ ! -f "${RT:?}/fisher_reference/3x2pt/joint_points.json" ]; then
+
+    inputs "${RT:?}/fisher_reference/prior_25_joint.txt" "${RT:?}/fisher_reference/benchmark.yaml" \
+      "${RT:?}/fisher_reference/3x2pt/prior_25_joint.txt" "${RT:?}/fisher_reference/3x2pt/benchmark.yaml" \
+      || return;
+
+    check "${PYTHON:?}" "${T:?}/fisher_region.py" joint-points --output "${DRY:?}/joint_points" \
+      || return 1;
+
+    run_step setup joint_points "${PYTHON:?}" "${T:?}/fisher_region.py" joint-points --install \
+      || return;
+
+    writes joint_points "${RT:?}/fisher_reference/joint_points.json" \
+      "${RT:?}/fisher_reference/3x2pt/joint_points.json"
+
   fi
-  # The focused redraws: E5 builds one CAMB model per probe (sigma8
-  # window); N-models runs no model. --install writes the tables and the
-  # new digests of the pin file into the run's copy of tests/.
-  inputs "$RT/fisher_reference/reference.json" "$RT/fisher_reference/bounded_covariance.txt" \
-    "$RT/fisher_reference/benchmark.yaml" "$RT/fisher_reference/joint_points.json" \
-    "$RT/fisher_reference/3x2pt/reference.json" "$RT/fisher_reference/3x2pt/bounded_covariance.txt" \
-    "$RT/fisher_reference/3x2pt/benchmark.yaml" "$RT/fisher_reference/3x2pt/joint_points.json" \
-    "$RT/fisher_reference/lcdm_forecast/3x2pt.json" "$RT/fisher_reference/pins.json" \
-    "$T/nmodels_points_example2.npz"
-  check "$python" "$T/fisher_region.py" dry-run --output "$dry/fisher_region"
-  run_step setup focused_draws "$python" "$T/fisher_region.py" draw --tables e5,nmodels \
-    --install
-  writes focused_draws "$RT/nmodels_focused_example2.npz" \
-    "$RT/fisher_reference/focused_nuisance_25.npz" \
-    "$RT/fisher_reference/3x2pt/focused_nuisance_25.npz"
-  run_step setup nmodels_replay "$python" "$T/generate_frozen_reference.py" \
-    --replay-focused-draws example2
+
+  # The focused redraws (E5: one CAMB model per probe; N-models: none);
+  # --install writes the tables and pins into the run's copy of tests/.
+  inputs "${RT:?}/fisher_reference/reference.json" "${RT:?}/fisher_reference/bounded_covariance.txt" \
+    "${RT:?}/fisher_reference/benchmark.yaml" "${RT:?}/fisher_reference/joint_points.json" \
+    "${RT:?}/fisher_reference/3x2pt/reference.json" "${RT:?}/fisher_reference/3x2pt/bounded_covariance.txt" \
+    "${RT:?}/fisher_reference/3x2pt/benchmark.yaml" "${RT:?}/fisher_reference/3x2pt/joint_points.json" \
+    "${RT:?}/fisher_reference/lcdm_forecast/3x2pt.json" "${RT:?}/fisher_reference/pins.json" \
+    "${T:?}/nmodels_points_example2.npz" || return;
+
+  check "${PYTHON:?}" "${T:?}/fisher_region.py" dry-run --output "${DRY:?}/fisher_region" || return 1;
+
+  run_step setup focused_draws "${PYTHON:?}" "${T:?}/fisher_region.py" draw --tables e5,nmodels \
+    --install || return;
+
+  writes focused_draws "${RT:?}/nmodels_focused_example2.npz" \
+    "${RT:?}/fisher_reference/focused_nuisance_25.npz" \
+    "${RT:?}/fisher_reference/3x2pt/focused_nuisance_25.npz"
+
+  run_step setup nmodels_replay "${PYTHON:?}" "${T:?}/generate_frozen_reference.py" \
+    --replay-focused-draws example2 || return;
+
   # The native focused tables (no model): the NLA rows from the LCDM
   # summaries and the TATT rows from the TATT summaries, same seed.
-  inputs "$RT/fisher_reference/lcdm_forecast/shear.json" \
-    "$RT/fisher_reference/lcdm_forecast/3x2pt.json" \
-    "$RT/fisher_reference/lcdm_forecast/shear_tatt.json" \
-    "$RT/fisher_reference/lcdm_forecast/3x2pt_tatt.json"
-  run_step setup native_draws "$python" "$T/fisher_region.py" draw --tables native \
-    --install
-  writes native_draws "$RT/fisher_reference/lcdm_forecast/focused_native_shear.npz" \
-    "$RT/fisher_reference/lcdm_forecast/focused_native_3x2pt.npz"
-fi
+  inputs "${RT:?}/fisher_reference/lcdm_forecast/shear.json" \
+    "${RT:?}/fisher_reference/lcdm_forecast/3x2pt.json" \
+    "${RT:?}/fisher_reference/lcdm_forecast/shear_tatt.json" \
+    "${RT:?}/fisher_reference/lcdm_forecast/3x2pt_tatt.json" || return;
 
-# receipt_state LABEL LOG COMMAND...: run a receipt check (no model) and
-# set receipt to "match" when its output holds "LABEL receipt: match",
-# else "repeat". A failing check counts as "repeat" (in a dry run also as
-# a failure). --recompute-references, and --from-step naming a step of
-# the gated stage (listed in gated_steps), also give "repeat".
-# receipt_reason forces the gated steps (force "$receipt_reason") only
-# when the stage's last step already succeeded in this run folder and the
-# receipt still says "repeat": the stage then ran for an older
-# computation. After a failure inside the stage it stays empty, so the
-# markers resume the stage and finished steps are not repeated.
-receipt_state() {
-  local label="$1" log="$2"
-  shift 2
-  receipt="repeat"
-  receipt_reason=""
-  if ! "$@" > "$log" 2>&1; then
-    echo "   $label receipt: the check failed (log: $log); the stage runs"
-    if [ "$dry_run" = 1 ]; then
-      failures=$((failures + 1))
-    fi
-    return 0
-  fi
-  if grep -q -F -e "$label receipt: match" "$log"; then
-    receipt="match"
-  fi
-  if [ -n "$from_step" ] && [ "$reached_from" = 0 ]; then
-    case " $gated_steps " in
-      *" $from_step "*) receipt="repeat" ;;
-    esac
-  fi
-  if [ -n "$recompute_option" ]; then
-    receipt="repeat"
-  fi
-  if [ "$receipt" = "repeat" ] && [ "$(marker_get "${gated_steps##* }" status)" = 0 ]; then
-    receipt_reason="the $label receipt differs from the computation of this run's earlier steps"
-  fi
-  echo "   $label receipt: $receipt (log: $log)"
+  run_step setup native_draws "${PYTHON:?}" "${T:?}/fisher_region.py" draw --tables native \
+    --install || return;
+
+  writes native_draws "${RT:?}/fisher_reference/lcdm_forecast/focused_native_shear.npz" \
+    "${RT:?}/fisher_reference/lcdm_forecast/focused_native_3x2pt.npz"
 }
 
-# ---- stage 2: selections ------------------------------------------------------
+# receipt_state LABEL LOG COMMAND...: RECEIPT is "match" when the check prints
+# "LABEL receipt: match", else "repeat". RECEIPT_REASON forces the gated steps
+# only when the stage's last step already succeeded in this run folder.
+receipt_state () {
+  local LABEL="${1:?}"
+  local LOG="${2:?}"
 
-# The MCMC defaults first: the non-Limber setting, then the native
-# integration setting of each probe, each the first setting in a fixed
-# cost order with delta chi2 < 0.2 at every one of the 25 focused points
-# (golden rule 1). Each is reported into recommended_settings.tsv (the
-# run writes no yaml), and every later step runs at the settings of the
-# baseline yamls of the tests.
-if begin_stage 2 "selections"; then
-  use_threads "$threads"
-  # dry run: a copy of the project's yamls (every yaml outside chains/),
-  # into which the default writers below write instead of the project
-  if dry_only; then
-    mkdir "$dry/project"
-    (cd projects/lsst_y1 && find -L . -name '*.yaml' -not -path './chains/*' -print \
-      | tar -cf - -T -) | (cd "$dry/project" && tar -xf -)
-    # two more copies: the report mode writes nothing into project_report
-    # (compared with project_pristine), then --from-report applies its
-    # recommendations there
-    cp -R "$dry/project" "$dry/project_report"
-    cp -R "$dry/project" "$dry/project_pristine"
+  shift 2
+
+  RECEIPT="repeat"
+
+  RECEIPT_REASON=""
+
+  if ! "$@" > "${LOG:?}" 2>&1; then
+
+    echo "   ${LABEL} receipt: the check failed (log: ${LOG}); the stage runs"
+
+    if [ "${DRY_RUN}" = 1 ]; then
+      FAILURES=$((FAILURES + 1))
+    fi
+
+    return 0
+
   fi
+
+  if grep -q -F -e "${LABEL} receipt: match" "${LOG:?}"; then
+    RECEIPT="match"
+  fi
+
+  if [ -n "${FROM_STEP}" ] && [ "${REACHED_FROM}" = 0 ]; then
+    case " ${GATED_STEPS} " in
+      *" ${FROM_STEP} "*)
+        RECEIPT="repeat"
+        ;;
+    esac
+  fi
+
+  if [ -n "${RECOMPUTE_OPTION}" ]; then
+    RECEIPT="repeat"
+  fi
+
+  if [ "${RECEIPT}" = "repeat" ] && [ "$(marker_get "${GATED_STEPS##* }" status)" = 0 ]; then
+    RECEIPT_REASON="the ${LABEL} receipt differs from the computation of this run's earlier steps"
+  fi
+
+  echo "   ${LABEL} receipt: ${RECEIPT} (log: ${LOG})"
+}
+
+# ------------------------------------------------------------------------------
+# STAGE 2: SELECTIONS ----------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# pack_yamls: write a tar stream of every project yaml (chains/ excluded) to
+# stdout. find lists the files and tar packs them; PIPESTATUS (one status
+# per command, "0 0" when both succeed) tests both.
+pack_yamls () {
+  cdfolder projects/lsst_y1 || return 1;
+
+  find -L . -name '*.yaml' -not -path './chains/*' -print | tar -cf - -T -
+
+  if [ "${PIPESTATUS[*]}" != "0 0" ]; then
+    error "FIND | TAR (pack the project yamls)"
+    return 1
+  fi
+}
+
+# unpack_yamls FOLDER: unpack the tar stream of pack_yamls into FOLDER.
+unpack_yamls () {
+  cdfolder "${1:?}" || return 1;
+
+  tar -xf - || { error "TAR (unpack the project yamls into ${1})"; return 1; }
+}
+
+# The MCMC defaults first (non-Limber, then native per probe); each choice
+# goes into the working copies before the next selection runs.
+stage_selections () {
+  use_threads "${THREADS:?}"
+
+  # dry run: copies of the project's yamls for the writers below
+  if dry_only; then
+
+    mkdir "${DRY:?}/project" || { error "MKDIR ${DRY}/project"; return 1; }
+
+    # each side of a pipe runs in its own subshell, so their cd stays there
+    pack_yamls | unpack_yamls "${DRY:?}/project"
+
+    if [ "${PIPESTATUS[*]}" != "0 0" ]; then
+      error "COPY the project yamls into ${DRY}/project"
+      return 1
+    fi
+
+    # the report mode must leave project_report equal to project_pristine
+    cp -R "${DRY:?}/project" "${DRY:?}/project_report" \
+      || { error "CP FOLDER ${DRY}/project on ${DRY}/project_report"; return 1; }
+
+    cp -R "${DRY:?}/project" "${DRY:?}/project_pristine" \
+      || { error "CP FOLDER ${DRY}/project on ${DRY}/project_pristine"; return 1; }
+
+  fi
+
   # The non-Limber MCMC setting on the 25 focused N-models points.
-  inputs "$RT/nmodels_focused_example2.npz"
-  check "$python" "$D/nonlimber_settings_scan.py" --help
+  inputs "${RT:?}/nmodels_focused_example2.npz" || return;
+
+  check "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" --help || return 1;
+
   if dry_only; then
     # a synthetic focused record whose choice (cap 300, both exits off)
     # differs from the shipped setting (cap 225, tolerances 0.0001)
     printf '%s\n' "# selected MCMC setting: lmax_nonlimber 300, nonlimber_tolerance_gs 0, nonlimber_tolerance_gg 0" \
-      > "$dry/nonlimber_focused.txt"
+      > "${DRY:?}/nonlimber_focused.txt" \
+      || { error "WRITE ${DRY}/nonlimber_focused.txt"; return 1; }
   fi
-  # the run's step: a recommendation, no yaml written
-  check --expect "RECOMMENDED" "$python" "$D/nonlimber_settings_scan.py" \
-    --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project_report" \
-    --change-log "$dry/recommended_settings.tsv"
-  # the writer on a copy of the project (--write-yamls is never used by
-  # the run)
-  check --expect "CHANGED" "$python" "$D/nonlimber_settings_scan.py" \
-    --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project" \
-    --change-log "$dry/yaml_changes_defaults.tsv" --write-yamls
-  check --expect "unchanged" "$python" "$D/nonlimber_settings_scan.py" \
-    --apply-selection "$dry/nonlimber_focused.txt" --project "$dry/project" --write-yamls
-  # the unit tests of the reference-stability report, the report mode and the
-  # engine comparison at several caps (no model)
-  check "$python" -m pytest -q -p no:cacheprovider "$D/test_nonlimber.py" \
-    -k "scan_reference_stability or scan_postprocessing_fallback or selected_settings_report or bias_compare_caps or bias_cap_figures"
-  # a selection that fails stops the run: every later step reads its default
-  run_step setup nonlimber_focused run_mpi "$ranks" "$D/nonlimber_settings_scan.py" --mpi \
-    --bank focused --record "$run_dir/nonlimber_settings_scan_focused.txt" $recompute_option
-  writes nonlimber_focused "$run_dir/nonlimber_settings_scan_focused.txt"
-  inputs "$run_dir/nonlimber_settings_scan_focused.txt"
-  needs nonlimber_focused
-  run_step apply nonlimber_default "$python" "$D/nonlimber_settings_scan.py" \
-    --apply-selection "$run_dir/nonlimber_settings_scan_focused.txt" \
-    --yamls "$yamls" --change-log "$working_log"
-  # The native MCMC setting of each probe on its 25 focused E5 points
-  # (NLA and TATT), at the non-Limber default just written.
-  inputs "$RT/fisher_reference/focused_nuisance_25.npz" \
-    "$RT/fisher_reference/3x2pt/focused_nuisance_25.npz"
-  for probe in shear 3x2pt; do
-    if dry_only; then
-      # a synthetic selection that raises the shear multiplier, with the
-      # published per-family records
-      mkdir "$dry/native_$probe"
-      printf '%s\n' "# selected MCMC setting: (0,2,1,1)" \
-        > "$dry/native_$probe/focused_native_selection_$probe.txt"
-      cp "$RF/focused_${probe}_nla.txt" "$RF/focused_${probe}_tatt.txt" "$dry/native_$probe/"
-    fi
-    check --expect "RECOMMENDED" "$python" "$D/test_accuracy.py" --apply-focused-native \
-      "$dry/native_$probe" --probe "$probe" --project "$dry/project_report" \
-      --change-log "$dry/recommended_settings.tsv"
-    check --expect "CHANGED" "$python" "$D/test_accuracy.py" --apply-focused-native \
-      "$dry/native_$probe" --probe "$probe" --project "$dry/project" \
-      --change-log "$dry/yaml_changes_defaults.tsv" --write-yamls
-    check --expect "unchanged" "$python" "$D/test_accuracy.py" --apply-focused-native \
-      "$dry/native_$probe" --probe "$probe" --project "$dry/project" --write-yamls
-    fresh "$run_dir/focused_native_$probe"
-    needs nonlimber_default
-    run_step setup "focused_native_$probe" "$python" "$D/test_accuracy.py" \
-      --select-focused-native --probe "$probe" --output "$run_dir/focused_native_$probe" \
-      $recompute_option
-    writes "focused_native_$probe" "$run_dir/focused_native_$probe/focused_native_selection_$probe.txt"
-    inputs "$run_dir/focused_native_$probe/focused_native_selection_$probe.txt"
-    needs "focused_native_$probe"
-    run_step apply "native_default_$probe" "$python" "$D/test_accuracy.py" \
-      --apply-focused-native "$run_dir/focused_native_$probe" --probe "$probe" \
-      --yamls "$yamls" --change-log "$working_log"
-  done
-  # dry run: the report mode of the writers wrote no yaml, and their
-  # report applies (apply_selected_settings.py --from-report, on the copy)
-  check diff -r "$dry/project_pristine" "$dry/project_report"
-  check --expect "CHANGED" "$python" "$D/apply_selected_settings.py" \
-    --from-report "$dry/recommended_settings.tsv" \
-    --change-log "$dry/yaml_changes_from_report.tsv"
-  # dry run: the working-copy writer on a copy of the working copies, the
-  # comparison with the baseline yamls, and its report applied to a copy
-  # of the project (the user's step)
-  if dry_only; then
-    cp -R "$yamls" "$dry/yamls_copy"
-    cp -R "$dry/project_pristine" "$dry/project_from_working"
-  fi
-  check --expect "working copies" "$python" "$D/nonlimber_settings_scan.py" \
-    --apply-selection "$dry/nonlimber_focused.txt" --yamls "$dry/yamls_copy" \
-    --change-log "$dry/working_changes.tsv"
-  check --expect "differ from the baseline" "$python" "$D/apply_selected_settings.py" \
-    --compare-yamls "$dry/yamls_copy" --output "$dry/recommended_working.tsv" \
-    --change-log "$dry/working_changes.tsv"
-  check --expect "CHANGED" "$python" "$D/apply_selected_settings.py" \
-    --from-report "$dry/recommended_working.tsv" --project "$dry/project_from_working"
-  # Every later test and writer depends on the three default writers: a
-  # rerun of one of them reruns every step that reads the working copies.
-  standing_needs="nonlimber_default native_default_shear native_default_3x2pt"
 
-  # The native scan chooses the postprocessing setting at the broad
-  # points; it times its candidates at the timing thread count.
-  use_threads "$timing_threads"
-  check "$python" "$D/test_accuracy.py" --native-mpi --help
-  fresh "$run_dir/native"
-  run_step test native_scan run_mpi "$native_ranks" "$D/test_accuracy.py" --native-mpi \
-    --native-output "$run_dir/native" $recompute_option
-  writes native_scan "$run_dir/native/native_integration_selection.txt"
-  inputs "$run_dir/native/native_integration_selection.txt" \
-    "$RF/native_integration_selection.txt"
-  # dry run: the figure and the installer on copies of the published
-  # records, with a synthetic selection that must be reported as changed
+  # the run's step: a recommendation, no yaml written
+  check --expect "RECOMMENDED" "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+    --apply-selection "${DRY:?}/nonlimber_focused.txt" --project "${DRY:?}/project_report" \
+    --change-log "${DRY:?}/recommended_settings.tsv" || return 1;
+
+  # the writer on a copy of the project (the run never uses --write-yamls)
+  check --expect "CHANGED" "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+    --apply-selection "${DRY:?}/nonlimber_focused.txt" --project "${DRY:?}/project" \
+    --change-log "${DRY:?}/yaml_changes_defaults.tsv" --write-yamls || return 1;
+
+  check --expect "unchanged" "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+    --apply-selection "${DRY:?}/nonlimber_focused.txt" --project "${DRY:?}/project" --write-yamls \
+    || return 1;
+
+  # unit tests of the scan reports and the bias-cap comparison (no model)
+  check "${PYTHON:?}" -m pytest -q -p no:cacheprovider "${D:?}/test_nonlimber.py" \
+    -k "scan_reference_stability or scan_postprocessing_fallback or selected_settings_report or bias_compare_caps or bias_cap_figures" \
+    || return 1;
+
+  # a selection that fails stops the run: every later step reads its default
+  run_step setup nonlimber_focused run_mpi "${RANKS:?}" "${D:?}/nonlimber_settings_scan.py" --mpi \
+    --bank focused --record "${RUN_DIR:?}/nonlimber_settings_scan_focused.txt" ${RECOMPUTE_OPTION} \
+    || return;
+
+  writes nonlimber_focused "${RUN_DIR:?}/nonlimber_settings_scan_focused.txt"
+
+  inputs "${RUN_DIR:?}/nonlimber_settings_scan_focused.txt" || return;
+
+  needs nonlimber_focused
+
+  run_step apply nonlimber_default "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+    --apply-selection "${RUN_DIR:?}/nonlimber_settings_scan_focused.txt" \
+    --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
+
+  # The native MCMC setting of each probe on its 25 focused E5 points.
+  inputs "${RT:?}/fisher_reference/focused_nuisance_25.npz" \
+    "${RT:?}/fisher_reference/3x2pt/focused_nuisance_25.npz" || return;
+
+  for PROBE in shear 3x2pt; do
+
+    if dry_only; then
+
+      # a synthetic selection that raises the shear multiplier
+      mkdir "${DRY:?}/native_${PROBE:?}" || { error "MKDIR ${DRY}/native_${PROBE}"; return 1; }
+
+      printf '%s\n' "# selected MCMC setting: (0,2,1,1)" \
+        > "${DRY:?}/native_${PROBE:?}/focused_native_selection_${PROBE:?}.txt" \
+        || { error "WRITE ${DRY}/native_${PROBE}/focused_native_selection_${PROBE}.txt"; return 1; }
+
+      cp "${RF:?}/focused_${PROBE:?}_nla.txt" "${RF:?}/focused_${PROBE:?}_tatt.txt" "${DRY:?}/native_${PROBE:?}/" \
+        || { error "CP the focused ${PROBE} tables on ${DRY}/native_${PROBE}"; return 1; }
+
+    fi
+
+    check --expect "RECOMMENDED" "${PYTHON:?}" "${D:?}/test_accuracy.py" --apply-focused-native \
+      "${DRY:?}/native_${PROBE:?}" --probe "${PROBE:?}" --project "${DRY:?}/project_report" \
+      --change-log "${DRY:?}/recommended_settings.tsv" || return 1;
+
+    check --expect "CHANGED" "${PYTHON:?}" "${D:?}/test_accuracy.py" --apply-focused-native \
+      "${DRY:?}/native_${PROBE:?}" --probe "${PROBE:?}" --project "${DRY:?}/project" \
+      --change-log "${DRY:?}/yaml_changes_defaults.tsv" --write-yamls || return 1;
+
+    check --expect "unchanged" "${PYTHON:?}" "${D:?}/test_accuracy.py" --apply-focused-native \
+      "${DRY:?}/native_${PROBE:?}" --probe "${PROBE:?}" --project "${DRY:?}/project" --write-yamls \
+      || return 1;
+
+    fresh "${RUN_DIR:?}/focused_native_${PROBE:?}"
+
+    needs nonlimber_default
+
+    run_step setup "focused_native_${PROBE:?}" "${PYTHON:?}" "${D:?}/test_accuracy.py" \
+      --select-focused-native --probe "${PROBE:?}" --output "${RUN_DIR:?}/focused_native_${PROBE:?}" \
+      ${RECOMPUTE_OPTION} || return;
+
+    writes "focused_native_${PROBE:?}" "${RUN_DIR:?}/focused_native_${PROBE:?}/focused_native_selection_${PROBE:?}.txt"
+
+    inputs "${RUN_DIR:?}/focused_native_${PROBE:?}/focused_native_selection_${PROBE:?}.txt" || return;
+
+    needs "focused_native_${PROBE:?}"
+
+    run_step apply "native_default_${PROBE:?}" "${PYTHON:?}" "${D:?}/test_accuracy.py" \
+      --apply-focused-native "${RUN_DIR:?}/focused_native_${PROBE:?}" --probe "${PROBE:?}" \
+      --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" || return;
+
+  done
+
+  # dry run: the report mode wrote no yaml, and its report applies
+  check diff -r "${DRY:?}/project_pristine" "${DRY:?}/project_report" || return 1;
+
+  check --expect "CHANGED" "${PYTHON:?}" "${D:?}/apply_selected_settings.py" \
+    --from-report "${DRY:?}/recommended_settings.tsv" \
+    --change-log "${DRY:?}/yaml_changes_from_report.tsv" || return 1;
+
+  # dry run: the working-copy writer, the comparison with the baseline yamls
+  # and the user's --from-report step, all on copies
   if dry_only; then
-    mkdir "$dry/native_redraw" "$dry/native_published" "$dry/native_synthetic"
-    for name in "$F"/native_integration_*.txt "$F"/native_integration_candidates.p*; do
-      cp "$name" "$dry/native_redraw/"
-      cp "$name" "$dry/native_published/"
-      cp "$name" "$dry/native_synthetic/"
+
+    cp -R "${YAMLS:?}" "${DRY:?}/yamls_copy" \
+      || { error "CP FOLDER ${YAMLS} on ${DRY}/yamls_copy"; return 1; }
+
+    cp -R "${DRY:?}/project_pristine" "${DRY:?}/project_from_working" \
+      || { error "CP FOLDER ${DRY}/project_pristine on ${DRY}/project_from_working"; return 1; }
+
+  fi
+
+  check --expect "working copies" "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+    --apply-selection "${DRY:?}/nonlimber_focused.txt" --yamls "${DRY:?}/yamls_copy" \
+    --change-log "${DRY:?}/working_changes.tsv" || return 1;
+
+  check --expect "differ from the baseline" "${PYTHON:?}" "${D:?}/apply_selected_settings.py" \
+    --compare-yamls "${DRY:?}/yamls_copy" --output "${DRY:?}/recommended_working.tsv" \
+    --change-log "${DRY:?}/working_changes.tsv" || return 1;
+
+  check --expect "CHANGED" "${PYTHON:?}" "${D:?}/apply_selected_settings.py" \
+    --from-report "${DRY:?}/recommended_working.tsv" --project "${DRY:?}/project_from_working" \
+    || return 1;
+
+  # every later step reruns after a rerun of these default writers
+  STANDING_NEEDS="nonlimber_default native_default_shear native_default_3x2pt"
+
+  # ----------------------------------------------------------------------------
+
+  # The native scan: the postprocessing setting at the broad points (timed).
+  use_threads "${TIMING_THREADS:?}"
+
+  check "${PYTHON:?}" "${D:?}/test_accuracy.py" --native-mpi --help || return 1;
+
+  fresh "${RUN_DIR:?}/native"
+
+  run_step test native_scan run_mpi "${NATIVE_RANKS:?}" "${D:?}/test_accuracy.py" --native-mpi \
+    --native-output "${RUN_DIR:?}/native" ${RECOMPUTE_OPTION} || return;
+
+  writes native_scan "${RUN_DIR:?}/native/native_integration_selection.txt"
+
+  inputs "${RUN_DIR:?}/native/native_integration_selection.txt" \
+    "${RF:?}/native_integration_selection.txt" || return;
+
+  # dry run: the figure and the installer on copies, with a synthetic selection
+  if dry_only; then
+
+    mkdir "${DRY:?}/native_redraw" "${DRY:?}/native_published" "${DRY:?}/native_synthetic" \
+      || { error "MKDIR the native copies in ${DRY}"; return 1; }
+
+    for NAME in "${F:?}"/native_integration_*.txt "${F:?}"/native_integration_candidates.p*; do
+
+      cp "${NAME:?}" "${DRY:?}/native_redraw/" || { error "CP ${NAME} on ${DRY}/native_redraw"; return 1; }
+
+      cp "${NAME:?}" "${DRY:?}/native_published/" || { error "CP ${NAME} on ${DRY}/native_published"; return 1; }
+
+      cp "${NAME:?}" "${DRY:?}/native_synthetic/" || { error "CP ${NAME} on ${DRY}/native_synthetic"; return 1; }
+
     done
+
     # move the selected flag (last column) to another candidate
     awk '!/^#/ && NF { if (!done && $NF == 0) { $NF = 1; done = 1 } else { $NF = 0 } } { print }' \
-      "$RF/native_integration_selection.txt" > "$dry/native_synthetic/native_integration_selection.txt"
-    # the installer publishes only times at the timing count: the copies
-    # state that count
+      "${RF:?}/native_integration_selection.txt" > "${DRY:?}/native_synthetic/native_integration_selection.txt" \
+      || { error "AWK (the synthetic native selection)"; return 1; }
+
+    # the installer publishes only times at the timing count
     sed --in-place --regexp-extended \
-      "s/(time = .*, )[0-9]+ OpenMP threads/\1$timing_threads OpenMP threads/" \
-      "$dry"/native_redraw/*.txt "$dry"/native_published/*.txt "$dry"/native_synthetic/*.txt
+      "s/(time = .*, )[0-9]+ OpenMP threads/\1${TIMING_THREADS} OpenMP threads/" \
+      "${DRY:?}"/native_redraw/*.txt "${DRY:?}"/native_published/*.txt "${DRY:?}"/native_synthetic/*.txt \
+      || { error "SED (the timing thread count of the native copies)"; return 1; }
+
   fi
-  check "$python" "$D/test_accuracy.py" --redraw-native "$dry/native_redraw"
-  check --expect "unchanged" "$python" "$D/test_accuracy.py" --install-native \
-    "$dry/native_redraw" --figures "$dry/native_published"
-  check --expect "CHANGED" "$python" "$D/test_accuracy.py" --install-native \
-    "$dry/native_synthetic" --figures "$dry/native_published"
+
+  check "${PYTHON:?}" "${D:?}/test_accuracy.py" --redraw-native "${DRY:?}/native_redraw" || return 1;
+
+  check --expect "unchanged" "${PYTHON:?}" "${D:?}/test_accuracy.py" --install-native \
+    "${DRY:?}/native_redraw" --figures "${DRY:?}/native_published" || return 1;
+
+  check --expect "CHANGED" "${PYTHON:?}" "${D:?}/test_accuracy.py" --install-native \
+    "${DRY:?}/native_synthetic" --figures "${DRY:?}/native_published" || return 1;
+
   needs native_scan
-  run_step apply native_install "$python" "$D/test_accuracy.py" --install-native \
-    "$run_dir/native"
+
+  run_step apply native_install "${PYTHON:?}" "${D:?}/test_accuracy.py" --install-native \
+    "${RUN_DIR:?}/native" || return;
+
   # The non-Limber settings scan at the broad points: the postprocessing
-  # choice among the rows at least as strict as the new MCMC default; its
-  # record goes to the run folder, then to
-  # tests/data_vector/figures/nonlimber_settings_scan.txt.
-  scan_record="$RF/nonlimber_settings_scan.txt"
-  inputs "$T/nmodels_points_example2.npz"
-  # the installer checks run on copies of the published record; a project
-  # without one (step nonlimber_install writes the first) skips them, and
-  # the installer reads a missing published record as "no selection yet"
-  if [ -f "$scan_record" ]; then
+  # choice among the rows at least as strict as the MCMC default.
+  SCAN_RECORD="${RF:?}/nonlimber_settings_scan.txt"
+
+  inputs "${T:?}/nmodels_points_example2.npz" || return;
+
+  # installer checks on copies of the published record (skipped when the
+  # project has none yet)
+  if [ -f "${SCAN_RECORD:?}" ]; then
+
     if dry_only; then
+
       # a synthetic record whose choice differs from the committed one
-      cp "$scan_record" "$dry/nonlimber_published.txt"
-      cp "$scan_record" "$dry/nonlimber_settings_scan.txt"
+      cp "${SCAN_RECORD:?}" "${DRY:?}/nonlimber_published.txt" \
+        || { error "CP ${SCAN_RECORD} on ${DRY}/nonlimber_published.txt"; return 1; }
+
+      cp "${SCAN_RECORD:?}" "${DRY:?}/nonlimber_settings_scan.txt" \
+        || { error "CP ${SCAN_RECORD} on ${DRY}/nonlimber_settings_scan.txt"; return 1; }
+
       # the record may already name its choice: replace that line
       sed --in-place --regexp-extended '/^# selected postprocessing setting:/d' \
-        "$dry/nonlimber_settings_scan.txt"
+        "${DRY:?}/nonlimber_settings_scan.txt" \
+        || { error "SED (the choice line of ${DRY}/nonlimber_settings_scan.txt)"; return 1; }
+
       printf '%s\n' "# selected postprocessing setting: lmax_nonlimber 999, nonlimber_tolerance_gs 0, nonlimber_tolerance_gg 0" \
-        >> "$dry/nonlimber_settings_scan.txt"
+        >> "${DRY:?}/nonlimber_settings_scan.txt" \
+        || { error "WRITE ${DRY}/nonlimber_settings_scan.txt"; return 1; }
+
       # the installer publishes only times at the timing count
       sed --in-place --regexp-extended \
-        "s/^# threads: [0-9]+ OpenMP/# threads: $timing_threads OpenMP/" \
-        "$dry/nonlimber_settings_scan.txt" "$dry/nonlimber_published.txt"
+        "s/^# threads: [0-9]+ OpenMP/# threads: ${TIMING_THREADS} OpenMP/" \
+        "${DRY:?}/nonlimber_settings_scan.txt" "${DRY:?}/nonlimber_published.txt" \
+        || { error "SED (the timing thread count of the non-Limber copies)"; return 1; }
+
     fi
-    check --expect "CHANGED" "$python" "$D/nonlimber_settings_scan.py" \
-      --install-record "$dry/nonlimber_settings_scan.txt" --record "$dry/nonlimber_published.txt"
-    check --expect "unchanged" "$python" "$D/nonlimber_settings_scan.py" \
-      --install-record "$dry/nonlimber_settings_scan.txt" --record "$dry/nonlimber_published.txt"
+
+    check --expect "CHANGED" "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+      --install-record "${DRY:?}/nonlimber_settings_scan.txt" --record "${DRY:?}/nonlimber_published.txt" \
+      || return 1;
+
+    check --expect "unchanged" "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+      --install-record "${DRY:?}/nonlimber_settings_scan.txt" --record "${DRY:?}/nonlimber_published.txt" \
+      || return 1;
+
   elif dry_only; then
-    echo "   no committed $scan_record yet (step nonlimber_install writes it): the installer checks are skipped"
+
+    echo "   no committed ${SCAN_RECORD} yet (step nonlimber_install writes it): the installer checks are skipped"
+
   fi
-  run_step test nonlimber_scan run_mpi "$ranks" "$D/nonlimber_settings_scan.py" --mpi \
-    --bank broad --record "$run_dir/nonlimber_settings_scan.txt" $recompute_option
-  writes nonlimber_scan "$run_dir/nonlimber_settings_scan.txt"
-  inputs "$run_dir/nonlimber_settings_scan.txt"
+
+  run_step test nonlimber_scan run_mpi "${RANKS:?}" "${D:?}/nonlimber_settings_scan.py" --mpi \
+    --bank broad --record "${RUN_DIR:?}/nonlimber_settings_scan.txt" ${RECOMPUTE_OPTION} || return;
+
+  writes nonlimber_scan "${RUN_DIR:?}/nonlimber_settings_scan.txt"
+
+  inputs "${RUN_DIR:?}/nonlimber_settings_scan.txt" || return;
+
   needs nonlimber_scan
-  run_step apply nonlimber_install "$python" "$D/nonlimber_settings_scan.py" \
-    --install-record "$run_dir/nonlimber_settings_scan.txt" \
-    --record "$RF/nonlimber_settings_scan.txt"
 
-  # Limber at every multipole: per observable (galaxy-galaxy lensing and
-  # clustering), Limber against the non-Limber calculation at the MCMC
-  # settings, on the focused points, then on the broad and held points;
-  # any thread count. --install copies both records into the run's copy
-  # of figures/.
-  use_threads "$threads"
-  limber_out="$run_dir/nonlimber_limber_scan"
-  check "$python" "$D/nonlimber_limber_scan.py" --help
-  check "$python" -m pytest -q -p no:cacheprovider "$D/test_nonlimber.py" \
-    -k "limber_scan_decision"
-  run_step test limber_focused run_mpi "$ranks" "$D/nonlimber_limber_scan.py" --mpi \
-    --bank focused --output-dir "$limber_out"
-  writes limber_focused "$limber_out/nonlimber_limber_scan_focused.txt"
+  run_step apply nonlimber_install "${PYTHON:?}" "${D:?}/nonlimber_settings_scan.py" \
+    --install-record "${RUN_DIR:?}/nonlimber_settings_scan.txt" \
+    --record "${RF:?}/nonlimber_settings_scan.txt" || return;
+
+  # ----------------------------------------------------------------------------
+
+  # Limber at every multipole, per observable, on the focused then the broad
+  # points; --install copies both records into the run's figures/.
+  use_threads "${THREADS:?}"
+
+  LIMBER_OUT="${RUN_DIR:?}/nonlimber_limber_scan"
+
+  check "${PYTHON:?}" "${D:?}/nonlimber_limber_scan.py" --help || return 1;
+
+  check "${PYTHON:?}" -m pytest -q -p no:cacheprovider "${D:?}/test_nonlimber.py" \
+    -k "limber_scan_decision" || return 1;
+
+  run_step test limber_focused run_mpi "${RANKS:?}" "${D:?}/nonlimber_limber_scan.py" --mpi \
+    --bank focused --output-dir "${LIMBER_OUT:?}" || return;
+
+  writes limber_focused "${LIMBER_OUT:?}/nonlimber_limber_scan_focused.txt"
+
   needs limber_focused
-  run_step test limber_broad run_mpi "$ranks" "$D/nonlimber_limber_scan.py" --mpi \
-    --bank broad --output-dir "$limber_out"
-  writes limber_broad "$limber_out/nonlimber_limber_scan.txt"
+
+  run_step test limber_broad run_mpi "${RANKS:?}" "${D:?}/nonlimber_limber_scan.py" --mpi \
+    --bank broad --output-dir "${LIMBER_OUT:?}" || return;
+
+  writes limber_broad "${LIMBER_OUT:?}/nonlimber_limber_scan.txt"
+
   needs limber_focused limber_broad
-  run_step apply limber_install "$python" "$D/nonlimber_limber_scan.py" --install \
-    --output-dir "$limber_out"
-  writes limber_install "$RF/nonlimber_limber_scan_focused.txt" \
-    "$RF/nonlimber_limber_scan.txt"
 
-  # The joint refinement of the cap and the integration level (Tables 6
-  # and 7, and the boundary points of the points figure of the
-  # transition test): a record only, no selection. --output-dir writes its
-  # three records into the run's copy of figures/.
-  use_threads "$threads"
-  check "$python" "$D/nonlimber_joint_refinement.py" --help
-  run_step test nonlimber_joint run_mpi "$ranks" "$D/nonlimber_joint_refinement.py" --mpi \
-    --output-dir "$RF" $recompute_option
-  writes nonlimber_joint "$RF/nonlimber_cap_reference.json"
-  # The radial grid density scan (nonlimber_accuracyboost, Table 10): the
-  # focused points, whose MCMC choice goes into the working copies, then
-  # the broad points, which read that choice from the focused record in
-  # the same folder. Its records hold times, so it runs at the timing
-  # thread count; --output-dir writes them into the run's copy of figures/.
-  use_threads "$timing_threads"
-  check "$python" "$D/nonlimber_boost_scan.py" --help
+  run_step apply limber_install "${PYTHON:?}" "${D:?}/nonlimber_limber_scan.py" --install \
+    --output-dir "${LIMBER_OUT:?}" || return;
+
+  writes limber_install "${RF:?}/nonlimber_limber_scan_focused.txt" \
+    "${RF:?}/nonlimber_limber_scan.txt"
+
+  # ----------------------------------------------------------------------------
+
+  # The joint refinement of the cap and the integration level (Tables 6 and
+  # 7): records only, written into the run's figures/.
+  use_threads "${THREADS:?}"
+
+  check "${PYTHON:?}" "${D:?}/nonlimber_joint_refinement.py" --help || return 1;
+
+  run_step test nonlimber_joint run_mpi "${RANKS:?}" "${D:?}/nonlimber_joint_refinement.py" --mpi \
+    --output-dir "${RF:?}" ${RECOMPUTE_OPTION} || return;
+
+  writes nonlimber_joint "${RF:?}/nonlimber_cap_reference.json"
+
+  # The radial grid density scan (Table 10, timed): the focused choice goes
+  # into the working copies, then the broad points.
+  use_threads "${TIMING_THREADS:?}"
+
+  check "${PYTHON:?}" "${D:?}/nonlimber_boost_scan.py" --help || return 1;
+
   if dry_only; then
-    # the writer on a copy of the working copies, with a synthetic
-    # focused record that raises the radial grid
-    cp -R "$yamls" "$dry/boost_yamls"
+
+    # the writer on a copy, with a synthetic record that raises the grid
+    cp -R "${YAMLS:?}" "${DRY:?}/boost_yamls" \
+      || { error "CP FOLDER ${YAMLS} on ${DRY}/boost_yamls"; return 1; }
+
     printf '%s\n' "# selected MCMC setting: nonlimber_accuracyboost 2" \
-      > "$dry/boost_focused.txt"
-  fi
-  check --expect "working copies" "$python" "$D/nonlimber_boost_scan.py" \
-    --apply-selection "$dry/boost_focused.txt" --yamls "$dry/boost_yamls" \
-    --change-log "$dry/boost_working_changes.tsv"
-  run_step test boost_focused run_mpi "$ranks" "$D/nonlimber_boost_scan.py" --mpi \
-    --bank focused --output-dir "$RF" $recompute_option
-  writes boost_focused "$RF/nonlimber_boost_scan_focused.txt"
-  needs boost_focused
-  run_step apply boost_default "$python" "$D/nonlimber_boost_scan.py" \
-    --apply-selection "$RF/nonlimber_boost_scan_focused.txt" --yamls "$yamls" \
-    --change-log "$working_log"
-  standing_needs="$standing_needs boost_default"
-  needs boost_focused
-  run_step test boost_broad run_mpi "$ranks" "$D/nonlimber_boost_scan.py" --mpi \
-    --bank broad --output-dir "$RF" $recompute_option
+      > "${DRY:?}/boost_focused.txt" \
+      || { error "WRITE ${DRY}/boost_focused.txt"; return 1; }
 
-  # The quadratic-bias engine study: FKEM against SVD with free quadratic
-  # biases at the study cap 250, the MCMC cap and the settings scan's caps
-  # 600 and 800, with the clustering windows of the study (installed into
-  # figures/nonlimber_bias250/ with its receipt).
-  use_threads "$threads"
-  bias="$run_dir/nonlimber_bias250"
-  inputs "$RF/nonlimber_bias250/fisher.npz" "$RF/nonlimber_bias250/fisher_config.yaml" \
-    "$RF/nonlimber_bias250/bias_comparison.npz"
-  # dry run: the points stage (no model) into a new folder, and the
-  # comparison figure on a copy of the published records
-  check "$python" "$D/test_nonlimber.py" --bias-study points --output "$dry/bias_points" \
-    --seed-published
-  if dry_only; then
-    mkdir "$dry/bias_published"
-    cp -R "$RF/nonlimber_bias250/." "$dry/bias_published/"
   fi
-  check "$python" "$D/test_nonlimber.py" --bias-study redraw-comparison \
-    --output "$dry/bias_published"
-  # the configurations of every compared cap (the study cap 250, the MCMC
-  # cap of the class yaml, 600 and 800), resolved without a model
-  check --expect "Validated FKEM/SVD caps" "$python" "$D/test_nonlimber.py" \
-    --bias-study preflight --output "$dry/bias_preflight"
-  # the per-cap figures on a synthetic archive with four caps (the
-  # published scores repeated at each cap)
+
+  check --expect "working copies" "${PYTHON:?}" "${D:?}/nonlimber_boost_scan.py" \
+    --apply-selection "${DRY:?}/boost_focused.txt" --yamls "${DRY:?}/boost_yamls" \
+    --change-log "${DRY:?}/boost_working_changes.tsv" || return 1;
+
+  run_step test boost_focused run_mpi "${RANKS:?}" "${D:?}/nonlimber_boost_scan.py" --mpi \
+    --bank focused --output-dir "${RF:?}" ${RECOMPUTE_OPTION} || return;
+
+  writes boost_focused "${RF:?}/nonlimber_boost_scan_focused.txt"
+
+  needs boost_focused
+
+  run_step apply boost_default "${PYTHON:?}" "${D:?}/nonlimber_boost_scan.py" \
+    --apply-selection "${RF:?}/nonlimber_boost_scan_focused.txt" --yamls "${YAMLS:?}" \
+    --change-log "${WORKING_LOG:?}" || return;
+
+  STANDING_NEEDS="${STANDING_NEEDS} boost_default"
+
+  needs boost_focused
+
+  run_step test boost_broad run_mpi "${RANKS:?}" "${D:?}/nonlimber_boost_scan.py" --mpi \
+    --bank broad --output-dir "${RF:?}" ${RECOMPUTE_OPTION} || return;
+
+  # ----------------------------------------------------------------------------
+
+  # The quadratic-bias engine study: FKEM against SVD at the study cap, the
+  # MCMC cap, 600 and 800 (installed with its receipt).
+  use_threads "${THREADS:?}"
+
+  BIAS="${RUN_DIR:?}/nonlimber_bias250"
+
+  inputs "${RF:?}/nonlimber_bias250/fisher.npz" "${RF:?}/nonlimber_bias250/fisher_config.yaml" \
+    "${RF:?}/nonlimber_bias250/bias_comparison.npz" || return;
+
+  # dry run: the points stage (no model) and the figure on copies
+  check "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study points --output "${DRY:?}/bias_points" \
+    --seed-published || return 1;
+
   if dry_only; then
-    mkdir "$dry/bias_caps"
-    cp -R "$RF/nonlimber_bias250/." "$dry/bias_caps/"
-    "$python" - "$dry/bias_caps/bias_comparison.npz" <<'EOF'
+
+    mkdir "${DRY:?}/bias_published" || { error "MKDIR ${DRY}/bias_published"; return 1; }
+
+    cp -R "${RF:?}/nonlimber_bias250/." "${DRY:?}/bias_published/" \
+      || { error "CP FOLDER ${RF}/nonlimber_bias250 on ${DRY}/bias_published"; return 1; }
+
+  fi
+
+  check "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study redraw-comparison \
+    --output "${DRY:?}/bias_published" || return 1;
+
+  # the configurations of every compared cap, resolved without a model
+  check --expect "Validated FKEM/SVD caps" "${PYTHON:?}" "${D:?}/test_nonlimber.py" \
+    --bias-study preflight --output "${DRY:?}/bias_preflight" || return 1;
+
+  # the per-cap figures on a synthetic archive (published scores repeated)
+  if dry_only; then
+
+    mkdir "${DRY:?}/bias_caps" || { error "MKDIR ${DRY}/bias_caps"; return 1; }
+
+    cp -R "${RF:?}/nonlimber_bias250/." "${DRY:?}/bias_caps/" \
+      || { error "CP FOLDER ${RF}/nonlimber_bias250 on ${DRY}/bias_caps"; return 1; }
+
+    "${PYTHON:?}" - "${DRY:?}/bias_caps/bias_comparison.npz" <<'EOF' \
+      || { error "PYTHON (the synthetic per-cap archive)"; return 1; }
 import sys
 import numpy as np
 with np.load(sys.argv[1]) as saved:
@@ -1325,698 +1616,1109 @@ table["pair_names"] = np.array(names)
 table["caps"] = np.array(caps)
 np.savez_compressed(sys.argv[1], **table)
 EOF
+
   fi
-  check "$python" "$D/test_nonlimber.py" --bias-study redraw-comparison \
-    --output "$dry/bias_caps"
-  check test -f "$dry/bias_caps/bias_comparison_cap800.png"
-  # The study runs only when its published receipt (nonlimber_bias250/
-  # receipt.json, written by the installer) differs from today's
-  # computation.
-  check --expect "bias receipt:" "$python" "$D/test_nonlimber.py" --bias-study check-receipt \
-    --output "$RF/nonlimber_bias250"
-  gated_steps="bias_points bias_windows bias_compare bias_radial bias_install"
-  if [ "$with_fisher" = 1 ]; then
-    gated_steps="bias_preflight bias_steps bias_fisher bias_contours $gated_steps"
+
+  check "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study redraw-comparison \
+    --output "${DRY:?}/bias_caps" || return 1;
+
+  check test -f "${DRY:?}/bias_caps/bias_comparison_cap800.png" || return 1;
+
+  # The study runs only when its published receipt differs from today's.
+  check --expect "bias receipt:" "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study check-receipt \
+    --output "${RF:?}/nonlimber_bias250" || return 1;
+
+  GATED_STEPS="bias_points bias_windows bias_compare bias_radial bias_install"
+
+  if [ "${WITH_FISHER}" = 1 ]; then
+    GATED_STEPS="bias_preflight bias_steps bias_fisher bias_contours ${GATED_STEPS}"
   fi
-  receipt_state bias "$run_dir/logs/bias_receipt.log" "$python" "$D/test_nonlimber.py" \
-    --bias-study check-receipt --output "$RF/nonlimber_bias250"
-  if [ "$receipt" = "match" ]; then
-    echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
-  elif [ "$with_fisher" = 1 ]; then
-    # The Fisher opt-in: the study's own Fisher matrix again (the model
-    # check, the derivative steps of the quadratic biases, the Fisher
-    # matrix), then new points drawn from it and their contours
-    fresh "$bias"
-    force "$receipt_reason"
-    run_step test bias_preflight "$python" "$D/test_nonlimber.py" --bias-study preflight \
-      --output "$bias"
+
+  receipt_state bias "${RUN_DIR:?}/logs/bias_receipt.log" "${PYTHON:?}" "${D:?}/test_nonlimber.py" \
+    --bias-study check-receipt --output "${RF:?}/nonlimber_bias250"
+
+  if [ "${RECEIPT}" = "match" ]; then
+
+    echo "-- [${STAGE_NUMBER}] ${GATED_STEPS} (the published receipt matches today's computation; not run)"
+
+  elif [ "${WITH_FISHER}" = 1 ]; then
+
+    # The Fisher opt-in: the study's Fisher matrix again, then new points
+    # drawn from it and their contours
+    fresh "${BIAS:?}"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_preflight "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study preflight \
+      --output "${BIAS:?}" || return;
+
     needs bias_preflight
-    force "$receipt_reason"
-    run_step test bias_steps "$python" "$D/test_nonlimber.py" --bias-study steps \
-      --output "$bias"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_steps "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study steps \
+      --output "${BIAS:?}" || return;
+
     needs bias_steps
-    force "$receipt_reason"
-    run_step test bias_fisher run_mpi "$ranks" "$D/test_nonlimber.py" --bias-study fisher \
-      --output "$bias" --mpi
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_fisher run_mpi "${RANKS:?}" "${D:?}/test_nonlimber.py" --bias-study fisher \
+      --output "${BIAS:?}" --mpi || return;
+
     needs bias_fisher
-    force "$receipt_reason"
-    run_step test bias_points "$python" "$D/test_nonlimber.py" --bias-study points \
-      --output "$bias"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_points "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study points \
+      --output "${BIAS:?}" || return;
+
     needs bias_points
-    force "$receipt_reason"
-    run_step test bias_contours "$python" "$D/test_nonlimber.py" --bias-study contours \
-      --output "$bias"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_contours "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study contours \
+      --output "${BIAS:?}" || return;
+
   else
+
     # without the opt-in the points come from the published Fisher matrix
-    fresh "$bias"
-    force "$receipt_reason"
-    run_step test bias_points "$python" "$D/test_nonlimber.py" --bias-study points \
-      --output "$bias" --seed-published
+    fresh "${BIAS:?}"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_points "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study points \
+      --output "${BIAS:?}" --seed-published || return;
+
   fi
-  if [ "$receipt" != "match" ]; then
-    # the clustering windows of the study (Figure 17), at its fiducial in
-    # one process; the installer publishes them with the study's records
+
+  if [ "${RECEIPT}" != "match" ]; then
+
+    # the clustering windows of the study (Figure 17), at its fiducial
     needs bias_points
-    force "$receipt_reason"
-    run_step test bias_windows "$python" "$D/test_nonlimber.py" --bias-study windows \
-      --samples 513 --output "$bias"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_windows "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study windows \
+      --samples 513 --output "${BIAS:?}" || return;
+
     needs bias_points
-    force "$receipt_reason"
-    run_step test bias_compare run_mpi "$ranks" "$D/test_nonlimber.py" --bias-study compare \
-      --output "$bias" --mpi
-    # the radial grid doubled at the broad point (drawn inside the sigma8
-    # window) and the focused point with the largest FKEM-SVD distance:
-    # data vectors only, one process; its records stay in the run folder
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_compare run_mpi "${RANKS:?}" "${D:?}/test_nonlimber.py" --bias-study compare \
+      --output "${BIAS:?}" --mpi || return;
+
+    # the radial grid doubled at two points; records stay in the run folder
     needs bias_compare
-    force "$receipt_reason"
-    run_step test bias_radial "$python" "$D/test_nonlimber.py" --bias-study radial \
-      --output "$bias"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test bias_radial "${PYTHON:?}" "${D:?}/test_nonlimber.py" --bias-study radial \
+      --output "${BIAS:?}" || return;
+
     needs bias_compare bias_windows
-    force "$receipt_reason"
-    run_step apply bias_install "$python" "$D/test_nonlimber.py" \
-      --bias-study redraw-comparison --output "$bias" --install
+
+    force "${RECEIPT_REASON}"
+
+    run_step apply bias_install "${PYTHON:?}" "${D:?}/test_nonlimber.py" \
+      --bias-study redraw-comparison --output "${BIAS:?}" --install || return;
+
   fi
 
-  # The grid checks: one grid at a time (accuracy_grid_scan.py), at the
-  # selections above. Per grid and probe, the MCMC setting on the 25
-  # focused points of the native check, written into the working copies
-  # before the next grid runs; then the postprocessing setting on the 25
-  # broad points, which reads the MCMC setting from the focused record.
-  # The scans time their rows at the timing thread count.
-  use_threads "$timing_threads"
-  grid="$D/accuracy_grid_scan.py"
-  grid_out="$run_dir/accuracy_grid_scan"
-  check "$python" "$grid" --help
-  check "$python" "$D/plot_accuracy_grid_scans.py" --help
+  # ----------------------------------------------------------------------------
+
+  # The grid checks (timed): per grid and probe the MCMC setting on the focused
+  # points, into the working copies; then the broad postprocessing setting.
+  use_threads "${TIMING_THREADS:?}"
+
+  GRID="${D:?}/accuracy_grid_scan.py"
+
+  GRID_OUT="${RUN_DIR:?}/accuracy_grid_scan"
+
+  check "${PYTHON:?}" "${GRID:?}" --help || return 1;
+
+  check "${PYTHON:?}" "${D:?}/plot_accuracy_grid_scans.py" --help || return 1;
+
   if dry_only; then
-    # the writer on a copy of the working copies, with a synthetic
-    # focused record that raises the redshift nodes of P(k, z)
-    cp -R "$yamls" "$dry/grid_yamls"
-    printf '%s\n' "# selected MCMC setting: pk_z_refinement 2" > "$dry/pk_z_3x2pt_focused.txt"
+
+    # the writer on a copy, with a synthetic record that raises P(k, z) nodes
+    cp -R "${YAMLS:?}" "${DRY:?}/grid_yamls" \
+      || { error "CP FOLDER ${YAMLS} on ${DRY}/grid_yamls"; return 1; }
+
+    printf '%s\n' "# selected MCMC setting: pk_z_refinement 2" > "${DRY:?}/pk_z_3x2pt_focused.txt" \
+      || { error "WRITE ${DRY}/pk_z_3x2pt_focused.txt"; return 1; }
+
   fi
-  check --expect "working copies" "$python" "$grid" --apply-selection \
-    "$dry/pk_z_3x2pt_focused.txt" --yamls "$dry/grid_yamls" \
-    --change-log "$dry/grid_working_changes.tsv"
-  grid_broad=""
-  for effect in pk_z pk_k lensing_efficiency fastpt; do
-    for probe in shear 3x2pt; do
-      focused_record="$grid_out/${effect}_${probe}_focused.txt"
-      run_step setup "grid_focused_${effect}_$probe" run_mpi "$ranks" "$grid" --mpi \
-        --effect "$effect" --likelihood "$probe" --bank focused --output-dir "$grid_out"
-      writes "grid_focused_${effect}_$probe" "$focused_record"
-      inputs "$focused_record"
-      needs "grid_focused_${effect}_$probe"
-      run_step apply "grid_default_${effect}_$probe" "$python" "$grid" \
-        --apply-selection "$focused_record" --yamls "$yamls" --change-log "$working_log"
-      standing_needs="$standing_needs grid_default_${effect}_$probe"
+
+  check --expect "working copies" "${PYTHON:?}" "${GRID:?}" --apply-selection \
+    "${DRY:?}/pk_z_3x2pt_focused.txt" --yamls "${DRY:?}/grid_yamls" \
+    --change-log "${DRY:?}/grid_working_changes.tsv" || return 1;
+
+  GRID_BROAD=""
+
+  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
+
+    for PROBE in shear 3x2pt; do
+
+      FOCUSED_RECORD="${GRID_OUT:?}/${EFFECT:?}_${PROBE:?}_focused.txt"
+
+      run_step setup "grid_focused_${EFFECT:?}_${PROBE:?}" run_mpi "${RANKS:?}" "${GRID:?}" --mpi \
+        --effect "${EFFECT:?}" --likelihood "${PROBE:?}" --bank focused --output-dir "${GRID_OUT:?}" \
+        || return;
+
+      writes "grid_focused_${EFFECT:?}_${PROBE:?}" "${FOCUSED_RECORD:?}"
+
+      inputs "${FOCUSED_RECORD:?}" || return;
+
+      needs "grid_focused_${EFFECT:?}_${PROBE:?}"
+
+      run_step apply "grid_default_${EFFECT:?}_${PROBE:?}" "${PYTHON:?}" "${GRID:?}" \
+        --apply-selection "${FOCUSED_RECORD:?}" --yamls "${YAMLS:?}" --change-log "${WORKING_LOG:?}" \
+        || return;
+
+      STANDING_NEEDS="${STANDING_NEEDS} grid_default_${EFFECT:?}_${PROBE:?}"
+
     done
+
   done
-  for effect in pk_z pk_k lensing_efficiency fastpt; do
-    for probe in shear 3x2pt; do
-      needs "grid_focused_${effect}_$probe"
-      run_step test "grid_broad_${effect}_$probe" run_mpi "$ranks" "$grid" --mpi \
-        --effect "$effect" --likelihood "$probe" --bank broad --output-dir "$grid_out"
-      grid_broad="$grid_broad grid_broad_${effect}_$probe"
+
+  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
+
+    for PROBE in shear 3x2pt; do
+
+      needs "grid_focused_${EFFECT:?}_${PROBE:?}"
+
+      run_step test "grid_broad_${EFFECT:?}_${PROBE:?}" run_mpi "${RANKS:?}" "${GRID:?}" --mpi \
+        --effect "${EFFECT:?}" --likelihood "${PROBE:?}" --bank broad --output-dir "${GRID_OUT:?}" \
+        || return;
+
+      GRID_BROAD="${GRID_BROAD} grid_broad_${EFFECT:?}_${PROBE:?}"
+
     done
+
   done
-  # the records go to tests/data_vector/figures/ (the run's copy), then
-  # their figure is drawn there
-  needs $grid_broad
-  run_step apply grid_install "$python" "$grid" --install "$grid_out"
+
+  # the records and their figure go to the run's figures/
+  needs ${GRID_BROAD}
+
+  run_step apply grid_install "${PYTHON:?}" "${GRID:?}" --install "${GRID_OUT:?}" || return;
+
   needs grid_install
-  run_step test grid_plot "$python" "$D/plot_accuracy_grid_scans.py" --input "$RF" \
-    --prefix accuracy_grid_ --output "$RF"
-fi
 
-# ---- stage 3: fiducial checks -------------------------------------------------
-
-# The long accuracy classes run in their own stages.
-long_classes="not TestNativeIntegrationAccuracy and not focused_native_accuracy"
-long_classes="$long_classes and not nmodels and not e5"
-if begin_stage 3 "fiducial checks"; then
-  use_threads 4
-  unset COBAYA_NOMPI
-  check "$python" -m pytest --collect-only -q "$D" -k "$long_classes"
-  # --install-records: the checks that save their printed values (the
-  # photo-z conventions, the CFASTPT-vs-FASTPT sweeps, the HMCode2020
-  # against EE2 tables) write them into the run's copy of figures/
-  run_step test fiducial_pytest "$python" -m pytest -s -v "$D" -k "$long_classes" \
-    --install-records
-  # the CFASTPT comparison again at the raised CAMB and CosmoLike settings
-  # (the second half of the FAST-PT table)
-  check "$python" -m pytest --collect-only -q "$D/test_fastpt.py" --high=1 --install-records
-  run_step test fastpt_high "$python" -m pytest -s -v "$D/test_fastpt.py" --high=1 \
-    --install-records
-  export COBAYA_NOMPI=1
-  # The figures of the fiducial checks. The photo-z figures and the shear
-  # responses evaluate the frozen fiducial; --output-dir and --plot write
-  # them into the run's copy of figures/.
-  check "$python" "$D/generate_photoz_convention_figure.py" --help
-  run_step test photoz_figures "$python" "$D/generate_photoz_convention_figure.py" \
-    --output-dir "$RF"
-  if dry_only; then
-    mkdir "$dry/scale_cut"
-    cp "$RF/scale_cut_responses.npz" "$dry/scale_cut/"
-  fi
-  check "$python" "$D/test_scale_cut_diagnostics.py" --redraw \
-    "$dry/scale_cut/scale_cut_responses.png"
-  run_step test scale_cut_figure "$python" "$D/test_scale_cut_diagnostics.py" --plot \
-    "$RF/scale_cut_responses.png"
-  # the HMCode2020 against EE2 figure, from the two tables the fiducial
-  # pytest installed into the run's copy of figures/; the figure goes
-  # next to them
-  if dry_only; then
-    mkdir "$dry/nonlinear"
-    cp "$RF/nonlinear_example1.txt" "$RF/nonlinear_example2.txt" "$dry/nonlinear/"
-  fi
-  check "$python" "$D/test_matter_power.py" --redraw "$dry/nonlinear"
-  needs fiducial_pytest
-  run_step test nonlinear_figure "$python" "$D/test_matter_power.py" --redraw "$RF"
-  # The EE2 modification benchmark: the matched shear comparison with the
-  # unmodified EE2 code, built from the local checkout, and the boost
-  # timing at its own thread counts (1, 4 and 8). It needs a new folder
-  # in the run folder; --install copies the published files into the
-  # run's copy of figures/ee2_modifications/.
-  check "$python" "$D/test_matter_power.py" --ee2-benchmark "$dry/ee2" --dry-run
-  if dry_only; then
-    mkdir "$dry/ee2_redraw"
-    cp -R "$RF/ee2_modifications/." "$dry/ee2_redraw/"
-  fi
-  check "$python" "$D/test_matter_power.py" --redraw-ee2 "$dry/ee2_redraw"
-  fresh "$run_dir/ee2_modifications"
-  run_step test ee2_benchmark "$python" "$D/test_matter_power.py" --ee2-benchmark \
-    "$run_dir/ee2_modifications" --install
-fi
-
-# ---- stage 4: N-random-models check -------------------------------------------
-
-if begin_stage 4 "N-random-models check"; then
-  use_threads 4
-  # The refined vectors of the frozen state take the yaml defaults (their
-  # pushed configuration starts from them), so they are recomputed after
-  # the selections of stage 2: the 50 broad and held rows, then the 25
-  # focused rows; both rewrite the manifest.
-  inputs "$RT/manifest_sha256.json" "$RT/frozen/nmodels_example2.npz"
-  needs $standing_needs
-  run_step setup nmodels_frozen_broad "$python" "$T/generate_frozen_reference.py" \
-    --nmodels example2
-  writes nmodels_frozen_broad "$RT/frozen/nmodels_example2.npz"
-  needs nmodels_frozen_broad
-  run_step setup nmodels_frozen run_mpi "$ranks" "$T/generate_frozen_reference.py" \
-    --nmodels-focused example2 --mpi
-  writes nmodels_frozen "$RT/frozen/nmodels_focused_example2.npz"
-  needs nmodels_frozen
-  inputs "$T/nmodels_points_example2.npz" "$RT/frozen/nmodels_example2.npz" \
-    "$RT/frozen/nmodels_focused_example2.npz"
-  check "$python" -m pytest --collect-only -q "$D/test_accuracy.py" -k nmodels
-  check --records nmodels "$python" "$T/generate_frozen_reference.py" --plot-nmodels \
-    example2 --output "$dry/nmodels75.png"
-  # The scores and Figure 8 go to tests/data_vector/figures/.
-  run_step test nmodels env COCOA_ACCURACY_NMODELS_FIGURES="$RF" \
-    "$python" -m pytest -s -v "$D/test_accuracy.py" -k nmodels
-fi
-
-# ---- stage 5: accuracy checks -------------------------------------------------
-
-if begin_stage 5 "accuracy checks"; then
-  # the cost diagnostic measures times: the timing thread count
-  use_threads "$timing_threads"
-  # The complete-model cost diagnostic at the prior-tail point: the
-  # configurations built on the installed native selection (its
-  # postprocessing integration setting is the baseline; each other
-  # control is raised alone, then all together), then the refinement
-  # against the finer reference. The point is chosen by a rule in code
-  # (test_accuracy.py cost_point_seed): the broad N-random-models point
-  # with the largest 3x2pt NLA delta chi2 of the MCMC settings; every
-  # diagnose call prints the seed it resolves to.
-  # It runs only when its published receipt
-  # (figures/accuracy_diagnostic/receipt.json) differs from today's
-  # computation.
-  inputs "$RT/nmodels_focused_example2.npz" "$RT/nmodels_points_example2.npz" \
-    "$RF/native_integration_selection.txt"
-  cost_point=largest
-  echo "   cost-diagnostic point: rule $cost_point"
-  check --expect "cost receipt:" "$python" "$D/test_accuracy.py" diagnose --check-receipt \
-    --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt"
-  gated_steps="cost_dry_run cost_base cost_refined cost_plot cost_install"
-  receipt_state cost "$run_dir/logs/cost_receipt.log" "$python" "$D/test_accuracy.py" \
-    diagnose --check-receipt --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt"
-  # the baseline comes from the committed native record, which stage 2 rewrites
-  check --records native_install "$python" "$D/test_accuracy.py" diagnose \
-    --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt" --dry-run
-  if dry_only; then
-    mkdir "$dry/accuracy_diagnostic"
-    cp -R "$RF/accuracy_diagnostic/." "$dry/accuracy_diagnostic/"
-  fi
-  check "$python" "$D/test_accuracy.py" diagnose --replot "$dry/accuracy_diagnostic"
-  # The refined diagnosis replaces tests/data_vector/figures/
-  # accuracy_diagnostic/ (the README links its record and figure); the
-  # installer writes the receipt next to it.
-  if dry_only; then
-    # the published folder holds no complete.rc; the redrawn copy gets
-    # the status a finished diagnosis writes, and is installed into a
-    # second copy of the published folder
-    printf '0\n' > "$dry/accuracy_diagnostic/complete.rc"
-    mkdir "$dry/accuracy_diagnostic_published"
-    cp -R "$RF/accuracy_diagnostic/." "$dry/accuracy_diagnostic_published/"
-  fi
-  check --expect "Installed" "$python" "$D/test_accuracy.py" diagnose --install \
-    "$dry/accuracy_diagnostic" --published "$dry/accuracy_diagnostic_published"
-  if [ "$receipt" = "match" ]; then
-    echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
-  else
-    # the diagnosis checks its ordinary distance against the broad scores
-    # the N-models check of stage 4 wrote at today's defaults, and builds
-    # its configurations on the native selection of stage 2
-    needs nmodels native_install
-    force "$receipt_reason"
-    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --cost-point "$cost_point" \
-      --native-selection "$RF/native_integration_selection.txt" --dry-run
-    needs nmodels native_install
-    fresh "$run_dir/cost_base"
-    force "$receipt_reason"
-    run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
-      --cost-point "$cost_point" --native-selection "$RF/native_integration_selection.txt" \
-      --output "$run_dir/cost_base"
-    writes cost_base "$run_dir/cost_base/complete.rc"
-    inputs "$run_dir/cost_base/complete.rc"
-    needs cost_base native_install
-    fresh "$run_dir/cost_refined"
-    force "$receipt_reason"
-    run_step test cost_refined run_mpi "$(at_most 2)" "$D/test_accuracy.py" diagnose --mpi \
-      --cost-point "$cost_point" --refine-from "$run_dir/cost_base" \
-      --native-selection "$RF/native_integration_selection.txt" \
-      --output "$run_dir/cost_refined" $recompute_option
-    needs cost_refined
-    force "$receipt_reason"
-    run_step test cost_plot "$python" "$D/test_accuracy.py" diagnose --replot \
-      "$run_dir/cost_refined"
-    needs cost_plot
-    force "$receipt_reason"
-    run_step apply cost_install "$python" "$D/test_accuracy.py" diagnose --install \
-      "$run_dir/cost_refined" --cost-point "$cost_point" \
-      --native-selection "$RF/native_integration_selection.txt"
-  fi
-  # the table of the search (Table 17), printed from the installed record
-  check "$python" "$D/cost_diagnostic_table.py" --record \
-    "$RF/accuracy_diagnostic/diagnostic.json"
-  needs cost_install
-  run_step test cost_table "$python" "$D/cost_diagnostic_table.py" --record \
-    "$RF/accuracy_diagnostic/diagnostic.json"
-fi
-
-# ---- stage 6: LCDM vs w0wa ----------------------------------------------------
-
-# receipts_state PROBE: run --check-receipts (no model; it compares the
-# computation identity of the preflight receipt and of timing.json with
-# the current code and yamls, and the thread count of timing.json with the
-# timing thread count) and set w0wa_preflight_state
-# and w0wa_retime_state to "match" or "repeat". A failing check counts as
-# "repeat" for both (in a dry run also as a failure), and so does
-# --recompute-references; --from-step naming the preflight or the retime
-# step of PROBE gives "repeat" for that step.
-receipts_state() {
-  local log="$run_dir/logs/w0wa_receipts_$1.log"
-  w0wa_preflight_state="repeat"
-  w0wa_retime_state="repeat"
-  # why a "repeat" step runs (printed by run_step)
-  w0wa_preflight_reason="its receipt does not match the current computation"
-  w0wa_retime_reason="timing.json does not match the current computation"
-  if ! "$python" "$D/test_w0wa_accuracy.py" --probe "$1" --check-receipts \
-      --output "$w0wa_out" > "$log" 2>&1; then
-    echo "   w0wa receipts $1: the check failed (log: $log); preflight and retime repeat"
-    if [ "$dry_run" = 1 ]; then
-      failures=$((failures + 1))
-    fi
-    return 0
-  fi
-  if grep -q -F -e "w0wa receipts $1: preflight match" "$log"; then
-    w0wa_preflight_state="match"
-  fi
-  if grep -q -F -e "w0wa receipts $1: timing match" "$log"; then
-    w0wa_retime_state="match"
-  fi
-  # under --resume the receipts alone decide, as for the other gated steps
-  if [ -n "$recompute_option" ] && [ -z "$resume" ]; then
-    w0wa_preflight_state="repeat"
-    w0wa_retime_state="repeat"
-    w0wa_preflight_reason="--recompute-references"
-    w0wa_retime_reason="--recompute-references"
-  fi
-  if [ -n "$from_step" ] && [ "$reached_from" = 0 ]; then
-    if [ "$from_step" = "w0wa_preflight_$1" ]; then
-      w0wa_preflight_state="repeat"
-      w0wa_preflight_reason="--from-step"
-    fi
-    if [ "$from_step" = "w0wa_retime_$1" ]; then
-      w0wa_retime_state="repeat"
-      w0wa_retime_reason="--from-step"
-    fi
-  fi
-  echo "   w0wa receipts $1: preflight $w0wa_preflight_state, timing $w0wa_retime_state (log: $log)"
+  run_step test grid_plot "${PYTHON:?}" "${D:?}/plot_accuracy_grid_scans.py" --input "${RF:?}" \
+    --prefix accuracy_grid_ --output "${RF:?}" || return;
 }
 
-if begin_stage 6 "LCDM vs w0wa"; then
-  # The recorded timings were measured at the timing thread count, which
-  # --retime requires and --check-receipts compares. A stage has at most
-  # seven jobs.
-  use_threads "$timing_threads"
+# ------------------------------------------------------------------------------
+# STAGE 3: FIDUCIAL CHECKS -----------------------------------------------------
+# ------------------------------------------------------------------------------
+
+stage_fiducial_checks () {
+  use_threads 4
+
+  unset COBAYA_NOMPI
+
+  check "${PYTHON:?}" -m pytest --collect-only -q "${D:?}" -k "${LONG_CLASSES:?}" || return 1;
+
+  # --install-records: the photo-z, FAST-PT and HMCode2020-EE2 records go
+  # into the run's figures/
+  run_step test fiducial_pytest "${PYTHON:?}" -m pytest -s -v "${D:?}" -k "${LONG_CLASSES:?}" \
+    --install-records || return;
+
+  # the FAST-PT comparison again at raised CAMB and CosmoLike settings
+  check "${PYTHON:?}" -m pytest --collect-only -q "${D:?}/test_fastpt.py" --high=1 --install-records \
+    || return 1;
+
+  run_step test fastpt_high "${PYTHON:?}" -m pytest -s -v "${D:?}/test_fastpt.py" --high=1 \
+    --install-records || return;
+
+  export COBAYA_NOMPI=1
+
+  # The photo-z figures and the shear responses at the frozen fiducial.
+  check "${PYTHON:?}" "${D:?}/generate_photoz_convention_figure.py" --help || return 1;
+
+  run_step test photoz_figures "${PYTHON:?}" "${D:?}/generate_photoz_convention_figure.py" \
+    --output-dir "${RF:?}" || return;
+
+  if dry_only; then
+
+    mkdir "${DRY:?}/scale_cut" || { error "MKDIR ${DRY}/scale_cut"; return 1; }
+
+    cp "${RF:?}/scale_cut_responses.npz" "${DRY:?}/scale_cut/" \
+      || { error "CP ${RF}/scale_cut_responses.npz on ${DRY}/scale_cut"; return 1; }
+
+  fi
+
+  check "${PYTHON:?}" "${D:?}/test_scale_cut_diagnostics.py" --redraw \
+    "${DRY:?}/scale_cut/scale_cut_responses.png" || return 1;
+
+  run_step test scale_cut_figure "${PYTHON:?}" "${D:?}/test_scale_cut_diagnostics.py" --plot \
+    "${RF:?}/scale_cut_responses.png" || return;
+
+  # the HMCode2020 against EE2 figure, from the tables of the fiducial pytest
+  if dry_only; then
+
+    mkdir "${DRY:?}/nonlinear" || { error "MKDIR ${DRY}/nonlinear"; return 1; }
+
+    cp "${RF:?}/nonlinear_example1.txt" "${RF:?}/nonlinear_example2.txt" "${DRY:?}/nonlinear/" \
+      || { error "CP the nonlinear tables of ${RF} on ${DRY}/nonlinear"; return 1; }
+
+  fi
+
+  check "${PYTHON:?}" "${D:?}/test_matter_power.py" --redraw "${DRY:?}/nonlinear" || return 1;
+
+  needs fiducial_pytest
+
+  run_step test nonlinear_figure "${PYTHON:?}" "${D:?}/test_matter_power.py" --redraw "${RF:?}" \
+    || return;
+
+  # The EE2 modification benchmark against the unmodified EE2 code (boost
+  # timing at 1, 4 and 8 threads), installed into figures/ee2_modifications/.
+  check "${PYTHON:?}" "${D:?}/test_matter_power.py" --ee2-benchmark "${DRY:?}/ee2" --dry-run \
+    || return 1;
+
+  if dry_only; then
+
+    mkdir "${DRY:?}/ee2_redraw" || { error "MKDIR ${DRY}/ee2_redraw"; return 1; }
+
+    cp -R "${RF:?}/ee2_modifications/." "${DRY:?}/ee2_redraw/" \
+      || { error "CP FOLDER ${RF}/ee2_modifications on ${DRY}/ee2_redraw"; return 1; }
+
+  fi
+
+  check "${PYTHON:?}" "${D:?}/test_matter_power.py" --redraw-ee2 "${DRY:?}/ee2_redraw" || return 1;
+
+  fresh "${RUN_DIR:?}/ee2_modifications"
+
+  run_step test ee2_benchmark "${PYTHON:?}" "${D:?}/test_matter_power.py" --ee2-benchmark \
+    "${RUN_DIR:?}/ee2_modifications" --install || return;
+}
+
+# ------------------------------------------------------------------------------
+# STAGE 4: N-RANDOM-MODELS CHECK -----------------------------------------------
+# ------------------------------------------------------------------------------
+
+stage_nmodels () {
+  use_threads 4
+
+  # The refined vectors of the frozen state take the yaml defaults, so they
+  # are recomputed after stage 2: broad and held rows, then focused rows.
+  inputs "${RT:?}/manifest_sha256.json" "${RT:?}/frozen/nmodels_example2.npz" || return;
+
+  needs ${STANDING_NEEDS}
+
+  run_step setup nmodels_frozen_broad "${PYTHON:?}" "${T:?}/generate_frozen_reference.py" \
+    --nmodels example2 || return;
+
+  writes nmodels_frozen_broad "${RT:?}/frozen/nmodels_example2.npz"
+
+  needs nmodels_frozen_broad
+
+  run_step setup nmodels_frozen run_mpi "${RANKS:?}" "${T:?}/generate_frozen_reference.py" \
+    --nmodels-focused example2 --mpi || return;
+
+  writes nmodels_frozen "${RT:?}/frozen/nmodels_focused_example2.npz"
+
+  needs nmodels_frozen
+
+  inputs "${T:?}/nmodels_points_example2.npz" "${RT:?}/frozen/nmodels_example2.npz" \
+    "${RT:?}/frozen/nmodels_focused_example2.npz" || return;
+
+  check "${PYTHON:?}" -m pytest --collect-only -q "${D:?}/test_accuracy.py" -k nmodels || return 1;
+
+  check --records nmodels "${PYTHON:?}" "${T:?}/generate_frozen_reference.py" --plot-nmodels \
+    example2 --output "${DRY:?}/nmodels75.png" || return 1;
+
+  # The scores and Figure 8 go to the run's figures/.
+  run_step test nmodels env COCOA_ACCURACY_NMODELS_FIGURES="${RF:?}" \
+    "${PYTHON:?}" -m pytest -s -v "${D:?}/test_accuracy.py" -k nmodels || return;
+}
+
+# ------------------------------------------------------------------------------
+# STAGE 5: ACCURACY CHECKS -----------------------------------------------------
+# ------------------------------------------------------------------------------
+
+stage_accuracy_checks () {
+  # the cost diagnostic measures times: the timing thread count
+  use_threads "${TIMING_THREADS:?}"
+
+  # The complete-model cost diagnostic at the point of cost_point_seed
+  # (test_accuracy.py); it runs only when its published receipt differs.
+  inputs "${RT:?}/nmodels_focused_example2.npz" "${RT:?}/nmodels_points_example2.npz" \
+    "${RF:?}/native_integration_selection.txt" || return;
+
+  COST_POINT=largest
+
+  echo "   cost-diagnostic point: rule ${COST_POINT}"
+
+  check --expect "cost receipt:" "${PYTHON:?}" "${D:?}/test_accuracy.py" diagnose --check-receipt \
+    --cost-point "${COST_POINT:?}" --native-selection "${RF:?}/native_integration_selection.txt" \
+    || return 1;
+
+  GATED_STEPS="cost_dry_run cost_base cost_refined cost_plot cost_install"
+
+  receipt_state cost "${RUN_DIR:?}/logs/cost_receipt.log" "${PYTHON:?}" "${D:?}/test_accuracy.py" \
+    diagnose --check-receipt --cost-point "${COST_POINT:?}" --native-selection "${RF:?}/native_integration_selection.txt"
+
+  # the baseline comes from the committed native record, which stage 2 rewrites
+  check --records native_install "${PYTHON:?}" "${D:?}/test_accuracy.py" diagnose \
+    --cost-point "${COST_POINT:?}" --native-selection "${RF:?}/native_integration_selection.txt" --dry-run \
+    || return 1;
+
+  if dry_only; then
+
+    mkdir "${DRY:?}/accuracy_diagnostic" || { error "MKDIR ${DRY}/accuracy_diagnostic"; return 1; }
+
+    cp -R "${RF:?}/accuracy_diagnostic/." "${DRY:?}/accuracy_diagnostic/" \
+      || { error "CP FOLDER ${RF}/accuracy_diagnostic on ${DRY}/accuracy_diagnostic"; return 1; }
+
+  fi
+
+  check "${PYTHON:?}" "${D:?}/test_accuracy.py" diagnose --replot "${DRY:?}/accuracy_diagnostic" \
+    || return 1;
+
+  # The installer replaces figures/accuracy_diagnostic/ and writes its receipt.
+  if dry_only; then
+
+    # the published folder holds no complete.rc: the redrawn copy gets one
+    printf '0\n' > "${DRY:?}/accuracy_diagnostic/complete.rc" \
+      || { error "WRITE ${DRY}/accuracy_diagnostic/complete.rc"; return 1; }
+
+    mkdir "${DRY:?}/accuracy_diagnostic_published" \
+      || { error "MKDIR ${DRY}/accuracy_diagnostic_published"; return 1; }
+
+    cp -R "${RF:?}/accuracy_diagnostic/." "${DRY:?}/accuracy_diagnostic_published/" \
+      || { error "CP FOLDER ${RF}/accuracy_diagnostic on ${DRY}/accuracy_diagnostic_published"; return 1; }
+
+  fi
+
+  check --expect "Installed" "${PYTHON:?}" "${D:?}/test_accuracy.py" diagnose --install \
+    "${DRY:?}/accuracy_diagnostic" --published "${DRY:?}/accuracy_diagnostic_published" || return 1;
+
+  if [ "${RECEIPT}" = "match" ]; then
+
+    echo "-- [${STAGE_NUMBER}] ${GATED_STEPS} (the published receipt matches today's computation; not run)"
+
+  else
+
+    # it reads the stage 4 broad scores and the stage 2 native selection
+    needs nmodels native_install
+
+    force "${RECEIPT_REASON}"
+
+    run_step test cost_dry_run "${PYTHON:?}" "${D:?}/test_accuracy.py" diagnose --cost-point "${COST_POINT:?}" \
+      --native-selection "${RF:?}/native_integration_selection.txt" --dry-run || return;
+
+    needs nmodels native_install
+
+    fresh "${RUN_DIR:?}/cost_base"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test cost_base run_mpi "${RANKS:?}" "${D:?}/test_accuracy.py" diagnose --mpi \
+      --cost-point "${COST_POINT:?}" --native-selection "${RF:?}/native_integration_selection.txt" \
+      --output "${RUN_DIR:?}/cost_base" || return;
+
+    writes cost_base "${RUN_DIR:?}/cost_base/complete.rc"
+
+    inputs "${RUN_DIR:?}/cost_base/complete.rc" || return;
+
+    needs cost_base native_install
+
+    fresh "${RUN_DIR:?}/cost_refined"
+
+    force "${RECEIPT_REASON}"
+
+    run_step test cost_refined run_mpi "$(at_most 2)" "${D:?}/test_accuracy.py" diagnose --mpi \
+      --cost-point "${COST_POINT:?}" --refine-from "${RUN_DIR:?}/cost_base" \
+      --native-selection "${RF:?}/native_integration_selection.txt" \
+      --output "${RUN_DIR:?}/cost_refined" ${RECOMPUTE_OPTION} || return;
+
+    needs cost_refined
+
+    force "${RECEIPT_REASON}"
+
+    run_step test cost_plot "${PYTHON:?}" "${D:?}/test_accuracy.py" diagnose --replot \
+      "${RUN_DIR:?}/cost_refined" || return;
+
+    needs cost_plot
+
+    force "${RECEIPT_REASON}"
+
+    run_step apply cost_install "${PYTHON:?}" "${D:?}/test_accuracy.py" diagnose --install \
+      "${RUN_DIR:?}/cost_refined" --cost-point "${COST_POINT:?}" \
+      --native-selection "${RF:?}/native_integration_selection.txt" || return;
+
+  fi
+
+  # the table of the search (Table 17), printed from the installed record
+  check "${PYTHON:?}" "${D:?}/cost_diagnostic_table.py" --record \
+    "${RF:?}/accuracy_diagnostic/diagnostic.json" || return 1;
+
+  needs cost_install
+
+  run_step test cost_table "${PYTHON:?}" "${D:?}/cost_diagnostic_table.py" --record \
+    "${RF:?}/accuracy_diagnostic/diagnostic.json" || return;
+}
+
+# ------------------------------------------------------------------------------
+# STAGE 6: LCDM VS W0WA --------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# receipts_state PROBE: run --check-receipts (no model) and set
+# W0WA_PREFLIGHT_STATE and W0WA_RETIME_STATE to "match" or "repeat".
+receipts_state () {
+  local LOG="${RUN_DIR:?}/logs/w0wa_receipts_${1:?}.log"
+
+  W0WA_PREFLIGHT_STATE="repeat"
+
+  W0WA_RETIME_STATE="repeat"
+
+  # why a "repeat" step runs (printed by run_step)
+  W0WA_PREFLIGHT_REASON="its receipt does not match the current computation"
+
+  W0WA_RETIME_REASON="timing.json does not match the current computation"
+
+  if ! "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" --probe "${1:?}" --check-receipts \
+      --output "${W0WA_OUT:?}" > "${LOG:?}" 2>&1; then
+
+    echo "   w0wa receipts ${1}: the check failed (log: ${LOG}); preflight and retime repeat"
+
+    if [ "${DRY_RUN}" = 1 ]; then
+      FAILURES=$((FAILURES + 1))
+    fi
+
+    return 0
+
+  fi
+
+  if grep -q -F -e "w0wa receipts ${1}: preflight match" "${LOG:?}"; then
+    W0WA_PREFLIGHT_STATE="match"
+  fi
+
+  if grep -q -F -e "w0wa receipts ${1}: timing match" "${LOG:?}"; then
+    W0WA_RETIME_STATE="match"
+  fi
+
+  # under --resume the receipts alone decide, as for the other gated steps
+  if [ -n "${RECOMPUTE_OPTION}" ] && [ -z "${RESUME}" ]; then
+    W0WA_PREFLIGHT_STATE="repeat"
+    W0WA_RETIME_STATE="repeat"
+    W0WA_PREFLIGHT_REASON="--recompute-references"
+    W0WA_RETIME_REASON="--recompute-references"
+  fi
+
+  if [ -n "${FROM_STEP}" ] && [ "${REACHED_FROM}" = 0 ]; then
+
+    if [ "${FROM_STEP}" = "w0wa_preflight_${1}" ]; then
+      W0WA_PREFLIGHT_STATE="repeat"
+      W0WA_PREFLIGHT_REASON="--from-step"
+    fi
+
+    if [ "${FROM_STEP}" = "w0wa_retime_${1}" ]; then
+      W0WA_RETIME_STATE="repeat"
+      W0WA_RETIME_REASON="--from-step"
+    fi
+
+  fi
+
+  echo "   w0wa receipts ${1}: preflight ${W0WA_PREFLIGHT_STATE}, timing ${W0WA_RETIME_STATE} (log: ${LOG})"
+}
+
+stage_lcdm_w0wa () {
+  # --retime requires the timing thread count; at most seven ranks
+  use_threads "${TIMING_THREADS:?}"
+
   # the unit test of the CosmoLike postprocessing choice (no model)
-  check "$python" -m pytest -q -p no:cacheprovider "$D/test_w0wa_accuracy.py" \
-    -k "cosmolike_post_choice or ladder_postprocessing_fallback"
-  for probe in shear 3x2pt; do
-    record="$RD/w0wa_accuracy/$probe/results.json"
-    # the working copy of the w0wa example: the tests compute with it and
-    # the w0wa selection writes it
-    example="$yamls/mcmc/EXAMPLE_MCMC3.yaml"
-    if [ "$probe" = "3x2pt" ]; then
-      example="$yamls/mcmc/EXAMPLE_MCMC4.yaml"
+  check "${PYTHON:?}" -m pytest -q -p no:cacheprovider "${D:?}/test_w0wa_accuracy.py" \
+    -k "cosmolike_post_choice or ladder_postprocessing_fallback" || return 1;
+
+  for PROBE in shear 3x2pt; do
+
+    RECORD="${RD:?}/w0wa_accuracy/${PROBE:?}/results.json"
+
+    # the working copy of the w0wa example, which the w0wa selection writes
+    EXAMPLE="${YAMLS:?}/mcmc/EXAMPLE_MCMC3.yaml"
+
+    if [ "${PROBE}" = "3x2pt" ]; then
+      EXAMPLE="${YAMLS:?}/mcmc/EXAMPLE_MCMC4.yaml"
     fi
-    # the published record and timing.json are outputs of this stage
-    # (--retime, --run): a project without them runs the stage
-    inputs "$example"
-    check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --dry-run
-    # --preflight (MPI) and --retime (one process, timing threads) run only
-    # when their receipt no longer matches the computation, for example
-    # after the default writers of stage 2 changed the LCDM controls the
-    # candidate ladder starts from; --run requires both to match.
-    receipts_state "$probe"
-    if [ "$w0wa_preflight_state" = "repeat" ]; then
-      force "$w0wa_preflight_reason"
-      run_step test "w0wa_preflight_$probe" run_mpi "$(at_most 7)" "$D/test_w0wa_accuracy.py" \
-        --probe "$probe" --preflight --mpi --output "$w0wa_out"
+
+    # the record and timing.json are outputs of this stage
+    inputs "${EXAMPLE:?}" || return;
+
+    check "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" --probe "${PROBE:?}" --dry-run || return 1;
+
+    # --preflight and --retime run only when their receipts no longer match;
+    # --run requires both to match.
+    receipts_state "${PROBE:?}"
+
+    if [ "${W0WA_PREFLIGHT_STATE}" = "repeat" ]; then
+
+      force "${W0WA_PREFLIGHT_REASON}"
+
+      run_step test "w0wa_preflight_${PROBE:?}" run_mpi "$(at_most 7)" "${D:?}/test_w0wa_accuracy.py" \
+        --probe "${PROBE:?}" --preflight --mpi --output "${W0WA_OUT:?}" || return;
+
     else
-      echo "-- [$stage_number] w0wa_preflight_$probe (receipt matches the current computation; not run)"
+
+      echo "-- [${STAGE_NUMBER}] w0wa_preflight_${PROBE} (receipt matches the current computation; not run)"
+
     fi
-    if [ "$w0wa_retime_state" = "repeat" ]; then
-      force "$w0wa_retime_reason"
-      needs "w0wa_preflight_$probe"
-      run_step test "w0wa_retime_$probe" "$python" "$D/test_w0wa_accuracy.py" \
-        --probe "$probe" --retime --output "$w0wa_out"
+
+    if [ "${W0WA_RETIME_STATE}" = "repeat" ]; then
+
+      force "${W0WA_RETIME_REASON}"
+
+      needs "w0wa_preflight_${PROBE:?}"
+
+      run_step test "w0wa_retime_${PROBE:?}" "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" \
+        --probe "${PROBE:?}" --retime --output "${W0WA_OUT:?}" || return;
+
     else
-      echo "-- [$stage_number] w0wa_retime_$probe (timing.json matches the current computation; not run)"
+
+      echo "-- [${STAGE_NUMBER}] w0wa_retime_${PROBE} (timing.json matches the current computation; not run)"
+
     fi
-    # --run reads the receipt and timings of the steps above (or the
-    # copies of the committed ones) in the run's folder
-    needs "w0wa_preflight_$probe" "w0wa_retime_$probe"
-    run_step test "w0wa_run_$probe" run_mpi "$(at_most 7)" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --run --mpi --output "$w0wa_out" $recompute_option
-    writes "w0wa_run_$probe" "$w0wa_out/$probe/results.json"
-    # dry run: the yaml writer on a copy of the example, first with the
-    # committed record (what a run that selects the same would write),
-    # then with a synthetic record that raises one CosmoLike control; a
-    # project without a committed record skips these checks
-    if dry_only && [ ! -f "$record" ]; then
-      echo "   no committed $record yet (step w0wa_run_$probe writes it): the yaml-writer checks are skipped"
+
+    # --run reads the receipt and timings in the run folder
+    needs "w0wa_preflight_${PROBE:?}" "w0wa_retime_${PROBE:?}"
+
+    run_step test "w0wa_run_${PROBE:?}" run_mpi "$(at_most 7)" "${D:?}/test_w0wa_accuracy.py" \
+      --probe "${PROBE:?}" --run --mpi --output "${W0WA_OUT:?}" ${RECOMPUTE_OPTION} || return;
+
+    writes "w0wa_run_${PROBE:?}" "${W0WA_OUT:?}/${PROBE:?}/results.json"
+
+    # dry run: the yaml writer on copies, with the committed record and with
+    # a synthetic one (skipped without a committed record)
+    if dry_only && [ ! -f "${RECORD:?}" ]; then
+      echo "   no committed ${RECORD} yet (step w0wa_run_${PROBE} writes it): the yaml-writer checks are skipped"
     fi
-    if [ -f "$record" ]; then
+
+    if [ -f "${RECORD:?}" ]; then
+
       if dry_only; then
-        mkdir -p "$dry/w0wa/$probe" "$dry/w0wa_committed/$probe"
-        cp "$record" "$dry/w0wa_committed/$probe/results.json"
-        cp "$example" "$dry/w0wa_committed_$probe.yaml"
-        cp "$example" "$dry/w0wa_synthetic_$probe.yaml"
-        "$python" - "$record" "$dry/w0wa/$probe/results.json" <<'EOF'
+
+        mkdir -p "${DRY:?}/w0wa/${PROBE:?}" "${DRY:?}/w0wa_committed/${PROBE:?}" \
+          || { error "MKDIR the w0wa copies in ${DRY}"; return 1; }
+
+        cp "${RECORD:?}" "${DRY:?}/w0wa_committed/${PROBE:?}/results.json" \
+          || { error "CP ${RECORD} on ${DRY}/w0wa_committed/${PROBE}"; return 1; }
+
+        cp "${EXAMPLE:?}" "${DRY:?}/w0wa_committed_${PROBE:?}.yaml" \
+          || { error "CP ${EXAMPLE} on ${DRY}/w0wa_committed_${PROBE}.yaml"; return 1; }
+
+        cp "${EXAMPLE:?}" "${DRY:?}/w0wa_synthetic_${PROBE:?}.yaml" \
+          || { error "CP ${EXAMPLE} on ${DRY}/w0wa_synthetic_${PROBE}.yaml"; return 1; }
+
+        "${PYTHON:?}" - "${RECORD:?}" "${DRY:?}/w0wa/${PROBE:?}/results.json" <<'EOF' \
+          || { error "PYTHON (the synthetic w0wa record)"; return 1; }
 import json
 import sys
 record = json.loads(open(sys.argv[1]).read())
 record["selected_controls"]["likelihood"]["integration_accuracy"] += 1
 open(sys.argv[2], "w").write(json.dumps(record, indent=2) + "\n")
 EOF
+
       fi
-      check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --apply-selection \
-        --output "$dry/w0wa_committed" --yaml "$dry/w0wa_committed_$probe.yaml" \
-        --change-log "$dry/yaml_changes_committed.tsv" --write-yamls
-      check --expect "integration_accuracy" "$python" "$D/test_w0wa_accuracy.py" \
-        --probe "$probe" --apply-selection --output "$dry/w0wa" \
-        --yaml "$dry/w0wa_synthetic_$probe.yaml" --change-log "$dry/yaml_changes.tsv" \
-        --write-yamls
+
+      check "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" --probe "${PROBE:?}" --apply-selection \
+        --output "${DRY:?}/w0wa_committed" --yaml "${DRY:?}/w0wa_committed_${PROBE:?}.yaml" \
+        --change-log "${DRY:?}/yaml_changes_committed.tsv" --write-yamls || return 1;
+
+      check --expect "integration_accuracy" "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" \
+        --probe "${PROBE:?}" --apply-selection --output "${DRY:?}/w0wa" \
+        --yaml "${DRY:?}/w0wa_synthetic_${PROBE:?}.yaml" --change-log "${DRY:?}/yaml_changes.tsv" \
+        --write-yamls || return 1;
+
       # report mode: the recommendation, and the copy left as it was
       if dry_only; then
-        cp "$example" "$dry/w0wa_report_$probe.yaml"
+        cp "${EXAMPLE:?}" "${DRY:?}/w0wa_report_${PROBE:?}.yaml" \
+          || { error "CP ${EXAMPLE} on ${DRY}/w0wa_report_${PROBE}.yaml"; return 1; }
       fi
-      check --expect "RECOMMENDED" "$python" "$D/test_w0wa_accuracy.py" \
-        --probe "$probe" --apply-selection --output "$dry/w0wa" \
-        --yaml "$dry/w0wa_report_$probe.yaml" --change-log "$dry/recommended_w0wa.tsv"
-      check cmp "$example" "$dry/w0wa_report_$probe.yaml"
+
+      check --expect "RECOMMENDED" "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" \
+        --probe "${PROBE:?}" --apply-selection --output "${DRY:?}/w0wa" \
+        --yaml "${DRY:?}/w0wa_report_${PROBE:?}.yaml" --change-log "${DRY:?}/recommended_w0wa.tsv" \
+        || return 1;
+
+      check cmp "${EXAMPLE:?}" "${DRY:?}/w0wa_report_${PROBE:?}.yaml" || return 1;
+
     fi
-    needs "w0wa_run_$probe"
-    run_step apply "w0wa_apply_$probe" "$python" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --apply-selection --output "$w0wa_out" --yaml "$example" \
-      --write-yamls --change-log "$working_log"
-    # The CosmoLike postprocessing scan: the native integration grid at the
-    # 25 broad points against a reference with raised integration, boosts
-    # and (3x2pt) non-Limber controls; CAMB and kmax_boltzmann stay at the
-    # MCMC setting everywhere. It reads the working copy of the example
-    # (written by w0wa_apply) and reports a postprocessing setting only,
-    # so its records are installed. The dry run prints its settings
-    # without a model.
-    check --expect "cosmolike_postprocessing" "$python" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --dry-run
-    needs "w0wa_run_$probe" "w0wa_apply_$probe"
-    run_step test "w0wa_cosmolike_post_$probe" run_mpi "$ranks" "$D/test_w0wa_accuracy.py" \
-      --probe "$probe" --cosmolike-postprocessing --mpi --output "$w0wa_out" \
-      $recompute_option
-    writes "w0wa_cosmolike_post_$probe" "$w0wa_out/$probe/cosmolike_postprocessing.txt" \
-      "$w0wa_out/$probe/cosmolike_postprocessing.json"
-    check "$python" "$D/score_w0wa_broad_baseline.py" --help
-    # the baseline scores the working copy of the example against the w0wa
-    # record of this run (it checks that the copy holds that selection);
-    # --install writes base_broad_results.json next to the record, in the
-    # run folder
-    needs "w0wa_run_$probe" "w0wa_apply_$probe"
-    run_step test "w0wa_lcdm_baseline_$probe" "$python" "$D/score_w0wa_broad_baseline.py" \
-      --probe "$probe" --output "$w0wa_out" --install
-    # The w0waCDM postprocessing column of Table 1 scored as one setting:
-    # the CosmoLike keys of the postprocessing scan above with the CAMB keys
-    # of the all-raised candidate of --run, against its finer reference.
-    # Its record holds time ratios, so it runs at the timing thread count
-    # (the count of this stage); it writes table1_postprocessing.txt next
-    # to the record of --run. The dry run reads the committed preflight
-    # receipt, which the preflight step rewrites when it differs.
-    check --records "w0wa_preflight_$probe" "$python" "$D/score_w0wa_table1_post.py" \
-      --probe "$probe" --output "$w0wa_out" --dry-run
-    needs "w0wa_run_$probe" "w0wa_cosmolike_post_$probe"
-    run_step test "w0wa_table1_$probe" "$python" "$D/score_w0wa_table1_post.py" \
-      --probe "$probe" --output "$w0wa_out"
+
+    needs "w0wa_run_${PROBE:?}"
+
+    run_step apply "w0wa_apply_${PROBE:?}" "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" \
+      --probe "${PROBE:?}" --apply-selection --output "${W0WA_OUT:?}" --yaml "${EXAMPLE:?}" \
+      --write-yamls --change-log "${WORKING_LOG:?}" || return;
+
+    # The CosmoLike postprocessing scan at the 25 broad points (CAMB at the
+    # MCMC setting), on the working copy written by w0wa_apply.
+    check --expect "cosmolike_postprocessing" "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" \
+      --probe "${PROBE:?}" --dry-run || return 1;
+
+    needs "w0wa_run_${PROBE:?}" "w0wa_apply_${PROBE:?}"
+
+    run_step test "w0wa_cosmolike_post_${PROBE:?}" run_mpi "${RANKS:?}" "${D:?}/test_w0wa_accuracy.py" \
+      --probe "${PROBE:?}" --cosmolike-postprocessing --mpi --output "${W0WA_OUT:?}" \
+      ${RECOMPUTE_OPTION} || return;
+
+    writes "w0wa_cosmolike_post_${PROBE:?}" "${W0WA_OUT:?}/${PROBE:?}/cosmolike_postprocessing.txt" \
+      "${W0WA_OUT:?}/${PROBE:?}/cosmolike_postprocessing.json"
+
+    check "${PYTHON:?}" "${D:?}/score_w0wa_broad_baseline.py" --help || return 1;
+
+    # the LCDM baseline on the broad w0wa points; --install writes
+    # base_broad_results.json next to the record
+    needs "w0wa_run_${PROBE:?}" "w0wa_apply_${PROBE:?}"
+
+    run_step test "w0wa_lcdm_baseline_${PROBE:?}" "${PYTHON:?}" "${D:?}/score_w0wa_broad_baseline.py" \
+      --probe "${PROBE:?}" --output "${W0WA_OUT:?}" --install || return;
+
+    # The w0waCDM postprocessing column of Table 1 scored as one setting
+    # (timed); the dry run reads the committed preflight receipt.
+    check --records "w0wa_preflight_${PROBE:?}" "${PYTHON:?}" "${D:?}/score_w0wa_table1_post.py" \
+      --probe "${PROBE:?}" --output "${W0WA_OUT:?}" --dry-run || return 1;
+
+    needs "w0wa_run_${PROBE:?}" "w0wa_cosmolike_post_${PROBE:?}"
+
+    run_step test "w0wa_table1_${PROBE:?}" "${PYTHON:?}" "${D:?}/score_w0wa_table1_post.py" \
+      --probe "${PROBE:?}" --output "${W0WA_OUT:?}" || return;
+
   done
-fi
+}
 
-# The working-copy writers of stage 6: the later steps that read the
-# working copies depend on them.
-yaml_writers="w0wa_apply_shear w0wa_apply_3x2pt"
+# ------------------------------------------------------------------------------
+# STAGE 7: E5 ------------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
-# ---- stage 7: E5 --------------------------------------------------------------
-
-if begin_stage 7 "E5 EMUL2 versus CAMB"; then
+stage_e5 () {
   use_threads 4
-  inputs "$RT/fisher_reference/prior_25_joint.txt" "$RT/fisher_reference/focused_25_joint.txt" \
-    "$RT/fisher_reference/3x2pt/prior_25_joint.txt" "$RT/fisher_reference/3x2pt/focused_25_joint.txt"
-  check "$python" "$T/compare_emulator_camb.py" --help
-  # dry run: publish a copy of the E5 records the README cites into a
-  # new folder (the summary and distances of each comparison)
+
+  inputs "${RT:?}/fisher_reference/prior_25_joint.txt" "${RT:?}/fisher_reference/focused_25_joint.txt" \
+    "${RT:?}/fisher_reference/3x2pt/prior_25_joint.txt" "${RT:?}/fisher_reference/3x2pt/focused_25_joint.txt" \
+    || return;
+
+  check "${PYTHON:?}" "${T:?}/compare_emulator_camb.py" --help || return 1;
+
+  # dry run: publish synthetic E5 records into a new folder
   if dry_only; then
-    mkdir -p "$dry/e5_run/local"
-    printf '%s\n' "median=0.1; maximum=0.2" > "$dry/e5_run/summary.txt"
-    printf '%s\n' "0.1" > "$dry/e5_run/distances.txt"
-    printf '%s\n' "median=0.1; maximum=0.2" > "$dry/e5_run/local/summary.txt"
+
+    mkdir -p "${DRY:?}/e5_run/local" || { error "MKDIR ${DRY}/e5_run/local"; return 1; }
+
+    printf '%s\n' "median=0.1; maximum=0.2" > "${DRY:?}/e5_run/summary.txt" \
+      || { error "WRITE ${DRY}/e5_run/summary.txt"; return 1; }
+
+    printf '%s\n' "0.1" > "${DRY:?}/e5_run/distances.txt" \
+      || { error "WRITE ${DRY}/e5_run/distances.txt"; return 1; }
+
+    printf '%s\n' "median=0.1; maximum=0.2" > "${DRY:?}/e5_run/local/summary.txt" \
+      || { error "WRITE ${DRY}/e5_run/local/summary.txt"; return 1; }
+
   fi
-  check --expect "Published" "$python" "$T/fisher_region.py" publish --kind e5 \
-    --probe shear --run "$dry/e5_run" --published "$dry/e5_published"
-  for probe in shear 3x2pt; do
-    fresh "$run_dir/e5_$probe"
-    needs $yaml_writers
-    run_step test "e5_$probe" run_mpi "$ranks" "$T/compare_emulator_camb.py" --probe "$probe" \
-      --mpi --advisory --output "$run_dir/e5_$probe"
-    # the text records of the comparison go to
-    # tests/data_vector/figures/e5_<probe>/ (arrays stay in the run folder)
-    needs "e5_$probe"
-    run_step apply "e5_publish_$probe" "$python" "$T/fisher_region.py" publish --kind e5 \
-      --probe "$probe" --run "$run_dir/e5_$probe"
+
+  check --expect "Published" "${PYTHON:?}" "${T:?}/fisher_region.py" publish --kind e5 \
+    --probe shear --run "${DRY:?}/e5_run" --published "${DRY:?}/e5_published" || return 1;
+
+  for PROBE in shear 3x2pt; do
+
+    fresh "${RUN_DIR:?}/e5_${PROBE:?}"
+
+    needs ${YAML_WRITERS}
+
+    run_step test "e5_${PROBE:?}" run_mpi "${RANKS:?}" "${T:?}/compare_emulator_camb.py" --probe "${PROBE:?}" \
+      --mpi --advisory --output "${RUN_DIR:?}/e5_${PROBE:?}" || return;
+
+    # text records go to figures/e5_<probe>/; arrays stay in the run folder
+    needs "e5_${PROBE:?}"
+
+    run_step apply "e5_publish_${PROBE:?}" "${PYTHON:?}" "${T:?}/fisher_region.py" publish --kind e5 \
+      --probe "${PROBE:?}" --run "${RUN_DIR:?}/e5_${PROBE:?}" || return;
+
   done
-fi
+}
 
-# ---- stage 8: FoM convergence -------------------------------------------------
+# ------------------------------------------------------------------------------
+# STAGE 8: FOM CONVERGENCE -----------------------------------------------------
+# ------------------------------------------------------------------------------
 
-if begin_stage 8 "FoM convergence" && fisher_on 8; then
-  # The FoM convergence screens at the Evaluate fiducial. The contour
-  # calibrations (check_fom_convergence.py --save-fisher-contours) are no
-  # step of this run: they define the E5 Fisher region of the focused
-  # draws of stage 1, which RECOMPUTE_FISHER_SUMMARIES=1 recomputes there
-  # (tests/fisher_region.py compute).
+# The FoM convergence screens at the Evaluate fiducial (the contour
+# calibrations are recomputed in stage 1 by RECOMPUTE_FISHER_SUMMARIES=1).
+stage_fom_convergence () {
   use_threads 4
-  fom="$T/check_fom_convergence.py"
-  check "$python" "$fom" --help
+
+  FOM="${T:?}/check_fom_convergence.py"
+
+  check "${PYTHON:?}" "${FOM:?}" --help || return 1;
+
   if dry_only; then
-    mkdir -p "$dry/fom_run/fisher"
-    printf '%s\n' "stage	fom_change" > "$dry/fom_run/fisher/fom_accuracy.tsv"
+
+    mkdir -p "${DRY:?}/fom_run/fisher" || { error "MKDIR ${DRY}/fom_run/fisher"; return 1; }
+
+    printf '%s\n' "stage	fom_change" > "${DRY:?}/fom_run/fisher/fom_accuracy.tsv" \
+      || { error "WRITE ${DRY}/fom_run/fisher/fom_accuracy.tsv"; return 1; }
+
   fi
-  check --expect "Published" "$python" "$T/fisher_region.py" publish --kind fom \
-    --probe shear --run "$dry/fom_run" --published "$dry/fom_published"
-  check --expect "fom_shear receipt:" "$python" "$T/fisher_region.py" check-receipt \
-    --kind fom --probe shear
-  # Each screen runs only when the receipt of its published records
-  # (tests/fisher_reference/forecast_<probe>/receipt.json, written by
-  # publish) differs from today's computation. The text records go to
-  # that folder (fisher.npz stays in the run folder).
-  for probe in shear 3x2pt; do
-    fom_ranks="$(at_most 7)"
-    if [ "$probe" = "3x2pt" ]; then
-      fom_ranks="$(at_most 5)"
+
+  check --expect "Published" "${PYTHON:?}" "${T:?}/fisher_region.py" publish --kind fom \
+    --probe shear --run "${DRY:?}/fom_run" --published "${DRY:?}/fom_published" || return 1;
+
+  check --expect "fom_shear receipt:" "${PYTHON:?}" "${T:?}/fisher_region.py" check-receipt \
+    --kind fom --probe shear || return 1;
+
+  # Each screen runs only when its published receipt differs from today's;
+  # text records go to fisher_reference/forecast_<probe>/.
+  for PROBE in shear 3x2pt; do
+
+    FOM_RANKS="$(at_most 7)"
+
+    if [ "${PROBE}" = "3x2pt" ]; then
+      FOM_RANKS="$(at_most 5)"
     fi
-    gated_steps="fom_$probe fom_publish_$probe"
-    receipt_state "fom_$probe" "$run_dir/logs/fom_receipt_$probe.log" "$python" \
-      "$T/fisher_region.py" check-receipt --kind fom --probe "$probe"
-    if [ "$receipt" = "match" ]; then
-      echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
+
+    GATED_STEPS="fom_${PROBE:?} fom_publish_${PROBE:?}"
+
+    receipt_state "fom_${PROBE:?}" "${RUN_DIR:?}/logs/fom_receipt_${PROBE:?}.log" "${PYTHON:?}" \
+      "${T:?}/fisher_region.py" check-receipt --kind fom --probe "${PROBE:?}"
+
+    if [ "${RECEIPT}" = "match" ]; then
+      echo "-- [${STAGE_NUMBER}] ${GATED_STEPS} (the published receipt matches today's computation; not run)"
       continue
     fi
-    fresh "$run_dir/fom_$probe"
-    needs $yaml_writers
-    force "$receipt_reason"
-    run_step test "fom_$probe" run_mpi "$fom_ranks" "$fom" --mpi --probe "$probe" \
-      --output "$run_dir/fom_$probe"
-    needs "fom_$probe"
-    force "$receipt_reason"
-    run_step apply "fom_publish_$probe" "$python" "$T/fisher_region.py" publish --kind fom \
-      --probe "$probe" --run "$run_dir/fom_$probe"
+
+    fresh "${RUN_DIR:?}/fom_${PROBE:?}"
+
+    needs ${YAML_WRITERS}
+
+    force "${RECEIPT_REASON}"
+
+    run_step test "fom_${PROBE:?}" run_mpi "${FOM_RANKS:?}" "${FOM:?}" --mpi --probe "${PROBE:?}" \
+      --output "${RUN_DIR:?}/fom_${PROBE:?}" || return;
+
+    needs "fom_${PROBE:?}"
+
+    force "${RECEIPT_REASON}"
+
+    run_step apply "fom_publish_${PROBE:?}" "${PYTHON:?}" "${T:?}/fisher_region.py" publish --kind fom \
+      --probe "${PROBE:?}" --run "${RUN_DIR:?}/fom_${PROBE:?}" || return;
+
   done
-fi
+}
 
-# ---- stage 9: plots -----------------------------------------------------------
+# ------------------------------------------------------------------------------
+# STAGE 9: PLOTS ---------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
-if begin_stage 9 "plots"; then
+stage_plots () {
   use_threads 4
-  # The points of the checks over their Fisher regions: the native check
-  # in LCDM and the w0wa checks (the tables of stage 1), the N-random-models
-  # check, and the non-Limber checks (the boundary points of the joint
-  # refinement and the points of the quadratic-bias study, stage 2). The
-  # scripts read the run's copies (COCOA_TEST_RUN); --output writes the
-  # figures into the run's copy of figures/.
-  check "$python" "$D/plot_test_points.py" --output "$dry/test_points"
-  run_step test plot_test_points "$python" "$D/plot_test_points.py" --output "$RF"
-  check "$python" "$D/plot_nmodels_points.py" --output "$dry/nmodels_points"
-  run_step test plot_nmodels_points "$python" "$D/plot_nmodels_points.py" --output "$RF"
-  inputs "$RF/nonlimber_cap_reference.json" "$RF/nonlimber_bias250/bias_points.npz"
-  check "$python" "$D/plot_nonlimber_points.py" --output "$dry/nonlimber_points"
+
+  # The point figures of the native, w0wa, N-models and non-Limber checks,
+  # written into the run's figures/.
+  check "${PYTHON:?}" "${D:?}/plot_test_points.py" --output "${DRY:?}/test_points" || return 1;
+
+  run_step test plot_test_points "${PYTHON:?}" "${D:?}/plot_test_points.py" --output "${RF:?}" \
+    || return;
+
+  check "${PYTHON:?}" "${D:?}/plot_nmodels_points.py" --output "${DRY:?}/nmodels_points" || return 1;
+
+  run_step test plot_nmodels_points "${PYTHON:?}" "${D:?}/plot_nmodels_points.py" --output "${RF:?}" \
+    || return;
+
+  inputs "${RF:?}/nonlimber_cap_reference.json" "${RF:?}/nonlimber_bias250/bias_points.npz" || return;
+
+  check "${PYTHON:?}" "${D:?}/plot_nonlimber_points.py" --output "${DRY:?}/nonlimber_points" || return 1;
+
   needs nonlimber_joint bias_install
-  run_step test plot_nonlimber_points "$python" "$D/plot_nonlimber_points.py" --output "$RF"
+
+  run_step test plot_nonlimber_points "${PYTHON:?}" "${D:?}/plot_nonlimber_points.py" --output "${RF:?}" \
+    || return;
+
   # the FAST-PT figure, drawn from its record
-  inputs "$RF/fastpt_grid_comparison.json"
-  check "$python" "$core_dir/shared_test_units/plot_fastpt_sweep.py" \
-    "$RF/fastpt_grid_comparison.json" "$dry/fastpt_grid_comparison.png"
-  run_step test plot_fastpt "$python" "$core_dir/shared_test_units/plot_fastpt_sweep.py" \
-    "$RF/fastpt_grid_comparison.json" "$RF/fastpt_grid_comparison.png"
-  inputs "$RT/fisher_reference/mcmc_w0wa/3x2pt/reference.json" \
-    "$RT/fisher_reference/3x2pt/lcdm_accuracy_contours.json" \
-    "$w0wa_out/3x2pt/results.json" "$RT/nmodels_focused_example2.npz"
-  check "$python" "$D/plot_lcdm_w0wa_space.py" --output "$dry/lcdm_w0wa_space.png"
+  inputs "${RF:?}/fastpt_grid_comparison.json" || return;
+
+  check "${PYTHON:?}" "${CORE_DIR:?}/shared_test_units/plot_fastpt_sweep.py" \
+    "${RF:?}/fastpt_grid_comparison.json" "${DRY:?}/fastpt_grid_comparison.png" || return 1;
+
+  run_step test plot_fastpt "${PYTHON:?}" "${CORE_DIR:?}/shared_test_units/plot_fastpt_sweep.py" \
+    "${RF:?}/fastpt_grid_comparison.json" "${RF:?}/fastpt_grid_comparison.png" || return;
+
+  inputs "${RT:?}/fisher_reference/mcmc_w0wa/3x2pt/reference.json" \
+    "${RT:?}/fisher_reference/3x2pt/lcdm_accuracy_contours.json" \
+    "${W0WA_OUT:?}/3x2pt/results.json" "${RT:?}/nmodels_focused_example2.npz" || return;
+
+  check "${PYTHON:?}" "${D:?}/plot_lcdm_w0wa_space.py" --output "${DRY:?}/lcdm_w0wa_space.png" \
+    || return 1;
+
   # the LCDM points and contours and the w0wa Fisher of the run's copies
-  # (stage 1 rewrites the contours with --with-fisher)
-  run_step test plot_space "$python" "$D/plot_lcdm_w0wa_space.py" \
-    --output "$RF/lcdm_w0wa_space.png" --lcdm-points "$RT/nmodels_focused_example2.npz" \
-    --lcdm-contours "$RT/fisher_reference/3x2pt/lcdm_accuracy_contours.json" \
-    --fisher "$RT/fisher_reference/mcmc_w0wa/3x2pt"
-  # these two figures read the records on disk (a record that differs
-  # from the last commit gets a warning): the N-models scores of stage 4
-  # and the w0wa record of stage 6; without a committed w0wa record the
-  # dry run skips the first check
-  if [ -f "$RD/w0wa_accuracy/3x2pt/results.json" ]; then
+  run_step test plot_space "${PYTHON:?}" "${D:?}/plot_lcdm_w0wa_space.py" \
+    --output "${RF:?}/lcdm_w0wa_space.png" --lcdm-points "${RT:?}/nmodels_focused_example2.npz" \
+    --lcdm-contours "${RT:?}/fisher_reference/3x2pt/lcdm_accuracy_contours.json" \
+    --fisher "${RT:?}/fisher_reference/mcmc_w0wa/3x2pt" || return;
+
+  # these figures read the N-models scores (stage 4) and the w0wa record
+  # (stage 6); the check is skipped without a committed w0wa record
+  if [ -f "${RD:?}/w0wa_accuracy/3x2pt/results.json" ]; then
+
     if dry_only; then
-      mkdir -p "$dry/w0wa_plot/3x2pt"
-      cp "$RD/w0wa_accuracy/3x2pt/results.json" "$dry/w0wa_plot/3x2pt/"
+
+      mkdir -p "${DRY:?}/w0wa_plot/3x2pt" || { error "MKDIR ${DRY}/w0wa_plot/3x2pt"; return 1; }
+
+      cp "${RD:?}/w0wa_accuracy/3x2pt/results.json" "${DRY:?}/w0wa_plot/3x2pt/" \
+        || { error "CP ${RD}/w0wa_accuracy/3x2pt/results.json on ${DRY}/w0wa_plot/3x2pt"; return 1; }
+
     fi
-    check --records nmodels "$python" "$D/test_w0wa_accuracy.py" --probe 3x2pt --plot \
-      --output "$dry/w0wa_plot"
+
+    check --records nmodels "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" --probe 3x2pt --plot \
+      --output "${DRY:?}/w0wa_plot" || return 1;
+
   elif dry_only; then
+
     echo "   no committed w0wa record yet (step w0wa_run_3x2pt writes it): the record-figure check is skipped"
+
   fi
-  # both draw the w0wa record of stage 6 (in the run folder) and write the
-  # figure next to it
+
+  # both draw the w0wa record of stage 6 and write the figure next to it
   needs nmodels w0wa_run_3x2pt
-  run_step test plot_w0wa_record "$python" "$D/test_w0wa_accuracy.py" --probe 3x2pt --plot \
-    --output "$w0wa_out"
-  check --records nmodels "$python" "$D/plot_lcdm_w0wa_accuracy.py" \
-    --output "$dry/lcdm_w0wa_accuracy.png"
+
+  run_step test plot_w0wa_record "${PYTHON:?}" "${D:?}/test_w0wa_accuracy.py" --probe 3x2pt --plot \
+    --output "${W0WA_OUT:?}" || return;
+
+  check --records nmodels "${PYTHON:?}" "${D:?}/plot_lcdm_w0wa_accuracy.py" \
+    --output "${DRY:?}/lcdm_w0wa_accuracy.png" || return 1;
+
   needs nmodels w0wa_run_3x2pt
-  run_step test plot_lcdm_w0wa "$python" "$D/plot_lcdm_w0wa_accuracy.py" \
-    --w0wa-record "$w0wa_out/3x2pt/results.json" \
-    --output "$w0wa_out/3x2pt/lcdm_w0wa_accuracy.png"
-  # the CosmoLike postprocessing figure, from the records the two scans of
-  # stage 6 install in both modes (dry run: drawn from the committed
-  # records into the dry folder; a project without them skips the check)
-  inputs "$RD/w0wa_accuracy/shear/cosmolike_postprocessing.json" \
-    "$RD/w0wa_accuracy/3x2pt/cosmolike_postprocessing.json"
-  if [ -f "$RD/w0wa_accuracy/shear/cosmolike_postprocessing.json" ] \
-      && [ -f "$RD/w0wa_accuracy/3x2pt/cosmolike_postprocessing.json" ]; then
-    check "$python" "$D/plot_cosmolike_postprocessing.py" --output "$dry/cosmolike_post"
+
+  run_step test plot_lcdm_w0wa "${PYTHON:?}" "${D:?}/plot_lcdm_w0wa_accuracy.py" \
+    --w0wa-record "${W0WA_OUT:?}/3x2pt/results.json" \
+    --output "${W0WA_OUT:?}/3x2pt/lcdm_w0wa_accuracy.png" || return;
+
+  # the CosmoLike postprocessing figure from the stage 6 records (the dry-run
+  # check is skipped without committed records)
+  inputs "${RD:?}/w0wa_accuracy/shear/cosmolike_postprocessing.json" \
+    "${RD:?}/w0wa_accuracy/3x2pt/cosmolike_postprocessing.json" || return;
+
+  if [ -f "${RD:?}/w0wa_accuracy/shear/cosmolike_postprocessing.json" ] \
+      && [ -f "${RD:?}/w0wa_accuracy/3x2pt/cosmolike_postprocessing.json" ]; then
+
+    check "${PYTHON:?}" "${D:?}/plot_cosmolike_postprocessing.py" --output "${DRY:?}/cosmolike_post" \
+      || return 1;
+
   elif dry_only; then
+
     echo "   no committed cosmolike_postprocessing.json records yet (steps w0wa_cosmolike_post_* write them): the figure check is skipped"
+
   fi
+
   needs w0wa_cosmolike_post_shear w0wa_cosmolike_post_3x2pt
-  run_step test plot_cosmolike_post "$python" "$D/plot_cosmolike_postprocessing.py" \
-    --records "$w0wa_out" --output "$w0wa_out"
-  writes plot_cosmolike_post "$w0wa_out/cosmolike_postprocessing_shear.png" \
-    "$w0wa_out/cosmolike_postprocessing_shear.pdf" \
-    "$w0wa_out/cosmolike_postprocessing_3x2pt.png" \
-    "$w0wa_out/cosmolike_postprocessing_3x2pt.pdf"
-fi
 
-# ---- end ----------------------------------------------------------------------
+  run_step test plot_cosmolike_post "${PYTHON:?}" "${D:?}/plot_cosmolike_postprocessing.py" \
+    --records "${W0WA_OUT:?}" --output "${W0WA_OUT:?}" || return;
 
-if [ -n "$from_step" ] && [ "$reached_from" = 0 ]; then
-  echo "--from-step $from_step: no step of this name in the stages that ran" >&2
-  exit 2
-fi
-if [ "$dry_run" = 1 ]; then
-  echo "Dry run: $check_count checks, $failures failure(s), $out_of_date with"
-  echo "records out of date; logs in $run_dir/logs"
-  if [ "$failures" != 0 ]; then
-    exit 1
+  writes plot_cosmolike_post "${W0WA_OUT:?}/cosmolike_postprocessing_shear.png" \
+    "${W0WA_OUT:?}/cosmolike_postprocessing_shear.pdf" \
+    "${W0WA_OUT:?}/cosmolike_postprocessing_3x2pt.png" \
+    "${W0WA_OUT:?}/cosmolike_postprocessing_3x2pt.pdf"
+}
+
+# ------------------------------------------------------------------------------
+# END --------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# finish_run: the dry-run count, or the summary, the recommended settings,
+# the files changed under tests/ and the status of every step.
+finish_run () {
+  local MARKER
+
+  if [ -n "${FROM_STEP}" ] && [ "${REACHED_FROM}" = 0 ]; then
+    error "--from-step ${FROM_STEP}: no step of this name in the stages that ran"
+    return 2
   fi
-  exit 0
-fi
-echo "Summary ($summary):"
-cat "$summary"
-# the settings in which the working copies differ from the baseline yamls
-"$python" "$D/apply_selected_settings.py" --compare-yamls "$yamls" \
-  --output "$settings_log" --change-log "$working_log"
-if [ "$(wc -l < "$settings_log")" -gt 1 ]; then
-  echo "Recommended settings, not written ($settings_log):"
-  cat "$settings_log"
-  echo "To write them into the project yamls (from this Cocoa/ folder; review with git diff):"
-  echo "  python $D/apply_selected_settings.py --from-report $settings_log --change-log $run_dir/yaml_changes.tsv"
-else
-  echo "Recommended settings: none (every selection equals the baseline yamls)"
-fi
-# The run writes only into its folder. A line of git status under tests/
-# that was not there when the run folder was made names a file a script
-# wrote into the repository: a writer that still needs its target in the
-# run folder. The run lists such files and ends with status 1.
-git -C "$T" status --porcelain -- . > "$run_dir/tests_status_after.txt"
-changed="$(awk 'NR == FNR { before[$0] = 1; next } !($0 in before)' \
-  "$run_dir/tests_status_before.txt" "$run_dir/tests_status_after.txt")"
-if [ -n "$changed" ]; then
-  echo "ERROR: the run changed files under $T (it must write only into $run_dir):"
-  echo "$changed"
-fi
-echo "To publish this run's records into tests/ (the developer's step; review with git diff):"
-echo "  python $T/fisher_region.py publish --kind run --run $run_dir"
-# the last status of every step, from the markers
-failed=""
-for marker in "$marker_dir"/*; do
-  # an empty marker folder leaves the pattern unexpanded
-  [ -e "$marker" ] || continue
-  name="$(basename "$marker")"
-  if [ "$name" != "sequence" ] && [ "$(marker_get "$name" status)" != 0 ]; then
-    failed="$failed $name"
+
+  if [ "${DRY_RUN}" = 1 ]; then
+
+    echo "Dry run: ${CHECK_COUNT} checks, ${FAILURES} failure(s), ${OUT_OF_DATE} with"
+    echo "records out of date; logs in ${RUN_DIR}/logs"
+
+    if [ "${FAILURES}" != 0 ]; then
+      return 1
+    fi
+
+    return 0
+
   fi
-done
-if [ -n "$changed" ]; then
-  failed="$failed (files under tests/ changed)"
-fi
-if [ -n "$failed" ]; then
-  echo "Complete with failed steps:$failed ($run_dir)"
-  echo "After a fix: bash $D/run_end_to_end.sh --resume $run_dir"
-  exit 1
-fi
-echo "Complete: $run_dir (review with git diff and commit; this script never commits)"
+
+  echo "Summary (${SUMMARY}):"
+
+  cat "${SUMMARY:?}" || { error "CAT ${SUMMARY}"; return 1; }
+
+  # the settings in which the working copies differ from the baseline yamls
+  "${PYTHON:?}" "${D:?}/apply_selected_settings.py" --compare-yamls "${YAMLS:?}" \
+    --output "${SETTINGS_LOG:?}" --change-log "${WORKING_LOG:?}" \
+    || { error "PYTHON ${D}/apply_selected_settings.py --compare-yamls"; return 1; }
+
+  if [ "$(wc -l < "${SETTINGS_LOG:?}")" -gt 1 ]; then
+
+    echo "Recommended settings, not written (${SETTINGS_LOG}):"
+
+    cat "${SETTINGS_LOG:?}" || { error "CAT ${SETTINGS_LOG}"; return 1; }
+
+    echo "To write them into the project yamls (from this Cocoa/ folder; review with git diff):"
+    echo "  python ${D}/apply_selected_settings.py --from-report ${SETTINGS_LOG} --change-log ${RUN_DIR}/yaml_changes.tsv"
+
+  else
+
+    echo "Recommended settings: none (every selection equals the baseline yamls)"
+
+  fi
+
+  # A new git status line under tests/ names a file a script wrote into the
+  # repository: the run lists it and ends with status 1.
+  git -C "${T:?}" status --porcelain -- . > "${RUN_DIR:?}/tests_status_after.txt" \
+    || { error "GIT STATUS of ${T}"; return 1; }
+
+  CHANGED="$(awk 'NR == FNR { before[$0] = 1; next } !($0 in before)' \
+    "${RUN_DIR:?}/tests_status_before.txt" "${RUN_DIR:?}/tests_status_after.txt")" \
+    || { error "AWK (the git status lines new under ${T})"; return 1; }
+
+  if [ -n "${CHANGED}" ]; then
+    echo "ERROR: the run changed files under ${T} (it must write only into ${RUN_DIR}):"
+    echo "${CHANGED}"
+  fi
+
+  echo "To publish this run's records into tests/ (the developer's step; review with git diff):"
+  echo "  python ${T}/fisher_region.py publish --kind run --run ${RUN_DIR}"
+
+  # the last status of every step, from the markers
+  FAILED=""
+
+  for MARKER in "${MARKER_DIR:?}"/*; do
+
+    # an empty marker folder leaves the pattern unexpanded
+    if [ ! -e "${MARKER}" ]; then
+      continue
+    fi
+
+    NAME="$(basename "${MARKER:?}")"
+
+    if [ "${NAME}" != "sequence" ] && [ "$(marker_get "${NAME:?}" status)" != 0 ]; then
+      FAILED="${FAILED} ${NAME}"
+    fi
+
+  done
+
+  if [ -n "${CHANGED}" ]; then
+    FAILED="${FAILED} (files under tests/ changed)"
+  fi
+
+  if [ -n "${FAILED}" ]; then
+    echo "Complete with failed steps:${FAILED} (${RUN_DIR})"
+    echo "After a fix: bash ${D}/run_end_to_end.sh --resume ${RUN_DIR}"
+    return 1
+  fi
+
+  echo "Complete: ${RUN_DIR} (review with git diff and commit; this script never commits)"
+}
+
+# ------------------------------------------------------------------------------
+# THE RUN ----------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+# run_end_to_end ARGS...: every part above, in order. It returns 0 when the
+# run completes, 1 for a failed step or check, 2 for a usage error, or the
+# status of a failed writer.
+run_end_to_end () {
+  read_options "$@" || return;
+
+  read_placement || return;
+
+  make_run_folder || return;
+
+  take_project_lock || return;
+
+  set_threads_and_mpi
+
+  # the bookkeeping of the steps (see run_step)
+  STAGE_NUMBER=0
+  FAILURES=0
+  PRODUCED=""
+  SETUP_STEPS=""
+  STEP_NEEDS=""
+  STEP_FRESH=""
+  STEP_FORCE=""
+  STANDING_NEEDS=""
+  REACHED_FROM=0
+  REASON=""
+  CHECK_COUNT=0
+  OUT_OF_DATE=0
+
+  # the fixtures and outputs of the dry run
+  DRY="${RUN_DIR:?}/dry"
+
+  if dry_only; then
+    mkdir "${DRY:?}" || { error "MKDIR ${DRY}"; return 1; }
+  fi
+
+  if begin_stage 0 "checks"; then
+    stage_checks || return;
+  fi
+
+  if begin_stage 1 "samples"; then
+    stage_samples || return;
+  fi
+
+  if begin_stage 2 "selections"; then
+    stage_selections || return;
+  fi
+
+  # The long accuracy classes run in their own stages.
+  LONG_CLASSES="not TestNativeIntegrationAccuracy and not focused_native_accuracy"
+
+  LONG_CLASSES="${LONG_CLASSES} and not nmodels and not e5"
+
+  if begin_stage 3 "fiducial checks"; then
+    stage_fiducial_checks || return;
+  fi
+
+  if begin_stage 4 "N-random-models check"; then
+    stage_nmodels || return;
+  fi
+
+  if begin_stage 5 "accuracy checks"; then
+    stage_accuracy_checks || return;
+  fi
+
+  if begin_stage 6 "LCDM vs w0wa"; then
+    stage_lcdm_w0wa || return;
+  fi
+
+  # later steps that read the working copies depend on these writers
+  YAML_WRITERS="w0wa_apply_shear w0wa_apply_3x2pt"
+
+  if begin_stage 7 "E5 EMUL2 versus CAMB"; then
+    stage_e5 || return;
+  fi
+
+  if begin_stage 8 "FoM convergence" && fisher_on 8; then
+    stage_fom_convergence || return;
+  fi
+
+  if begin_stage 9 "plots"; then
+    stage_plots || return;
+  fi
+
+  finish_run
+}
+
+# parenthesis = run in a subshell: the run's variables, exports, traps and
+# lock stay inside it, so a sourced run leaves the caller's shell unchanged
+# and an error inside it never closes that shell.
+( run_end_to_end "$@" )
+
+# The script's status is the status of its last command, whether it was
+# executed (bash, sbatch) or sourced: unset_all returns the run's status.
+unset_all "${?}"
+
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
