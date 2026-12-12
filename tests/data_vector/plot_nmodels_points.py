@@ -12,7 +12,9 @@ Eisenstein & Hu approximation, the other parameters at the Fisher center).
 Inputs (read only, under tests/): nmodels_points_example2.npz (the
 broad and held draws), nmodels_focused_example2.npz (the focused draws,
 with the Fisher center and precision they were drawn from) and
-fisher_reference/benchmark.yaml (the prior box).
+fisher_reference/benchmark.yaml (the prior box). In a run of
+run_end_to_end.sh (COCOA_TEST_RUN set) each is read from the run's copy
+of tests/ (RUN/tests/) where it holds one.
 
 Output: nmodels_points.png in --output (default
 projects/PROJECT/chains/plot_nmodels_points/, which git does not track).
@@ -62,6 +64,9 @@ matplotlib.rcParams['savefig.format'] = 'pdf'
 # The prior box and its caps, read the way Figure 1 reads them, and
 # Figure 1's sigma8 shading.
 from plot_test_points import allowed_region, EXCLUDED_COLOR, shade_sigma8, sigma8_handles
+# tests_input: a saved input under tests/, the copy of a run of
+# run_end_to_end.sh first (COCOA_TEST_RUN set)
+from plot_test_points import tests_input
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(HERE)
@@ -90,12 +95,12 @@ def main(output):
       nothing; writes output/nmodels_points.png.
     """
     # Step 1: the point tables.
-    with np.load(os.path.join(TESTS, "nmodels_points_example2.npz"),
+    with np.load(tests_input("nmodels_points_example2.npz"),
                  allow_pickle=False) as table:
         names = table["names"].tolist()
         values = table["values"]
         held = table["held"].astype(bool)
-    with np.load(os.path.join(TESTS, "nmodels_focused_example2.npz"),
+    with np.load(tests_input("nmodels_focused_example2.npz"),
                  allow_pickle=False) as table:
         focused_names = table["names"].tolist()
         focused_values = table["values"]
@@ -127,7 +132,7 @@ def main(output):
     # Step 5: axis ranges that hold every point and the Fisher 95% region,
     # cut at the prior box.
     sigma = np.sqrt(np.diag(covariance))
-    raw, box, _ = allowed_region(os.path.join(TESTS, "fisher_reference"))
+    raw, box, _ = allowed_region(tests_input("fisher_reference"))
     every = np.vstack((broad, held_points, focused))
     limits = {}
     for k, p in enumerate(params):

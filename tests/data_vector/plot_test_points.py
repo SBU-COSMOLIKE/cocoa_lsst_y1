@@ -28,6 +28,8 @@ on a grid over the panel with every other parameter at the Fisher center.
 
 Both figures go to --output (default
 projects/PROJECT/chains/plot_test_points/, which git does not track).
+In a run of run_end_to_end.sh (COCOA_TEST_RUN set) the tables are read
+from the run's copy of tests/ (RUN/tests/), which holds the run's points.
 To run (from the Cocoa/ folder, cocoa environment active):
 
     python projects/PROJECT/tests/data_vector/plot_test_points.py
@@ -40,6 +42,7 @@ and to redraw the published figures in tests/data_vector/figures:
 
 import json
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -79,6 +82,10 @@ TESTS = os.path.dirname(HERE)
 # The default folder of the figures, in the project's chains/ (git does
 # not track it); --output names the published folder to redraw those.
 OUTPUT = os.path.join(os.path.dirname(TESTS), "chains", "plot_test_points")
+# The folder of the shared test helpers: Cocoa/ is three levels above
+# tests/ (tests -> lsst_y1 -> projects -> Cocoa).
+CORE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(TESTS))),
+                    "external_modules", "code", "cosmolike_core")
 
 # The cosmological parameters of the panels and their labels; the two
 # intrinsic-alignment parameters are found by name (..._A1_1, ..._A1_2).
@@ -103,6 +110,30 @@ SIGMA8_HIGH_STYLE = (to_rgba("#F0E442", 0.30), to_rgba("#C9B800", 0.55), "///")
 # examples for those a figure does not draw (w0 = -1, w0 + wa = -1).
 SIGMA8_PARAMS = {"omegam": None, "As_1e9": None, "ns": None, "H0": None,
                  "omegab": None, "w": -1.0, "w0pwa": -1.0}
+
+
+def tests_input(relative):
+    """Return the path of a saved input under tests/, the run's copy first.
+
+    A run of run_end_to_end.sh copies the published inputs into its run
+    folder (RUN/tests/, named by COCOA_TEST_RUN) and redraws some of them,
+    for example the focused tables; its figures must show the run's
+    points. shared_test_units.baseline_yamls.test_input returns
+    RUN/tests/<relative> when that path exists, else tests/<relative>.
+
+    Arguments:
+      relative = the path relative to tests/, for example "fisher_reference".
+
+    Returns:
+      the absolute path (str).
+    """
+    # this script runs without the project's test utilities, which
+    # otherwise put the cosmolike_core folder on the import path
+    if CORE not in sys.path:
+        sys.path.insert(0, CORE)
+    from shared_test_units.baseline_yamls import test_input
+
+    return test_input(tests_dir=TESTS, relative=relative)
 
 
 def read_table(path):
@@ -397,15 +428,17 @@ if "__main__" == __name__:
     os.makedirs(args.output, exist_ok=True)
     # Figure 1: the Lambda-CDM native check; both triangles take the 3x2pt
     # broad points, which every likelihood of the check evaluates
-    lcdm = os.path.join(TESTS, "fisher_reference", "lcdm_forecast")
-    draw(shear_folder=os.path.join(TESTS, "fisher_reference"),
-         joint_folder=os.path.join(TESTS, "fisher_reference", "3x2pt"),
+    # (the run's copy of fisher_reference/ in a run of run_end_to_end.sh)
+    fisher = tests_input("fisher_reference")
+    lcdm = os.path.join(fisher, "lcdm_forecast")
+    draw(shear_folder=fisher,
+         joint_folder=os.path.join(fisher, "3x2pt"),
          output=os.path.join(args.output, "test_points.png"),
          focused_tables=(os.path.join(lcdm, "focused_native_shear.npz"),
                          os.path.join(lcdm, "focused_native_3x2pt.npz")))
     # the w0waCDM checks: the points of the w0wa examples over the w0wa
     # Fisher regions (fisher_reference/mcmc_w0wa/; broad table prior_25.txt)
-    draw(shear_folder=os.path.join(TESTS, "fisher_reference", "mcmc_w0wa", "shear"),
-         joint_folder=os.path.join(TESTS, "fisher_reference", "mcmc_w0wa", "3x2pt"),
+    draw(shear_folder=os.path.join(fisher, "mcmc_w0wa", "shear"),
+         joint_folder=os.path.join(fisher, "mcmc_w0wa", "3x2pt"),
          output=os.path.join(args.output, "test_points_w0wa.png"),
          broad_table="prior_25.txt")

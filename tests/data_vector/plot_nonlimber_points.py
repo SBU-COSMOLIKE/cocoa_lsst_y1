@@ -23,6 +23,8 @@ the Fisher center).
 
 Both figures go to --output (default
 projects/PROJECT/chains/plot_nonlimber_points/, which git does not track).
+In a run of run_end_to_end.sh (COCOA_TEST_RUN set) the inputs are read
+from the run's copy of tests/ (RUN/tests/) where it holds them.
 To run (from the Cocoa/ folder, cocoa environment active):
 
     python projects/PROJECT/tests/data_vector/plot_nonlimber_points.py
@@ -68,6 +70,9 @@ matplotlib.rcParams['savefig.format'] = 'pdf'
 # The prior box and its caps, read the way Figure 1 reads them, and
 # Figure 1's sigma8 shading.
 from plot_test_points import allowed_region, EXCLUDED_COLOR, shade_sigma8, sigma8_handles
+# tests_input: a saved input under tests/, the copy of a run of
+# run_end_to_end.sh first (COCOA_TEST_RUN set)
+from plot_test_points import tests_input
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(HERE)
@@ -114,7 +119,7 @@ def triangle(params, labels, center, covariance, sets, handles, output, bounds=N
     gauss = GaussianND(center, covariance, names=params, labels=labels)
     sigma = np.sqrt(np.diag(covariance))
     every = np.vstack([points for points, _ in sets])
-    raw, box, _ = allowed_region(os.path.join(TESTS, "fisher_reference"))
+    raw, box, _ = allowed_region(tests_input("fisher_reference"))
     limits = {}
     for k, p in enumerate(params):
         low = min(every[:, k].min(), center[k] - 2.5 * sigma[k])
@@ -170,7 +175,7 @@ def bias_points(output):
     Arguments:
       output = folder of nonlimber_bias_points.png.
     """
-    folder = os.path.join(HERE, "figures", "nonlimber_bias250")
+    folder = tests_input("data_vector/figures/nonlimber_bias250")
     with np.load(os.path.join(folder, "bias_points.npz"), allow_pickle=False) as table:
         names = table["names"].tolist()
         values = table["values"]
@@ -202,16 +207,16 @@ def tolerance_points(output):
     Arguments:
       output = folder of nonlimber_tolerance_points.png.
     """
-    with np.load(os.path.join(TESTS, "nmodels_points_example2.npz"), allow_pickle=False) as table:
+    with np.load(tests_input("nmodels_points_example2.npz"), allow_pickle=False) as table:
         names = table["names"].tolist()
         values = table["values"]
         held = table["held"].astype(bool)
-    with np.load(os.path.join(TESTS, "nmodels_focused_example2.npz"), allow_pickle=False) as table:
+    with np.load(tests_input("nmodels_focused_example2.npz"), allow_pickle=False) as table:
         focused_names = table["names"].tolist()
         focused_values = table["values"]
         center_all = table["center"]
         precision = table["fisher_precision"]
-    with open(os.path.join(HERE, "figures", "nonlimber_cap_reference.json")) as stream:
+    with open(tests_input("data_vector/figures/nonlimber_cap_reference.json")) as stream:
         record = json.load(stream)
     params, labels = panels(focused_names)
     index = [focused_names.index(p) for p in params]
