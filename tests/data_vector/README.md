@@ -609,10 +609,6 @@ has converged.
 | `k_per_logint` (CAMB) | 10 | 50 | 50 |
 | `kmax` (CAMB) | 10 | 50 | 50 |
 
-Every likelihood YAML of this project and the notebook wrappers set
-`internal_accuracyboost: 1.0`, which selects the exact single-grid
-calculation.
-
 ### Cosmologies and nuisance parameters <a name="nmodels_draw"></a>
 
 This test set of focused, held and broad points is shown in
