@@ -303,21 +303,23 @@ environment activated.
 source start_cocoa.sh
 ```
 
-**Step :two:**: Set the OpenMP threads and one BLAS thread. The
-accuracy checks accept any thread count (four below). The steps that
-measure times need five OpenMP threads (or every core of a machine with
-fewer); their sections say so.
+**Step :two:**: Set the OpenMP threads, the MPI ranks and one BLAS
+thread. `OMP_NUM_THREADS` is the threads per rank. The accuracy checks
+accept any thread count (four below). The steps that measure times need
+five OpenMP threads (or every core of a machine with fewer); their
+sections say so. `COCOA_RANKS` is the MPI ranks of the steps that scale
+(2 when unset); ranks × `OMP_NUM_THREADS` = cores used.
 
 - Linux
 
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=4 COCOA_RANKS=2 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=4 COCOA_RANKS=2 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
@@ -522,13 +524,13 @@ two accepts any count.
 
 - Linux
 
-      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
@@ -1274,7 +1276,7 @@ count gives the same Δχ²; five keeps the times comparable between runs.
 <details><summary>Linux</summary>
 
 ```bash
-export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
   OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
   OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ```
@@ -1284,7 +1286,7 @@ export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
 <details><summary>macOS (arm)</summary>
 
 ```bash
-export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
   OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
   OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ```
@@ -1323,7 +1325,7 @@ between runs.
 <details><summary>Linux</summary>
 
 ```bash
-export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
   OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
   OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ```
@@ -1333,7 +1335,7 @@ export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
 <details><summary>macOS (arm)</summary>
 
 ```bash
-export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
   OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
   OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ```
@@ -1871,14 +1873,14 @@ of this section needs five.
 
 - Linux
 
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=4 COCOA_RANKS=2 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=4 COCOA_RANKS=2 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
@@ -1961,10 +1963,10 @@ crash for another reason fails the check.
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost)).
 The diagnosis and its refinement measure times, so they need five
 OpenMP threads (or every core of a machine with fewer) and refuse
-another count. Change the two counts set above:
+another count. Change the count set above:
 
 ```bash
-export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5
+export OMP_NUM_THREADS=5
 ```
 
 **Step :one:**: Measure every configuration at the point of the rule,
@@ -2145,14 +2147,14 @@ between runs.
 
 - Linux
 
-      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
@@ -2335,14 +2337,14 @@ any OpenMP thread count; five keeps the times comparable between runs.
 
 - Linux
 
-      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
@@ -4109,7 +4111,8 @@ into `tests/`, copies the run's working yamls into
   removes its own old output folder first.
 - **What stops the run**: a failing setup step or a failing writer of
   the working copies. A failing test is recorded and the run goes on.
-- **Settings**: `COCOA_RANKS` and `COCOA_THREADS` (the steps that scale),
+- **Settings**: `COCOA_RANKS` and `OMP_NUM_THREADS` (ranks and threads
+  per rank of the steps that scale; Step two of Running the tests),
   `COCOA_RUN_NAME`, `LAST_STAGE`; the header of
   [run_end_to_end.sh](run_end_to_end.sh) lists them and its options.
 - **Run folder**: `logs/<step>.log`; `markers/<step>` (an empty file per

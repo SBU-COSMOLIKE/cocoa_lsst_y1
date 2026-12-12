@@ -19,9 +19,10 @@
 #   --with-fisher           compute the Fisher summaries and FoM screens again
 #   --recompute-references  recompute the stored reference vectors
 #
-# Environment (all optional):
-#   COCOA_RANKS     MPI ranks of the steps that scale (2)
-#   COCOA_THREADS   OpenMP threads per rank of those steps (5)
+# Environment:
+#   OMP_NUM_THREADS OpenMP threads per rank of the steps that scale
+#                   (required: README, Running the tests, Step two)
+#   COCOA_RANKS     MPI ranks of those steps (2 when unset)
 #   COCOA_RUN_NAME  name of a new run folder (local-<date>-<pid>)
 #   LAST_STAGE      last stage to run (9)
 #
@@ -183,8 +184,8 @@ set_launcher () {
   # -x VAR passes the variable VAR to every rank
   MPIRUN="${MPIRUN} -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH"
   MPIRUN="${MPIRUN} -x CONDA_PREFIX -x ROOTDIR -x COBAYA_NOMPI"
-  MPIRUN="${MPIRUN} -x COCOA_TEST_OMP_THREADS -x OMP_NUM_THREADS"
-  MPIRUN="${MPIRUN} -x OMP_THREAD_LIMIT -x OMP_DYNAMIC -x OMP_PROC_BIND"
+  MPIRUN="${MPIRUN} -x OMP_NUM_THREADS -x OMP_THREAD_LIMIT"
+  MPIRUN="${MPIRUN} -x OMP_DYNAMIC -x OMP_PROC_BIND"
   MPIRUN="${MPIRUN} -x OMP_PLACES -x OPENBLAS_NUM_THREADS"
   MPIRUN="${MPIRUN} -x OPENBLAS_DEFAULT_NUM_THREADS -x MKL_NUM_THREADS"
   MPIRUN="${MPIRUN} -x VECLIB_MAXIMUM_THREADS -x BLIS_NUM_THREADS"
@@ -210,7 +211,6 @@ run_mpi () {
 step_environment () {
   export OMP_NUM_THREADS="${STEP_THREADS:?}"
   export OMP_THREAD_LIMIT="${STEP_THREADS:?}"
-  export COCOA_TEST_OMP_THREADS="${STEP_THREADS:?}"
 
   # the scripts read the yamls from COCOA_TEST_YAMLS and the published
   # records from COCOA_TEST_RUN (the run folder)
@@ -385,9 +385,13 @@ if [ ! -d projects/lsst_y1/tests ]; then
 fi
 
 # The thread settings are the user's step (README, Running the tests, Step
-# two): every BLAS library on one thread, OMP_DYNAMIC=FALSE. THREADS_SET
-# turns empty when one of them is missing.
+# two): OMP_NUM_THREADS, every BLAS library on one thread,
+# OMP_DYNAMIC=FALSE. THREADS_SET turns empty when one of them is missing.
 THREADS_SET=1
+
+if [ -z "${OMP_NUM_THREADS:-}" ]; then
+  THREADS_SET=""
+fi
 
 if [ "${OPENBLAS_NUM_THREADS:-}" != 1 ]; then
   THREADS_SET=""
@@ -417,10 +421,10 @@ if [ -z "${THREADS_SET}" ]; then
 
   # uname -s prints the system: Darwin (macOS) or Linux
   if [ "$(uname -s)" = "Darwin" ]; then
-    echo "export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 \\" >&2
+    echo "export OMP_NUM_THREADS=4 COCOA_RANKS=2 \\" >&2
     echo "  OMP_DYNAMIC=FALSE OMP_PROC_BIND=disabled OMP_PLACES=cores \\" >&2
   else
-    echo "export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 \\" >&2
+    echo "export OMP_NUM_THREADS=4 COCOA_RANKS=2 \\" >&2
     echo "  OMP_DYNAMIC=FALSE OMP_PROC_BIND=close OMP_PLACES=cores \\" >&2
   fi
 
@@ -437,7 +441,9 @@ PYTHON="${ROOTDIR:?}/.local/bin/python"
 
 RANKS="${COCOA_RANKS:-2}"
 
-THREADS="${COCOA_THREADS:-5}"
+# the OpenMP threads per rank of the steps that scale: the user's
+# OMP_NUM_THREADS (each step sets its own count inside its subshell)
+THREADS="${OMP_NUM_THREADS:?}"
 
 # steps that measure run times use 5 OpenMP threads (fewer on a small
 # machine); getconf _NPROCESSORS_ONLN prints the number of cores online

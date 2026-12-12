@@ -22,7 +22,7 @@ From the Cocoa/ folder (start_cocoa.sh sourced), per probe P:
 
 The cost search (timing thread count, single-threaded BLAS):
 
-    OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
+    OMP_NUM_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
         python -m pytest -s \\
         projects/lsst_y1/tests/data_vector/test_accuracy.py -k native_cost_search
 
@@ -53,7 +53,7 @@ if "__main__" == __name__:
 
 # OpenMP reads OMP_NUM_THREADS when the compiled libraries load, so
 # this must run before any cobaya/cosmolike import in the process.
-os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
+os.environ["OMP_NUM_THREADS"] = os.environ.get("OMP_NUM_THREADS", "4")
 
 import unittest
 

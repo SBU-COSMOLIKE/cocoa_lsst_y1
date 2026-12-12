@@ -30,11 +30,9 @@ import os
 
 # OpenMP and BLAS read these when the compiled libraries load, so they are
 # set before numpy, Cobaya or cosmolike is imported; BLAS keeps one thread
-# so it never competes with cosmolike's team. The shared harness reads the
-# test thread count from COCOA_TEST_OMP_THREADS. Cobaya's own MPI stays
+# so it never competes with cosmolike's team. Cobaya's own MPI stays
 # off: with --mpi this script splits the points.
 os.environ["OMP_NUM_THREADS"] = os.environ.get("OMP_NUM_THREADS", "5")
-os.environ["COCOA_TEST_OMP_THREADS"] = os.environ["OMP_NUM_THREADS"]
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["VECLIB_MAXIMUM_THREADS"] = "1"

@@ -61,7 +61,7 @@ check () {
 
   LOG="${CHECK_DIR:?}/logs/check-${CHECK_COUNT}.log"
 
-  if ( export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 COBAYA_NOMPI=1 \
+  if ( export OMP_NUM_THREADS=4 COBAYA_NOMPI=1 \
       COCOA_TEST_YAMLS="${YAMLS:?}"; "$@" ) > "${LOG:?}" 2>&1; then
     echo "   check ${CHECK_COUNT} ok: $*"
   else

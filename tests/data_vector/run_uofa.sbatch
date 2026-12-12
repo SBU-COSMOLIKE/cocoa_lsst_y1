@@ -33,19 +33,15 @@
   cd "${SLURM_SUBMIT_DIR:?}" || { echo "CD FOLDER FAILED" >&2; exit 1; }
 
   # Step two of "Running the tests" in tests/data_vector/README.md (Linux):
-  # OpenMP settings and one thread per BLAS library
-  export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+  # OpenMP settings and one thread per BLAS library. The steps that scale
+  # use COCOA_RANKS MPI ranks of OMP_NUM_THREADS threads each
+  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-7}" \
+    COCOA_RANKS="${SLURM_NTASKS:?}" OMP_DYNAMIC=FALSE \
     OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
     OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 \
     VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 
-  # the ranks and threads of the steps that scale come from the job
-  # (SLURM_NTASKS, SLURM_CPUS_PER_TASK), and the run folder is named after
-  # the job ID, unless COCOA_RANKS, COCOA_THREADS, COCOA_RUN_NAME are set
-  export COCOA_RANKS="${COCOA_RANKS:-${SLURM_NTASKS:?}}"
-
-  export COCOA_THREADS="${COCOA_THREADS:-${SLURM_CPUS_PER_TASK:-7}}"
-
+  # the run folder is named after the job ID, unless COCOA_RUN_NAME is set
   export COCOA_RUN_NAME="${COCOA_RUN_NAME:-${SLURM_JOB_ID:?}}"
 
   # "$@" passes the options given to sbatch
