@@ -1846,8 +1846,7 @@ before it (Table 14):
 The order is fixed in the code. Each candidate adds settings to the
 one before, so a later candidate is at least as strict as an earlier
 one and usually slower. The order of the families follows their
-expected cost for this survey; it is not a measured ranking, and it can
-differ for another model. The first candidate that passes is therefore
+expected cost for this survey; it is not a measured ranking. The first candidate that passes is therefore
 the least strict passing candidate of this ladder, not necessarily the
 cheapest setting that would pass. Every candidate is
 scored against the reference, which raises the integration multipliers,
