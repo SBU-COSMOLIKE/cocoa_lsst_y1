@@ -62,9 +62,9 @@ The post setting is the first candidate that passes at every  broad point of eve
 among the candidates at least as strict as the MCMC setting, key by key, in the keys the scan compares.
 
 When scoring every broad point is too expensive, a test decides the
-post setting at one point, the broad point with the largest
+post setting at the broad point with the largest
 MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
-that fixes this point also fixes the milder ones.
+that fixes it also fixes the milder ones.
 
 CosmoLike's global `accuracyboost` refines many grids and tables at
 once, so raising it is expensive. Several sections therefore test more
