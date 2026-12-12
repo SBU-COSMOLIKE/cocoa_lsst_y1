@@ -4020,6 +4020,26 @@ University of Arizona (UofA) cluster. It runs every test on a single
 node; we have not adapted it to run on several nodes. Pass your account
 or partition as `sbatch` options if your cluster needs them.
 
+It asks for 18 MPI ranks × 5 OpenMP threads, 9 ranks per socket. A UofA
+node has 94 usable cores, 47 per socket, and each rank's threads must
+sit on one socket, so the ranks are split evenly between the sockets.
+The same layout on an interactive node:
+
+```bash
+salloc --nodes=1 --ntasks=18 --ntasks-per-node=18 --ntasks-per-socket=9 \
+  --cpus-per-task=5 --exclusive --time=24:00:00
+```
+
+```bash
+export COCOA_RANKS=18 OMP_NUM_THREADS=5
+```
+
+Then run the Step two block of [Running the tests](#run_tests) for the
+other thread settings, and
+`source projects/lsst_y1/tests/data_vector/run_end_to_end.sh`. The first
+lines of each MPI step (`--report-bindings`) show every rank's cores:
+each rank needs as many cores as `OMP_NUM_THREADS`.
+
 The run writes only into its run folder (the section
 [Test input and output](#test_io)). It computes with working copies of the baseline yamls of the
 tests (`tests/baseline_yamls/`) in `yamls/` of the run folder. Each
