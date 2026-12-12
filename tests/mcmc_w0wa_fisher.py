@@ -368,11 +368,11 @@ def stage_configurations(info, ladder):
 
 def instantiate(settings, center, precision_reader, native):
     from ctypes import CDLL
-    from cobaya.model import get_model
+    from shared_test_units import make_model
     from shared_test_units.projection_suites import _check_native_threads
     from threadpoolctl import threadpool_info
 
-    model = get_model(settings)
+    model = make_model(settings)
     try:
         key = next(iter(settings['likelihood']))
         likelihood = model.likelihood[key]

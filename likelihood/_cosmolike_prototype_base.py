@@ -61,8 +61,13 @@ from cobaya.log import LoggedError
 from getdist import IniFile
 
 # euclidemu2 = EuclidEmulator2, an emulator of the nonlinear boost
-# B(k, z) = P_nonlinear/P_linear (used when non_linear_emul = 1)
-import euclidemu2 as ee2
+# B(k, z) = P_nonlinear/P_linear (used when non_linear_emul = 1). Its import
+# prints a long "Classy could not be found" note on every MPI rank; classy is
+# never needed here, so stdout is muted during the import only.
+import contextlib
+import io
+with contextlib.redirect_stdout(io.StringIO()):
+  import euclidemu2 as ee2
 import math
 
 from contextlib import contextmanager
