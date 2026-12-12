@@ -32,6 +32,10 @@
 (
   cd "${SLURM_SUBMIT_DIR:?}" || { echo "CD FOLDER FAILED" >&2; exit 1; }
 
+  # sbatch passes ROOTDIR but not the shell functions of start_cocoa.sh
+  # (ptop, pfail, ...) that the scripts use
+  source start_cocoa.sh || exit 1
+
   # Step two of "Running the tests" in tests/data_vector/README.md (Linux):
   # OpenMP settings and one thread per BLAS library. The steps that scale
   # use COCOA_RANKS MPI ranks of OMP_NUM_THREADS threads each

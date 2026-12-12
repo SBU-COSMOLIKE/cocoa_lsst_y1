@@ -986,7 +986,7 @@ def main():
     if not output.is_relative_to(PROJECT / "chains"):
         parser.error("compute writes below the project chains/ folder only.")
     if output.exists() and any(output.iterdir()):
-        parser.error(f"{output} is not empty; choose a new output folder.")
+        parser.error(f"OUTPUT FOLDER EXISTS: {output} (delete it to rerun)")
     arguments = ["--probe", args.probe, "--output", str(output)]
     if "w0wa" == args.kind:
         if args.configuration is not None:

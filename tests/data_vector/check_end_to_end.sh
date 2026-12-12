@@ -2,8 +2,9 @@
 # ------------------------------------------------------------------------------
 # check_end_to_end.sh: the cheap checks of the lsst_y1 end-to-end run,
 # without building a model. Run it before a long run_end_to_end.sh job:
-# every script of the run answers --help, the steps that have a no-model
-# mode run it, and the plot scripts draw the committed records.
+# the run scripts parse, every Python script of the run answers --help,
+# the steps that have a no-model mode run it, and the plot scripts draw
+# the committed records.
 #
 # Sourced, never executed, from the Cocoa/ folder after
 # `source start_cocoa.sh`:
@@ -14,66 +15,56 @@
 # each check writes logs/check-<n>.log there.
 # ------------------------------------------------------------------------------
 
-# Executed (bash check_end_to_end.sh), the return lines below would not
-# stop the script: refuse to run. BASH_SOURCE[0] is this file; ${0} is the
-# program that runs, which is this file only when it is executed.
+# sourced only: executed, the return lines would not stop it (exit does)
 if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
-  echo "SOURCE IT: source ${0}" >&2
+  pfail 'SOURCE (run it with source, not bash)'
   exit 1
 fi
 
-# Prologue, the same as in installation_scripts. The script needs the
-# variables that start_cocoa.sh sets: ROOTDIR (the Cocoa/ folder) and the
-# compiler and Python flags. An empty ROOTDIR means start_cocoa.sh has not
-# run in this shell yet, so the script sources it now (pfail prints which
-# variable is missing). flags_check.sh then confirms that every required
-# flag is set. It runs inside ( ), a subshell (a copy of the shell), so
-# nothing it defines stays behind; when a flag is missing it fails, and
-# "|| return 1" stops this script.
+# prologue of every installation script: load Cocoa, check its flags
 if [ -z "${ROOTDIR:-}" ]; then
   source start_cocoa.sh || { pfail 'ROOTDIR'; return 1; }
 fi
 
 ( source "${ROOTDIR:?}/installation_scripts/flags_check.sh" ) || return 1;
 
-# unset_env_vars forgets every variable this script creates. The script
-# is sourced, which means it runs inside the user's own shell instead of
-# a new one. Without this cleanup its variables would stay in that shell
-# after the run and could change the next command the user types.
-# It takes no arguments.
+# the project this script tests; change this line to port the scripts
+PROJECT_DIR="projects/lsst_y1"
+
+# every path below is relative to Cocoa/
+if [ ! -d "${PROJECT_DIR:?}/tests" ]; then
+  pfail 'PROJECT_DIR (source this script from the Cocoa/ folder)'
+  unset -v PROJECT_DIR
+  return 1
+fi
+
+# unset_env_vars: forget the variables this script defines
 unset_env_vars () {
   unset -v PYTHON TESTS_DIR DATA_VECTOR_DIR FIGURES_DIR CORE_DIR
   unset -v CHECK_DIR YAMLS CHECK_COUNT FAILURES SCRIPT PROBE TESTS
   unset -v LONG_CLASSES UNITS STORE_UNITS END_STATUS
 }
 
-# unset_env_funcs forgets every function this script defines, for the
-# same reason: a sourced script leaves its functions in the user's shell.
-# It takes no arguments.
+# unset_env_funcs: forget the functions this script defines
 unset_env_funcs () {
   unset -f error check unset_env_vars unset_env_funcs
 }
 
-# unset_all is the one cleanup the script calls when it ends, on success
-# or on failure. It forgets the variables, then the functions, and last
-# itself. Argument: STATUS, the number it returns (0 if none is given).
-# In bash, 0 means success and any other number means failure.
+# unset_all [STATUS]: the full cleanup; returns STATUS (default 0)
 unset_all () {
   unset_env_vars
   unset_env_funcs
+  # PROJECT_DIR is set before unset_env_vars first runs, so it is
+  # forgotten here, at the very end
+  unset -v PROJECT_DIR
   unset -f unset_all
   return "${1:-0}"
 }
 
-# error prints a message that says what failed, then cleans up. The
-# message goes to the error stream (>&2), so it shows on the screen even
-# when the normal output goes to a file. After the cleanup every variable
-# and function of the script is gone, so the caller must stop at once:
-# it writes `error "..."; return 1`.
-# Argument: MESSAGE, the text to print.
+# error MESSAGE: fail_script_msg, then the full cleanup
 error () {
-  echo "check_end_to_end.sh: ${1}" >&2
-  unset_all
+  fail_script_msg "$(basename "${BASH_SOURCE[0]}")" "${1}"
+  unset_all || return 1
 }
 
 # check runs one quick check and counts the result. It adds one to
@@ -92,8 +83,12 @@ check () {
 
   LOG="${CHECK_DIR:?}/logs/check-${CHECK_COUNT}.log"
 
-  if ( export OMP_NUM_THREADS=4 COBAYA_NOMPI=1 \
-      COCOA_TEST_YAMLS="${YAMLS:?}"; "$@" ) > "${LOG:?}" 2>&1; then
+  if (
+      export OMP_NUM_THREADS=4
+      export COBAYA_NOMPI=1
+      export COCOA_TEST_YAMLS="${YAMLS:?}"
+      "$@"
+    ) > "${LOG:?}" 2>&1; then
     echo "   check ${CHECK_COUNT} ok: $*"
   else
     echo "   CHECK ${CHECK_COUNT} FAILED: $*"
@@ -106,17 +101,11 @@ check () {
 # PLACEMENT AND CHECK FOLDER ---------------------------------------------------
 # ------------------------------------------------------------------------------
 
-unset_env_vars
-
-# every path below is relative to Cocoa/
-if [ ! -d projects/lsst_y1/tests ]; then
-  error "NOT IN THE Cocoa/ FOLDER: ${PWD}"
-  return 1
-fi
+unset_env_vars || return 1
 
 PYTHON="${ROOTDIR:?}/.local/bin/python"
 
-TESTS_DIR="projects/lsst_y1/tests"
+TESTS_DIR="${PROJECT_DIR:?}/tests"
 
 DATA_VECTOR_DIR="${TESTS_DIR:?}/data_vector"
 
@@ -126,7 +115,7 @@ CORE_DIR="external_modules/code/cosmolike_core"
 
 # a new folder for the logs and outputs of the checks ($$ is the number
 # of this shell process, so two checks started together differ)
-CHECK_DIR="projects/lsst_y1/chains/mpi_accuracy"
+CHECK_DIR="${PROJECT_DIR:?}/chains/mpi_accuracy"
 CHECK_DIR="${CHECK_DIR}/check-$(date +%Y%m%d-%H%M%S)-$$"
 
 mkdir -p "${CHECK_DIR:?}/logs" || { error "MKDIR ${CHECK_DIR}"; return 1; }
@@ -142,6 +131,19 @@ CHECK_COUNT=0
 FAILURES=0
 
 echo "CHECK FOLDER: ${CHECK_DIR}"
+
+# ------------------------------------------------------------------------------
+# THE RUN SCRIPTS PARSE -------------------------------------------------------
+# ------------------------------------------------------------------------------
+# run_end_to_end.sh sources four part scripts (numerical accuracy,
+# frozen regression, hybrid-emulator test, FoM convergence). bash -n
+# reads a script and reports syntax errors without running any of it.
+
+for SCRIPT in run_end_to_end.sh run_numerical_accuracy.sh \
+    run_frozen_regression.sh run_hybrid_emulator.sh \
+    run_fom_convergence.sh publish_run.sh run_uofa.sbatch; do
+  check /bin/bash -n "${DATA_VECTOR_DIR:?}/${SCRIPT:?}"
+done
 
 # ------------------------------------------------------------------------------
 # EVERY SCRIPT ANSWERS --help --------------------------------------------------

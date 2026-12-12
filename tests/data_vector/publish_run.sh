@@ -13,75 +13,60 @@
 # changed files. Review them with git diff before committing.
 # ------------------------------------------------------------------------------
 
-# Executed (bash publish_run.sh), the return lines below would not stop
-# the script: refuse to run. BASH_SOURCE[0] is this file; ${0} is the
-# program that runs, which is this file only when it is executed.
+# sourced only: executed, the return lines would not stop it (exit does)
 if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
-  echo "SOURCE IT: source ${0}" >&2
+  pfail 'SOURCE (run it with source, not bash)'
   exit 1
 fi
 
-# Prologue, the same as in installation_scripts. The script needs the
-# variables that start_cocoa.sh sets: ROOTDIR (the Cocoa/ folder) and the
-# compiler and Python flags. An empty ROOTDIR means start_cocoa.sh has not
-# run in this shell yet, so the script sources it now (pfail prints which
-# variable is missing). flags_check.sh then confirms that every required
-# flag is set. It runs inside ( ), a subshell (a copy of the shell), so
-# nothing it defines stays behind; when a flag is missing it fails, and
-# "|| return 1" stops this script.
+# prologue of every installation script: load Cocoa, check its flags
 if [ -z "${ROOTDIR:-}" ]; then
   source start_cocoa.sh || { pfail 'ROOTDIR'; return 1; }
 fi
 
 ( source "${ROOTDIR:?}/installation_scripts/flags_check.sh" ) || return 1;
 
-# unset_env_vars forgets every variable this script creates. The script
-# is sourced, which means it runs inside the user's own shell instead of
-# a new one. Without this cleanup its variables would stay in that shell
-# after the run and could change the next command the user types.
-# It takes no arguments.
+# the project this script tests; change this line to port the scripts
+PROJECT_DIR="projects/lsst_y1"
+
+# every path below is relative to Cocoa/
+if [ ! -d "${PROJECT_DIR:?}/tests" ]; then
+  pfail 'PROJECT_DIR (source this script from the Cocoa/ folder)'
+  unset -v PROJECT_DIR
+  return 1
+fi
+
+# unset_env_vars: forget the variables this script defines
 unset_env_vars () {
-  unset -v RUN_DIR TESTS_DIR PYTHON
+  unset -v RUN_DIR TESTS_DIR PYTHON PROBE
 }
 
-# unset_env_funcs forgets every function this script defines, for the
-# same reason: a sourced script leaves its functions in the user's shell.
-# It takes no arguments.
+# unset_env_funcs: forget the functions this script defines
 unset_env_funcs () {
   unset -f error unset_env_vars unset_env_funcs
 }
 
-# unset_all is the one cleanup the script calls when it ends, on success
-# or on failure. It forgets the variables, then the functions, and last
-# itself. It takes no arguments.
+# unset_all: the full cleanup
 unset_all () {
   unset_env_vars
   unset_env_funcs
+  # PROJECT_DIR is set before unset_env_vars first runs, so it is
+  # forgotten here, at the very end
+  unset -v PROJECT_DIR
   unset -f unset_all
 }
 
-# error prints a message that says what failed, then cleans up. The
-# message goes to the error stream (>&2), so it shows on the screen even
-# when the normal output goes to a file. After the cleanup every variable
-# and function of the script is gone, so the caller must stop at once:
-# it writes `error "..."; return 1`.
-# Argument: MESSAGE, the text to print.
+# error MESSAGE: fail_script_msg, then the full cleanup
 error () {
-  echo "publish_run.sh: ${1}" >&2
-  unset_all
+  fail_script_msg "$(basename "${BASH_SOURCE[0]}")" "${1}"
+  unset_all || return 1
 }
 
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 
-unset_env_vars
-
-# every path below is relative to Cocoa/
-if [ ! -d projects/lsst_y1/tests ]; then
-  error "NOT IN THE Cocoa/ FOLDER: ${PWD}"
-  return 1
-fi
+unset_env_vars || return 1
 
 # ${1:-} is the first argument of source (empty when none is given)
 RUN_DIR="${1:-}"
@@ -102,7 +87,7 @@ if [ ! -d "${RUN_DIR:?}/yamls" ]; then
   return 1
 fi
 
-TESTS_DIR="projects/lsst_y1/tests"
+TESTS_DIR="${PROJECT_DIR:?}/tests"
 
 PYTHON="${ROOTDIR:?}/.local/bin/python"
 
@@ -110,6 +95,33 @@ PYTHON="${ROOTDIR:?}/.local/bin/python"
 "${PYTHON:?}" "${TESTS_DIR:?}/fisher_region.py" publish \
   --kind run \
   --run "${RUN_DIR:?}" || { error "PUBLISH ${RUN_DIR}"; return 1; }
+
+# The records of the hybrid-emulator test and of the FoM screens stay in
+# their own run folders (RUN/e5_<probe>, RUN/fom_<probe>); no later step
+# of the run reads them. fisher_region.py publish copies their text
+# records into tests/: the hybrid-emulator test feeds the comparison
+# tables and figures of the README section "Hybrid-emulator accuracy
+# test", the FoM screens feed fisher_reference/forecast_<probe>/. A folder
+# the run did not make (FoM without --with-fisher) is left out.
+for PROBE in shear 3x2pt; do
+
+  if [ -d "${RUN_DIR:?}/e5_${PROBE:?}" ]; then
+    "${PYTHON:?}" "${TESTS_DIR:?}/fisher_region.py" publish \
+      --kind e5 \
+      --probe "${PROBE:?}" \
+      --run "${RUN_DIR:?}/e5_${PROBE:?}" \
+      || { error "PUBLISH e5_${PROBE}"; return 1; }
+  fi
+
+  if [ -d "${RUN_DIR:?}/fom_${PROBE:?}" ]; then
+    "${PYTHON:?}" "${TESTS_DIR:?}/fisher_region.py" publish \
+      --kind fom \
+      --probe "${PROBE:?}" \
+      --run "${RUN_DIR:?}/fom_${PROBE:?}" \
+      || { error "PUBLISH fom_${PROBE}"; return 1; }
+  fi
+
+done
 
 # the working yamls hold the settings the run selected; "folder/." copies
 # what the folder holds, not the folder itself

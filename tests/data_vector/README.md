@@ -350,6 +350,14 @@ order. Source it from `Cocoa/` after the exports of Step :two::
 source projects/lsst_y1/tests/data_vector/run_end_to_end.sh
 ```
 
+It makes the run folder, runs the first checks, then sources four part
+scripts that hold only their own steps:
+
+- [run_numerical_accuracy.sh](run_numerical_accuracy.sh): the numerical accuracy checks in ΛCDM and w0waCDM;
+- [run_frozen_regression.sh](run_frozen_regression.sh): the frozen-snapshot regression and the likelihood figures;
+- [run_hybrid_emulator.sh](run_hybrid_emulator.sh): the hybrid-emulator test;
+- [run_fom_convergence.sh](run_fom_convergence.sh): the FoM convergence screens (only with `--with-fisher`).
+
 [check_end_to_end.sh](check_end_to_end.sh) runs its cheap checks first
 (no model), and [publish_run.sh](publish_run.sh) copies the records of
 a finished run into `tests/`. The end-to-end script also runs these scripts, which a user can run by hand with the
@@ -2176,10 +2184,10 @@ mpirun -n 2 --bind-to none python -m mpi4py \
   --probe 3x2pt --cosmolike-postprocessing --mpi
 ```
 
-In an end-to-end run, `--resume DIR --from-step w0wa_cosmolike_post_shear`
-(or `w0wa_cosmolike_post_3x2pt`) makes
-[run_end_to_end.sh](run_end_to_end.sh) run this scan again in the run
-folder `DIR`.
+In an end-to-end run, set `w0wa_cosmolike_post_shear` (or
+`w0wa_cosmolike_post_3x2pt`) to 0 in `DIR/progress.txt`; then
+`--resume DIR` makes [run_end_to_end.sh](run_end_to_end.sh) run this scan
+again in the run folder `DIR`.
 
 **Step :two:**: (optional) Apply the selection rule again to the
 distances of the stored records, without evaluating a model.
@@ -2507,7 +2515,8 @@ marginalize the nuisance parameters.
 ## Benchmarks and the physics guard <a name="emulator_benchmarks"></a>
 
 The pytest version of the comparison lives in `test_emul2.py`; the
-scripts, figures and run folders call this test E5. It reads the saved `benchmark.yaml` for [cosmic shear](../fisher_reference/)
+file and folder names and the `--kind e5` option still use the short
+name `e5` for this test. It reads the saved `benchmark.yaml` for [cosmic shear](../fisher_reference/)
 or [full 3×2pt](../fisher_reference/3x2pt/). The benchmark fixes the
 likelihood, the data selection, the sampled parameters, the fiducial
 and the MCMC numerical settings.
@@ -3996,7 +4005,8 @@ From the main `Cocoa/` directory with Cocoa activated
 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
 ```
 
-The job runs every stage of [run_end_to_end.sh](run_end_to_end.sh). It reuses
+The job runs [run_end_to_end.sh](run_end_to_end.sh), which sources the four part scripts of
+[Running the tests](#run_tests) in one run folder. It reuses
 the saved Fisher and FoM records unless `--with-fisher` is given
 (`sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch --with-fisher`).
 Run the cheap checks on the login node first:
@@ -4022,7 +4032,7 @@ differ from the baseline yamls.
 Results go to `projects/lsst_y1/chains/mpi_accuracy/<job id>/`, where
 `summary.txt` lists every step with status and time. Resume an
 interrupted run with `--resume`. The apply and publish commands,
-markers and redraw commands are in the appendix section
+`progress.txt` and redraw commands are in the appendix section
 [FAQ: What happens after a cluster run?](#hpc_details).
 
 ## :interrobang: FAQ: What happens after a cluster run? <a name="hpc_details"></a>
@@ -4095,28 +4105,32 @@ source projects/lsst_y1/tests/data_vector/publish_run.sh projects/lsst_y1/chains
 ```
 
 It copies the run's records, figures and new reference-store entries
-into `tests/`, copies the run's working yamls into
-`tests/baseline_yamls/`, and lists the changed files. Review them with
+into `tests/`; copies the text records of the hybrid-emulator test
+(`e5_<probe>/` of the run folder) and of the FoM screens (`fom_<probe>/`)
+into their published folders; copies the run's working yamls into
+`tests/baseline_yamls/`; and lists the changed files. Review them with
 `git diff` before you commit.
 
 ### How the run works
 
 - **Checks first**: [check_end_to_end.sh](check_end_to_end.sh) builds
-  no model; every script answers `--help`, the steps with a no-model
+  no model; the run scripts parse, every script answers `--help`, the steps with a no-model
   mode run it, and the plot scripts draw the committed records. It ends
   with the number of failed checks.
 - **Resume** (`--resume RUN_FOLDER`): skips the steps that succeeded
-  (they have a marker) and runs the others in order; with
-  `--from-step NAME` it reruns NAME and every later step. A rerun step
-  removes its own old output folder first.
+  (state 1 in `progress.txt`) and runs the others in order. To rerun a
+  finished step, set its 1 to 0 in `progress.txt` (or delete its lines)
+  and resume. A step that crashed leaves its output folder; delete
+  it before `--resume`.
 - **What stops the run**: a failing setup step or a failing writer of
   the working copies. A failing test is recorded and the run goes on.
 - **Settings**: `COCOA_RANKS` and `OMP_NUM_THREADS` (ranks and threads
   per rank of the steps that scale; Step two of Running the tests),
   `COCOA_RUN_NAME`, `LAST_STAGE`; the header of
   [run_end_to_end.sh](run_end_to_end.sh) lists them and its options.
-- **Run folder**: `logs/<step>.log`; `markers/<step>` (an empty file per
-  step that succeeded); `summary.txt` (the git commits of each
+- **Run folder**: `logs/<step>.log`; `progress.txt` (lines `<step> 1`
+  or `<step> 0`, like the cache of `setup_cocoa.sh`; the last line of a
+  step is its state); `summary.txt` (the git commits of each
   invocation, then one line per step); `yamls/` (the working copies)
   with `working_changes.tsv`; `recommended_settings.tsv`;
   `baseline_report.tsv`; `tests/` (the run's copy of the published
