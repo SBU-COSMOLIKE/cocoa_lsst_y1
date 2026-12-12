@@ -152,7 +152,7 @@ def test_dlnxi_dlnk(shear_state):
 
 
 def test_rf_xi(shear_state):
-    """rf_xi is finite, within [0, 1], and its two overloads agree."""
+    """rf_xi (xi+ and xi-) is finite, within [0, 1], and its two overloads agree."""
     ci = shear_state
     # XP, XM of shape (n_k, n_theta, n_source, n_source); [0, 5, 0, 1]
     # = k = 0.05, angular bin 5, source bins (0, 1)
@@ -160,6 +160,7 @@ def test_rf_xi(shear_state):
     XP, XM = np.asarray(XP), np.asarray(XM)
     assert np.isfinite(XP).all() and np.isfinite(XM).all()
     assert (-1e-6 < XP).all() and (XP < 1.0 + 1e-2).all()
+    assert (-1e-6 < XM).all() and (XM < 1.0 + 1e-2).all()
     (xp, xm) = ci.rf_xi_tomo_limber(
         k=float(KK[0]),
         nt=5,

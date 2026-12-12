@@ -114,9 +114,15 @@ def old_record_rows(path, setting_sha, finer_sha, focused_sha):
 
     Raises:
       ValueError when the record holds another setting, finer reference or
-      focused points (then every row must be evaluated again).
+      focused points, or times of another OpenMP thread count (then every
+      row must be evaluated again).
     """
     text = path.read_text()
+    # kept times mix with new ones only at the same thread count
+    threads = os.environ["OMP_NUM_THREADS"]
+    if f"(report only, {threads} OpenMP threads)" not in text:
+        raise ValueError(f"{path} holds times of another thread count than {threads}; "
+                         "run without --reuse-rows-from")
     for label, value in (("setting sha256 (canonical JSON)", setting_sha),
                          ("finer reference setting sha256 (canonical JSON)", finer_sha)):
         if f"# {label}: {value}\n" not in text:
@@ -330,6 +336,10 @@ def score(probe, output_root, work_root, dry_run, old_table=None):
                  f"{cosmolike_ratio:.3g} (ratio of the means), CAMB {camb_ratio:.3g} "
                  f"(median of the per-point ratios), CosmoLike + CAMB {total_ratio:.3g} "
                  f"(median of the per-point ratios)")
+    from shared_test_units.common import TIMING_OMP_THREADS
+    if os.environ["OMP_NUM_THREADS"] != TIMING_OMP_THREADS:
+        lines.append(f"# not the timing count {TIMING_OMP_THREADS}: these ratios are "
+                     "not Table 1 timings")
     lines.append("# bank row delta_chi2 cosmolike_s camb_s")
     if old_table is not None:
         lines.insert(-1, f"# rows kept from the previous record (same setting, finer "

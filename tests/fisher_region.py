@@ -630,6 +630,13 @@ PUBLISH_FOLDERS = {
     "fom": "fisher_reference/forecast_{probe}",
 }
 PUBLISH_SUFFIXES = (".txt", ".tsv", ".yaml", ".json")
+# The README figures of an E5 run (Figures 11 and 12), which publish
+# --kind e5 writes beside the published folder: copies of the run's
+# fisher/emulator_fisher.png.
+E5_FIGURES = {
+    "shear": "emulator_precision.png",
+    "3x2pt": "emulator_precision_3x2pt.png",
+}
 # A text record above this size (bytes) is refused: the published files
 # are meant to be read and reviewed in git diff.
 PUBLISH_LARGEST_FILE = 2 * 1024 * 1024
@@ -649,7 +656,10 @@ def publish(kind, probe, run, published=None):
          sorted order, and refuse one above PUBLISH_LARGEST_FILE;
       3. replace the published folder: an existing folder is removed only
          when it holds PUBLISH_RECORD (it was written by publish);
-      4. copy the files with their layout and write PUBLISH_RECORD.
+      4. copy the files with their layout and write PUBLISH_RECORD;
+         for kind e5, also copy the run's fisher/emulator_fisher.png to
+         E5_FIGURES[probe] beside the published folder (a note when the
+         run has no figure).
 
     Arguments:
       kind = "e5" or "fom".
@@ -713,6 +723,20 @@ def publish(kind, probe, run, published=None):
         shutil.copyfile(path, target)
         new[str(relative)] = path.read_bytes()
         lines.append(f"{u.sha256_of(target)}  {relative}")
+    if "e5" == kind:
+        # the README figure: compare_emulator_camb.py drew it from the
+        # records copied above (points.txt, distances.txt, local/ and
+        # fisher/contours.json)
+        figure = run / "fisher" / "emulator_fisher.png"
+        name = E5_FIGURES[probe]
+        if figure.is_file():
+            target = published.parent / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(figure, target)
+            lines.append(f"{u.sha256_of(target)}  ../{name}")
+            print(f"Installed {target}", flush=True)
+        else:
+            print(f"{figure} does not exist; {name} is not written", flush=True)
     published.mkdir(parents=True, exist_ok=True)
     (published / PUBLISH_RECORD).write_text("\n".join(lines) + "\n")
     if "fom" == kind:

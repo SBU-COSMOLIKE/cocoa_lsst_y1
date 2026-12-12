@@ -30,9 +30,9 @@
 # Environment (all optional):
 #   COCOA_RANKS     MPI ranks of the steps that scale (default 2)
 #   COCOA_THREADS   OpenMP threads per rank of those steps (default 5)
-#   COCOA_NATIVE_RANKS  MPI ranks of the native scan, which runs at eight
-#                   threads per rank (default COCOA_RANKS; at least 2:
-#                   the scan's MPI mode needs a coordinating rank)
+#   COCOA_NATIVE_RANKS  MPI ranks of the native scan, which runs at the
+#                   timing thread count per rank (default COCOA_RANKS; at
+#                   least 2: the scan's MPI mode needs a coordinating rank)
 #   COCOA_RUN_NAME  name of a new run folder (default local-<date>-<pid>;
 #                   run_uofa.sbatch passes the SLURM job ID)
 #   LAST_STAGE      last stage to run (default 10)
@@ -297,6 +297,10 @@ python="${ROOTDIR:?}/.local/bin/python"
 test -x "$python"
 ranks="${COCOA_RANKS:-2}"
 threads="${COCOA_THREADS:-5}"
+# The steps that measure times run at five OpenMP threads, or at every
+# core of a machine with fewer than five (shared_test_units.common
+# TIMING_OMP_THREADS); every other step accepts any thread count.
+timing_threads="$("$python" -c 'import os; print(min(5, os.cpu_count() or 5))')"
 native_ranks="${COCOA_NATIVE_RANKS:-$ranks}"
 # the native scan's MPI mode needs at least two ranks (one coordinates)
 if [ "$native_ranks" -lt 2 ]; then
@@ -1019,8 +1023,8 @@ if begin_stage 2 "selections"; then
   standing_needs="nonlimber_default native_default_shear native_default_3x2pt"
 
   # The native scan chooses the postprocessing setting at the broad
-  # points; it times its candidates at eight threads (NATIVE_TIMING_THREADS).
-  use_threads 8
+  # points; it times its candidates at the timing thread count.
+  use_threads "$timing_threads"
   check "$python" "$D/test_accuracy.py" --native-mpi --help
   fresh "$run_dir/native"
   run_step test native_scan run_mpi "$native_ranks" "$D/test_accuracy.py" --native-mpi \
@@ -1169,7 +1173,8 @@ receipt_state() {
 }
 
 if begin_stage 5 "accuracy checks"; then
-  use_threads 4
+  # the cost diagnostic measures times: the timing thread count
+  use_threads "$timing_threads"
   # The complete-model cost diagnostic at the prior-tail point: the
   # configurations built on the installed native selection (its
   # postprocessing integration setting is the baseline; each other
@@ -1252,7 +1257,8 @@ fi
 
 # receipts_state PROBE: run --check-receipts (no model; it compares the
 # computation identity of the preflight receipt and of timing.json with
-# the current code, yamls and thread count) and set w0wa_preflight_state
+# the current code and yamls, and the thread count of timing.json with the
+# timing thread count) and set w0wa_preflight_state
 # and w0wa_retime_state to "match" or "repeat". A failing check counts as
 # "repeat" for both (in a dry run also as a failure), and so does
 # --recompute-references; --from-step naming the preflight or the retime
@@ -1299,9 +1305,10 @@ receipts_state() {
 }
 
 if begin_stage 6 "LCDM vs w0wa"; then
-  # The recorded timings were measured at five threads: the thread count
-  # is part of their identity. A stage has at most seven jobs.
-  use_threads 5
+  # The recorded timings were measured at the timing thread count, which
+  # --retime requires and --check-receipts compares. A stage has at most
+  # seven jobs.
+  use_threads "$timing_threads"
   # the unit test of the CosmoLike postprocessing choice (no model)
   check "$python" -m pytest -q -p no:cacheprovider "$D/test_w0wa_accuracy.py" \
     -k "cosmolike_post_choice or ladder_postprocessing_fallback"
@@ -1317,15 +1324,11 @@ if begin_stage 6 "LCDM vs w0wa"; then
     # (--retime, --run): a project without them runs the stage
     inputs "$example"
     check "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --dry-run
-    # --preflight (MPI) and --retime (one process, five threads) run only
+    # --preflight (MPI) and --retime (one process, timing threads) run only
     # when their receipt no longer matches the computation, for example
     # after the default writers of stage 2 changed the LCDM controls the
     # candidate ladder starts from; --run requires both to match.
     receipts_state "$probe"
-    # dry run: the "repeat" answer, from another thread count (part of
-    # the computation identity of both receipts)
-    check --expect "w0wa receipts $probe: timing repeat" env OMP_NUM_THREADS=4 \
-      "$python" "$D/test_w0wa_accuracy.py" --probe "$probe" --check-receipts --output "$w0wa_out"
     if [ "$w0wa_preflight_state" = "repeat" ]; then
       force "$w0wa_preflight_reason"
       run_step test "w0wa_preflight_$probe" run_mpi "$(at_most 7)" "$D/test_w0wa_accuracy.py" \

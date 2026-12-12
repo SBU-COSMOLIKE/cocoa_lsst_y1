@@ -177,7 +177,8 @@ Publishing without a copy step (no scan, no model):
 
 Run from the Cocoa/ folder, with the cocoa environment active and
 start_cocoa.sh sourced, either in one process or with the points split over
-MPI processes:
+MPI processes. Without --bank the scan runs the focused sample, then the
+broad one, each into its own record:
 
     python projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
         --bank focused
@@ -1848,13 +1849,19 @@ def summarize_scan(
     return status
 
 
-def main():
+def main(
+    argv=None,  # the command-line arguments, or None for sys.argv[1:]
+):
     """Run the scan, choose the setting and write the record, or publish one.
+
+    Without --bank a scan runs the focused sample, then the broad one
+    (one call of main per sample, with --bank added).
 
     Returns:
       the process exit status: on the focused sample 0 when a setting
       passes at every focused point, 1 otherwise; 0 on the broad sample
-      and for --apply-selection and --install-record.
+      and for --apply-selection and --install-record; without --bank the
+      larger status of the two scans.
     """
     parser = argparse.ArgumentParser(
         description="Scan the non-Limber early exit and cap on the "
@@ -1868,9 +1875,10 @@ def main():
     parser.add_argument(
         "--bank",
         choices=("broad", "focused"),
-        default="broad",
+        default=None,
         help="the test sample: the 50 broad (postprocessing setting) or the "
-             "25 focused N-models points (MCMC setting)",
+             "25 focused N-models points (MCMC setting); without --bank a "
+             "scan runs the focused sample, then the broad one",
     )
     parser.add_argument(
         "--record",
@@ -1927,11 +1935,13 @@ def main():
         help="scan: compute the reference rows again and rewrite their "
              "reference-store entry",
     )
-    args = parser.parse_args()
+    if argv is None:
+        argv = sys.argv[1:]
+    args = parser.parse_args(argv)
     if args.install_record is not None and args.apply_selection is not None:
         parser.error("--install-record and --apply-selection are separate steps")
     if args.install_record is not None:
-        if "broad" != args.bank:
+        if args.bank not in (None, "broad"):
             parser.error("--install-record publishes a broad record; a focused "
                          "record is published by --apply-selection")
         target = args.record
@@ -1959,6 +1969,16 @@ def main():
     if args.recompute_references and (args.install_record is not None
                                       or args.apply_selection is not None):
         parser.error("--recompute-references belongs to a scan")
+    if args.bank is None:
+        # the README order: the focused sample (MCMC setting), then the
+        # broad one (postprocessing setting)
+        if args.record is not None:
+            parser.error("--record names the record of one sample; give --bank "
+                         "focused or --bank broad with it")
+        status = 0
+        for bank in ("focused", "broad"):
+            status = max(status, main(argv=[*argv, "--bank", bank]))
+        return status
     # a scan writes into chains/ unless --record names a file; only
     # --install-record and --apply-selection write the published records
     record = args.record

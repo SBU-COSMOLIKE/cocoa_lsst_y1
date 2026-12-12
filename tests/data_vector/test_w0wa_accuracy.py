@@ -51,8 +51,10 @@ The selection rule (golden rule 1).
 Step 1 reads the recorded times of timing.json, never a measurement made
 during --run, so a rerun selects the same settings.
 
-Stages, each from Cocoa/ after `source start_cocoa.sh`, with the same
-OMP_NUM_THREADS=T in every stage (T enters the timing provenance):
+Stages, each from Cocoa/ after `source start_cocoa.sh`. --preflight and
+--run accept any OMP_NUM_THREADS; --retime requires the timing count (five,
+or every core of a machine with fewer; shared_test_units.common
+TIMING_OMP_THREADS) and records it in timing.json:
 
   1. --preflight: determinism checks of every candidate (MPI allowed).
   2. --retime: CosmoLike and CAMB times, in one process (timing.json).
@@ -60,7 +62,8 @@ OMP_NUM_THREADS=T in every stage (T enters the timing provenance):
      (MPI allowed; results.json and reference_stability.txt).
 --run requires the preflight receipt and timing.json of the same
 computation identity (computation_identity: the compiled code, the
-likelihood, the data, the candidate ladder and the thread counts). It
+likelihood, the data and the candidate ladder), and timing.json measured
+at the timing count. It
 reads them whether or not they are committed and prints a warning for a
 file that differs from the last commit; commit the reviewed records.
 --check-receipts (no model) prints, per receipt, "match" or "repeat" with
@@ -925,10 +928,11 @@ def computation_identity(record):
 
     Returns:
       a new dict with the digests of the files under COMPUTATION_ROOTS, the
-      prior and physics hash, the candidate and finer settings and the
-      thread counts. The test scripts, shared_test_units, the 3PCF sources,
-      the point samples and the project yaml text are left out: the preflight and the
-      recorded times are checked against this part only.
+      prior and physics hash and the candidate and finer settings. The test
+      scripts, shared_test_units, the 3PCF sources, the point samples, the
+      project yaml text and the thread counts are left out: the preflight
+      and the recorded times are checked against this part only (a record
+      keeps its thread counts; timing_problem compares the timing count).
     """
     files = {}
     for path in sorted(record['files']):
@@ -939,9 +943,7 @@ def computation_identity(record):
     return {'files': files,
             'prior_physics_sha256': record['prior_physics_sha256'],
             'candidates': record['candidates'],
-            'finer': record['finer'],
-            'omp_threads': record['omp_threads'],
-            'blas_threads': record['blas_threads']}
+            'finer': record['finer']}
 
 
 def worker(request, output):
@@ -1619,17 +1621,23 @@ def timing_problem(timing_path, source, ladder):
       ladder = (name, setting) pairs from candidates().
 
     Returns:
-      None when the file has the computation identity of source and ten
-      positive (CosmoLike, CAMB) pairs at w0wa and at the LCDM twins for
-      every candidate, with the same settings; otherwise the reason
-      (text), which names the stage to repeat.
+      None when the file has the computation identity of source, was
+      measured at the timing thread count and holds ten positive
+      (CosmoLike, CAMB) pairs at w0wa and at the LCDM twins for every
+      candidate, with the same settings; otherwise the reason (text),
+      which names the stage to repeat.
     """
     import numpy as np
+    from shared_test_units.common import TIMING_OMP_THREADS
     if not timing_path.is_file():
         return f'{timing_path} does not exist; run --retime'
     timing = json.loads(timing_path.read_text())
     if computation_identity(timing['provenance']) != computation_identity(source):
         return 'Timing provenance differs; use explicit --retime stage'
+    threads = timing['provenance']['omp_threads']
+    if str(threads) != TIMING_OMP_THREADS:
+        return (f'timing.json was measured at {threads} OpenMP threads, the timing '
+                f'count is {TIMING_OMP_THREADS}; repeat --retime')
     for name, setting in ladder:
         record = timing['candidates'].get(name)
         if record is None:
@@ -3729,6 +3737,9 @@ def main():
     work = args.work.resolve() / args.probe
     work.mkdir(parents=True, exist_ok=True)
     if args.retime:
+        # a timing run: the timing thread count, recorded in the provenance
+        from shared_test_units.common import require_timing_threads
+        require_timing_threads(threads=os.environ['OMP_NUM_THREADS'])
         timing = {'provenance': source, 'candidates': {}}
         # The same ten rows at w0wa and at their LCDM twins (w0 = -1, wa = 0:
         # the values the LCDM example fixes, lcdm_twin_values), each after
