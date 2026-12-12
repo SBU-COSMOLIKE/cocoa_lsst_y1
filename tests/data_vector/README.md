@@ -3355,12 +3355,11 @@ nonlinear galaxy bias. FASTPT is the Python implementation.
 describe the sweep, the zero-baseline construction and the `--high`
 and `--mask` options.
 
-Test 15 runs the sweep on cosmic shear, test 16 on the 3×2pt likelihood
-and test 17 on the 2×2pt likelihood. In test 16, the frozen
-configuration fixes the one-loop bias amplitudes (`LSST_B2_*`) at zero.
-The sweep therefore scores only the intrinsic-alignment tables, on the
-larger data vector. In test 17, the sweep scores the TATT tables
-through galaxy–galaxy lensing alone.
+The sweep runs on three likelihoods: cosmic shear, 3×2pt and 2×2pt.
+In the 3×2pt sweep, the frozen configuration fixes the one-loop bias
+amplitudes (`LSST_B2_*`) at zero, so the sweep scores only the
+intrinsic-alignment tables, on the larger data vector. In the 2×2pt
+sweep, it scores the TATT tables through galaxy–galaxy lensing alone.
 
 The frozen FAST-PT checks also compare the fit χ² with its own frozen
 reference (allowed drift 0.2) and print the difference of the two fit χ² values, FAST-PT minus
