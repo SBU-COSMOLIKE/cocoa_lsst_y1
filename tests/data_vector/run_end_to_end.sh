@@ -271,12 +271,12 @@ set_launcher () {
   fi
 
   # Every other rank gets STEP_THREADS cores of one NUMA domain, one per
-  # OpenMP thread. The README warns that numa causes problems on some HPC
-  # nodes; there, replace numa with slot.
+  # OpenMP thread. slot, not the README's numa: on nodes split into many
+  # NUMA domains (Puma), numa left the last rank with too few cores.
   MPIRUN="${MPIRUN} --bind-to core:overload-allowed"
   MPIRUN="${MPIRUN} --report-bindings"
   MPIRUN="${MPIRUN} --rank-by slot"
-  MPIRUN="${MPIRUN} --map-by numa:pe=${STEP_THREADS:?}"
+  MPIRUN="${MPIRUN} --map-by slot:pe=${STEP_THREADS:?}"
 }
 
 # step_environment sets the variables one step needs: its number of
