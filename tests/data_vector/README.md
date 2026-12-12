@@ -686,10 +686,11 @@ is the timed one (to avoid caching). No $`\Delta\chi^2`$ is
 computed at the timed point. The times are reported only; no
 setting is chosen by them.
 
-**Table 4.** The configurations of the search 
-scored against the reference and the finer reference, 
-with the full and CosmoLike times as
-a percentage of the reference's. [Generator](cost_diagnostic_table.py).
+**Table 4.** The configurations of the search scored against the
+search's reference and finer reference, with the full and CosmoLike
+times as a percentage of the reference's. The search's reference is the
+reference of Table 3 with integration multipliers 4 instead of 1; its
+finer reference raises them to 8. [Generator](cost_diagnostic_table.py).
 
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference | Full time | CosmoLike time |
 | --- | ---: | ---: | ---: | ---: |
@@ -821,10 +822,9 @@ crash for another reason fails the check.
 **Run the complete postprocessing search** with the threads set above (the section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost)).
 
-**Step :one:**: Measure every configuration at the point of the rule
-(seed 175), against the
-high controls of Table 3 with multipliers ×1, into a new folder. To
-list the configurations first, use `--dry-run` without `--output`.
+**Step :one:**: Measure every configuration at the point of the rule,
+against the reference of Table 3, into a new folder. To list the
+configurations first, use `--dry-run` without `--output`.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
@@ -833,8 +833,9 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
   --output /tmp/lsst_accuracy_cost_base
 ```
 
-**Step :two:**: Rescore them against the ×4 reference, checked against
-×8; only these two references are evaluated.
+**Step :two:**: Rescore them against the search's reference
+(integration multipliers 4), checked against its finer reference
+(multipliers 8); only these two references are evaluated.
 
 ```bash
 python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose \
@@ -2219,9 +2220,11 @@ merit (FoM) condenses one forecast into one number
 ([What the FoM measures](#fom_definition)). A derivative subtracts
 nearby predictions, so numerical steps that the likelihood tolerates
 can still bias it; the Fisher settings are therefore selected
-separately from the MCMC settings. A setting is accepted when the
-remaining, more accurate rungs of the ladder change every estimated
-FoM by less than 1%.
+separately from the MCMC settings. Because a derivative amplifies the
+numerical noise of the predictions it subtracts, the MCMC settings are
+never used for derivatives: the Fisher setting is the first rung above
+the MCMC settings whose more accurate rungs change every estimated FoM
+by less than 1%.
 
 **Result: which setting Fisher forecasts use.** Every Fisher forecast
 of this project uses the bold row of Table 19. The ladder of Table 19
