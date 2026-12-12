@@ -587,7 +587,7 @@ in its section
 [The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
 
 **The settings it tests.** Table 3 lists the raised settings of the
-reference; every one changes at once.
+reference; they change simultaneously.
 
 <a name="accuracy_raised_settings"></a>
 
@@ -1642,8 +1642,9 @@ be accurate in w0waCDM.
 
 1. Find the CosmoLike postprocessing settings (section
    [Native integration accuracy in w0waCDM](#cosmolike_postprocessing)).
-2. Test the MCMC settings against a reference that raises every
-   numerical setting, the non-Limber cap and early exits included
+2. Test the MCMC settings against a reference that raises several
+   numerical settings simultaneously, the non-Limber cap and early exits
+   included
    (section [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy)).
 
 ## Native integration accuracy in w0waCDM <a name="cosmolike_postprocessing"></a>
@@ -1803,8 +1804,8 @@ folder `DIR`.
 ## Limited N-random-models check in w0waCDM <a name="lcdm_w0wa_accuracy"></a>
 
 This check compares the MCMC prediction in w0waCDM with a reference
-that raises every numerical setting (Table 14), the non-Limber cap and
-early exits included. The check is limited in two ways:
+that raises several numerical settings simultaneously (Table 14), the
+non-Limber cap and early exits included. The check is limited in two ways:
 
 - it runs only on cosmic shear and 3×2pt with NLA;
 - `nonlimber_accuracyboost` stays at its MCMC value; the section
