@@ -4013,6 +4013,42 @@ markers, project lock and redraw commands are in the appendix section
 
 In every command, replace `JOB_ID` with the ID that `sbatch` prints.
 
+### Moving a run to a laptop
+
+The run folder holds every record and figure, so a laptop can read the
+results without the cluster. On the cluster, from the activated `Cocoa/`
+folder, pack the run folder and print its checksum:
+
+```bash
+tar -C projects/lsst_y1/chains/mpi_accuracy -czf lsst_y1_run_JOB_ID.tar.gz JOB_ID && sha256sum lsst_y1_run_JOB_ID.tar.gz
+```
+
+The run's copy of the reference store is needed only to resume the run.
+To leave it out of a smaller archive:
+
+```bash
+tar -C projects/lsst_y1/chains/mpi_accuracy --exclude='*/data_vector/references' -czf lsst_y1_run_JOB_ID.tar.gz JOB_ID
+```
+
+On the laptop, from the activated `Cocoa/` folder, copy the archive
+(`HOST` is the cluster login and `PATH_TO_COCOA` its `Cocoa/` folder),
+check that the checksum matches, and unpack it:
+
+```bash
+rsync -avP HOST:PATH_TO_COCOA/lsst_y1_run_JOB_ID.tar.gz .
+```
+
+```bash
+shasum -a 256 lsst_y1_run_JOB_ID.tar.gz
+```
+
+```bash
+mkdir -p projects/lsst_y1/chains/mpi_accuracy && tar -C projects/lsst_y1/chains/mpi_accuracy -xzf lsst_y1_run_JOB_ID.tar.gz
+```
+
+The run is then at `projects/lsst_y1/chains/mpi_accuracy/JOB_ID/`, where
+the commands below read it. Git does not track `chains/`.
+
 ### Applying a report after the run
 
 The run changes no yaml: its `recommended_settings.tsv` lists the
