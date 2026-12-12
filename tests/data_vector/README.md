@@ -29,7 +29,7 @@ These tests recommend the numerical settings to use with this project, and look 
   the data vector in three regions of parameter space:
     - *Fiducial point*: the one parameter point of each example stored in the
         test snapshot (`tests/frozen/`): the values the synthetic data vector
-        was made with, so the shear calibrations and photo-z shifts sit at the
+        was made with. In here, the shear calibrations and photo-z shifts sit at the
         centers of their Gaussian priors. The single-point tests run there,
         for example the frozen regression and race checks and the fiducial
         tests of the non-Limber checks. No numerical setting is chosen at the
@@ -40,51 +40,49 @@ These tests recommend the numerical settings to use with this project, and look 
         and ~1/2 between the 68% and 95% contours. Joint means in all the sampled parameters
         together, so in a figure, whose contours are marginalized to the two plotted parameters,
         a focused point can lie outside the two-dimensional 95% contour. A draw is kept only when
-        it respects the analysis and emulator priors (range in which the emulators were trained).
+        it respects the analysis and emulator priors (range in which the emulators were trained). In particular,
+        Every focused point is also within the bounds $`\Omega_b h^2 < 0.035`$, $`0.6 \le \sigma_8 \le 1`$, and
+        $`\big(10^9 A_s/2.1\big) \,\max_{i=1,\dots,5}\big(b_1^{(i)}/b_{1,\rm fid}^{(i)}\big)^2 \le 8`$.
         **The focused points select the so-called MCMC settings**;
     - *Broad points*, which cover the prior of parameters with uniform priors. Every broad point is also within the bounds
       $`\Omega_b h^2 < 0.035`$, $`0.6 \le \sigma_8 \le 1`$, and
       $`\big(10^9 A_s/2.1\big) \,\max_{i=1,\dots,5}\big(b_1^{(i)}/b_{1,\rm fid}^{(i)}\big)^2 \le 8`$. **The broad points select
-      the so-called postprocessing settings**. 
+      the so-called postprocessing settings** (Here and thereafter, *post* stands for postprocessing).  
 
 Any numerical accuracy scan goes through candidate settings in a fixed
-order, generally from the "cheapest" to the most "expensive". The MCMC setting is the first candidate that passes 
-the accuracy criteria at every focused point. The postprocessing setting is the first candidate that passes at every 
-broad point of every likelihood, among the candidates at least as strict as the MCMC setting, key by key, in the keys the scan compares.
+order, generally from the "cheapest" to the most "expensive" (the ordering may not be an exact ranking of runtimes, but general expectations of cost). 
+The MCMC setting is the first candidate that passes the accuracy criteria at every focused point. 
+The post setting is the first candidate that passes at every  broad point of every likelihood, 
+among the candidates at least as strict as the MCMC setting, key by key, in the keys the scan compares.
 When scoring every broad point is too expensive, a test decides the
-postprocessing setting at one point, the broad point with the largest
+post setting at one point, the broad point with the largest
 MCMC $`\Delta\chi^2`$, with the optimistic assumption that a setting
 that fixes this point also fixes the milder ones.
 
 CosmoLike's global `accuracyboost` refines many grids and tables at
 once, so raising it is expensive. Several sections therefore test more
 focused settings (for example, the non-Limber checks), aiming to keep
-`accuracyboost` low in the MCMC and postprocessing settings.
+`accuracyboost` low in both the MCMC and post settings.
 
 Some tests also define the following additional set of points:
 
 - *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
   vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the two NLA parameters. With the clustering amplitude
-  $`A_s b_i^2`$ at its fiducial value, their Δχ² shows what the other parameters do to the accuracy.
-
-For historical reasons (tests designed at different times), tests are not consistent in 
-their drawing of parameters with Gaussian priors (the shear calibrations and the photo-z shifts). 
-Some fix them at the centers of those priors, while others draw them as well. 
-We believe fixing such an inconsistency is not worth it: they are not the parameters we aim at stress testing with the broad set of points.
+  $`A_s b_i^2`$ at its fiducial value, their accuracy values show what the other parameters do to the accuracy.
 
 2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
   output while CosmoLike still computes the projections.
 
-3. **General checks.**
+3. **General checks.** Tests in this category cannot fail; otherwise, any production result is compromised.
     - The likelihood reads its inputs correctly;
     - A change of a parameter or a setting updates the prediction;
     - CFASTPT agrees with the original Python FAST-PT code;
     - The prediction stays the same when the same point is evaluated again
-    after other cosmologies. The presence of a race condition or leftover state
+    after other cosmologies. The presence of a race condition or leftover internal cache state
     would invalidate this test.
 
-4. **Sensitivity to physics choices.** The tests measure
+4. **Sensitivity to physics choices.** The category measure
   likelihood changes between sensible physics choices.
     - HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
 
@@ -93,14 +91,13 @@ Related calculations share a test, and the appendix section
 
 The end-to-end run records failures, goes on with the other tests, and skips every step
 that would write a yaml or a record from the failed result. A few
-checks, e.g., the accuracy and emulator comparisons, are advisory: they
-report their distances and never fail.
+checks are advisory: they report their distances and never fail.
 
 Run times in this guide are measured after one warm-up evaluation, and 
 they only indicate the cost. No check selects a setting by a measured
 time, with one exception: the affordable upgrade of the w0waCDM check
 replaces the selected setting by a stricter one when the stricter one
-does not make the run significantly slower.
+does not make the run significantly slower (increase robustness even more at a negligible cost).
 
 Many checks are shared: the same test code runs in several CosmoLike
 projects, and only the project's examples, data and settings change. The
@@ -122,8 +119,8 @@ recommended settings to the project yamls (see
 appendix section [FAQ: What happens after a cluster run?](#hpc_details)).
 
 Passing `--yamls FOLDER` tells pytest to load examples from a different folder with the same layout. 
-For example, `--yamls projects/lsst_y1` runs checks, like the hybrid-emulator tests in `test_emul2.py`,
-against the user's own files. To check that their own w0wa MCMC examples use the selected settings, 
+For example, `--yamls projects/lsst_y1` runs tests against the user's own files. 
+To check that their own w0wa MCMC examples use the selected settings, 
 a user passes each example to `test_w0wa_accuracy.py --validate-production` with `--yaml`, for example:
 
     python projects/lsst_y1/tests/data_vector/test_w0wa_accuracy.py --probe shear \
@@ -194,7 +191,7 @@ considered insignificant. A change with $`\Delta\chi^2 < 1`$ is not
 negligible, but it is small enough that importance sampling of the
 baseline chain is considered an effective tool to remedy its effect on parameter posteriors. 
 
-The adopted MCMC settings relax the DES-Y3 definition in two important aspects. 
+The adopted MCMC settings relax the Krause et al. definition in two important aspects. 
 
   **Aspect Number :one:**:  The $`\Delta\chi^2 < 0.2`$ limit holds at the fiducial point and inside the 95% Fisher contour,
     where the MCMC walkers concentrate their inference.
@@ -213,25 +210,22 @@ than near the fiducial, for a few reasons.
     For example, an alignment amplitude that grows steeply with redshift can make the IA
     terms much larger than the lensing signal in the highest-redshift source bins.
 
-  **Aspect Number :two:**: The postprocessing settings, applied when the chain is importance-sampled, are chosen
-    to bring broad points back to $`\Delta\chi^2 < 0.2`$.
-
-Importance sampling has its own limit: it only reweights the points the chain
-already holds, so it cannot correct a large shift of the posterior,
-which would need points the chain never drew. The chain rarely visits
-the far regions where the MCMC settings fail, so such a shift is not
-expected; a user who is unsure can run the whole MCMC at the
-postprocessing settings.
+  **Aspect Number :two:**: The post settings, applied when the chain is importance-sampled, are chosen
+    to bring broad points back to $`\Delta\chi^2 < 0.2`$. Importance sampling has its own limit: 
+    it only reweights the points the chain already holds, so it cannot correct a large shift of the posterior,
+    which would need points the chain never drew. The chain rarely visits
+    the far regions where the MCMC settings fail, so such a shift is not
+    expected; a user who is unsure can run the whole MCMC at the post settings (expensive).
 
 ## Summary of recommended settings <a name="recommended_settings"></a>
 
 Table 1 lists the settings that change between the MCMC and the
-postprocessing runs, with one postprocessing column for ΛCDM chains and
+post runs, with one post column for ΛCDM chains and
 one for w0waCDM chains. The baseline copies (`tests/baseline_yamls/`)
 state the full settings of each run.
 
-**Table 1.** Recommended MCMC and postprocessing settings. Post.
-stands for postprocessing; the last three rows give the time of one
+**Table 1.** Recommended MCMC and post settings. 
+The last three rows give the time of one
 evaluation relative to the MCMC settings. For the w0waCDM columns, each
 of the 25 broad w0wa points is timed once, in the same evaluations
 that give its Δχ² (CosmoLike: the ratio of the mean times; CAMB and the
@@ -262,7 +256,7 @@ so the non-Limber keys do not apply (n/a).
 | CAMB time (× MCMC) | 1 | 1 | 13 | 1 | 1 | 12 |
 | CosmoLike + CAMB time (× MCMC) | 1 | ≈ 1 | 13 | 1 | ≈ 1 | 12 |
 
-**The ΛCDM postprocessing columns.** Each key comes from the ΛCDM check
+**The ΛCDM post columns.** Each key comes from the ΛCDM check
 that chooses it: `integration_accuracy_ss` from the native integration
 check (Table 2) and the clustering early exit from the non-Limber
 transition test (Table 7). The cost diagnostic (Table 4) finds that at
@@ -272,7 +266,7 @@ $`\Delta\chi^2`$ below 0.2, so the CAMB, k-range, `lmax` and
 close to the MCMC time (Table 4). Each change passes in its own check;
 the column as a whole is not scored as one setting.
 
-**The w0waCDM postprocessing columns.** The CosmoLike keys come from
+**The w0waCDM post columns.** The CosmoLike keys come from
 the native integration check in w0waCDM (Table 13); the CAMB keys and
 `kmax_boltzmann` from the last candidate (all raised) of the limited
 N-random-models check in w0waCDM (Table 14). Each column is scored as one setting at
@@ -390,12 +384,12 @@ reference (even higher settings): this checks the reference's own convergence
 (by definition, a reference setting must be converged to be used as a reference). 
 An empty cell: the column's setting is the reference of that block, so the distance is not defined.
 A dash: not in a record. The scan stops at the first candidate that
-passes the focused points, so the postprocessing setting has no
+passes the focused points, so the post setting has no
 focused-point value. The broad-point scan requires the reference to
 agree with the finer reference at every point, but its record does not
 yet print that distance.
 
-| | MCMC | Postprocessing | Reference | Finer reference |
+| | MCMC | Post | Reference | Finer reference |
 | --- | :---: | :---: | :---: | :---: |
 | `integration_accuracy` | 0 | 0 | 7 | 7 |
 | `integration_accuracy_ss` | 1 | 4 | 2 | 4 |
@@ -458,34 +452,12 @@ and with TATT) is evaluated at these points, in ΛCDM
 [3×2pt NLA](figures/native_integration_3x2pt_nla.txt) ·
 [3×2pt TATT](figures/native_integration_3x2pt_tatt.txt)
 
-### Finding the MCMC and postprocessing integration settings <a name="native_setting_scan"></a>
+### Finding the MCMC and Post integration settings <a name="native_setting_scan"></a>
 
 The scan goes through several candidate integration settings, 
-ordered by the integration nodes they use. The ladder
+ordered by (more or less) the integration nodes they use. The ladder
 respects the node rule written in the section
-[Native integration accuracy in ΛCDM](#native_integration_accuracy). There are two
-node groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
-(galaxy–galaxy lensing plus clustering) and the shear nodes
-$`S = N_{\rm ss}`$.
-
-**Why galaxy nodes are compared first.** Cosmic shear reads the matter
-power spectrum once per node and shares it across all its source bins,
-while galaxy–galaxy lensing and clustering read it again inside each
-lens bin, so a galaxy node costs several times more than a shear node.
-The appendix section
-[FAQ: Why do galaxy nodes cost more than shear nodes?](#node_cost) works this out
-with the Limber sums the code evaluates.
-
-The scan therefore sorts the candidates by G first and by S only when
-G is equal; the level and the multipliers break the remaining ties.
-The ordered list starts at:
-
-- level 0 with multipliers (1, 1, 1): G = 64 + 128 = 192, S = 96;
-- level 0 with (2, 1, 1): G = 192, S = 192;
-- level 0 with (4, 1, 1): G = 192, S = 384.
-
-G is equal for the three candidates, so the shear nodes set their
-order.
+[Native integration accuracy in ΛCDM](#native_integration_accuracy).
 
 **Figure 2.** The native settings: largest error at the broad
 points (upper panel) and change of the mean
@@ -533,7 +505,7 @@ python -m pytest -s -v projects/lsst_y1/tests/data_vector/test_accuracy.py -k fo
 ```
 
 **Step :three:**: Compare the cost and accuracy of the MCMC and
-postprocessing settings on the focused and broad point sets.
+post settings on the focused and broad point sets.
 
 ```bash
 COCOA_NATIVE_COST_SEARCH=1 python -m pytest -s -v \
@@ -656,7 +628,7 @@ a $`\Delta\chi^2`$ that grows with the amplitude.
 
 The native integration check (the section
 [Finding the MCMC and postprocessing integration settings](#native_setting_scan))
-already chose the postprocessing integration setting. What is left is the tuning of 
+already chose the post integration setting. What is left is the tuning of 
 settings not related to CosmoLike integration. Here, we test the following:
   
   - CosmoLike `accuracyboost`, `internal_accuracyboost`, `lmax` and `kmax_boltzmann`;
@@ -677,13 +649,13 @@ follows the current worst point. A configuration that passes here is likely
 to pass at the milder broad points too; confirming that would mean scoring 
 it at every broad point.
 
-The search starts from the MCMC settings with the postprocessing
+The search starts from the MCMC settings with the post
 integration setting of the native integration check (the gray band of Figure 2,
 read from its [selection record](figures/native_integration_selection.txt)).
 The configurations:
 
 - the MCMC settings, for comparison;
-- the postprocessing integration setting alone;
+- the post integration setting alone;
 - that setting with one of the settings above raised to its value in
   Table 3, one at a time (`accuracyboost` also at 1.5 and 2);
 - that setting with all of them raised together;
@@ -706,7 +678,7 @@ finer reference raises them to 8. [Generator](cost_diagnostic_table.py).
 | Configuration | Δχ² vs ×4 reference | Δχ² vs ×8 finer reference | Full time | CosmoLike time |
 | --- | ---: | ---: | ---: | ---: |
 | MCMC settings | 5.8 | 5.8 | 5% | 1% |
-| postprocessing integration setting (PIS)| 0.0527 | 0.0527 | 5% | 1% |
+| post integration setting (PIS)| 0.0527 | 0.0527 | 5% | 1% |
 | PIS + `accuracyboost=1.5` | 0.0545 | 0.0545 | 5% | 1% |
 | PIS + `accuracyboost=2` | 0.0549 | 0.0549 | 5% | 1% |
 | PIS + `accuracyboost=3` | 0.0567 | 0.0567 | 6% | 2% |
@@ -726,8 +698,7 @@ Records are saved at
 [Theory vectors and precision](figures/accuracy_diagnostic/vectors.npz) ·
 [Finer reference vector](figures/accuracy_diagnostic/reference_stability.npz)
 
-The postprocessing integration setting alone 
-brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remaining error:
+The post integration setting alone brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remaining error:
 the largest single gain is `lmax`; `internal_accuracyboost`
 changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
 away. Raising all of them together brings it far below 0.2, at a much
@@ -956,7 +927,7 @@ exits off.
 **Table 5.** Recommended non-Limber settings for MCMC and for
 postprocessing, and the subsection that tests each.
 
-| Setting | What it controls | MCMC | Postprocessing | Tested in |
+| Setting | What it controls | MCMC | Post | Tested in |
 | --- | --- | ---: | ---: | --- |
 | `adopt_limber_gs` | galaxy–galaxy lensing: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Limber at every multipole](#nonlimber_fiducial) |
 | `adopt_limber_gg` | clustering: Limber everywhere (1) or FKEM until the switch (0) | `0` | `0` | [Limber at every multipole](#nonlimber_fiducial) |
@@ -1062,7 +1033,7 @@ number of early exits turned off (fewest first), then by the cap
 stands for the expected cost; it is not a measured ranking. The scan
 selects with the rule of the [Overview](#the_tests). "At least as
 strict" means a cap no lower and tolerances no larger. The
-postprocessing setting must pass at the held points as well as at the
+post setting must pass at the held points as well as at the
 broad points.
 
 **Table 7.** The settings scan of the cap and the early exits. Each row
@@ -1078,13 +1049,13 @@ stability rows score cap 600 against the reference.
 | --- | --- | ---: |
 | MCMC: cap 225, gg 0.001, gs 0.0002 | 25 focused | 0.014 |
 | MCMC: cap 225, gg 0.001, gs 0.0002 | 50 broad and held | 0.29 (1) |
-| Postprocessing: cap 225, gg 0.0002, gs 0.0002 | 50 broad and held | 0.11 (0) |
+| Post: cap 225, gg 0.0002, gs 0.0002 | 50 broad and held | 0.11 (0) |
 | Cap 600, both exits off (stability) | 25 focused | 0.0006 |
 | Cap 600, both exits off (stability) | 50 broad and held | 0.012 |
 
 **Conclusion.** The MCMC setting passes every focused point but not
 every broad and held point. Tightening the clustering early exit brings
-every broad and held point below 0.2: that is the postprocessing
+every broad and held point below 0.2: that is the post
 setting. Cap 600 agrees with the reference, so the reference has
 converged.
 
@@ -1124,14 +1095,14 @@ exits off, all at the MCMC integration level 0.
 
 **Conclusion.** At the broad points the error of the MCMC setting comes
 from the integration level, not the cap (Table 8). This is the broad
-tail of the native integration check, which its postprocessing
+tail of the native integration check, which its post
 integration setting removes (Table 2). The cap and the early exits
 alone reach the value of the MCMC broad row of the settings scan
-(Table 7), which the postprocessing early exits bring below 0.2. At the
+(Table 7), which the post early exits bring below 0.2. At the
 most sensitive boundary point, cap 225 with the MCMC early exits stays
 above 0.2 against every higher cap (Table 9): an inference at that prior
 edge needs a stricter non-Limber setting than the MCMC one. This record
-does not score the postprocessing setting at the boundary points.
+does not score the post setting at the boundary points.
 
 ### Low-rank clustering <a name="nonlimber_lowrank"></a>
 
@@ -1297,7 +1268,7 @@ N-random-models points (the section
 with the 3×2pt NLA example. It scores boosts 1, 2 and 4 against the
 reference, boost 8; boost 16 checks that the reference has converged.
 The selection follows the rule of the [Overview](#the_tests), in the
-order 1, 2, 4; as in the transition test, the postprocessing setting
+order 1, 2, 4; as in the transition test, the post setting
 must also pass at the held points. Before scoring, the script evaluates boost 1, then 8, then 1
 again at the first point: the two boost-1 predictions must be identical,
 so no table of one grid is reused on another.
@@ -1312,14 +1283,14 @@ reference with boost 8.
 
 | `nonlimber_accuracyboost` | Radial nodes | 25 focused | 50 broad and held | Time [ms] |
 | --- | ---: | ---: | ---: | ---: |
-| 1 (MCMC and postprocessing) | 512 | 2.6×10⁻³ (0) | 2.8×10⁻² (0) | 80 |
+| 1 (MCMC and post) | 512 | 2.6×10⁻³ (0) | 2.8×10⁻² (0) | 80 |
 | 2 | 1023 | 8.1×10⁻⁶ (0) | 4.2×10⁻⁴ (0) | 94 |
 | 4 | 2045 | 5.8×10⁻⁸ (0) | 1.1×10⁻⁷ (0) | 139 |
 | 8 (reference) | 4089 | – | – | 226 |
 | 16 (finer reference) | 8177 | 1.8×10⁻⁹ (0) | 5.2×10⁻⁹ (0) | 404 |
 
 **Conclusion.** The default radial grid, boost 1, passes every focused,
-broad and held point: it is both the MCMC and the postprocessing
+broad and held point: it is both the MCMC and the post
 setting. Boost 16 agrees with boost 8, so the reference has converged.
 
 ### Running the non-Limber checks <a name="nonlimber_running"></a>
@@ -1648,7 +1619,7 @@ $`w_a`$ free. The w0wa Fisher region extends farther in $`\Omega_m`$
 than the ΛCDM region, so settings that are accurate in ΛCDM need not
 be accurate in w0waCDM.
 
-1. Find the CosmoLike postprocessing settings (section
+1. Find the CosmoLike post settings (section
    [Native integration accuracy in w0waCDM](#cosmolike_postprocessing)).
 2. Test the MCMC settings against a reference that raises several
    numerical settings simultaneously, the non-Limber cap and early exits
@@ -1663,7 +1634,7 @@ with $`w_0`$ and $`w_a`$ free, for cosmic shear and 3×2pt with NLA,
 at the broad w0wa points. The focused points already pass at the
 MCMC settings (the section
 [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy),
-Table 15), so only the broad tail needs a postprocessing setting.
+Table 15), so only the broad tail needs a post setting.
 In w0waCDM the integration settings alone
 do not bring every broad point below 0.2, so the scan also raises the
 other CosmoLike settings: `accuracyboost`, `internal_accuracyboost`,
@@ -1764,7 +1735,7 @@ worst distance, while the integration-only row lowers it. For 3×2pt
 the grid rows from integration level 3 up barely differ from the
 integration-only row (records of Table 13): the points still above 0.2
 do not respond to more integration nodes.
-These are the CosmoLike postprocessing settings of Table 1, which takes
+These are the CosmoLike post settings of Table 1, which takes
 the CAMB settings from the section
 [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
 
@@ -1921,7 +1892,7 @@ at least 0.1. No candidate qualified for either probe. The timings
 cover CosmoLike and CAMB, not the whole Cobaya step.
 
 The last candidate of Table 14 (all raised), the source of the CAMB keys and
-`kmax_boltzmann` of the postprocessing setting in Table 1, brings the
+`kmax_boltzmann` of the post setting in Table 1, brings the
 broad points of both probes far below 0.2 (the score records below; for
 3×2pt, the squares of Figure 10):
 raising the other settings together with the integration closes the
