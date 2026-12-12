@@ -725,8 +725,8 @@ The postprocessing integration setting alone
 brings its $`\Delta\chi^2`$ below 0.2. No other setting alone removes the remaining error:
 the largest single gain is `lmax`; `internal_accuracyboost`
 changes nothing, and `accuracyboost` and `k_per_logint` move it slightly
-away. Raising all of them together brings it to
-$`1.4\times10^{-3}`$, at 60% of the reference's run time, most of it in CAMB.
+away. Raising all of them together brings it far below 0.2, at a much
+higher cost, most of it in CAMB (Table 4).
 
 ### Running the N-random-models check <a name="nmodels_running"></a>
 
@@ -1157,9 +1157,10 @@ truncation.
 
 The test computes the 3×2pt NLA fiducial with FKEM and with rank-5
 SVD, both at cap 225, and measures the distance between the two
-engines: Δχ² = 2.4×10⁻⁴, far below 0.2. Only the clustering entries may
-differ, and switching back to FKEM must recover the FKEM vector bit for
-bit. The distance must also agree within 10% with the value stored for
+engines. The distance is far below 0.2 (the test output in
+[Running the non-Limber checks](#nonlimber_running)). Only the
+clustering entries may differ, and switching back to FKEM must recover
+the FKEM vector bit for bit. The distance must also agree within 10% with the value stored for
 this project, so a code change in either engine shows up even far below
 0.2.
 
@@ -1225,8 +1226,9 @@ against the same engine at cap 250.
 **Table 10.** The engines at each cap, at the focused and broad points
 with free $`b_2`$: the largest Δχ² of FKEM against rank-16 SVD (broad:
 with the number of points at or above 0.2), the largest Δχ² of rank 5
-against rank 16, and the largest Δχ² of FKEM against FKEM at cap 250. Against the same engine at
-cap 250, the largest change of any engine is 0.09 (SVD at cap 600).
+against rank 16, and the largest Δχ² of FKEM against FKEM at cap 250.
+Each SVD engine also stays below 0.2 against itself at cap 250; the
+distances record holds those values.
 `bias_comparison_cap<cap>.png` draws Figure 7 for each cap.
 [Distances](figures/nonlimber_bias250/bias_comparison.json)
 
@@ -1237,11 +1239,9 @@ cap 250, the largest change of any engine is 0.09 (SVD at cap 600).
 | 600 | 4.2×10⁻³ | 0.25 (1) | 5.0×10⁻⁵ | 0.073 |
 | 800 | 4.5×10⁻³ | 0.24 (1) | 9.4×10⁻⁵ | 0.056 |
 
-Doubling the radial sampling at the worst broad point left the engine
-difference at Δχ² = 0.25. Agreement between the engines measures their consistency,
-not their absolute accuracy.
-[Point coordinates](figures/nonlimber_bias250/bias_points.npz) ·
-[Radial refinement](figures/nonlimber_bias250/radial_comparison.json)
+Agreement between the engines measures their consistency, not their
+absolute accuracy.
+[Point coordinates](figures/nonlimber_bias250/bias_points.npz)
 
 ### Radial endpoint <a name="nonlimber_endpoint"></a>
 
@@ -1671,8 +1671,9 @@ comes from CosmoLike alone.
 The reference raises the integration to level 7 with multipliers
 (2, 2, 2), `accuracyboost` to 3, `internal_accuracyboost` to 2, `lmax`
 to 200000 and, for 3×2pt, the non-Limber cap to 800 with both early
-exits off; the finer reference raises the multipliers to 4, and the two
-differ by at most 1.4×10⁻⁵ (shear) and 1.3×10⁻⁷ (3×2pt).
+exits off; the finer reference raises the multipliers to 4. The two
+agree far below the 0.2 limit, so the reference has converged; the
+records of Table 13 give the distance.
 
 **Table 13.** The largest Δχ² at the broad w0wa points, with the number
 of points at or above 0.2 in parentheses. An integration setting is
@@ -1755,9 +1756,9 @@ exits off. The broad tail comes mainly from the line-of-sight
 integration: raising `accuracyboost`, `internal_accuracyboost` and
 `lmax` without the integration leaves it in place and can enlarge the
 worst distance, while the integration-only row lowers it. For 3×2pt
-every grid row from integration level 3 up lies within 10⁻⁵ of the
-integration-only row: the points still above 0.2 do not respond to
-more integration nodes.
+the grid rows from integration level 3 up barely differ from the
+integration-only row (records of Table 13): the points still above 0.2
+do not respond to more integration nodes.
 These are the CosmoLike postprocessing settings of Table 1, which takes
 the CAMB settings from the section
 [Limited N-random-models check in w0waCDM](#lcdm_w0wa_accuracy).
@@ -1916,8 +1917,8 @@ cover CosmoLike and CAMB, not the whole Cobaya step.
 
 The last candidate of Table 14 (all raised), the source of the CAMB keys and
 `kmax_boltzmann` of the postprocessing setting in Table 1, brings the
-largest broad $`\Delta\chi^2`$ to 0.0024 in shear and
-$`3.3\times10^{-4}`$ in 3×2pt:
+broad points of both probes far below 0.2 (the score records below; for
+3×2pt, the squares of Figure 10):
 raising the other settings together with the integration closes the
 broad tail that integration alone leaves open (the section
 [Native integration accuracy in w0waCDM](#cosmolike_postprocessing)).
@@ -2342,8 +2343,8 @@ columns it does not refine.
 At the selected settings, a comparison evaluated the notebook and
 likelihood predictions at five $`\Omega_{\rm m}`$ values spaced by
 0.0075. The comparison subtracted the central prediction of each
-implementation. The largest full-covariance distance was then 0 for
-both probes: the two implementations returned the same stencils. Both
+implementation. For both probes the two implementations returned the
+same stencils. Both
 notebook wrappers restored the MCMC level-0 predictions bit for bit.
 [Forecast settings and per-target results](../fisher_reference/forecast_accuracy.json)
 
@@ -3150,12 +3151,13 @@ absolute response, from low to high wavenumber.
 
 The default grid has 497 logarithmically spaced wavenumbers plus the
 three wavenumbers of the pytest checks ($`k`$ = 0.05, 0.2 and
-1 $`h/\mathrm{Mpc}`$). Refining from 252 to 500 total samples changed the
-interpolated signed curves by at most 0.4% of each peak.
+1 $`h/\mathrm{Mpc}`$). Refining from 252 to 500 total samples barely
+changes the interpolated signed curves, so the grid has converged.
 
 For source bins 1 and 2 at 54 arcmin,
-modes up to $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give 77% of the absolute
-$`\xi_+`$ response and 0.41% of $`\xi_-`$.
+modes up to $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give most of the absolute
+$`\xi_+`$ response and almost none of the $`\xi_-`$ response (Figure 15,
+bottom).
 [Saved curves](figures/scale_cut_responses.npz)
 
 ## Clustering scale cuts <a name="clustering_scale_cuts"></a>
@@ -3466,8 +3468,7 @@ python external_modules/code/cosmolike_core/shared_test_units/plot_fastpt_sweep.
 Cocoa runs a modified EuclidEmulator2 build, loading the emulator
 once and interpolating in parallel. These tests compare that build
 with the unmodified EE2 code in the final shear prediction: the
-measured distance is $`\Delta\chi^2 = 1.1\times10^{-5}`$, against
-the 0.2 limit, and the repeated-evaluation check requires the same
+distance is far below the 0.2 limit (Figure 19), and the repeated-evaluation check requires the same
 result after nine other cosmologies. The CosmoLike core README
 explains the shared mechanism in its section
 [The EE2 modification tests](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2).
@@ -3499,7 +3500,9 @@ unmodified code; negative values mean faster execution.
 | Cocoa | 8 | −94% |
 
 Cocoa returned identical boost arrays at all these thread counts. On
-this grid, the largest difference from the unmodified boost was 0.64%.
+this grid, the boost differs only slightly from the unmodified boost;
+the [timing record](figures/ee2_modifications/ee2_timing.json) holds
+the largest difference.
 
 **Figure 19.** Shear comparisons of the Cocoa EE2 build against the
 unmodified EE2 code, across matter density and primordial amplitude.
@@ -3726,8 +3729,7 @@ Table 29 sorts the usual changes.
 
 A reused vector is not always bit-identical to a new calculation. One
 computed with today's sources agrees within the cross-process
-computation noise of the store (about $`10^{-11}`$ in
-$`\Delta\chi^2`$ for a TATT vector); one computed with older sources
+computation noise of the store; one computed with older sources
 agrees within the check limit at the check row. Both are far below
 every test limit.
 This command re-evaluates the first point of one stored reference and
