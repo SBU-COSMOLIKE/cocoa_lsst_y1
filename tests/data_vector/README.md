@@ -64,13 +64,10 @@ focused settings (for example, the non-Limber checks), aiming to keep
 Some tests also define the following additional set of points:
 
 - *Held draws*: broad draws that keep $`\Omega_m`$, $`A_s`$ and the five biases at the fiducial and
-  vary $`H_0`$, $`\Omega_b`$, $`n_s`$ and the two NLA parameters. With the clustering amplitude
+  vary $`H_0`$, $`\Omega_b`$, $`n_s`$, the two NLA parameters and the parameters with Gaussian priors. With the clustering amplitude
   $`A_s b_i^2`$ at its fiducial value, their Δχ² shows what the other parameters do to the accuracy.
 
-For historical reasons (tests designed at different times), tests are not consistent in 
-their drawing of parameters with Gaussian priors (the shear calibrations and the photo-z shifts). 
-Some fix them at the centers of those priors, while others draw them as well. 
-We believe fixing such an inconsistency is not worth it: they are not the parameters we aim at stress testing with the broad set of points.
+Every point set draws the parameters with Gaussian priors (the shear calibrations and the photo-z shifts) from those priors.
 
 2. **Emulators.** The *EMUL2* emulator pipeline is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
@@ -171,17 +168,7 @@ Each category runs with the two intrinsic-alignment models, NLA and TATT.
 The CosmoLike core README explains both checks in its section
 [Frozen references and the race check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen).
 
-The TATT variants of all tests set these parameters:
-
-    IA_model: 1
-    LSST_A2_1: 0.05
-    LSST_BTA_1: 0.05
-    LSST_A2_2: -1.51541
-
-TATT reuses the NLA draws of each probe and fixes its three extra
-coefficients at the TATT values of the section
-[Regression against a frozen snapshot](#test_snapshots). The TATT evaluations
-therefore test the TATT response on the NLA draws.
+The TATT variants of the point-set tests draw their own points; the focused ones come from a TATT Fisher.
 
 ## How accurate is accurate enough <a name="accuracy_rule"></a>
 
@@ -1649,7 +1636,7 @@ a discrepancy. The section
 [Finding the postprocessing CAMB, k-range, `lmax` and accuracy-boost settings](#accuracy_cost) separates
 the non-integration part at one of the broad points.
 
-The check is limited in three ways:
+The check is limited in two ways:
 
 - The test runs only on 3×2pt with NLA;
 - The test's reference keeps the non-Limber keys at their MCMC values,
@@ -1658,8 +1645,7 @@ The check is limited in three ways:
   non-Limber radial grid four times denser. The global boost changes
   many parts of the code at once; the section
   [The non-Limber checks in ΛCDM](#nonlimber_checks) studies the
-  non-Limber settings one at a time and in more depth;
-- Parameters with Gaussian priors are fixed at the centers of those priors.
+  non-Limber settings one at a time and in more depth.
   
 The CosmoLike core README explains the shared mechanism
 in its section

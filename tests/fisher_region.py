@@ -61,6 +61,12 @@ Modes (run from the activated Cocoa/ folder):
              --kind e5      Fisher plus bounded contours (hours);
              --kind nmodels the forecast Fisher at the example's fiducial,
                             then its summary (hours);
+                            --model tatt: the same forecast with TATT
+                            and the TATT coefficients free
+                            (u.TATT_PRIORS, centered at u.TATT_POINT),
+                            for shear or 3x2pt; its summary
+                            (u.NATIVE_FOCUSED_TATT) defines the focused
+                            points of the TATT variants;
              --kind w0wa    the matched w0wa MCMC Fisher (hours; the
                             project MCMC yaml only, no --configuration);
                             it writes the matched benchmark first
@@ -78,7 +84,8 @@ Modes (run from the activated Cocoa/ folder):
                      --fisher projects/lsst_y1/chains/<run>/fisher/fisher.npz [--install]
              --install writes the committed summary (u.NATIVE_FOCUSED), its
              pin and, for 3x2pt, the committed contours (EXAMPLES
-             nmodels_focused_fisher).
+             nmodels_focused_fisher). --model tatt summarizes a TATT
+             Fisher into u.NATIVE_FOCUSED_TATT (no contours).
 
   matched-benchmark
              write the matched w0wa benchmark the w0wa Fisher and its bank
@@ -240,8 +247,12 @@ def install_e5(output, probe):
         print(f"Installed {target / name}", flush=True)
 
 
-def summarize(fisher, probe, install):
+def summarize(fisher, probe, install, model="nla"):
     """Write the conditional LCDM Fisher summary of a Fisher archive (no model runs).
+
+    model "tatt" summarizes a TATT Fisher (compute --model tatt): the
+    TATT coefficients are sampled coordinates, the summary goes to
+    u.NATIVE_FOCUSED_TATT and no contours are written.
 
     The summary is the sub-matrix of the frozen example's sampled
     coordinates (shared_test_units.suites.write_nmodels_fisher_summary):
@@ -254,6 +265,17 @@ def summarize(fisher, probe, install):
     from shared_test_units.suites import write_nmodels_fisher_summary
 
     example = LCDM_EXAMPLES[probe]
+    if "tatt" == model:
+        relative = u.NATIVE_FOCUSED_TATT[example]
+        output = fisher.parent.parent / f"lcdm_summary_{probe}_tatt.json"
+        if install:
+            output = Path(u.test_output(relative))
+        digest = write_nmodels_fisher_summary(u=u, example=example, fisher_path=fisher,
+                                              output=output, tatt=True)
+        if install:
+            u.write_focused_pin(relative, digest)
+            print("Next: fisher_region.py draw --tables native.", flush=True)
+        return
     output = fisher.parent.parent / f"lcdm_summary_{probe}.json"
     relative = u.NATIVE_FOCUSED[example][0]
     if install:
@@ -1044,6 +1066,7 @@ def dry_run(output):
             # the 3x2pt summary is also the N-models one, listed above
             if relative != u.NMODELS_FOCUSED_FISHER["example2"][0]:
                 native.append(relative)
+        native.append(u.NATIVE_FOCUSED_TATT[example])
     for relative in (u.NMODELS_FOCUSED_FISHER["example2"][0],
                      u.NMODELS_FOCUSED_POINT_TABLES["example2"][0],
                      "fisher_reference/focused_nuisance_25.npz",
@@ -1052,6 +1075,16 @@ def dry_run(output):
         print(f"   {relative}: {pins.get(relative, 'not pinned yet')}", flush=True)
 
     # Step 5: the native draws (no model), against the committed pins.
+    # They need the TATT summaries (compute --kind nmodels --model tatt).
+    missing = []
+    for example in LCDM_EXAMPLES.values():
+        relative = u.NATIVE_FOCUSED_TATT[example]
+        if not Path(u.test_input(relative)).is_file():
+            missing.append(relative)
+    if missing:
+        print(f"5. native draws skipped: no TATT summary {missing}; run compute "
+              "--kind nmodels --model tatt --install first", flush=True)
+        return
     folder = output / "native"
     draw(["native"], output=folder)
     drawn = u.read_focused_pins(path=str(folder / "pins.json"))
@@ -1077,6 +1110,9 @@ def main():
                         help="draw: comma list of e5, nmodels, native, w0wa")
     parser.add_argument("--kind", choices=("e5", "nmodels", "w0wa", "fom", "run"))
     parser.add_argument("--probe", choices=("shear", "3x2pt"), default="3x2pt")
+    parser.add_argument("--model", choices=("nla", "tatt"), default="nla",
+                        help="compute --kind nmodels, summarize: the IA model of "
+                             "the Fisher (tatt: the TATT summary of the probe)")
     parser.add_argument("--configuration", type=Path,
                         help="compute: benchmark yaml (default: the probe's saved one)")
     parser.add_argument("--output", type=Path,
@@ -1155,7 +1191,7 @@ def main():
     if "summarize" == args.mode:
         if args.fisher is None or args.probe not in LCDM_EXAMPLES:
             parser.error("summarize needs --fisher and a probe with a frozen LCDM example.")
-        summarize(args.fisher.resolve(), args.probe, args.install)
+        summarize(args.fisher.resolve(), args.probe, args.install, model=args.model)
         return
 
     # compute: the existing route writes everything into --output
@@ -1194,6 +1230,12 @@ def main():
         run_existing([*arguments, "--save-fisher-contours"], args.launcher)
         if args.install:
             install_e5(output, args.probe)
+        return
+    if "tatt" == args.model:
+        if "nmodels" != args.kind or args.configuration is not None:
+            parser.error("--model tatt: compute --kind nmodels on the standard benchmark.")
+        run_existing([*arguments, "--tatt"], args.launcher)
+        summarize(output / "fisher" / "fisher.npz", args.probe, args.install, model="tatt")
         return
     if args.probe not in NMODELS_EXAMPLES:
         parser.error("No N-models example uses this probe's Fisher summary.")

@@ -128,6 +128,18 @@ TATT_POINT = {
     "LSST_A2_2": -1.51541,
 }
 
+# The TATT variants of the point-set tests (native integration, grid
+# checks, cost search) evaluate TATT at TATT points: the trials sample
+# these coefficients with these priors, the priors the examples write
+# (commented) and the E5 benchmarks sample, instead of fixing them at
+# TATT_POINT. The focused TATT points come from a TATT Fisher
+# (NATIVE_FOCUSED_TATT); the broad points already draw them.
+TATT_PRIORS = {
+    "LSST_A2_1": {"min": -5, "max": 5},
+    "LSST_A2_2": {"min": -5, "max": 5},
+    "LSST_BTA_1": {"min": 0, "max": 2},
+}
+
 # The TATT variants evaluate against a data vector generated with TATT
 # itself at the fiducial point (written by the generator into
 # frozen/data/tatt_lsst_y1.modelvector and named on the data_file line
@@ -377,6 +389,15 @@ NATIVE_FOCUSED = {
         "fisher_reference/lcdm_forecast/3x2pt.json",
         "fisher_reference/lcdm_forecast/focused_native_3x2pt.npz",
     ),
+}
+# The TATT Fisher summary of each frozen LCDM example (TATT_PRIORS free,
+# centered at TATT_POINT), pinned in the pin file. The table of
+# NATIVE_FOCUSED holds a second set of 25 rows drawn from it (tatt_names,
+# tatt_values), which the TATT variants read. tests/fisher_region.py
+# compute --kind nmodels --model tatt writes the summary.
+NATIVE_FOCUSED_TATT = {
+    "example1": "fisher_reference/lcdm_forecast/shear_tatt.json",
+    "example2": "fisher_reference/lcdm_forecast/3x2pt_tatt.json",
 }
 
 def test_yaml(

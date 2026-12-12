@@ -42,9 +42,10 @@
 #   LAST_STAGE      last stage to run (default 10)
 #   DRY_RUN=1       the same as --dry-run
 #   RUN_FISHER=1    the same as --with-fisher
-#   RECOMPUTE_FISHER_SUMMARIES=1  recompute the N-models and E5 Fisher
-#                   summaries (hours) before the draws; default: the
-#                   committed summaries (--with-fisher also recomputes them)
+#   RECOMPUTE_FISHER_SUMMARIES=1  recompute the N-models, E5 and TATT
+#                   Fisher summaries (hours) before the draws; default: the
+#                   committed summaries (--with-fisher also recomputes them);
+#                   a missing TATT summary is always computed
 #   RECOMPUTE_REFERENCES=1  the same as --recompute-references (all or
 #                   nothing); a SLURM user sets it at submission:
 #                     RECOMPUTE_REFERENCES=1 sbatch projects/lsst_y1/tests/data_vector/run_uofa.sbatch
@@ -57,7 +58,9 @@
 #      baseline_report.tsv), the unit tests of the focused draw, of the
 #      reference store and of the interpreter guard, the w0wa bank
 #      replays, the reference-store agreement check
-#   1  samples: the focused redraws (E5 and N-models) and their pins
+#   1  samples: the TATT Fisher of each probe when its summary is
+#      missing, then the focused redraws (E5, N-models and native, the
+#      native tables with their TATT rows) and their pins
 #   2  selections: the MCMC defaults on the 25 focused points (the
 #      non-Limber cap and tolerances, reporting the cap-600 against
 #      cap-800 reference stability, then the native integration setting of
@@ -913,6 +916,22 @@ if begin_stage 1 "samples"; then
         --launcher "$launcher_text" --install
     done
   fi
+  # The TATT Fisher of each frozen LCDM example: the standard forecast with
+  # TATT and LSST_A2_1, LSST_A2_2, LSST_BTA_1 free (u.TATT_PRIORS, centered
+  # at u.TATT_POINT). Its summary defines the focused points of every TATT
+  # variant. It runs when the summary is missing, or with the Fisher opt-in.
+  for probe in shear 3x2pt; do
+    if [ ! -f "$RT/fisher_reference/lcdm_forecast/${probe}_tatt.json" ] \
+        || [ "${RECOMPUTE_FISHER_SUMMARIES:-0}" = 1 ] || [ "$with_fisher" = 1 ]; then
+      set_launcher "$ranks"
+      launcher_text="$(printf '%q ' "${launcher[@]}")"
+      fresh "$run_dir/fisher_tatt_$probe"
+      run_step setup "fisher_summary_tatt_$probe" "$python" "$T/fisher_region.py" compute \
+        --kind nmodels --model tatt --probe "$probe" --output "$run_dir/fisher_tatt_$probe" \
+        --launcher "$launcher_text" --install
+      writes "fisher_summary_tatt_$probe" "$RT/fisher_reference/lcdm_forecast/${probe}_tatt.json"
+    fi
+  done
   # An E5 folder without joint_points.json (the provenance file of its
   # point tables, which the focused redraw updates) gets one from its
   # committed broad table and benchmark (no model); an existing file is
@@ -943,6 +962,16 @@ if begin_stage 1 "samples"; then
     "$RT/fisher_reference/3x2pt/focused_nuisance_25.npz"
   run_step setup nmodels_replay "$python" "$T/generate_frozen_reference.py" \
     --replay-focused-draws example2
+  # The native focused tables (no model): the NLA rows from the LCDM
+  # summaries and the TATT rows from the TATT summaries, same seed.
+  inputs "$RT/fisher_reference/lcdm_forecast/shear.json" \
+    "$RT/fisher_reference/lcdm_forecast/3x2pt.json" \
+    "$RT/fisher_reference/lcdm_forecast/shear_tatt.json" \
+    "$RT/fisher_reference/lcdm_forecast/3x2pt_tatt.json"
+  run_step setup native_draws "$python" "$T/fisher_region.py" draw --tables native \
+    --install
+  writes native_draws "$RT/fisher_reference/lcdm_forecast/focused_native_shear.npz" \
+    "$RT/fisher_reference/lcdm_forecast/focused_native_3x2pt.npz"
 fi
 
 # ---- stage 2: selections ------------------------------------------------------

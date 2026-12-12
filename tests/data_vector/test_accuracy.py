@@ -512,9 +512,9 @@ def test_focused_native_accuracy(
     """Require ordinary quadrature to agree with level seven on the 25 full draws.
 
     Each probe evaluates its frozen LCDM example at points drawn from the
-    example's conditional LCDM Fisher (_native_focused_table). NLA and TATT
-    compare the same cosmologies and nuisances, with the extra TATT
-    coefficients fixed at the project's test values.
+    example's conditional LCDM Fisher (_native_focused_table). The TATT
+    families read the TATT rows of the table, drawn from the example's
+    TATT Fisher with every TATT coefficient free (u.NATIVE_FOCUSED_TATT).
     """
     table, table_hash = _native_focused_table(NATIVE_FAMILIES[family]["example"])
     projection_suites.check_focused_native_accuracy(

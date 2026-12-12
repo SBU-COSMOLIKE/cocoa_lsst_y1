@@ -47,6 +47,11 @@ state against the manifest, then re-pins it):
   --replace-nmodels-rows example2 replaces the broad N-models rows whose
     CAMB sigma8 lies outside SIGMA8_WINDOW with the next fresh seeds
     inside it and pins the new table; only CAMB runs.
+  --draw-nmodels-gaussians example2 [--output PATH] draws the
+    Gaussian-prior columns (shear calibrations, photo-z shifts) of the
+    broad N-models rows from the priors of the example yaml, with each
+    row's seed, and pins the new table; --output PATH writes PATH only.
+    No cosmological model runs.
 
 The baseline yamls of the tests (tests/baseline_yamls/, listed in
 cocoa_test_utils.BASELINE_YAMLS; shared_test_units/baseline_yamls.py).

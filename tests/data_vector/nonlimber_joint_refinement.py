@@ -30,7 +30,8 @@ cap 225 with each of them).
 
 The points. The 50 broad N-models points (25 drawn, 25 held; the
 nmodels_draw of nonlimber_settings_scan.load_scan_inputs) and the three
-boundary points of BOUNDARY_POINTS near Omega_m = 0.475 (rows 51-53).
+boundary points of BOUNDARY_POINTS near Omega_m = 0.475 (rows 51-53),
+whose Gaussian-prior values are drawn from their priors (boundary_points).
 The detail rows of the record are the sample row with the largest joint
 delta chi2 and the three boundary rows; the record keeps their vectors
 and their delta chi2 split into the galaxy-galaxy lensing (gs) block,
@@ -172,6 +173,10 @@ DETAIL_PAIRS = (
 # Row 53 there has Omega_m = 0.4749999999999999, two ulps above the upper
 # edge of today's prior (0.47499999999999987 in the baseline yaml); it is
 # set to that edge here, so the point stays inside the prior.
+# The shear calibrations and photo-z shifts below are the fiducial values;
+# boundary_points draws them from their Gaussian priors with the seed of
+# each point (BOUNDARY_SEEDS), like every point set of the tests.
+BOUNDARY_SEEDS = (151, 161, 165)
 BOUNDARY_POINTS = (
     {
         "As_1e9": 2.229484606142824,
@@ -261,6 +266,29 @@ BOUNDARY_POINTS = (
         "omegam": 0.47499999999999987,
     },
 )
+
+
+def boundary_points(
+    info,  # the Cobaya input dictionary of the scan (load_scan_inputs)
+):
+    """Return the three boundary points with their Gaussian-prior values drawn.
+
+    Each point of BOUNDARY_POINTS keeps its other values; its parameters
+    with Gaussian priors (the shear calibrations and the photo-z shifts)
+    are drawn from the priors of info with the seed of BOUNDARY_SEEDS
+    (shared_test_units.common.draw_gaussian_prior_values).
+
+    Returns:
+      a list of three {sampled name: value} dictionaries.
+    """
+    from shared_test_units.common import draw_gaussian_prior_values
+
+    points = []
+    for seed, boundary in zip(BOUNDARY_SEEDS, BOUNDARY_POINTS, strict=True):
+        points.append(draw_gaussian_prior_values(info=info, point=boundary, seed=seed))
+    return points
+
+
 # The record files, in --output-dir.
 RECORD_NAME = "nonlimber_cap_reference"
 
@@ -848,7 +876,8 @@ def summarize(
                 "path": inputs["archive"],
                 "sha256": inputs["archive_sha256"],
             },
-            "boundary_points": "BOUNDARY_POINTS of the producer",
+            "boundary_points": ("BOUNDARY_POINTS of the producer, Gaussian-prior "
+                                "values drawn with BOUNDARY_SEEDS"),
             "configuration": inputs["configuration"],
             "precision_float64_c_order_sha256": precision_digest,
             "precision_shape": list(precision.shape),
@@ -1154,7 +1183,7 @@ def main():
         else:
             groups.append("drawn")
     names = sorted(points[0])
-    for boundary in BOUNDARY_POINTS:
+    for boundary in boundary_points(info=inputs["info"]):
         if sorted(boundary) != names:
             raise ValueError("a boundary point does not name the sampled parameters "
                              f"of the broad points: "
@@ -1204,8 +1233,8 @@ def main():
             from shared_test_units.reference_store import read_point_table
 
             old_points = read_point_table(args.reuse_rows_from)
-            for boundary in BOUNDARY_POINTS:
-                old_points.append(dict(boundary))
+            for boundary in boundary_points(info=inputs["info"]):
+                old_points.append(boundary)
         failure = None
         if 0 == rank:
             try:
