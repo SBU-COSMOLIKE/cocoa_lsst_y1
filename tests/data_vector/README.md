@@ -33,8 +33,7 @@ These tests recommend the numerical settings to use with this project, and look 
         centers of their Gaussian priors. The single-point tests run there,
         for example the frozen regression and race checks and the fiducial
         tests of the non-Limber checks. No numerical setting is chosen at the
-        fiducial point alone, except whether the non-Limber calculation is
-        used at all (the test "Limber at every multipole");
+        fiducial point alone;
     - *Focused points*: Gaussian draws from the covariance of a Fisher
         forecast with the additional requirement that ~1/2 of them lie inside the joint 68% region
         and ~1/2 between the 68% and 95% contours. Joint means in all the sampled parameters
@@ -626,9 +625,9 @@ switches to Limber, and the calculation itself:
 
 1. **Limber at every multipole**
    ([Limber at every multipole](#nonlimber_fiducial)): measures the
-   change of the fit at the 3×2pt fiducial when Limber replaces the
-   non-Limber calculation at every multipole, for clustering and
-   galaxy–galaxy lensing separately.
+   change of the fit at the focused and broad points when Limber
+   replaces the non-Limber calculation at every multipole, for clustering
+   and galaxy–galaxy lensing separately.
 2. **The non-Limber to Limber transition**
    ([The non-Limber to Limber transition](#nonlimber_projection)):
    chooses the cap and the early exits for MCMC and for postprocessing
@@ -673,36 +672,93 @@ postprocessing, and the subsection that tests each.
 
 ### Limber at every multipole <a name="nonlimber_fiducial"></a>
 
-This test measures how much the fit changes when Limber replaces the
-non-Limber calculation at every multipole. Clustering, whose narrow lens
-kernels make Limber poor at low multipoles, is expected to need the
-non-Limber calculation; for galaxy–galaxy lensing the answer is less
-clear.
+This check decides whether MCMC and postprocessing need the non-Limber
+calculation. It tests the observables with a Limber switch in
+Table 3: galaxy–galaxy lensing (`adopt_limber_gs`) and galaxy
+clustering (`adopt_limber_gg`). Cosmic shear always uses Limber.
 
-The test runs at the 3×2pt fiducial with the CAMB spectra fixed. It
-sets one switch of Table 3 (`adopt_limber_gs` or `adopt_limber_gg`) to
-`1` and measures the change of the prediction as Δχ². Only the selected
-observable may change, and restoring the switch to `0` must recover the
-original prediction bit for bit.
+The check uses the 3×2pt likelihood. It runs at all focused points and
+at all broad and held points of the section
+[Cosmologies and nuisance parameters](#nonlimber_tolerance_points). At
+each point, the reference is the MCMC prediction with the non-Limber
+calculation for both observables. The check then sets one switch to
+`1`. That observable uses Limber at every multipole; the other settings
+stay at their MCMC values. The change of the prediction is scored as
+Δχ².
 
-**Table 4.** Δχ² when Limber replaces FKEM at every multipole,
-with the stored target the test compares it with (within 5%), and the
-largest single contributions: lens–source blocks for galaxy–galaxy
-lensing, lens bins changed one at a time for clustering. The
-contributions omit the cross terms between blocks, so they do not add
-up to the total. The values come from the test outputs in the section
-[Running the non-Limber checks](#nonlimber_running).
+CosmoLike runs CAMB once per point, and the Limber evaluations
+reuse that cosmology. At each point the check also verifies the state.
+Each Limber prediction must differ from the reference. Restoring both
+switches must give the reference back bit for bit.
 
-| Observable | Δχ² | Stored target | Largest contributions |
-| --- | ---: | ---: | --- |
-| Galaxy–galaxy lensing | 1.88 | 1.882 | (0,0) 0.67 · (1,1) 0.66 · (3,3) 0.43 · (3,2) 0.39 · (2,2) 0.38 |
-| Galaxy clustering | 144 | 144.19 | bin 0: 4.1 · bin 1: 16 · bin 2: 27 · bin 3: 47 · bin 4: 54 |
+**Decision rule.** A single failing point is enough:
 
-**Conclusion.** Both distances of Table 4 are above 0.2: clustering and
-galaxy–galaxy lensing each need the non-Limber calculation. In
-galaxy–galaxy lensing the error
-sits in the diagonal blocks, where lens and source bins overlap and
-intrinsic alignments couple the source shapes to the lens density.
+- MCMC needs the non-Limber calculation for an observable when
+  $`\Delta\chi^2 \geq 0.2`$ at any focused point.
+- Postprocessing needs it when $`\Delta\chi^2 \geq 0.2`$ at any broad
+  or held point. It also needs it when MCMC needs it, because the post
+  setting is at least as strict as the MCMC setting.
+
+Galaxy clustering, with its narrow lens kernels, is expected to need
+the non-Limber calculation. For galaxy–galaxy lensing the answer can
+change across the prior. The broad and held points find such a case
+when the focused points pass.
+
+**Table 4.** Limber at every multipole for one observable, against the
+non-Limber calculation at the MCMC settings. Each row gives the points,
+the largest Δχ², the number of points that fail and the decision.
+
+| Observable | Points | Max $`\Delta\chi^2`$ | Points with $`\Delta\chi^2 \geq 0.2`$ | Non-Limber calculation needed |
+| --- | --- | ---: | ---: | --- |
+| Galaxy–galaxy lensing | 25 focused | – | – | MCMC: – |
+| Galaxy–galaxy lensing | 50 broad and held | – | – | Post: – |
+| Galaxy clustering | 25 focused | – | – | MCMC: – |
+| Galaxy clustering | 50 broad and held | – | – | Post: – |
+
+The pytest classes `TestNonLimberGG` and `TestNonLimberGGL` stay as
+regression checks at the fiducial point. They pin the Δχ² of each
+observable there and check that only its block of the data vector
+changes. The section
+[Running the non-Limber checks](#nonlimber_running) gives their
+commands.
+
+#### Running the check <a name="nonlimber_limber_running"></a>
+
+Use Bash in the main `Cocoa/` directory with Cocoa activated. Any
+thread count gives the same Δχ²; the check measures no times.
+
+**Step :one:**: Score the focused points. They give the MCMC decision.
+
+```bash
+python projects/lsst_y1/tests/data_vector/nonlimber_limber_scan.py --bank focused
+```
+
+**Step :two:**: Score the broad and held points. They give the post
+decision. The run reads the MCMC decision from the focused record in
+the same folder.
+
+```bash
+python projects/lsst_y1/tests/data_vector/nonlimber_limber_scan.py --bank broad
+```
+
+The records go to `projects/lsst_y1/chains/nonlimber_limber_scan/`.
+Each lists the Δχ² of each point and ends with its decision: `0` keeps
+the non-Limber calculation, `1` uses Limber at every multipole.
+
+```text
+# selected MCMC setting: adopt_limber_gs –, adopt_limber_gg –
+# selected postprocessing setting: adopt_limber_gs –, adopt_limber_gg –
+```
+
+**Step :three:**: Publish both records in `figures/`. This step only
+copies them, and prints `CHANGED` when a decision changed.
+
+```bash
+python projects/lsst_y1/tests/data_vector/nonlimber_limber_scan.py --install
+```
+
+The option `--dry-run` scores the first focused point and writes
+nothing.
 
 ### The non-Limber to Limber transition <a name="nonlimber_projection"></a><a name="nonlimber_tolerance"></a>
 
@@ -4023,9 +4079,9 @@ python projects/lsst_y1/tests/data_vector/test_accuracy.py diagnose --replot pro
   `RECOMPUTE_FISHER_SUMMARIES=1` runs `tests/fisher_region.py compute`
   before the focused draws (see the section
   [Regenerating the saved Fisher calibration](#fisher_reference_regeneration)).
-- The Fisher matrix, radial refinement and window curves of the
-  quadratic-bias study; the run starts that study from the published
-  points.
+- The Fisher matrix of the quadratic-bias study, unless `--with-fisher`
+  (or `RUN_FISHER=1`) is given; without it the run draws the study's
+  points from the published Fisher matrix.
 - The refreeze of the frozen snapshot (see the section
   [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
 
