@@ -1851,10 +1851,9 @@ differ for another model. The first candidate that passes is therefore
 the least strict passing candidate of this ladder, not necessarily the
 cheapest setting that would pass. Every candidate is
 scored against the reference, which raises the integration multipliers,
-`kmax_boltzmann` and the CAMB accuracy once more. The last candidate differs
-from the reference by at most $`3.3\times10^{-6}`$ (shear) and
-$`2.8\times10^{-5}`$ (3×2pt) at the focused points, so the reference
-has converged at the scale of the 0.2 limit.
+`kmax_boltzmann` and the CAMB accuracy once more. The last candidate
+agrees with the reference far below the 0.2 limit at the focused
+points, so the reference has converged.
 
 **Table 14.** Settings of the w0wa scan: the ΛCDM numerical setting,
 the candidates of the ladder in order, and the reference. Where `lmax` has
