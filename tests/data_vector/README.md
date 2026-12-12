@@ -269,9 +269,9 @@ the column as a whole is not scored as one setting.
 
 **The w0waCDM postprocessing columns.** The CosmoLike keys come from
 the native integration check in w0waCDM (Table 13); the CAMB keys and
-`kmax_boltzmann` from the `high` candidate of the limited
+`kmax_boltzmann` from the last rung (all raised) of the limited
 N-random-models check in w0waCDM (Table 14). Each column is scored as one setting at
-the broad w0wa points against the `finer` reference. The
+the broad w0wa points against the reference of Table 14. The
 w0waCDM column is at least as strict, key by key, as the ΛCDM one, so
 it also serves ΛCDM chains, at a higher cost.
 [Producer](score_w0wa_table1_post.py) ·
@@ -1806,29 +1806,55 @@ early exits included. The check is limited in two ways:
 
 **The settings it tests.** The check starts from the ΛCDM numerical
 setting, the numerical settings of the baseline copy of the ΛCDM
-example, with $`w_0`$ and $`w_a`$ free. It then goes through a fixed ladder
-of candidates, each stricter than the one before, and scores each
-against the reference `finer`. The candidate `high` differs from
-`finer` by at most $`3.3\times10^{-6}`$ (shear) and
-$`2.8\times10^{-5}`$ (3×2pt) at the focused points, so `finer` has
-converged at the scale of the 0.2 limit.
+example, with $`w_0`$ and $`w_a`$ free. The ΛCDM postprocessing setting
+keeps the non-Limber cap, the CosmoLike k range, the CAMB accuracy and
+the CosmoLike boosts at their MCMC values, with the non-Limber early
+exits on. A w0waCDM cosmology changes the expansion history and the
+growth of structure, so the check raises these settings again. Each
+rung of the ladder adds one family of settings to the rung before
+(Table 14):
 
-**Table 14.** Settings of the w0wa scan: the ΛCDM numerical setting
-(`base`), the stricter candidates in ladder order, the candidate
-`high`, which also checks that the reference has converged, and the
-reference `finer`. The last two
-columns apply to 3×2pt only (cosmic shear has no non-Limber terms), and
-shear skips the two 3×2pt-only rows.
+1. non-Limber early exits off: the non-Limber sums run up to the cap
+   at every point;
+2. non-Limber cap 400;
+3. `kmax_boltzmann` 10: CosmoLike asks CAMB for a wider k range;
+4. CAMB accuracy: `AccuracyBoost`, `k_per_logint` and `kmax` raised;
+5. all raised: the CosmoLike boosts, the integration level, `lmax` and
+   `kmax_boltzmann` raised as well.
 
-| Setting | Integration level (local ×) | `accuracy`<br>`boost` | `internal_`<br>`accuracyboost` | `kmax_`<br>`boltzmann` | `lmax` | CAMB<br>`AccuracyBoost`<br>`k_per_logint`<br>`kmax` | Non-Limber cap | Early exits gg/gs |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `base` | 0 (×1) | 1 | 1 | 5 | 50,000 shear; 65,000 3×2pt | 1.05<br>10<br>10 | 225 | 0.001/0.0002 |
-| `zero_early_exit` (3×2pt only) | 0 (×1) | 1 | 1 | 5 | 65,000 | 1.05<br>10<br>10 | 225 | off |
-| `cap400` (3×2pt only) | 0 (×1) | 1 | 1 | 5 | 65,000 | 1.05<br>10<br>10 | 400 | off |
-| `kmax10` | 0 (×1) | 1 | 1 | 10 | 50,000 shear; 65,000 3×2pt | 1.05<br>10<br>10 | 400 | off |
-| `camb2` | 0 (×1) | 1 | 1 | 10 | 50,000 shear; 65,000 3×2pt | 2<br>50<br>50 | 400 | off |
-| `high` | 10 (×1) | 3 | 2 | 40 | 200,000 | 2<br>50<br>50 | 400 | off |
-| `finer` | 10 (×2) | 3 | 2 | 60 | 200,000 | 3<br>70<br>70 | 400 | off |
+The rungs go from the cheapest change to the most expensive, so the
+first rung that passes is also the cheapest. Every rung is scored
+against the reference, which raises the integration multipliers,
+`kmax_boltzmann` and the CAMB accuracy once more. The last rung differs
+from the reference by at most $`3.3\times10^{-6}`$ (shear) and
+$`2.8\times10^{-5}`$ (3×2pt) at the focused points, so the reference
+has converged at the scale of the 0.2 limit.
+
+**Table 14.** Settings of the w0wa scan: the ΛCDM numerical setting,
+the rungs of the ladder in order, and the reference. Where `lmax` has
+two values, the first is for cosmic shear and the second for 3×2pt.
+The records name the columns `base`, `zero_early_exit`, `cap400`,
+`kmax10`, `camb2`, `high` and `finer`.
+
+| Key | ΛCDM setting | Non-Limber early exits off | Non-Limber cap 400 | `kmax_boltzmann` 10 | CAMB accuracy | All raised | Reference |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Integration** | | | | | | | |
+| `integration_accuracy` | 0 | 0 | 0 | 0 | 0 | 10 | 10 |
+| `integration_accuracy_ss` | 1 | 1 | 1 | 1 | 1 | 1 | 2 |
+| **CAMB, k range, `lmax` and boosts** | | | | | | | |
+| `accuracyboost` | 1 | 1 | 1 | 1 | 1 | 3 | 3 |
+| `internal_accuracyboost` | 1 | 1 | 1 | 1 | 1 | 2 | 2 |
+| `kmax_boltzmann` | 5 | 5 | 5 | 10 | 10 | 40 | 60 |
+| `lmax` | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 50000 / 65000 | 200000 | 200000 |
+| CAMB `AccuracyBoost` | 1.05 | 1.05 | 1.05 | 1.05 | 2 | 2 | 3 |
+| CAMB `k_per_logint` | 10 | 10 | 10 | 10 | 50 | 50 | 70 |
+| CAMB `kmax` | 10 | 10 | 10 | 10 | 50 | 50 | 70 |
+| **3×2pt only** | | | | | | | |
+| `integration_accuracy_gs` | 1 | 1 | 1 | 1 | 1 | 1 | 2 |
+| `integration_accuracy_gg` | 1 | 1 | 1 | 1 | 1 | 1 | 2 |
+| `lmax_nonlimber` | 225 | 225 | 400 | 400 | 400 | 400 | 400 |
+| `nonlimber_tolerance_gg` | 0.001 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `nonlimber_tolerance_gs` | 0.0002 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ### Cosmologies and nuisance parameters <a name="lcdm_w0wa_points"></a>
 
@@ -1858,13 +1884,13 @@ points; in parentheses, the number of broad points at or above 0.2.
 | 3×2pt | the ΛCDM numerical setting | 0.016 | 1.04 (10) |
 
 The scan also allows an **affordable upgrade**: a stricter candidate
-replaces `base` when it adds less than 10%, or less than 0.01 s, per
+replaces the ΛCDM setting when it adds less than 10%, or less than 0.01 s, per
 evaluation in both CosmoLike and CAMB time (on paired points) and
 lowers the median $`\Delta\chi^2`$ of the focused or the broad rows by
 at least 0.1. No candidate qualified for either probe. The timings
 cover CosmoLike and CAMB, not the whole Cobaya step.
 
-The candidate `high` of Table 14, the source of the CAMB keys and
+The last rung of Table 14 (all raised), the source of the CAMB keys and
 `kmax_boltzmann` of the postprocessing setting in Table 1, brings the
 largest broad $`\Delta\chi^2`$ to 0.0024 in shear and
 $`3.3\times10^{-4}`$ in 3×2pt:
@@ -1879,9 +1905,9 @@ broad tail that integration alone leaves open (the section
 [3×2pt paired times](w0wa_accuracy/3x2pt/timing.json)
 
 **Figure 10.** Distances of the ΛCDM and w0wa MCMC predictions from the
-`finer` reference at the broad and focused points of each model, in
+reference of Table 14 at the broad and focused points of each model, in
 the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes. Squares
-show the w0wa broad points at the `high` candidate of Table 14.
+show the w0wa broad points at the last rung of Table 14 (all raised).
 
 ![LSST Y1 ΛCDM and w0wa 3×2pt accuracy](w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png)
 
