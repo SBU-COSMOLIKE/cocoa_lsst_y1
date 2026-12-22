@@ -291,7 +291,9 @@ def configure(**overrides):
 
     Every keyword must already exist in _CONFIG; an unknown name is
     almost always a typo, so it raises instead of being stored
-    silently.
+    silently. Options read by init_cosmolike (the dataset, the
+    intrinsic-alignment model and the Limber choices, for example) take
+    effect at the next init_cosmolike call.
 
     The endpoint can also change after initialization. Updating the compiled
     setting here makes the next prediction rebuild the affected projections,
@@ -421,7 +423,7 @@ def init_cosmolike(
         int(_CONFIG["photoz_zmid_convention"]),
     )
     # init_fpt_internal_boost comes first, as in the likelihood: this is
-    # normally the first init_accuracy_boost of the process, which stores
+    # the first init_accuracy_boost after initial_setup, which stores
     # the C-FAST-PT internal grid fraction (internal_accuracyboost) it
     # finds as the base every later call multiplies by the boost; called
     # the other way round, the base would be the C default 0.5 that
@@ -492,13 +494,8 @@ def _set_state(
     interface holds (a cosmic-shear wrapper never touches galaxy
     bias).
 
-    Two differences from the likelihood: the neutrino mass is not an
-    argument (the module constant mnu, 0.06 eV, is always used), and
-    set_cosmology receives neither omegab nor the cold dark matter +
-    baryon spectrum P_cb, so cosmolike holds Omega_b = 0 and no P_cb
-    table. The spectra and correlation functions of this module read
-    neither; a halo-model calculation would stop with an error, because
-    cosmolike's sigma2 refuses to run without P_cb.
+    The neutrino mass is not an argument: the module constant mnu
+    (0.06 eV) is always used.
 
     Arguments:
       omegam ... non_linear_emul = the cosmology and accuracy
