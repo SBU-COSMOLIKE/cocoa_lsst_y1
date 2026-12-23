@@ -19,6 +19,7 @@ sys.path.insert(0, str(CORE))
 
 from shared_test_units.common import make_model
 from shared_test_units.covariance_suites import assembled
+import survey_inputs
 from survey_inputs import ci as interface
 import lsst_y1_covariance as survey
 from shared_test_units.covariance_fom_and_checks import _derivative_inputs, _layout, _resolve
@@ -56,8 +57,12 @@ def test_lsst_retained_mask_keeps_observable_identity():
 
 
 def test_assembled_survey_amplitudes(tmp_path):
-    assembled.check_assembled_survey_amplitudes(interface, tmp_path)
+    assembled.check_assembled_survey_amplitudes(
+        interface, tmp_path, lens_stretch=survey_inputs.LENS_STRETCH,
+    )
 
 
 def test_project_fourier_forecast_area_and_signal():
-    assembled.check_project_fourier_forecast_area_and_signal(interface, survey)
+    assembled.check_project_fourier_forecast_area_and_signal(
+        interface, survey, expected_area_sr=12300.0*(np.pi/180.0)**2,
+    )
