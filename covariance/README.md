@@ -207,7 +207,7 @@ These are matter terms before survey projection; G and SSC are separate.
 
 - **Table 1.** Files that the notebook writes.
 
-  | Output in `covariance/` | Contents |
+  | Output in `chains/covariance/` | Contents |
   | --- | --- |
   | `forecast_real.npz` | Full computed G, SSC, cNG, total, ordering and settings. |
   | `forecast_fourier.npz` | The same for the Fourier-space companion, when `spaces` includes `"fourier"`. |

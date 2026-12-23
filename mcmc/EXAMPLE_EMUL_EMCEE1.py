@@ -30,7 +30,7 @@ Options: --maxfeval = total likelihood evaluations, shared among the
 walkers; --root = folder whose chains/ subfolder receives the output;
 --outroot = output name; --progress = show emcee's progress bar.
 Output in <root>chains/, in getdist's format: <outroot>.1.txt (weight,
-log posterior, parameters, chi2*), <outroot>.ranges (prior bounds),
+-log posterior, parameters, chi2*), <outroot>.ranges (prior bounds),
 <outroot>.paramnames, <outroot>.covmat (the chain covariance), and the
 emcee checkpoint <outroot>.h5.
 
@@ -464,7 +464,7 @@ def chain(
       checkpoint = HDF5 file where emcee stores the chain as it runs.
 
     Returns:
-      [rows, tau]: rows [n, ndim + 3] = weight 1, log posterior, the
+      [rows, tau]: rows [n, ndim + 3] = weight 1, -log posterior, the
       parameters and chi2 = -2 log posterior; tau = the integrated
       autocorrelation time of each parameter, in steps.
     """
