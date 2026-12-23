@@ -1937,7 +1937,9 @@ bias; FASTPT is the Python implementation. The shared test units README
 of Cosmolike Core, section "The CFASTPT vs FASTPT comparison",
 describes the sweep on cosmic shear, 3×2pt and 2×2pt and the saved
 comparison of the FAST-PT grids. In LSST Y1, the 3×2pt sweep fixes the
-one-loop bias amplitudes `LSST_B2_*` at zero.
+one-loop bias amplitudes `LSST_B2_*` at zero. The notebook
+[COMPARE_CFASTPT_FASTPT.ipynb](../COMPARE_CFASTPT_FASTPT.ipynb) plots the
+unprojected spectra of both codes from the same linear power.
 
 The frozen FAST-PT checks also compare the fit χ² with its own frozen
 reference (allowed drift 0.2) and print the difference of the two fit χ² values, FAST-PT minus
@@ -2059,6 +2061,10 @@ does not hold.
 | [nonlimber_reference_convergence.py](nonlimber_reference_convergence.py) | Check the convergence of the non-Limber reference in the cap and the radial grid. |
 | [plot_nonlimber_points.py](plot_nonlimber_points.py) | Draw Figures 3 and 4 from the saved point tables. |
 | [test_interface_logging.py](test_interface_logging.py) | Check that the setters of the compiled interface show or hide the diagnostics of the C code. |
+| [test_logp_buffers.py](test_logp_buffers.py) | Check that strided and read-only input arrays give the same masked likelihood, on a small synthetic measurement. |
+| [print_fastpt_kernels.py](print_fastpt_kernels.py) | Print matched C and Python FAST-PT spectra at this survey's fiducial point. |
+| [apply_selected_settings.py](apply_selected_settings.py) | Write the settings in which a run's working yamls differ from `tests/baseline_yamls/` into a report, or write a reviewed report into the project's yamls. |
+| [publish_run.sh](publish_run.sh) | Copy the records, figures and working yamls of a finished end-to-end run into `tests/`; source it by hand after the run. |
 
 ## :interrobang: FAQ: How do I run the tests on a cluster? <a name="hpc_mpi_accuracy"></a><a name="memory_estimate"></a>
 
