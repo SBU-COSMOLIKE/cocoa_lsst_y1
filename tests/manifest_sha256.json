@@ -22,6 +22,7 @@
     "frozen/data/baryons_logPkR.h5": "1ab5cc0604925089787dd775740b368db2a83a0d10c88af54f3b3f4bfa33570d",
     "frozen/data/calculate_mask.py": "df1065ac4bba2e425cdfbdef516bc67d2ee2a2c308794d60a54a3bbfd1743cd4",
     "frozen/data/example1_lsst_y1_theory_emul.modelvector": "258a9a7ab2acf0a52426059bbc4887e8aced62c3d26e8b4b6b56ae36c263708a",
+    "frozen/data/higher_order_example2.modelvector": "a0251d92f57e5cee7ca1e73af5ef243b36ed79dbdf9c4821bf1f73bee75332e7",
     "frozen/data/lsst_y1_M1_GGL0.05.dataset": "f8d441a1251b962a201758f49958fd741f0fda329493120eb066ad75a951edca",
     "frozen/data/lsst_y1_M1_GGLOLAP0.05.mask": "9d28394a2ae9174c53227e5ac1da74c22bdada7344db252efe12684ec93ff481",
     "frozen/data/lsst_y1_M2_GGL0.05.dataset": "35a33a8499082962cba83f91680724165befc38024be7fe904cb588c5c1266db",
@@ -43,6 +44,7 @@
     "frozen/data/old_lsst_y1_theory.modelvector": "4f163bc6b0154d66beea49bd7ca8741f8cff78ee105ce1893887bd98201d3831",
     "frozen/data/ones.mask": "929a72103ca195fe60e42ddaafe2557b56ad614a15781c1277b3e9cfdf9f86fd",
     "frozen/data/pca.txt": "52b50538e307c1ee8787266fc022dc9366c75b3a92045ddd01c455a4d0d75de5",
+    "frozen/data/strong_tatt_example2.modelvector": "5c88116bca3d9eb7ca7ffcb95495c3af42fef1c5a426ecd252a632c2c6901dde",
     "frozen/data/tatt_lsst_y1.dataset": "3254348c79c78c86ed36bcf0e68f0cfcd7afa755f38995b908ec5888e040f5c7",
     "frozen/data/tatt_lsst_y1.modelvector": "65089715a3a33fa4d2e44379b66abfb4369464c3fb0a7df35d8bfbf0ca8925d2",
     "frozen/data/tatt_lsst_y1_M2.dataset": "24d82b2abc6b1d4f2ec3137a96daf1c33761398e01304b6436f5f13548cac8c7",
@@ -56,8 +58,10 @@
     "frozen/frozen_config_example1.py": "bd6e85d6153aa7e13510ca2ad65e838399e6b56e223bb573dc68dcf22555a750",
     "frozen/frozen_config_example2.py": "6f900d510396a3b1029b2b3c270fb051afbe154ce31667f7b5471386043cd13a",
     "frozen/frozen_config_example2_2x2pt.py": "b7b19bb71e23f9c158100b7924cc3c7d09e2bc95a96216f25e810716500abc83",
+    "frozen/higher_order_example2.json": "aa50cc09681cec55070bd24bb3e179d9081b4ee0a869d940e0ee3ae0ebb8a6a1",
     "frozen/nmodels_example2.npz": "094062d5748fbc4f0cc17f0f581237b062c7ceed1031b36ae279e8d0c494c628",
     "frozen/nmodels_focused_example2.npz": "4abb2c2543e25e6da03d2ac9aded8e377dd5488e0d9501f38dde630545f5dcb8",
-    "frozen/reference_chi2.json": "96d90fe4a0f9f2471fb5c918c74dffbcb2f14bbc50f2e1a004c7d186bba0a909"
+    "frozen/reference_chi2.json": "c9cd71ca81e522e8c61de7e53fc9d5f0455d71451b1b140e833d1614470869c5",
+    "frozen/strong_tatt_example2.json": "582eeb23b7606bfa7fa47a27a7d2615ea3711b9476ac8ee4e49b3d247a031939"
   }
 }

@@ -29,5 +29,7 @@
   "example2_fastpt_minus_cfastpt": 0.0005334278190398667,
   "example2_nla": 0.009055045199476577,
   "example2_tatt": 0.0035418127816606313,
-  "example2_tatt_fastpt": 0.004075240600700498
+  "example2_tatt_fastpt": 0.004075240600700498,
+  "higher_order_example2": 64.04970523076639,
+  "strong_tatt_example2": 200.70205115937978
 }
