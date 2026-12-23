@@ -1,7 +1,4 @@
-"""Check the project's scale-cut mask against covariance rows.
-
-The M1 mask marks measured bins; this test preserves their
-galaxy and shear row identities after excluded pairs are removed.
+"""Check the LSST Y1 likelihood mask against covariance observable rows.
 
 Run from Cocoa/:
 
@@ -9,52 +6,58 @@ Run from Cocoa/:
 """
 
 from pathlib import Path
+import sys
 
 import numpy as np
 
-from shared_test_units.covariance_fom_and_checks import _rows
+PROJECT = Path(__file__).resolve().parents[2]
+CORE = PROJECT.parents[1] / "external_modules/code/cosmolike_core"
+sys.path.insert(0, str(PROJECT / "interface"))
+sys.path.insert(0, str(PROJECT / "covariance"))
+sys.path.insert(0, str(PROJECT / "tests"))
+sys.path.insert(0, str(CORE))
+
+from shared_test_units.common import make_model
+from shared_test_units.covariance_suites import assembled
+from survey_inputs import ci as interface
+import lsst_y1_covariance as survey
+from shared_test_units.covariance_fom_and_checks import _derivative_inputs, _layout, _resolve
 
 
 def test_lsst_retained_mask_keeps_observable_identity():
-    """The shipped mask maps retained galaxy–shear pairs without changing bins."""
-    project = Path(__file__).resolve().parents[2]
-    mask_file = project / "tests/frozen/data/lsst_y1_M1_GGLOLAP0.05.mask"
+    """Retained rows preserve every observable and angular-bin identity."""
+    mask_file = PROJECT / "tests/frozen/data/lsst_y1_M1_GGLOLAP0.05.mask"
     # Column zero is the native row index; column one selects the bin.
-    # Sixty observable rows each have 26 angular bins in this mask.
     mask_table = np.loadtxt(mask_file)
     np.testing.assert_array_equal(mask_table[:, 0], np.arange(1560))
     mask = mask_table[:, 1].astype(bool)
-    all_pairs = []
-    for lens in range(5):
-        for source in range(5):
-            all_pairs.append((lens, source))
-    native = _rows(
-        lenses=5,
-        sources=5,
-        ggl=all_pairs,
-        space="real",
-    )
-    included = []
-    for pair_index, pair in enumerate(all_pairs):
-        first = (30 + pair_index) * 26
-        if np.any(mask[first:first + 26]):
-            included.append(pair)
-    measured = _rows(
-        lenses=5,
-        sources=5,
-        ggl=included,
-        space="real",
-    )
-    assert (60, 3) == native.shape
-    assert 1560 == mask.size
-    lookup = {}
-    for index, row in enumerate(measured):
-        lookup[tuple(row)] = index
-    mapped = []
-    for row in np.flatnonzero(mask):
-        observable, angular = divmod(int(row), 26)
-        identity = tuple(native[observable])
-        assert identity in lookup
-        mapped.append(lookup[identity] * 26 + angular)
-    assert len(mapped) == len(set(mapped))
-    assert len(included) < len(all_pairs)
+
+    ci, _, settings, options = _resolve(project=PROJECT)
+    inputs, center, _ = _derivative_inputs(project=PROJECT)
+    name, = inputs["likelihood"]
+    assert name == "lsst_y1.combo_3x2pt"
+    assert inputs["likelihood"][name]["data_file"] == "lsst_y1_M1_GGL0.05.dataset"
+    assert len(center) == 29
+
+    with make_model(info=inputs) as model:
+        layout = _layout(
+            ci=ci,
+            like=model.likelihood[name],
+            space=options["space"],
+            settings=settings,
+        )
+
+    assert options["space"] == "real"
+    assert layout["size"] == 1560
+    retained = np.flatnonzero(mask)
+    assert retained.size == 959
+    np.testing.assert_array_equal(layout["native_rows"], retained)
+    np.testing.assert_array_equal(layout["covariance_rows"], retained)
+
+
+def test_assembled_survey_amplitudes(tmp_path):
+    assembled.check_assembled_survey_amplitudes(interface, tmp_path)
+
+
+def test_project_fourier_forecast_area_and_signal():
+    assembled.check_project_fourier_forecast_area_and_signal(interface, survey)
