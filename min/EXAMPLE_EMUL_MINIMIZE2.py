@@ -147,6 +147,7 @@ likelihood:
     # use_emulator: theory route: 0 = Boltzmann code, 1 = data-vector emulators,
     # 2 = hybrid (emulated background and P(k), CosmoLike projections)
     use_emulator: 1
+    adopt_limber_ss: 1
   # top hat on the derived Omega_m (sampled here through omegach2,
   # omegabh2 and theta): log-likelihood 0 at 0.2 <= omegam < 0.475 and
   # -inf outside, the box the omegam prior sets in the other examples

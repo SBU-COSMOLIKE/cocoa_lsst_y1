@@ -184,7 +184,7 @@ _CONFIG = {
     # multipole cap, as the likelihood computes them; 1 = Limber at every
     # multipole
     "adopt_limber_gs": 0,
-    "adopt_limber_ss": 1,
+    "adopt_limber_ss": 0,
     "adopt_limber_gg": 0,
     # the non-Limber FFTLog chi grid, refined on top of the accuracy boost
     "nonlimber_accuracyboost": 1.0,
