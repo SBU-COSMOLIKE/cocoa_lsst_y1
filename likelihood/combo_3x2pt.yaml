@@ -26,7 +26,9 @@ nonlimber_accuracyboost: 1.0
 # adopt_limber_ss: 0, a source bin that ends above it stops the run with an error
 # 4.5 here clears every kernel (4.0 -> 4.5 moves the fiducial 3x2pt vector by delta
 # chi2 = 5.7e-6);
-# used only when adopt_limber_gg: 0, adopt_limber_gs: 0 or adopt_limber_ss: 0
+# grid used only when adopt_limber_gg: 0, adopt_limber_gs: 0 or adopt_limber_ss: 0;
+# even with Limber only, the run stops at start if the P(k, z) table end
+# (pk_zmax_camb or pk_zmax_emulator) is below it; use_emulator: 1 skips this check
 nonlimber_zmax: 4.5
 # pk_z_refinement: redshift sampling of P(k, z) in CosmoLike. CAMB (or the emulator)
 # supplies a cubic spline. CAMB uses dz = 1/35 up to z = 5 and wider steps above:
