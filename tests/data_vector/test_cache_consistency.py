@@ -54,7 +54,7 @@ import cocoa_test_utils as u
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here, under the original test class names.
 TestCacheConsistency = u.cache_ladder_suite(
-    u, name="TestCacheConsistency")
+    u, name="TestCacheConsistency", shear_fkem=True)
 
 
 # Setting sequences: settings changed in one process vs a fresh process.
@@ -79,6 +79,7 @@ SEQUENCES = u.common_sequences(
     tatt=True,
     rebuild_example="example1",
     baryons=("antilles-2", "baryons_logPkR.h5"),
+    nonlimber_shear=True,
 )
 
 TestSettingSequences = u.setting_sequence_suite(
