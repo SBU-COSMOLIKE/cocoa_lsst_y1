@@ -3,72 +3,125 @@
 # configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml, the N-random-models example
 # points: tests/nmodels_points_example2.npz (sha256 16d68a50bb64ad770ceb4802ca30d48872b22ae06fb62efeefcc58db82c8b442), 50 points: 25 drawn, 25 held
 # CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0
-# baseline likelihood (MCMC settings, both switches 0): accuracyboost 1, integration_accuracy 0, nonlimber_accuracyboost 1.0, nonlimber_lowrank_gg 0, adopt_limber_gg 0, adopt_limber_gs 0, lmax_nonlimber 225, nonlimber_tolerance_gg 0.001, nonlimber_tolerance_gs 0.0002
-# the example ships adopt_limber_gs 0, adopt_limber_gg 0
-# threads: 5 OpenMP per process, 18 process(es); no times are measured
+# baseline likelihood (active projection switches 0): accuracyboost 1, integration_accuracy 0, nonlimber_accuracyboost 1.0, nonlimber_lowrank_gg 0, adopt_limber_gg 0, adopt_limber_gs 0, adopt_limber_ss 0, lmax_nonlimber 400, nonlimber_tolerance_gg 0.001, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_ss 0.0
+# the example ships adopt_limber_gs 0, adopt_limber_gg 0, adopt_limber_ss 0
+# threads: 4 OpenMP per process, 1 process(es); no times are measured
 # delta chi2 = (d_Limber - d)^T C^-1 (d_Limber - d): d the baseline, d_Limber the same with one switch at 1, C^-1 the masked inverse covariance; '>= 0.2' counts the points at or above 0.2
 # state checks at every point: each Limber vector differs from the baseline, and the restored switches give back the Cobaya vector bit for bit
 
-| point | sample | galaxy-galaxy lensing (adopt_limber_gs 1) | galaxy clustering (adopt_limber_gg 1) |
-|---|---|---|---|
-| 1 | drawn | 21.67 | 132.4 |
-| 2 | held | 2.333 | 156.5 |
-| 3 | drawn | 13.62 | 205.4 |
-| 4 | held | 1.365 | 175 |
-| 5 | drawn | 4.438 | 73.21 |
-| 6 | held | 5.344 | 117.8 |
-| 7 | drawn | 11.78 | 107.2 |
-| 8 | held | 2.683 | 144 |
-| 9 | drawn | 0.2007 | 43.13 |
-| 10 | held | 11.53 | 87.15 |
-| 11 | drawn | 10.28 | 138.2 |
-| 12 | held | 6.343 | 138.5 |
-| 13 | drawn | 2.895 | 243.8 |
-| 14 | held | 4.15 | 200.1 |
-| 15 | drawn | 66.64 | 290.8 |
-| 16 | held | 5.029 | 113.7 |
-| 17 | drawn | 0.3915 | 150.1 |
-| 18 | held | 6.137 | 193.7 |
-| 19 | drawn | 69.18 | 427.5 |
-| 20 | held | 5.54 | 111.4 |
-| 21 | drawn | 0.3972 | 199.4 |
-| 22 | held | 2.281 | 202.1 |
-| 23 | drawn | 3.491 | 804.9 |
-| 24 | held | 0.4262 | 159.9 |
-| 25 | drawn | 102.2 | 818.1 |
-| 26 | held | 3.579 | 118.7 |
-| 27 | drawn | 6.995 | 174.1 |
-| 28 | held | 5.582 | 100.5 |
-| 29 | drawn | 40.56 | 251.5 |
-| 30 | held | 22.92 | 156.8 |
-| 31 | drawn | 1.933 | 117.8 |
-| 32 | held | 5.094 | 177.4 |
-| 33 | drawn | 1.734 | 256.2 |
-| 34 | held | 0.5111 | 126.2 |
-| 35 | drawn | 1.147 | 71.69 |
-| 36 | held | 26.46 | 125 |
-| 37 | drawn | 35.14 | 222.3 |
-| 38 | held | 6.058 | 207.9 |
-| 39 | drawn | 3.391 | 31.65 |
-| 40 | held | 16 | 102.5 |
-| 41 | drawn | 3.859 | 220.6 |
-| 42 | held | 1.57 | 135.2 |
-| 43 | drawn | 28.11 | 153.5 |
-| 44 | held | 2.493 | 196.2 |
-| 45 | drawn | 10.75 | 112.8 |
-| 46 | held | 6.526 | 114 |
-| 47 | drawn | 27.58 | 191.8 |
-| 48 | held | 12.97 | 135.2 |
-| 49 | drawn | 0.1956 | 80.95 |
-| 50 | held | 3.589 | 156.2 |
+| point | sample | galaxy-galaxy lensing (adopt_limber_gs 1) | galaxy clustering (adopt_limber_gg 1) | cosmic shear (adopt_limber_ss 1) |
+|---|---|---|---|---|
+| 1 | drawn | 21.65 | 132.4 | 70.14 |
+| 2 | held | 2.326 | 156.5 | 1.192 |
+| 3 | drawn | 13.62 | 205.4 | 8.835 |
+| 4 | held | 1.364 | 175 | 0.4574 |
+| 5 | drawn | 4.434 | 73.21 | 3.079 |
+| 6 | held | 5.336 | 117.8 | 7.567 |
+| 7 | drawn | 11.73 | 107.2 | 18.39 |
+| 8 | held | 2.681 | 144 | 1.697 |
+| 9 | drawn | 0.2007 | 43.13 | 0.244 |
+| 10 | held | 11.52 | 87.15 | 29.22 |
+| 11 | drawn | 10.24 | 138.1 | 24.44 |
+| 12 | held | 6.332 | 138.5 | 5.695 |
+| 13 | drawn | 2.894 | 243.8 | 0.4271 |
+| 14 | held | 4.138 | 200.1 | 3.941 |
+| 15 | drawn | 66.63 | 290.8 | 92.14 |
+| 16 | held | 5.025 | 113.7 | 5.243 |
+| 17 | drawn | 0.3911 | 150.1 | 0.1204 |
+| 18 | held | 6.13 | 193.7 | 5.078 |
+| 19 | drawn | 69.11 | 427.5 | 197.1 |
+| 20 | held | 5.538 | 111.4 | 5.276 |
+| 21 | drawn | 0.3969 | 199.4 | 0.09769 |
+| 22 | held | 2.275 | 202 | 1.471 |
+| 23 | drawn | 3.49 | 804.9 | 0.3756 |
+| 24 | held | 0.426 | 159.9 | 0.1871 |
+| 25 | drawn | 102.1 | 818.1 | 204.9 |
+| 26 | held | 3.572 | 118.7 | 2.59 |
+| 27 | drawn | 6.99 | 174.1 | 4.839 |
+| 28 | held | 5.575 | 100.5 | 5.863 |
+| 29 | drawn | 40.55 | 251.5 | 31.87 |
+| 30 | held | 22.85 | 156.8 | 90.86 |
+| 31 | drawn | 1.931 | 117.8 | 0.547 |
+| 32 | held | 5.089 | 177.4 | 2.94 |
+| 33 | drawn | 1.733 | 256.2 | 0.4167 |
+| 34 | held | 0.5107 | 126.2 | 0.2161 |
+| 35 | drawn | 1.143 | 71.67 | 0.3591 |
+| 36 | held | 26.37 | 125 | 325.4 |
+| 37 | drawn | 35.12 | 222.3 | 44.52 |
+| 38 | held | 6.048 | 207.9 | 3.815 |
+| 39 | drawn | 3.379 | 31.65 | 5.786 |
+| 40 | held | 15.97 | 102.5 | 71.91 |
+| 41 | drawn | 3.853 | 220.6 | 1.127 |
+| 42 | held | 1.569 | 135.2 | 0.57 |
+| 43 | drawn | 28.09 | 153.5 | 53.18 |
+| 44 | held | 2.492 | 196.2 | 0.8316 |
+| 45 | drawn | 10.68 | 112.8 | 25.59 |
+| 46 | held | 6.517 | 114 | 10.97 |
+| 47 | drawn | 27.53 | 191.8 | 62.46 |
+| 48 | held | 12.95 | 135.2 | 23.87 |
+| 49 | drawn | 0.1955 | 80.95 | 0.1042 |
+| 50 | held | 3.585 | 156.2 | 1.618 |
 
 | observable | drawn: max / median / >= 0.2 | held: max / median / >= 0.2 | all: max |
 |---|---|---|---|
-| galaxy-galaxy lensing | 102 / 6.99 / 24 of 25 | 26.5 / 5.09 / 25 of 25 | 102 |
+| galaxy-galaxy lensing | 102 / 6.99 / 24 of 25 | 26.4 / 5.09 / 25 of 25 | 102 |
 | galaxy clustering | 818 / 174 / 25 of 25 | 208 / 139 / 25 of 25 | 818 |
+| cosmic shear | 205 / 5.79 / 22 of 25 | 325 / 3.94 / 24 of 25 | 325 |
 
 # rule: an observable needs the non-Limber calculation (its key 0) when delta chi2 >= 0.2 at any of the 50 points, or when the bound sets its key to 0
-# bound: adopt_limber_gs 0, adopt_limber_gg 0 (the MCMC decision of nonlimber_limber_scan_focused.txt)
+# bound: adopt_limber_gs 0, adopt_limber_gg 0, adopt_limber_ss 0 (the MCMC decision of nonlimber_limber_scan_focused.txt)
 # galaxy-galaxy lensing: 49 of 50 points at or above 0.2; postprocessing: the non-Limber calculation is needed (adopt_limber_gs 0)
 # galaxy clustering: 50 of 50 points at or above 0.2; postprocessing: the non-Limber calculation is needed (adopt_limber_gg 0)
-# selected postprocessing setting: adopt_limber_gs 0, adopt_limber_gg 0
+# cosmic shear: 46 of 50 points at or above 0.2; postprocessing: the non-Limber calculation is needed (adopt_limber_ss 0)
+# combined selection: max delta chi2 0 at broad point 1
+# combined broad point 1: 0
+# combined broad point 2: 0
+# combined broad point 3: 0
+# combined broad point 4: 0
+# combined broad point 5: 0
+# combined broad point 6: 0
+# combined broad point 7: 0
+# combined broad point 8: 0
+# combined broad point 9: 0
+# combined broad point 10: 0
+# combined broad point 11: 0
+# combined broad point 12: 0
+# combined broad point 13: 0
+# combined broad point 14: 0
+# combined broad point 15: 0
+# combined broad point 16: 0
+# combined broad point 17: 0
+# combined broad point 18: 0
+# combined broad point 19: 0
+# combined broad point 20: 0
+# combined broad point 21: 0
+# combined broad point 22: 0
+# combined broad point 23: 0
+# combined broad point 24: 0
+# combined broad point 25: 0
+# combined broad point 26: 0
+# combined broad point 27: 0
+# combined broad point 28: 0
+# combined broad point 29: 0
+# combined broad point 30: 0
+# combined broad point 31: 0
+# combined broad point 32: 0
+# combined broad point 33: 0
+# combined broad point 34: 0
+# combined broad point 35: 0
+# combined broad point 36: 0
+# combined broad point 37: 0
+# combined broad point 38: 0
+# combined broad point 39: 0
+# combined broad point 40: 0
+# combined broad point 41: 0
+# combined broad point 42: 0
+# combined broad point 43: 0
+# combined broad point 44: 0
+# combined broad point 45: 0
+# combined broad point 46: 0
+# combined broad point 47: 0
+# combined broad point 48: 0
+# combined broad point 49: 0
+# combined broad point 50: 0
+# selected postprocessing setting: adopt_limber_gs 0, adopt_limber_gg 0, adopt_limber_ss 0

@@ -3,47 +3,75 @@
 # configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml, the N-random-models example
 # points: tests/nmodels_focused_example2.npz (sha256 b4773d8b133fa48ada94d8be0b128777c973347795a1d99db907685aea9a7333), 25 points: 25 drawn, 0 held
 # CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0
-# baseline likelihood (MCMC settings, both switches 0): accuracyboost 1, integration_accuracy 0, nonlimber_accuracyboost 1.0, nonlimber_lowrank_gg 0, adopt_limber_gg 0, adopt_limber_gs 0, lmax_nonlimber 225, nonlimber_tolerance_gg 0.001, nonlimber_tolerance_gs 0.0002
-# the example ships adopt_limber_gs 0, adopt_limber_gg 0
-# threads: 5 OpenMP per process, 18 process(es); no times are measured
+# baseline likelihood (active projection switches 0): accuracyboost 1, integration_accuracy 0, nonlimber_accuracyboost 1.0, nonlimber_lowrank_gg 0, adopt_limber_gg 0, adopt_limber_gs 0, adopt_limber_ss 0, lmax_nonlimber 400, nonlimber_tolerance_gg 0.001, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_ss 0.0
+# the example ships adopt_limber_gs 0, adopt_limber_gg 0, adopt_limber_ss 0
+# threads: 4 OpenMP per process, 1 process(es); no times are measured
 # delta chi2 = (d_Limber - d)^T C^-1 (d_Limber - d): d the baseline, d_Limber the same with one switch at 1, C^-1 the masked inverse covariance; '>= 0.2' counts the points at or above 0.2
 # state checks at every point: each Limber vector differs from the baseline, and the restored switches give back the Cobaya vector bit for bit
 
-| point | sample | galaxy-galaxy lensing (adopt_limber_gs 1) | galaxy clustering (adopt_limber_gg 1) |
-|---|---|---|---|
-| 1 | focused | 1.827 | 144.7 |
-| 2 | focused | 1.863 | 138.2 |
-| 3 | focused | 1.984 | 144.6 |
-| 4 | focused | 1.926 | 139.4 |
-| 5 | focused | 1.684 | 131.4 |
-| 6 | focused | 1.975 | 144.4 |
-| 7 | focused | 1.737 | 137.7 |
-| 8 | focused | 1.759 | 138.9 |
-| 9 | focused | 1.771 | 137.7 |
-| 10 | focused | 1.622 | 122.6 |
-| 11 | focused | 1.975 | 148.7 |
-| 12 | focused | 1.994 | 140.9 |
-| 13 | focused | 1.557 | 119.9 |
-| 14 | focused | 1.781 | 142.3 |
-| 15 | focused | 1.764 | 138.6 |
-| 16 | focused | 1.744 | 140.1 |
-| 17 | focused | 1.884 | 139.5 |
-| 18 | focused | 1.882 | 138 |
-| 19 | focused | 1.966 | 141.8 |
-| 20 | focused | 1.896 | 140.7 |
-| 21 | focused | 1.848 | 136.5 |
-| 22 | focused | 1.948 | 151 |
-| 23 | focused | 1.57 | 126.2 |
-| 24 | focused | 1.792 | 146 |
-| 25 | focused | 1.707 | 135 |
+| point | sample | galaxy-galaxy lensing (adopt_limber_gs 1) | galaxy clustering (adopt_limber_gg 1) | cosmic shear (adopt_limber_ss 1) |
+|---|---|---|---|---|
+| 1 | focused | 1.826 | 144.7 | 0.6178 |
+| 2 | focused | 1.861 | 138.2 | 0.6369 |
+| 3 | focused | 1.982 | 144.6 | 0.675 |
+| 4 | focused | 1.925 | 139.4 | 0.6759 |
+| 5 | focused | 1.682 | 131.4 | 0.5697 |
+| 6 | focused | 1.973 | 144.4 | 0.6897 |
+| 7 | focused | 1.736 | 137.7 | 0.5853 |
+| 8 | focused | 1.758 | 138.9 | 0.5868 |
+| 9 | focused | 1.77 | 137.7 | 0.6002 |
+| 10 | focused | 1.62 | 122.6 | 0.5671 |
+| 11 | focused | 1.974 | 148.7 | 0.6718 |
+| 12 | focused | 1.993 | 140.9 | 0.6858 |
+| 13 | focused | 1.556 | 119.9 | 0.5254 |
+| 14 | focused | 1.78 | 142.3 | 0.5921 |
+| 15 | focused | 1.763 | 138.6 | 0.5966 |
+| 16 | focused | 1.742 | 140.1 | 0.5632 |
+| 17 | focused | 1.883 | 139.5 | 0.6192 |
+| 18 | focused | 1.881 | 138 | 0.6779 |
+| 19 | focused | 1.965 | 141.8 | 0.6786 |
+| 20 | focused | 1.895 | 140.7 | 0.6423 |
+| 21 | focused | 1.846 | 136.5 | 0.6223 |
+| 22 | focused | 1.946 | 151 | 0.6443 |
+| 23 | focused | 1.569 | 126.2 | 0.5307 |
+| 24 | focused | 1.791 | 146 | 0.6167 |
+| 25 | focused | 1.706 | 135 | 0.5791 |
 
 | observable | focused: max / median / >= 0.2 | all: max |
 |---|---|---|
 | galaxy-galaxy lensing | 1.99 / 1.83 / 25 of 25 | 1.99 |
 | galaxy clustering | 151 / 139 / 25 of 25 | 151 |
+| cosmic shear | 0.69 / 0.618 / 25 of 25 | 0.69 |
 
 # rule: an observable needs the non-Limber calculation (its key 0) when delta chi2 >= 0.2 at any of the 25 points
 # bound: none (the focused points decide MCMC alone)
 # galaxy-galaxy lensing: 25 of 25 points at or above 0.2; MCMC: the non-Limber calculation is needed (adopt_limber_gs 0)
 # galaxy clustering: 25 of 25 points at or above 0.2; MCMC: the non-Limber calculation is needed (adopt_limber_gg 0)
-# selected MCMC setting: adopt_limber_gs 0, adopt_limber_gg 0
+# cosmic shear: 25 of 25 points at or above 0.2; MCMC: the non-Limber calculation is needed (adopt_limber_ss 0)
+# combined selection: max delta chi2 0.0011485164 at focused point 9
+# combined focused point 1: 0.0010489144
+# combined focused point 2: 0.00077547735
+# combined focused point 3: 0.00086570514
+# combined focused point 4: 0.00090123436
+# combined focused point 5: 0.00082303355
+# combined focused point 6: 0.00081673445
+# combined focused point 7: 0.0010626738
+# combined focused point 8: 0.00077409991
+# combined focused point 9: 0.0011485164
+# combined focused point 10: 0.00066441751
+# combined focused point 11: 0.0007954021
+# combined focused point 12: 0.00086128483
+# combined focused point 13: 0.00076162629
+# combined focused point 14: 0.00096211321
+# combined focused point 15: 0.00077285535
+# combined focused point 16: 0.00086419028
+# combined focused point 17: 0.0007454767
+# combined focused point 18: 0.00087475522
+# combined focused point 19: 0.00085215642
+# combined focused point 20: 0.0011323849
+# combined focused point 21: 0.0011241463
+# combined focused point 22: 0.0010632599
+# combined focused point 23: 0.00097988681
+# combined focused point 24: 0.00099142456
+# combined focused point 25: 0.0010650011
+# selected MCMC setting: adopt_limber_gs 0, adopt_limber_gg 0, adopt_limber_ss 0
