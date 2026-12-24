@@ -168,6 +168,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
                        quadrature nodes of cosmic shear, galaxy-galaxy
                        lensing and galaxy clustering (1 = default)
     pk_z_refinement  = extra integer refinement of the z nodes of P(k, z)
+    pk_zmax_camb, pk_zmax_emulator = upper redshift of P(k, z) with CAMB
+                       (15) and with the hybrid emulator (8)
     pk_k_refinement  = extra integer refinement of the k nodes of P(k, z)
     fastpt_refinement = integer refinement of the C FAST-PT output k grid
     lensing_efficiency_refinement = integer refinement of the scale-factor
@@ -224,6 +226,12 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       LoggedError when skip_unused_cb_power is not a boolean.
       LoggedError when pk_z_refinement or pk_k_refinement is not a
       positive integer (set_pk_grids).
+      LoggedError when the upper redshift of the power table
+      (pk_zmax_camb or pk_zmax_emulator) is not a number in (0, 50]
+      (set_pk_grids).
+      LoggedError when that upper redshift is below nonlimber_zmax or
+      below the end of the source or lens n(z)
+      (_validate_pk_redshift_support).
       LoggedError when fastpt_refinement or lensing_efficiency_refinement
       is not an integer from 1 to 16.
 
@@ -678,7 +686,19 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self._validate_pk_redshift_support()
 
   def _validate_pk_redshift_support(self):
-    """Check the loaded unshifted sample support against the power table."""
+    """Check the loaded unshifted sample support against the power table.
+
+    initialize calls it after it loads the n(z) files. The table ends at
+    z_t = z_interp_2D[-1]. The check reads the n(z) files without photo-z
+    shifts; cosmolike checks the shifted n(z) each time it fills a data
+    vector. The data-vector emulator (use_emulator = 1) takes no power
+    input, so the check returns at once.
+
+    Raises:
+      LoggedError when z_t is below nonlimber_zmax (default 4.0), or below
+      the end of the source or lens n(z): the last z of the file, plus one
+      row spacing when photoz_zmid_convention = 0 (left bin edges).
+    """
     if self.use_emulator == 1:
       return
     z_t = float(self.z_interp_2D[-1])
@@ -714,6 +734,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Raises:
       LoggedError when pk_z_refinement or pk_k_refinement is not a
       positive integer.
+      LoggedError when the upper redshift (pk_zmax_camb with CAMB,
+      pk_zmax_emulator with the hybrid emulator) is a boolean or not a
+      number in (0, 50].
 
     Side effects: sets z_interp_2D, z_interp_2D_camb, log10k_interp_2D
     and their lengths len_z_interp_2D and len_log10k_interp_2D.
@@ -737,12 +760,22 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       refinement[key] = int(value)
 
     # CosmoLike interpolates ln P linearly in z. Keep dz = 1/(35 m)
-    # through the galaxy kernels up to z = 5. The second block covers
-    # the high-redshift tail up to 49.99, inside the emulator range.
+    # through the galaxy kernels up to z = 5. The second block, the
+    # tail, runs from z = 5 to z_t, the upper redshift of the table:
+    #   - CAMB (use_emulator = 0): z_t = pk_zmax_camb, 15 by default;
+    #   - hybrid emulator (use_emulator = 2): z_t = pk_zmax_emulator,
+    #     8 by default;
+    #   - data-vector emulator (use_emulator = 1): no power input; the
+    #     grid to z = 8 is built but not used.
+    # The tail has n_tail intervals, the fewest no wider than
+    # (49.99 - 5)/34, about 1.32 in z: 8 intervals to z = 15, 3 to z = 8.
     #
     # Each doubling of m retains every old node. The dyadic boost
     # (capped at 16) and pk_z_refinement multiply the interval counts
-    # in both blocks, giving 175 m + 34 m + 1 nodes in total.
+    # in both blocks, giving 175 m + n_tail m + 1 nodes: 184 to z = 15
+    # and 179 to z = 8 at m = 1. A table that ends at or below z = 5 is
+    # one block of ceil(35 z_t) m intervals (at least 4 m). CAMB or the
+    # hybrid emulator gets the m = 1 nodes (z_interp_2D_camb) at every m.
     m = int(min(2**np.ceil(np.log2(max(1.0, self.accuracyboost))), 16))
     m = m*refinement["pk_z_refinement"]
     emulator_mode = getattr(self, "use_emulator", 0)
@@ -1001,7 +1034,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       lnPL_cb     = ln of the linear cold dark matter + baryon P(k, z),
                     same layout, or empty if omitted by get_neutrino_inputs;
       G_growth    = growth factor G(z) = D(z)(1+z), normalized to 1 at
-                    z_interp_2D[-1], on z_growth (n_G values);
+                    z_interp_2D[-1], the upper redshift of the power
+                    table, on z_growth (n_G values);
       chi         = comoving distance [Mpc/h] on z_interp_1D;
     with Omega_m, Omega_b, Omega_nu h^2 and H0 [km/s/Mpc]. CAMB and Cobaya
     work in 1/Mpc and Mpc^3: the - log10(h) and + ln(h^3) shifts convert to
@@ -1149,9 +1183,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       ))
       # G(z) = D(z)(1+z)/D(0), with D(z)/D(0) = sqrt(P(z, k)/P(0, k)) at
       # k = growth_k; the second line divides by the same quantity at
-      # z_norm = z_interp_2D[-1], so G = 1 there (z_growth ends just below
-      # it). Cosmolike's growfac divides by G(0), so this normalization
-      # cancels and D(z = 0) = 1.
+      # z_norm = z_interp_2D[-1], the upper redshift of the power table
+      # (15 with CAMB, 8 with the hybrid emulator by default; set_pk_grids),
+      # so G = 1 there (z_growth ends at or just below it). Cosmolike's
+      # growfac divides by G(0), so this normalization cancels and
+      # D(z = 0) = 1.
       G_growth = np.sqrt(PKL.P(z_growth,growth_k)/PKL.P(0,growth_k))*(1+z_growth)
       z_norm = self.z_interp_2D[-1]
       G_growth /= np.sqrt(PKL.P(z_norm,growth_k)/PKL.P(0,growth_k))*(1+z_norm)
