@@ -164,7 +164,8 @@ SELECTION_PREFIXES = {
 # The likelihood classes whose MCMC default the focused selection sets: the
 # classes of the scanned N-models example (combo_3x2pt) and the 2x2pt class,
 # which runs the same non-Limber clustering and lensing blocks. The cosmic
-# shear class has no non-Limber spectrum, so its values are left as they are.
+# shear class (cosmic_shear.yaml) sets adopt_limber_ss: 1, so it computes no
+# non-Limber spectrum, and its values are left as they are.
 NONLIMBER_DEFAULTS = (
     "lsst_y1.combo_3x2pt",
     "lsst_y1.combo_2x2pt",
