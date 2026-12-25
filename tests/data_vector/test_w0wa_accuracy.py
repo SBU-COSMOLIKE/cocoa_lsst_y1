@@ -280,6 +280,15 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
     THREE_POINT_ROOT = THREE_POINT_ROOT
     WORK = WORK
 
+    def candidates(self, info, like, probe, lcdm_path=None):
+        ladder, finer = super().candidates(info, like, probe, lcdm_path)
+        controls = finer["likelihood"]
+        controls["lmax_nonlimber"] = max(
+            controls["lmax_nonlimber"], max(self.POST_NONLIMBER_CAPS))
+        controls["nonlimber_accuracyboost"] = max(
+            controls.get("nonlimber_accuracyboost", 1.0), 4.0)
+        return ladder, finer
+
 
 # The project supplies the survey inputs once. Other scripts import this
 # instance and call accuracy_driver.configuration(probe), for example.
