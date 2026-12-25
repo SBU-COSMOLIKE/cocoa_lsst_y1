@@ -485,9 +485,9 @@ MCMC settings: check the memory before a long run (the appendix section
 ## The non-Limber checks in ΛCDM <a name="nonlimber_checks"></a>
 
 At low multipoles CosmoLike replaces the Limber approximation of
-galaxy–galaxy lensing and galaxy clustering by a non-Limber
-calculation, FKEM, which projects the linear part of the power spectrum
-exactly and adds the rest in Limber. Two criteria decide where each
+cosmic shear, galaxy–galaxy lensing and galaxy clustering by a
+non-Limber calculation, FKEM, which projects the linear part of the
+power spectrum exactly and adds the rest in Limber. Two criteria decide where each
 spectrum switches from FKEM to Limber: `lmax_nonlimber`, written
 $`\ell_{\max,\rm NL}`$ in equations, and the early exits. The shared
 test units README of Cosmolike Core, section "The non-Limber checks",
@@ -568,9 +568,12 @@ Limber at every multipole, and `0` keeps the non-Limber calculation.
 
 - galaxy–galaxy lensing: `adopt_limber_gs`;
 - galaxy clustering: `adopt_limber_gg`;
-- cosmic shear: `adopt_limber_ss`. The non-Limber calculation of cosmic
-  shear (FKEM) is an option: the 3×2pt example ships
-  `adopt_limber_ss: 1`, and `0` turns FKEM on below `lmax_nonlimber`.
+- cosmic shear: `adopt_limber_ss`.
+
+The likelihood yamls with cosmic shear ship `adopt_limber_ss: 0`, so
+cosmic shear uses FKEM below `lmax_nonlimber`. The data-vector emulator
+examples (`use_emulator: 1`) set `adopt_limber_ss: 1`, because their
+trained networks use Limber cosmic shear.
 
 The check tests the switches of the blocks that the likelihood
 computes. It uses the 3×2pt example at the focused, broad and held
@@ -634,22 +637,23 @@ The settings scan chooses `lmax_nonlimber` and the early-exit
 tolerances `nonlimber_tolerance_gg` (clustering) and
 `nonlimber_tolerance_gs` (galaxy–galaxy lensing) for MCMC and for
 postprocessing. It scores each combination against the reference cap
-of Table 4 with both early exits off, and compares the stability cap of
+of Table 4 with every scanned early exit off, and compares the stability cap of
 Table 4 with the reference to check convergence.
 
-The scanned 3×2pt example ships `adopt_limber_ss: 1`: cosmic shear
-uses Limber at every multipole, so the scan has only the two
-tolerances above. The scan adds the cosmic-shear tolerance
-`nonlimber_tolerance_ss` only when the scored data vector keeps FKEM
-shear, that is, when all three of these hold:
+The scan adds the cosmic-shear tolerance `nonlimber_tolerance_ss` when
+the scored data vector keeps FKEM shear, that is, when all three of
+these hold:
 
 - the data vector is in real space;
 - the likelihood runs with `adopt_limber_ss: 0`;
 - the mask keeps at least one cosmic-shear data point.
 
-Then every setting also has a shear tolerance, the reference turns the
-shear early exit off as well, and extra settings vary only the shear
-tolerance, with the gg and gs exits off.
+The scanned 3×2pt example meets all three: its real-space data vector
+keeps cosmic-shear points, and it ships `adopt_limber_ss: 0`. Then
+every setting also has a shear tolerance, and the reference turns the
+shear early exit off as well. The scan adds
+settings that set the three tolerances together, and settings that
+vary only the shear tolerance, with the gg and gs exits off.
 
 The joint refinement attributes the error of the MCMC setting to
 `lmax_nonlimber` and to the integration level. The shared test units

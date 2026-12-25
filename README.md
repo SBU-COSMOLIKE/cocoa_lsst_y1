@@ -283,8 +283,11 @@ The examples marked `Planck CMB (l < 396) + SN + BAO + LSST-Y1` combine LSST Y1 
 with Planck 2018, DES Y5 supernovae and DESI DR2 BAO.
 
 The data-vector networks in `emulators/` were trained on CAMB `takahashi`
-halofit vectors. The project's CAMB and EMUL2 examples and its synthetic
-data use `mead2020`. Chains from the data-vector emulator examples are
+halofit vectors with Limber cosmic shear, so the data-vector emulator
+examples set `adopt_limber_ss: 1`. The project's CAMB and EMUL2 examples
+and its synthetic data use `mead2020` and compute cosmic shear with FKEM
+below `lmax_nonlimber` (`adopt_limber_ss: 0` in the likelihood yamls).
+Chains from the data-vector emulator examples are
 therefore not comparable, at accuracy-test precision, to chains from the
 CAMB and EMUL2 examples or to the synthetic data.
 
@@ -1426,7 +1429,7 @@ them, and each use takes its values from one table:
   postprocessing columns of the same table.
 - **Fisher derivatives:** the Fisher column of
   [Table 24 of the data-vector test guide](tests/data_vector/README.md#fom-convergence),
-  with both non-Limber early exits off.
+  with every non-Limber early exit off.
 - **Covariance:** [Tables 3, 4 and 6 of the covariance test guide](tests/covariance/README.md#convergence)
   show how much the forecast changes when the covariance uses more
   accurate settings, and Table 5 of that guide whether the same data would
